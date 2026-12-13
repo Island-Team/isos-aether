@@ -251,8 +251,8 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 
 | 类型 | 层 / 组 | 图执行 |
 | --- | --- | --- |
-| [ei.bridge.command.dispatch_event@v0.2](../../node/ei/bridge/command_cn.md) | bridge/command | 可用 |
-| ei.bridge.command.robot@v0.2 | bridge/command | 可用 |
+| [ei.bridge.command.execute@v0.2](../../node/ei/bridge/command_cn.md) | bridge/command | 可用 |
+| ei.bridge.command.parse@v0.2 | bridge/command | 可用 |
 | ei.bridge.command.translator@v0.2 | bridge/command | 可用 |
 | [ei.bridge.input.arm_status@v0.2](../../node/ei/bridge/input_cn.md) | bridge/input | 可用 |
 | ei.bridge.input.trigger@v0.2 | bridge/input | 可用 |
@@ -261,9 +261,11 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | ei.bridge.monitor.health@v0.2 | bridge/monitor | 可用 |
 | [ei.bridge.output.forwarder@v0.2](../../node/ei/bridge/output_cn.md) | bridge/output | 可用 |
 | ei.bridge.output.model_monitor@v0.2 | bridge/output | 可用 |
+| ei.bridge.output.speak@v0.2 | bridge/output | 可用 |
 | [ei.cognition.context.compiler@v0.2](../../node/ei/cognition/context_cn.md) | cognition/context | 可用 |
+| ei.cognition.context.environment@v0.2 | cognition/context | 可用 |
+| ei.cognition.context.observations@v0.2 | cognition/context | 可用 |
 | ei.cognition.context.part@v0.2 | cognition/context | 可用 |
-| [ei.cognition.context.robot_event@v0.2](../../node/ei/cognition/context/robot_cn.md) | cognition/context | 可用 |
 | [ei.cognition.model.anthropic@v0.2](../../node/ei/cognition/model_cn.md) | cognition/model | 可用 |
 | ei.cognition.model.infer@v0.2 | cognition/model | 可用 |
 | ei.cognition.model.llama@v0.2 | cognition/model | 可用 |
@@ -272,7 +274,9 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | ei.cognition.policy.system1_python@v0.2 | cognition/policy | isolated_node_only |
 | ei.cognition.policy.vla@v0.2 | cognition/policy | isolated_node_only |
 | [ei.cognition.world.predictor@v0.2](../../node/ei/cognition/world_cn.md) | cognition/world | isolated_node_only |
-| [ei.mission.decision.planner@v0.2](../../node/ei/mission/decision_cn.md) | mission/decision | missing_model_package |
+| [ei.mission.decision.history@v0.2](../../node/ei/mission/decision_cn.md) | mission/decision | 可用 |
+| ei.mission.decision.planner@v0.2 | mission/decision | missing_model_package |
+| ei.mission.decision.system2@v0.2 | mission/decision | 可用 |
 | [ei.mission.memory.recall@v0.2](../../node/ei/mission/memory_cn.md) | mission/memory | isolated_node_only |
 | ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
 | [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue_cn.md) | mission/queue | 可用 |

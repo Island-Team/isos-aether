@@ -85,14 +85,14 @@ Installed launchers inherit the process environment and do not discover a workin
 
 ## Configure IsOS
 
-**Five runtime files.** `config/` contains only the following TOML files. Installed releases keep the same names under `share/isos/config/`. Operational defaults are commented references backed by code; uncomment only intentional overrides. Prompt and resource declarations remain active data.
+**Five runtime files.** The runtime reads four TOML files and one Markdown prompt from `config/`. Installed releases keep the same names under `share/isos/config/`. Operational defaults are commented references backed by code; uncomment only intentional overrides. Prompt and resource declarations remain active data.
 
 | File | Owner and purpose |
 | --- | --- |
 | [isos.toml][doc:design.isos.runtime.config-layout] | Manager, installation/update and launch selection |
 | [ui.toml][doc:design.isos.ui.webui.defaults] | Web/TUI preferences and connection settings |
 | [ei.toml][doc:sdk.ei.library.settings] | EI operational settings, model bindings and modes |
-| [prompt.toml][doc:design.ei.cognition.context] | Authored prompt templates and budgets |
+| [prompt.md][doc:design.ei.cognition.context] | Environment instructions, message order, model templates and budgets. Apply and relaunch to load edits. |
 | [eos.toml][doc:sdk.eos.library.resource-map] | EOS contract/resource roots used by EI/SDK clients; actuator settings remain in verified graphs/packages |
 
 Build manifests remain with their packages; version metadata lives in `contract/version-support.toml`.

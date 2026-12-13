@@ -94,10 +94,6 @@ pub fn compiled() -> Result<CompiledNode> {
 pub fn declaration() -> Value {
   compiled().expect("parts Dispatcher").metadata().clone()
 }
-pub fn routes() -> Vec<Value> {
-  vec![json!({"source_type":TYPE_ID,"output":"receipt","target_type":"ei.cognition.context.robot_event@v0.2","input":"receipt","transport":"unix_socket","delivery_mode":"event","data_type":RECEIPT_TYPE,"contract":{"owner":"eos","id":RECEIPT_TYPE,"version":"0.2"}})]
-}
-
 pub const HOST: crate::runtime::Binding = crate::runtime::Binding {
   host: crate::runtime::Host::Dispatcher,
   mock_workspace: false,

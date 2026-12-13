@@ -8,7 +8,7 @@ use std::{
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| {
   serde_json::from_str(include_str!(concat!(
     env!("OUT_DIR"),
-    "/client-models.v0.1.7.json"
+    "/client-models.v0.1.8.json"
   )))
   .expect("checked root client contract is JSON")
 });
@@ -41,6 +41,18 @@ pub(crate) fn validate(name: &str, value: &Value) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn port_type_projection_keeps_legacy_ports_readable() {
+    let mut port = json!({"name":"reply","data_type":"text_message@v0.1","required":false});
+    validate("PortDefinition", &port).unwrap();
+    for role in ["sub", "pub", "action", "service"] {
+      port["port_type"] = json!(role);
+      validate("PortDefinition", &port).unwrap();
+    }
+    port["port_type"] = json!("publisher");
+    assert!(validate("PortDefinition", &port).is_err());
+  }
 
   #[test]
   fn uuid_lineage_api_requires_signed_archive_digests() {

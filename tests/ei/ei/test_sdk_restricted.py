@@ -74,6 +74,7 @@ def test_direct_declarations_preserve_catalog_and_reject_runtime(
   assert catalog["inputs"] == [
     {
       "name": port,
+      "port_type": "sub",
       "description": "One bounded typed input.",
       "data_type": input_type,
       "data_class": "evidence",

@@ -29,7 +29,7 @@ impl Owner {
 
 static NODE_IDL: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
+    "../../../contract/foundation/schemas/graph/node-type.v3.schema.json"
   ))
   .expect("embedded node IDL");
   jsonschema::validator_for(&schema).expect("valid embedded node IDL")
@@ -158,8 +158,10 @@ impl Datatype {
         crate::DataTypeOrigin::Contributed
       },
     )?;
-    if self.schema.get("type") != Some(&json!("object")) {
-      return Err(SdkError("SDK payloads require an object schema".into()));
+    if self.schema["type"] != "object" && !(self.canonical && self.schema["type"] == "string") {
+      return Err(SdkError(
+        "SDK payloads require an object or canonical string schema".into(),
+      ));
     }
     crate::compiled_data_schema(&self.schema)
   }
@@ -613,6 +615,7 @@ impl CompiledNode {
         }
       }
     }
+    crate::project_port_types(&mut compiled.metadata);
     crate::validate_endpoints(&compiled.metadata)?;
     NODE_IDL
       .validate(&compiled.metadata)

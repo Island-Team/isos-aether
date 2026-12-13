@@ -260,15 +260,18 @@ mod tests {
         .any(|node| node["node_type"] == "eos.hardware.mock.arm@v0.2")
     );
     assert_eq!(
-      nodes["ei/cognition/context/robot"]["inputs"],
+      nodes["ei/cognition/context/environment"]["inputs"],
       json!({
-        "goal":{"node":"isos/ui/text/command","output":"text"},
+        "hear_text":{"node":"isos/ui/text/speak_text","output":"text"},
+        "snapshot":{"node":"ei/cognition/context/observations","output":"snapshot"},
+        "image":{"node":"ei/cognition/context/observations","output":"image"}
+      })
+    );
+    assert_eq!(
+      nodes["ei/bridge/command/execute"]["inputs"],
+      json!({
         "snapshot":{"node":"eos/primary/interface/egress/status","output":"snapshot"},
-        "image":{"node":"eos/primary/interface/egress/model_image","output":"frame"},
-        "receipt":{"node":"eos/primary/dispatcher/parts/control","output":"receipt"},
-        "feedback":{"node":"ei/bridge/command/dispatch","output":"feedback"},
-        "answer":{"node":"ei/cognition/model/llama","output":"text"},
-        "model_result":{"node":"ei/cognition/model/llama","output":"result"}
+        "result":{"node":"ei/bridge/command/parse","output":"decision"}
       })
     );
     assert_eq!(
@@ -299,15 +302,15 @@ mod tests {
     }
     assert_eq!(
       nodes["ei/cognition/model/llama"]["inputs"]["request"],
-      json!({"node":"ei/cognition/context/robot","output":"request"})
+      json!({"node":"ei/cognition/context/environment","output":"request"})
     );
     assert_eq!(
-      nodes["ei/bridge/command/dispatch"]["inputs"]["text"],
-      json!({"node":"ei/cognition/context/robot","output":"decision"})
+      nodes["ei/bridge/command/execute"]["inputs"]["result"],
+      json!({"node":"ei/bridge/command/parse","output":"decision"})
     );
     assert_eq!(
       nodes["eos/primary/interface/ingress/command"]["inputs"]["command"]["node"],
-      "ei/bridge/command/dispatch"
+      "ei/bridge/command/execute"
     );
     assert_eq!(
       nodes["eos/primary/dispatcher/parts/control"]["inputs"]["request"],

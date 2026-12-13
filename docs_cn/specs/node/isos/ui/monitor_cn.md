@@ -8,6 +8,8 @@
 
 相机和模型监控节点显示已应用图的输出。选定的虚拟相机通过控制准入后，相机控制源才发布视角变化。
 
+仅需文本时，请使用[文本监控模式][doc:node.isos-ui.text]。
+
 <a id="isos-monitor-相机"></a>
 
 ## IsOS Monitor 相机
@@ -43,6 +45,7 @@
 [doc:node.isos-ui]: <../ui_cn.md>
 [doc:node.isos-ui.control]: <control_cn.md>
 [doc:node.isos-ui.model]: <model_cn.md>
+[doc:node.isos-ui.text]: <text_cn.md>
 [doc:nodes.isos.ui.monitor:en]: <../../../../../docs/specs/node/isos/ui/monitor.md>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera_cn.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

@@ -85,14 +85,14 @@ ISOS_MODE=product ./isos web
 
 ## 配置 IsOS
 
-**五份运行时文件。** `config/` 仅包含以下 TOML；安装版在 `share/isos/config/` 保留相同名称。操作默认值为代码提供的注释参考，仅取消有意覆盖的注释；提示与资源声明仍是生效数据。
+**五份运行时文件。** 运行时从 `config/` 读取四个 TOML 文件和一个 Markdown 提示词文件。安装版在 `share/isos/config/` 保留相同名称。操作默认值为代码提供的注释参考，仅取消有意覆盖的注释；提示与资源声明仍是生效数据。
 
 | 文件 | 所有者与用途 |
 | --- | --- |
 | [isos.toml][doc:design.isos.runtime.config-layout] | 管理器、安装／更新与启动选择 |
 | [ui.toml][doc:design.isos.ui.webui.defaults] | Web/TUI 偏好与连接设置 |
 | [ei.toml][doc:sdk.ei.library.settings] | EI 操作设置、模型绑定与模式 |
-| [prompt.toml][doc:design.ei.cognition.context] | 作者定义的提示模板与预算 |
+| [prompt.md][doc:design.ei.cognition.context] | Environment 指令、消息顺序、模型模板与预算。修改后重新 Apply 并启动。 |
 | [eos.toml][doc:sdk.eos.library.resource-map] | EI/SDK 客户端使用的 EOS 契约／资源根；执行器设置仍归已验证图／软件包 |
 
 构建清单保留在所属包，版本元数据位于 `contract/version-support.toml`。

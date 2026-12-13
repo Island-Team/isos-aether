@@ -104,6 +104,7 @@ mod tests {
       .clone();
     camera.id = "eos.hardware.mock.virtual_camera@v0.2".into();
     camera.inputs = registry.get(TYPE_ID).unwrap().outputs.clone();
+    camera.inputs[0].port_type = Some("sub".into());
     camera.inputs[0].required = false;
     registry.register(camera).unwrap();
     let mut profile:Profile=serde_json::from_value(json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{"layers":{

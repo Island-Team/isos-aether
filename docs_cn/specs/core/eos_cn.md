@@ -42,7 +42,7 @@ flowchart TB
   Ingress --> Dispatcher[Dispatcher]
   Dispatcher -->|精确类型化命令| Adapter[适配器输入]
   Adapter --> Hardware
-  Dispatcher -->|C4 receipt 分发给 context 和 bridge| EI
+  Dispatcher -->|保留结果| Receipt[EOS owner]
 ```
 
 **计划。** 首个基准测试里程碑（M1）中，已验证适配器描述真实能力，snapshot 将 profile 与当前类型化证据和 owner 就绪状态组合；具身智能（EI，Embodied Intelligence）读取这些观测，并通过现有 Dispatcher 路径发送请求。图中的 C1 指硬件能力与可用性契约，C4 指命令、回执与 Stop 契约。

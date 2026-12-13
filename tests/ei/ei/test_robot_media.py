@@ -7,10 +7,9 @@ import threading
 from pathlib import Path
 
 import pytest
-
-from ei.node.bridge.command.robot import RobotSettings
-from ei.node.bridge.command.robot.media import read_frame
+from ei.node.cognition.model.llama import GraphInferenceSettings
 from ei.node.cognition.model.model import InferenceRequest
+from ei.node.media import read_frame
 
 JPEG = Path(__file__).parents[1] / "fixtures/media/camera-1280x720.jpg"
 
@@ -92,7 +91,7 @@ def test_private_robot_media_budget_preserves_existing_request_wire():
   }
   with pytest.raises(ValueError):
     InferenceRequest.model_validate(request)
-  settings = RobotSettings()
+  settings = GraphInferenceSettings()
   context = {
     "max_image_bytes": settings.max_image_bytes,
     "max_request_bytes": settings.max_request_bytes,
@@ -144,17 +143,9 @@ def test_full_resolution_image_reaches_direct_model_http():
     if value["payload"]["status"] != "running":
       finished.set()
 
-  settings = RobotSettings(port=server.server_port, model="camera-test")
+  settings = GraphInferenceSettings(port=server.server_port, model="camera-test")
   node = InferenceNode(
-    settings.model_dump(
-      exclude={
-        "enable_thinking",
-        "max_iterations",
-        "max_sessions",
-        "observation_timeout_seconds",
-        "max_snapshot_age_ms",
-      }
-    ),
+    settings,
     emit,
     "run",
     "a" * 64,

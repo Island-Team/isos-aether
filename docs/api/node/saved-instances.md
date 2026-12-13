@@ -2,7 +2,7 @@
 
 [中文][doc:sdk.node.saved-instances:zh] | [API][doc:interfaces] > Saved node instances
 
-A saved node instance selects a registered node type and records its configuration in the graph. The saved graph also carries the package selections and requirements used to admit the deployment.
+Workbench displays the saved slash path as **Node type** and the versioned dotted identifier as **Definition**. Graph format `0.2.1` retains the `node_type` field for the definition ID. Existing graphs and their connections need no rewrite. The saved graph also carries the package selections and requirements used to admit the deployment.
 
 <a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
@@ -12,7 +12,7 @@ Graph format `0.2.1` has one top-level `nodes` object, plus `robots`, `eos_insta
 
 | Field | Meaning |
 | --- | --- |
-| `nodes` map key, `node_type` | Canonical instance path and registered wrapper type. |
+| `nodes` map key, `node_type` | Node type path and registered definition ID. |
 | `label`, `description` | Display text. `label` must be nonblank; `description` may be omitted or an empty string. |
 | `settings` | Only settings declared by the selected type. |
 | `hardware_id` | Optional robot-local reference for a package-service EOS hardware node. The saved node keeps its own graph path. See [hardware bindings][doc:sdk.eos.hardware]. |

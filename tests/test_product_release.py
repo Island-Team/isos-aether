@@ -96,14 +96,14 @@ class ProductConfigurationStagingTest(unittest.TestCase):
             root = pathlib.Path(directory) / "source"
             stage = pathlib.Path(directory) / "stage"
             (root / "config").mkdir(parents=True)
-            names = ("ei", "prompt", "eos", "isos", "ui")
+            names = ("ei.toml", "prompt.md", "eos.toml", "isos.toml", "ui.toml")
             for name in names:
-                shutil.copy2(ROOT / f"config/{name}.toml", root / f"config/{name}.toml")
-            for name in ("ei", "isos", "ui"):
+                shutil.copy2(ROOT / f"config/{name}", root / f"config/{name}")
+            for name in ("ei.toml", "isos.toml", "ui.toml"):
                 self.assertEqual(
-                    tomllib.loads((root / f"config/{name}.toml").read_text()), {}
+                    tomllib.loads((root / f"config/{name}").read_text()), {}
                 )
-            self.assertTrue(tomllib.loads((root / "config/prompt.toml").read_text()))
+            self.assertIn("## Environment", (root / "config/prompt.md").read_text())
             marker = "PRIVATE_MACHINE_ONLY_73"
             private_paths = [
                 "isos/custom/local.toml",
@@ -112,6 +112,7 @@ class ProductConfigurationStagingTest(unittest.TestCase):
                 "isos/launch.toml",
                 "isosui.toml",
                 "ei/island.toml",
+                "ei/prompt.md",
                 "auth.json",
                 "package-sources.json",
                 *[f"ei/{name}.toml" for name in ("ei", "models", "modes", "prompts")],
@@ -130,14 +131,16 @@ class ProductConfigurationStagingTest(unittest.TestCase):
             )
             self.assertEqual(
                 sorted(
-                    path.name for path in (stage / "share/isos/config").glob("*.toml")
+                    path.name
+                    for path in (stage / "share/isos/config").iterdir()
+                    if path.is_file()
                 ),
-                sorted(f"{name}.toml" for name in names),
+                sorted(names),
             )
             for name in names:
                 self.assertEqual(
-                    (stage / f"share/isos/config/{name}.toml").read_bytes(),
-                    (root / f"config/{name}.toml").read_bytes(),
+                    (stage / f"share/isos/config/{name}").read_bytes(),
+                    (root / f"config/{name}").read_bytes(),
                 )
             for obsolete in ("etc", "share/defaults"):
                 self.assertEqual(

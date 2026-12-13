@@ -4,12 +4,6 @@ import type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../con
 export type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/isos/client/web-ui-layout.v0.1.0';
 import { request } from './api-client';
 import type {
-  GraphCatalogSnapshot as ClientCatalogSnapshot,
-  NodeTypeCatalog as ClientNodeTypeCatalog,
-  NodeTypeDefinition as ClientNodeTypeDefinition,
-} from '../../../../contract/isos/client/isos.v0.1.7';
-
-import type {
   NodeExtension,
   ServiceDefinition,
   ServiceBinding,
@@ -67,7 +61,7 @@ import type {
   UuidGraphPackageLineageBinding,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/isos/client/isos.v0.1.7';
+} from '../../../../contract/isos/client/isos.v0.1.8';
 export type {
   NodeExtension,
   ServiceDefinition,
@@ -124,21 +118,20 @@ export type {
   PackageConfigValidation,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/isos/client/isos.v0.1.7';
+} from '../../../../contract/isos/client/isos.v0.1.8';
 /** The endpoint metadata published by the owner catalog alongside the base client model. */
-export type NodeEndpointDefinition = {
-  name: string;
-  role: 'service' | 'action';
-  input: string;
-  output: string;
-  feedback?: string;
-};
-export type NodeTypeDefinition = ClientNodeTypeDefinition & { endpoints?: NodeEndpointDefinition[] };
-export type NodeTypeCatalog = Omit<ClientNodeTypeCatalog, 'types'> & { types: NodeTypeDefinition[] };
-export type GraphCatalogSnapshot = Omit<ClientCatalogSnapshot, 'selected' | 'global'> & {
-  selected: NodeTypeCatalog | null;
-  global: NodeTypeCatalog | null;
-};
+export type {
+  PortType,
+  NodeEndpointDefinition,
+  NodeTypeDefinition,
+  NodeTypeCatalog,
+  GraphCatalogSnapshot,
+} from '../../../../contract/isos/client/isos.v0.1.8';
+import type {
+  NodeTypeDefinition,
+  NodeTypeCatalog,
+  GraphCatalogSnapshot,
+} from '../../../../contract/isos/client/isos.v0.1.8';
 
 type NodeDebugCapability = { name: string; role: string; op: string; available: boolean; reason: string | null };
 
@@ -285,8 +278,13 @@ export function nodeGraphReadOnlyReason(document: NodeGraphDocument, types: Node
   if (!nodeGraphHasEditableShape(document.graph)) return 'This graph structure cannot be edited by this IsosUI build.';
   if (document.graph.version === '0.3.0' || document.graph.version === '0.3.1') return `Legacy ${document.graph.version} graph is read-only.`;
   if (document.graph.version !== '0.2.1') return `Unsupported graph version ${document.graph.version}.`;
-  if (document.graph.version === '0.2.1' && !document.graph.robots && Object.keys(document.graph.cores).sort().join(',') !== 'ei,eos,isos') return 'Graph 0.2.1 requires the isos, ei, and eos cores.';
-  if (!types) return 'Node type catalog is unavailable.';
+  if (
+    document.graph.version === '0.2.1' &&
+    !document.graph.robots &&
+    Object.keys(document.graph.cores).sort().join(',') !== 'ei,eos,isos'
+  )
+    return 'Graph 0.2.1 requires the isos, ei, and eos cores.';
+  if (!types) return 'Definition catalog is unavailable.';
   const known = new Set(types.map(catalogTypeKey));
   const issues: string[] = [];
   for (const [coreId, core] of Object.entries(document.graph.cores)) {
@@ -295,9 +293,11 @@ export function nodeGraphReadOnlyReason(document: NodeGraphDocument, types: Node
         for (const [nodeId, node] of Object.entries(group.nodes)) {
           if (known.has(catalogTypeKey({ core: coreId.split('/')[0], layer: layerId, group: groupId, id: node.node_type, package: node.package }))) continue;
           const path = `${coreId}/${layerId}/${groupId}/${nodeId}`;
-          issues.push(node.package
-            ? `Node type ${node.node_type} at ${path} requires a catalog declaration from ${node.package.id}@${node.package.version} in this profile.`
-            : `Unsupported node type ${node.node_type} at ${path}.`);
+          issues.push(
+            node.package
+              ? `Definition ${node.node_type} at ${path} requires a catalog declaration from ${node.package.id}@${node.package.version} in this profile.`
+              : `Unsupported definition ${node.node_type} at ${path}.`,
+          );
         }
       }
     }
@@ -398,11 +398,21 @@ export async function getGraphCatalogSnapshot(): Promise<GraphCatalogSnapshot> {
       const response = attempt === 0 ? initialSelected.response! : await getSelectedNodeTypes();
       if (response.graph_revision === graph.revision) return { graph, selected: response.catalog, global, reason: null };
     } catch {
-      return { graph, selected: null, global, reason: 'Selected node type catalog is unavailable.' };
+      return {
+        graph,
+        selected: null,
+        global,
+        reason: 'Selected definition catalog is unavailable.',
+      };
     }
     if (attempt === 0) graph = await getNodeGraph();
   }
-  return { graph, selected: null, global, reason: 'Selected node type catalog revision does not match the saved graph.' };
+  return {
+    graph,
+    selected: null,
+    global,
+    reason: 'Selected definition catalog revision does not match the saved graph.',
+  };
 }
 /** Selected owner types describe the applied graph; global types remain available for package discovery. */
 export function combineNodeTypeCatalogs(selected: NodeTypeCatalog | null, global: NodeTypeCatalog | null): NodeTypeCatalog {

@@ -14,7 +14,6 @@ from ei.lib.node import (
   compile_node,
   input_sources,
 )
-from ei.node.bridge.command.robot_context import action_object, canonical
 from ei.node.cognition.model.infer.client import OpenAIClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
 from ei.node.cognition.model.llama.input import bind_model_input, bind_request
@@ -35,13 +34,11 @@ class GraphRuntime(Node[GraphSettings]):
   def validate_input_binding(
     settings: dict[str, Any], port: str, sources: list[dict[str, Any]]
   ) -> None:
-    if port == "request" and settings.get("input_protocol") != "model_input/1":
-      raise ValueError("large model requests require model_input/1")
     if port != "image":
       return
     if settings.get("modalities") == "text":
       raise ValueError("text-only inference cannot bind an image input")
-    if settings["input_protocol"] == "model_input/1" and len(sources) != 1:
+    if len(sources) != 1:
       raise ValueError("model_input/1 requires a single declared image producer")
 
   def _provider(self) -> OpenAIClient | None:
@@ -59,6 +56,14 @@ class GraphRuntime(Node[GraphSettings]):
     self, owner: Any, runtime: Any, instance: dict[str, Any], node_path: str
   ) -> None:
     self._owner_node_path = node_path
+    request = instance.get("inputs", {}).get("request")
+    source = input_sources(request) if request else []
+    if len(source) == 1:
+      upstream = owner.custom_nodes.get(source[0]["node"])
+      if getattr(getattr(upstream, "node", None), "system2_parent", None) == "":
+        from ei.node.system2_store import store_for
+
+        self._store = store_for(owner, runtime)
 
   def on_start(self) -> None:
     self._lock = threading.RLock()
@@ -67,15 +72,16 @@ class GraphRuntime(Node[GraphSettings]):
     self._image: dict[str, Any] | None = None
     self._pending: dict[str, Any] | None = None
     self._last: dict[str, Any] = {}
+    self._observing = False
+    self._next: tuple[str, dict[str, Any], bool] | None = None
     self._prepared: dict[str, Any] | None = None
     self._submitted = False
     self._image_source: str | None = None
-    if self.settings.input_protocol == "model_input/1":
-      binding = self.context.instance.get("inputs", {}).get("image")
-      if binding is not None:
-        sources = input_sources(binding)
-        self.validate_input_binding(self.settings.model_dump(), "image", sources)
-        self._image_source = sources[0]["node"]
+    binding = self.context.instance.get("inputs", {}).get("image")
+    if binding is not None:
+      sources = input_sources(binding)
+      self.validate_input_binding(self.settings.model_dump(), "image", sources)
+      self._image_source = sources[0]["node"]
     self._service = InferenceNode(
       self.settings,
       self._receive,
@@ -114,33 +120,33 @@ class GraphRuntime(Node[GraphSettings]):
         self._image = copy.deepcopy(value)
 
   def on_cancel(self, value: dict[str, Any]) -> None:
-    if self.settings.input_protocol == "model_input/1":
-      with self._lock:
-        if self._pending is None or self._pending["message_id"] != value["request_id"]:
-          raise Reject("cancel request ID does not match pending inference")
-        if self._submitted:
-          self._service.input({"port": "cancel", "payload": value})
-        else:
-          self._receive(
-            {
-              "payload": {
-                "request_id": value["request_id"],
-                "run_id": self.context.run_id,
-                "revision": self.context.revision,
-                "model": self.settings.model,
-                "status": "cancelled",
-              }
-            }
-          )
-          self._pending = None
-          self._prepared = None
-      return
     with self._lock:
-      self._closed = True
-      last = copy.deepcopy(self._last)
-    self._service.stop()
-    if last.get("status") == "running":
-      self._receive({"payload": {**last, "status": "cancelled"}})
+      if self._next is not None and self._next[0] == value["request_id"]:
+        if hasattr(self, "_store"):
+          self._store.withdraw(value["request_id"])
+        self._next = None
+        return
+      if self._pending is None or self._pending["message_id"] != value["request_id"]:
+        raise Reject("cancel request ID does not match pending inference")
+      if hasattr(self, "_store"):
+        self._store.withdraw(value["request_id"])
+      if self._submitted:
+        self._service.input({"port": "cancel", "payload": value})
+      else:
+        self._receive(
+          {
+            "payload": {
+              "request_id": value["request_id"],
+              "run_id": self.context.run_id,
+              "revision": self.context.revision,
+              "model": self.settings.model,
+              "status": "cancelled",
+            }
+          }
+        )
+        self._pending = None
+        self._prepared = None
+        self._advance()
 
   def on_text(self, value: dict[str, Any]) -> None:
     with self._lock:
@@ -148,45 +154,67 @@ class GraphRuntime(Node[GraphSettings]):
         raise Reject("model inference stopped for this Run")
       if self._pending is not None:
         raise Reject("model inference busy")
-      if self.settings.input_protocol == "model_input/1":
-        try:
-          self._prepared = bind_model_input(
-            value, self._image, self._image_source, self.settings
-          )
-        except (KeyError, TypeError, ValueError) as error:
-          raise Reject("invalid model_input/1 request or image binding") from error
+      try:
+        self._prepared = bind_model_input(
+          value, self._image, self._image_source, self.settings
+        )
+      except (KeyError, TypeError, ValueError) as error:
+        raise Reject("invalid model_input/1 request or image binding") from error
       self._last = {}
       self._budgeted = False
+      self._observing = False
       self._submitted = False
       self._pending = copy.deepcopy(value)
       self._wake.set()
 
   def on_request(self, value: dict[str, Any]) -> None:
-    """Admit a complete request without the small text_message envelope."""
+    try:
+      self._offer(value, observing=False)
+    except Exception:
+      if hasattr(self, "_store"):
+        self._store.withdraw(value["request_id"])
+      raise
+
+  def on_observation(self, value: dict[str, Any]) -> None:
+    """Keep only the latest fully bound observation while inference is occupied."""
+    self._offer(value, observing=True)
+
+  def _offer(self, value: dict[str, Any], *, observing: bool) -> None:
     with self._lock:
-      if self.settings.input_protocol != "model_input/1":
-        raise Reject("large model requests require model_input/1")
       if self._closed:
         raise Reject("model inference stopped for this Run")
       if self._pending is not None:
-        raise Reject("model inference busy")
+        if self._next is not None and not self._next[2]:
+          if observing:
+            return
+          raise Reject("model inference busy")
+        if not observing and not self._observing:
+          raise Reject("model inference busy")
       if self.settings.model is None:
         raise Reject("budgeted model requests require an explicit model alias")
+      key = value["request_id"]
       prepared = bind_request(
-        value, value["request_id"], self._image, self._image_source, self.settings
+        value, key, self._image, self._image_source, self.settings
       )
-      self._prepared = prepared
-      self._budgeted = True
-      self._last = {}
-      self._submitted = False
-      self._pending = {
-        "message_id": value["request_id"],
-        "source_id": self._node_path(),
-        "source_time": utc_timestamp(),
-        "sequence": 0,
-        "text": "",
-      }
-      self._wake.set()
+      self._next = (key, prepared, observing)
+      self._advance()
+
+  def _advance(self) -> None:
+    if self._closed or self._pending is not None or self._next is None:
+      return
+    key, self._prepared, self._observing = self._next
+    self._next = None
+    self._budgeted = True
+    self._last = {}
+    self._submitted = False
+    self._pending = {
+      "message_id": key,
+      "source_id": self._node_path(),
+      "source_time": utc_timestamp(),
+      "sequence": 0,
+      "text": "",
+    }
+    self._wake.set()
 
   def status(self) -> dict[str, Any]:
     with self._lock:
@@ -200,34 +228,11 @@ class GraphRuntime(Node[GraphSettings]):
       with self._lock:
         value = self._pending
         prepared = self._prepared
-        image = copy.deepcopy(self._image) if prepared is None else None
         budgeted = getattr(self, "_budgeted", False)
       if value is None:
         continue
       try:
         key = value["message_id"]
-        if prepared is None:
-          parsed = (
-            action_object(value["text"])
-            if value["text"].lstrip().startswith("{")
-            else None
-          )
-          messages = (
-            parsed["messages"]
-            if parsed is not None and "messages" in parsed
-            else [{"role": "user", "content": value["text"]}]
-          )
-          if image is not None and (
-            parsed is None or parsed.get("use_image") is not False
-          ):
-            messages[-1]["content"] = [
-              {"type": "text", "text": messages[-1]["content"]},
-              {
-                "type": "image_url",
-                "image_url": {"url": "data:image/jpeg;base64," + image["data"]},
-              },
-            ]
-          prepared = {"request_id": key, "messages": messages}
         with self._lock:
           if self._pending is not value or self._closed or stopped.is_set():
             continue
@@ -243,8 +248,7 @@ class GraphRuntime(Node[GraphSettings]):
           if result.get("status") != "running":
             break
           stopped.wait(self.settings.poll_interval_seconds)
-        if result.get("status") in {"cancelled", "timeout"}:
-          self._service.wait_for_worker()
+        self._service.wait_for_worker()
         if not stopped.is_set() and not self._closed:
           if (
             result.get("status") != "completed" or result.get("finish_reason") != "stop"
@@ -253,6 +257,7 @@ class GraphRuntime(Node[GraphSettings]):
           with self._lock:
             self._pending = None
             self._prepared = None
+            self._advance()
           self.text.publish(
             {
               **value,
@@ -263,36 +268,20 @@ class GraphRuntime(Node[GraphSettings]):
       except (OSError, ValueError, TypeError, KeyError) as error:
         if not stopped.is_set() and not self._closed:
           self.logger.warning("model_inference_failed", error_type=type(error).__name__)
-        if (
-          not stopped.is_set()
-          and not self._closed
-          and self.settings.input_protocol == "legacy"
-        ):
-          with self._lock:
-            if self._pending is value:
-              self._pending = None
-              self._prepared = None
-          self.text.publish(
-            {
-              **value,
-              "source_id": self._node_path(),
-              "text": canonical(
-                {
-                  "request_id": value["message_id"],
-                  "ok": False,
-                  "outcome": "rejected",
-                  "error": str(error)[:512],
-                }
-              ),
-            }
-          )
       finally:
         with self._lock:
           if self._pending is value:
             self._pending = None
             self._prepared = None
+            if not stopped.is_set():
+              self._advance()
+          if hasattr(self, "_store"):
+            self._store.release(value["message_id"])
 
   def on_stop(self) -> None:
+    with self._lock:
+      self._closed = True
+      self._next = None
     if hasattr(self, "_service"):
       self._service.stop()
     self._wake.set()

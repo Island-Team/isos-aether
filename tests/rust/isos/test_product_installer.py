@@ -24,9 +24,18 @@ class ProductInstallerTest(unittest.TestCase):
     self.checkout.mkdir()
     shutil.copy2(ROOT / "install.sh", self.checkout / "install.sh")
     shutil.copy2(ROOT / "isos.sh", self.checkout / "isos.sh")
+    # The all-component dev build invokes only the local source rebuild.
+    launcher = self.checkout / "isos"
+    launcher.write_text(
+      '#!/bin/sh\n[ "$ISOS_MODE:$*" = "dev:pkg rebuild-sources" ]\n'
+    )
+    launcher.chmod(0o755)
     (self.checkout / "scripts").mkdir()
     for name in (
-      "jsonl_log.py", "install_config.py", "load_env.py", "log_directory.py",
+      "jsonl_log.py",
+      "install_config.py",
+      "load_env.py",
+      "log_directory.py",
       "authoring_sdk_inventory.py",
     ):
       shutil.copy2(ROOT / "scripts" / name, self.checkout / "scripts" / name)
@@ -91,7 +100,8 @@ class ProductInstallerTest(unittest.TestCase):
       ROOT / "contract/catalog.json", self.checkout / "contract/catalog.json"
     )
     shutil.copy2(
-      ROOT / "contract/version-support.toml", self.checkout / "contract/version-support.toml"
+      ROOT / "contract/version-support.toml",
+      self.checkout / "contract/version-support.toml",
     )
     for directory in (
       "ei/bin",
@@ -102,8 +112,8 @@ class ProductInstallerTest(unittest.TestCase):
     ):
       (self.checkout / directory).mkdir(parents=True)
     (self.checkout / "config").mkdir()
-    for name in ("ei", "prompt", "eos", "isos", "ui"):
-      shutil.copy2(ROOT / f"config/{name}.toml", self.checkout / f"config/{name}.toml")
+    for name in ("ei.toml", "prompt.md", "eos.toml", "isos.toml", "ui.toml"):
+      shutil.copy2(ROOT / f"config/{name}", self.checkout / f"config/{name}")
     (self.checkout / "config/isos").mkdir()
     ei = self.checkout / "ei/bin/ei"
     ei.write_text("#!/bin/sh\nexit 0\n")
@@ -194,8 +204,17 @@ esac
 
   def run_install(self, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-      ["bash", str(self.checkout / "install.sh"), "--prefix", str(self.prefix), *args],
-      text=True, capture_output=True, check=False, env=self.env,
+      [
+        "bash",
+        str(self.checkout / "install.sh"),
+        "--prefix",
+        str(self.prefix),
+        *args,
+      ],
+      text=True,
+      capture_output=True,
+      check=False,
+      env=self.env,
     )
 
   def test_source_install_and_bundle_roundtrip(self) -> None:
@@ -213,7 +232,9 @@ esac
     self.assertIn("--require-hashes --requirements", dependencies)
     self.assertIn("--no-deps", wheels)
     self.assertNotIn("fixture-runtime", wheels)
-    self.assertFalse((self.prefix / "current/.ei-runtime-requirements.txt").exists())
+    self.assertFalse(
+      (self.prefix / "current/.ei-runtime-requirements.txt").exists()
+    )
     for name in ("aether-profile", "aether-runtime", "aether-server"):
       self.assertTrue((self.prefix / "current/libexec" / name).is_file())
     self.assertTrue(
@@ -315,23 +336,36 @@ esac
     )
     installed_config_dir = self.prefix / "current/share/isos/config"
     self.assertEqual(
-      sorted(path.name for path in installed_config_dir.glob("*.toml")),
-      ["ei.toml", "eos.toml", "isos.toml", "prompt.toml", "ui.toml"],
+      sorted(
+        path.name for path in installed_config_dir.iterdir() if path.is_file()
+      ),
+      ["ei.toml", "eos.toml", "isos.toml", "prompt.md", "ui.toml"],
     )
-    for name in ("ei", "prompt", "eos", "isos", "ui"):
-      installed = installed_config_dir / f"{name}.toml"
+    for name in ("ei.toml", "prompt.md", "eos.toml", "isos.toml", "ui.toml"):
+      installed = installed_config_dir / name
       self.assertFalse(installed.is_symlink())
-      self.assertEqual(installed.read_bytes(), (self.checkout / f"config/{name}.toml").read_bytes())
+      self.assertEqual(
+        installed.read_bytes(), (self.checkout / f"config/{name}").read_bytes()
+      )
     self.assertTrue(archive.is_file())
     release = json.loads((self.prefix / "current/RELEASE.json").read_text())
     self.assertEqual(release["product_version"], "0.2.2")
     self.assertEqual(release["schema_version"], "1")
     sdk = self.prefix / "current/share/isos/sdk"
     inventory = (sdk / "SDK.json").read_bytes()
-    self.assertEqual(hashlib.sha256(inventory).hexdigest(), release["authoring_sdk_sha256"])
+    self.assertEqual(
+      hashlib.sha256(inventory).hexdigest(), release["authoring_sdk_sha256"]
+    )
     sdk_files = json.loads(inventory)["files"]
-    for relative in ("rust/Cargo.toml", "include/isos_node_json.hpp", "types/text_message/descriptor.json"):
-      self.assertEqual(hashlib.sha256((sdk / relative).read_bytes()).hexdigest(), sdk_files[relative])
+    for relative in (
+      "rust/Cargo.toml",
+      "include/isos_node_json.hpp",
+      "types/text_message/descriptor.json",
+    ):
+      self.assertEqual(
+        hashlib.sha256((sdk / relative).read_bytes()).hexdigest(),
+        sdk_files[relative],
+      )
     checksum = subprocess.run(
       ["sha256sum", "-c", archive.name + ".sha256"],
       cwd=self.root,
@@ -379,7 +413,9 @@ esac
         self.assertNotIn("ISOS_CONFIG", values)
         self.assertNotIn("ISOSUI_CONFIG", values)
 
-  def test_launchers_inherit_shared_selector_unless_ui_selector_is_explicit(self) -> None:
+  def test_launchers_inherit_shared_selector_unless_ui_selector_is_explicit(
+    self,
+  ) -> None:
     result = self.run_install("--no-build")
     self.assertEqual(result.returncode, 0, result.stderr)
     binary = self.checkout / "target/debug/isos"
@@ -397,24 +433,38 @@ esac
     )
     for program, cwd, mode in launches:
       for ui in (None, ui_override):
-        with self.subTest(program=str(program), cwd=str(cwd), mode=mode, ui=bool(ui)):
+        with self.subTest(
+          program=str(program), cwd=str(cwd), mode=mode, ui=bool(ui)
+        ):
           env = {
-            **self.env, "ISOS_MODE": mode, "ISOS_CONFIG": str(shared),
+            **self.env,
+            "ISOS_MODE": mode,
+            "ISOS_CONFIG": str(shared),
             "ISOS_INSTALL_ROOT": str(self.prefix),
           }
           if ui is not None:
             env["ISOSUI_CONFIG"] = str(ui)
           reply = subprocess.run(
-            [str(program), "--dump-env"], cwd=cwd, env=env,
-            text=True, capture_output=True, check=True,
+            [str(program), "--dump-env"],
+            cwd=cwd,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=True,
           )
           values = dict(
-            line.split("=", 1) for line in reply.stdout.splitlines() if "=" in line
+            line.split("=", 1)
+            for line in reply.stdout.splitlines()
+            if "=" in line
           )
           self.assertEqual(values["ISOS_CONFIG"], str(shared))
-          self.assertEqual(values.get("ISOSUI_CONFIG"), str(ui) if ui is not None else None)
+          self.assertEqual(
+            values.get("ISOSUI_CONFIG"), str(ui) if ui is not None else None
+          )
 
-  def test_source_launchers_load_checkout_dotenv_with_process_precedence(self) -> None:
+  def test_source_launchers_load_checkout_dotenv_with_process_precedence(
+    self,
+  ) -> None:
     result = self.run_install("--no-build")
     self.assertEqual(result.returncode, 0, result.stderr)
     binary = self.checkout / "target/debug/isos"
@@ -427,34 +477,53 @@ esac
     for mode in ("dev", "product"):
       for exported in (None, "18001", ""):
         with self.subTest(mode=mode, exported=exported):
-          env = {**self.env, "ISOS_MODE": mode, "ISOS_INSTALL_ROOT": str(self.prefix)}
+          env = {
+            **self.env,
+            "ISOS_MODE": mode,
+            "ISOS_INSTALL_ROOT": str(self.prefix),
+          }
           if exported is not None:
             env["ISOS_HTTP_PORT"] = exported
           reply = subprocess.run(
-            [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root, env=env,
-            text=True, capture_output=True, check=True,
+            [str(self.checkout / "isos.sh"), "--dump-env"],
+            cwd=self.root,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=True,
           )
           values = dict(
-            line.split("=", 1) for line in reply.stdout.splitlines() if "=" in line
+            line.split("=", 1)
+            for line in reply.stdout.splitlines()
+            if "=" in line
           )
           self.assertEqual(
-            values["ISOS_HTTP_PORT"], "17001" if exported is None else exported
+            values["ISOS_HTTP_PORT"],
+            "17001" if exported is None else exported,
           )
           self.assertEqual(values["ISOS_ENV_NOTE"], "a value with spaces")
           self.assertEqual(values["ISOS_MODE"], mode)
 
     installed = subprocess.run(
-      [str(self.prefix / "bin/isos"), "--dump-env"], cwd=self.root, env=self.env,
-      text=True, capture_output=True, check=True,
+      [str(self.prefix / "bin/isos"), "--dump-env"],
+      cwd=self.root,
+      env=self.env,
+      text=True,
+      capture_output=True,
+      check=True,
     )
     self.assertNotIn("ISOS_HTTP_PORT=", installed.stdout)
     self.assertNotIn("ISOS_ENV_NOTE=", installed.stdout)
 
-  def test_source_installer_loads_checkout_dotenv_prefix_with_process_precedence(self) -> None:
+  def test_source_installer_loads_checkout_dotenv_prefix_with_process_precedence(
+    self,
+  ) -> None:
     configured = self.root / "dotenv-prefix"
     exported = self.root / "exported-prefix"
     (self.checkout / ".env").write_text(f'ISOS_INSTALL_ROOT="{configured}"\n')
-    (self.root / ".env").write_text(f'ISOS_INSTALL_ROOT="{self.root / "wrong-prefix"}"\n')
+    (self.root / ".env").write_text(
+      f'ISOS_INSTALL_ROOT="{self.root / "wrong-prefix"}"\n'
+    )
     for override, expected in ((None, configured), (exported, exported)):
       with self.subTest(exported=bool(override)):
         env = dict(self.env)
@@ -462,7 +531,11 @@ esac
           env["ISOS_INSTALL_ROOT"] = str(override)
         result = subprocess.run(
           ["bash", str(self.checkout / "install.sh"), "--no-build"],
-          cwd=self.root, env=env, text=True, capture_output=True, check=False,
+          cwd=self.root,
+          env=env,
+          text=True,
+          capture_output=True,
+          check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((expected / "current/MANIFEST.sha256").is_file())
@@ -483,7 +556,9 @@ esac
       ).is_file()
     )
 
-  def test_install_prefix_uses_shared_configuration_and_specific_selector(self) -> None:
+  def test_install_prefix_uses_shared_configuration_and_specific_selector(
+    self,
+  ) -> None:
     shared = self.root / "shared.toml"
     specific = self.root / "specific.toml"
     shared_prefix = self.root / "shared-prefix"
@@ -499,8 +574,15 @@ esac
     ):
       with self.subTest(selectors=sorted(extra)):
         reply = subprocess.run(
-          ["python3", str(self.checkout / "scripts/install_config.py"), str(self.checkout)],
-          env={**self.env, **extra}, text=True, capture_output=True, check=True,
+          [
+            "python3",
+            str(self.checkout / "scripts/install_config.py"),
+            str(self.checkout),
+          ],
+          env={**self.env, **extra},
+          text=True,
+          capture_output=True,
+          check=True,
         )
         self.assertEqual(reply.stdout.strip(), str(expected))
 
@@ -509,12 +591,20 @@ esac
     for selector in ("ISOS_CONFIG", "ISOS_INSTALL_CONFIG"):
       with self.subTest(invalid_selector=selector):
         reply = subprocess.run(
-          ["python3", str(self.checkout / "scripts/install_config.py"), str(self.checkout)],
+          [
+            "python3",
+            str(self.checkout / "scripts/install_config.py"),
+            str(self.checkout),
+          ],
           env={**self.env, selector: str(invalid)},
-          text=True, capture_output=True, check=False,
+          text=True,
+          capture_output=True,
+          check=False,
         )
         self.assertNotEqual(reply.returncode, 0)
-        self.assertIn("unknown IsOS configuration section: instal", reply.stderr)
+        self.assertIn(
+          "unknown IsOS configuration section: instal", reply.stderr
+        )
 
   def test_explicit_missing_install_configuration_rejects_even_with_prefix(
     self,
@@ -548,6 +638,7 @@ esac
       "isos/isos.toml",
       "isosui.toml",
       "ei/island.toml",
+      "ei/prompt.md",
       "auth.json",
       "package-sources.json",
       *[f"ei/{name}.toml" for name in ("ei", "models", "modes", "prompts")],
@@ -566,18 +657,24 @@ esac
     result = self.run_install("--no-build", "--bundle-output", str(archive))
     self.assertEqual(result.returncode, 0, result.stderr)
     release = self.prefix / "current"
-    names = ("ei", "prompt", "eos", "isos", "ui")
+    names = ("ei.toml", "prompt.md", "eos.toml", "isos.toml", "ui.toml")
     self.assertEqual(
-      sorted(path.name for path in (release / "share/isos/config").glob("*.toml")),
-      sorted(f"{name}.toml" for name in names),
+      sorted(
+        path.name
+        for path in (release / "share/isos/config").iterdir()
+        if path.is_file()
+      ),
+      sorted(names),
     )
     for name in names:
       self.assertEqual(
-        (release / f"share/isos/config/{name}.toml").read_bytes(),
-        (self.checkout / f"config/{name}.toml").read_bytes(),
+        (release / f"share/isos/config/{name}").read_bytes(),
+        (self.checkout / f"config/{name}").read_bytes(),
       )
     for obsolete in ("etc", "share/defaults"):
-      self.assertEqual(list((release / "share/isos/ei" / obsolete).rglob("*.toml")), [])
+      self.assertEqual(
+        list((release / "share/isos/ei" / obsolete).rglob("*.toml")), []
+      )
     for path in release.rglob("*"):
       self.assertFalse(path.is_symlink())
       if path.is_file():
@@ -598,8 +695,12 @@ esac
 
     def launch() -> str:
       return subprocess.run(
-        [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
-        text=True, capture_output=True, check=True, env=self.env,
+        [str(self.checkout / "isos.sh"), "--dump-env"],
+        cwd=self.root,
+        text=True,
+        capture_output=True,
+        check=True,
+        env=self.env,
       ).stdout
 
     self.assertIn("ISOS_MODE=dev", launch())
@@ -635,15 +736,24 @@ esac
         else:
           dotenv.write_text(contents)
         reply = subprocess.run(
-          [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
-          env={**self.env, "ISOS_INSTALL_ROOT": str(self.prefix), **overrides},
-          text=True, capture_output=True, check=True,
+          [str(self.checkout / "isos.sh"), "--dump-env"],
+          cwd=self.root,
+          env={
+            **self.env,
+            "ISOS_INSTALL_ROOT": str(self.prefix),
+            **overrides,
+          },
+          text=True,
+          capture_output=True,
+          check=True,
         )
         self.assertIn(f"ISOS_MODE={expected}\n", reply.stdout)
 
   def test_dev_build_does_not_execute_package_refresh(self) -> None:
     shutil.copy2(ROOT / "install_dev.sh", self.checkout / "install_dev.sh")
-    other_env = '# Preserve this note\nLOCAL_FEATURE="unchanged value"\nISOS_MODE=product\n'
+    other_env = (
+      '# Preserve this note\nLOCAL_FEATURE="unchanged value"\nISOS_MODE=product\n'
+    )
     (self.checkout / ".env").write_text(other_env)
     (self.checkout / "config/isos/launch.toml").unlink()
     custom = self.checkout / "custom-target/debug/isos"
@@ -672,8 +782,11 @@ esac
       "import sys\nraise SystemExit(1 if sys.argv[2] == 'check' else 0)\n"
     )
     result = subprocess.run(
-      ["bash", str(self.checkout / "install_dev.sh")], cwd=self.root,
-      text=True, capture_output=True, check=False,
+      ["bash", str(self.checkout / "install_dev.sh")],
+      cwd=self.root,
+      text=True,
+      capture_output=True,
+      check=False,
       env={**self.env, "CARGO_TARGET_DIR": "custom-target"},
     )
     self.assertEqual(result.returncode, 0, result.stderr)
@@ -704,21 +817,44 @@ esac
       executable.chmod(0o755)
 
     cases = (
-      (("--ui",), ("npm ci --engine-strict", "npm run build:local", "npm run build:tui"),
-       ("cargo build", "uv sync")),
-      (("--rust",), ("cargo build --locked --workspace",), ("npm run", "uv sync")),
-      (("--python",), ("cargo build --locked -p island-foundation -p island-node-sdk", "uv sync"),
-       ("node ", "npm ")),
-      (("--build-only",), ("cargo build --locked --workspace", "npm run build:local", "generate_eos_proto.py"),
-       ("npm ci", "uv sync")),
+      (
+        ("--ui",),
+        ("npm ci --engine-strict", "npm run build:local", "npm run build:tui"),
+        ("cargo build", "uv sync"),
+      ),
+      (
+        ("--rust",),
+        ("cargo build --locked --workspace",),
+        ("npm run", "uv sync"),
+      ),
+      (
+        ("--python",),
+        (
+          "cargo build --locked -p island-foundation -p island-node-sdk",
+          "uv sync",
+        ),
+        ("node ", "npm "),
+      ),
+      (
+        ("--build-only",),
+        (
+          "cargo build --locked --workspace",
+          "npm run build:local",
+          "generate_eos_proto.py",
+        ),
+        ("npm ci", "uv sync"),
+      ),
     )
     for flags, expected, excluded in cases:
       with self.subTest(flags=flags):
         trace.unlink(missing_ok=True)
         result = subprocess.run(
           ["bash", str(self.checkout / "install_dev.sh"), *flags],
-          cwd=self.root, env={**self.env, "TEST_DEV_TRACE": str(trace)},
-          check=False, text=True, capture_output=True,
+          cwd=self.root,
+          env={**self.env, "TEST_DEV_TRACE": str(trace)},
+          check=False,
+          text=True,
+          capture_output=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         commands = trace.read_text()
@@ -748,8 +884,16 @@ esac
     self.env["HOME"] = str(home)
     self.env.pop("CARGO_HOME", None)
     self.env["PATH"] = f"{self.root}/fake-bin:/usr/bin:/bin"
-    self.assertNotIn("cargo", subprocess.run(["/usr/bin/env", "sh", "-c", "command -v cargo"],
-                                             env=self.env, text=True, capture_output=True, check=False).stdout)
+    self.assertNotIn(
+      "cargo",
+      subprocess.run(
+        ["/usr/bin/env", "sh", "-c", "command -v cargo"],
+        env=self.env,
+        text=True,
+        capture_output=True,
+        check=False,
+      ).stdout,
+    )
     result = self.run_install()
     self.assertEqual(result.returncode, 0, result.stderr)
     self.assertIn("build --locked --release --workspace", called.read_text())

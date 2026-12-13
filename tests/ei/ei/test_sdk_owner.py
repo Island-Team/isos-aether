@@ -246,7 +246,7 @@ def test_arbitrary_startup_exception_rolls_back_and_reaps_health_worker(
 
   with _owner(tmp_path, monkeypatch) as (server, path, request):
 
-    def fail_start(*args):
+    def fail_start(*args, config_root=None):
       children.append(server.worker)
       server.custom_nodes["partial"] = Partial()
       raise failure("startup failed")
@@ -276,7 +276,7 @@ def test_failed_startup_stop_keeps_unproven_nodes_and_allows_stop_retry(
   bad = Partial("bad", True)
   with _owner(tmp_path, monkeypatch) as (server, path, request):
 
-    def fail_start(*args):
+    def fail_start(*args, config_root=None):
       children.append(server.worker)
       server.custom_nodes.update(
         {"first": Partial("first"), "bad": bad, "last": Partial("last")}
@@ -319,7 +319,7 @@ def test_runtime_failure_degrades_owner_health_without_blocking_peer(
 
     paths = ("ei/bridge/sdk/failing", "ei/bridge/sdk/peer")
 
-    def select(*args):
+    def select(*args, config_root=None):
       assert server.node_logs is not None
       for path in paths:
         context = NodeContext(

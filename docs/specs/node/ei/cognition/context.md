@@ -6,9 +6,64 @@
 
 **Node declarations** [`part`](../../../../../ei/node/cognition/context/part.py), [`compiler`](../../../../../ei/node/cognition/context/compiler.py)
 
-The part and compiler nodes combine per-part status and an operator goal into one inference request. The compile input triggers the request. For a graph with a combined robot snapshot, the robot context node instead drives its own session from that snapshot and the goal.
+The part and compiler nodes combine per-part status and an operator goal into one inference request. The compile input triggers the request. In the MuJoCo demo, Observations reads the pool, Environment assembles model requests, Mission records model output and Bridge Execute handles execution.
 
 The [Cognition types][doc:types.cognition] define the complete shared payloads. Part and compiler ports use `in_process` / `event` with `json_v1` / `application/json`. Shared text and part payloads have a 65,536-byte ceiling.
+
+## ei.cognition.context.observations@v0.2
+
+[Observations](../../../../../ei/node/cognition/context/observations.py) caches EOS pool updates for this Run. Each poll reads the authored snapshot source if the cache is absent or stale. Freshness includes each member’s reported age and elapsed local time. A missing or stale snapshot suppresses the batch. A fresh optional JPEG precedes the snapshot on the in-process links to Environment. The snapshot closes each batch even when unchanged, so queued text can use the latest evidence. Stop cancels polling and fences publication.
+
+<!-- ei-node:ei.cognition.context.observations@v0.2:ports:start -->
+
+| Direction | Port | Data type | Class | Carrier / delivery | Cardinality / required |
+| --- | --- | --- | --- | --- | --- |
+| Input | `snapshot` | `robot_snapshot@v0.1` | observation | `unix_socket` / `event` | one / true |
+| Input | `image` | `image_frame@v0.2` | image | `unix_socket` / `event` | one / false |
+| Output | `snapshot` | `robot_snapshot@v0.1` | observation | `in_process` / `event` | many / false |
+| Output | `image` | `image_frame@v0.2` | image | `in_process` / `event` | many / false |
+
+<!-- ei-node:ei.cognition.context.observations@v0.2:ports:end -->
+
+<!-- ei-node:ei.cognition.context.observations@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `poll_interval_seconds` | number | `1.0` | false | 0.05..60 |
+| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
+| `stop_timeout_seconds` | number | `5.0` | false | 0.1..30 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+
+<!-- ei-node:ei.cognition.context.observations@v0.2:settings:end -->
+
+## ei.cognition.context.environment@v0.2
+
+[Environment](../../../../../ei/node/cognition/context/environment.py) uses the [Markdown arrangement][doc:design.ei.cognition.context] loaded once at Run initialization. Connect both observation ports to the same Observations instance, omitting the image link for text-only inference. Each fresh snapshot advances one pending message from [UI Speak text][doc:node.isos-ui.text] in arrival order. The optional JPEG is published first and its sample and digest identify it in the model input. Without pending text, a changed snapshot or image sample produces a read-only `observation`.
+
+For an explicit `hear_text` string, Environment validates the sender and event identifiers and assigns a request ID, then freezes the goal and snapshot before publishing `request`. The Run-local `system2_state_v1` store supplies conversation history and execution status. Only explicit requests retain evidence for [Bridge Execute][doc:nodes.ei.bridge.command]. All three outputs feed inference. No start signal or model result is required. Stop clears pending text and image state.
+
+<!-- ei-node:ei.cognition.context.environment@v0.2:ports:start -->
+
+| Direction | Port | Data type | Class | Carrier / delivery | Cardinality / required |
+| --- | --- | --- | --- | --- | --- |
+| Input | `hear_text` | `string@v0.1` | event | `unix_socket` / `event` | one / false |
+| Input | `snapshot` | `robot_snapshot@v0.1` | observation | `in_process` / `event` | one / true |
+| Input | `image` | `image_frame@v0.2` | image | `in_process` / `event` | one / false |
+| Output | `image` | `image_frame@v0.2` | event | `in_process` / `event` | many / false |
+| Output | `request` | `model_input@v0.1` | event | `in_process` / `event` | many / false |
+| Output | `observation` | `model_input@v0.1` | event | `in_process` / `event` | many / false |
+
+<!-- ei-node:ei.cognition.context.environment@v0.2:ports:end -->
+
+<!-- ei-node:ei.cognition.context.environment@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `retained_events` | integer | `4096` | false | 1..65536 |
+
+<!-- ei-node:ei.cognition.context.environment@v0.2:settings:end -->
 
 ## ei.cognition.context.part@v0.2
 
@@ -76,13 +131,11 @@ The former `ei.cognition.context.builder@v0.2` is removed from the public catalo
 
 Declarations, settings and direct adapters live in [`part.py`](../../../../../ei/node/cognition/context/part.py) and [`compiler.py`](../../../../../ei/node/cognition/context/compiler.py); shared freshness checks live in `context/context.py`.
 
-## Detailed references
-
-- [Robot context node][doc:node.ei-cognition.context.robot]
-
 <!-- doc-links:start -->
+[doc:design.ei.cognition.context]: <../../../core/ei/context.md>
 [doc:node.ei-cognition]: <../cognition.md>
-[doc:node.ei-cognition.context.robot]: <context/robot.md>
+[doc:node.isos-ui.text]: <../../isos/ui/text.md>
+[doc:nodes.ei.bridge.command]: <../bridge/command.md>
 [doc:nodes.ei.cognition.context:zh]: <../../../../../docs_cn/specs/node/ei/cognition/context_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition.md>

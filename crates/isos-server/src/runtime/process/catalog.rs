@@ -374,6 +374,8 @@ pub(crate) fn merge_ei_stage_catalog(catalog: &mut Value, reply: &Value) -> Resu
       .remove("settings_fields");
     crate::domain::registry::node_schema::validate_type_idl(&normalized)
       .with_context(|| format!("EI wrapper {id} violates shared node IDL"))?;
+    island_node_sdk::validate_endpoints(&normalized)
+      .with_context(|| format!("EI wrapper {id} has inconsistent port types or endpoints"))?;
     let types = catalog["types"]
       .as_array_mut()
       .context("aggregate catalog lacks types")?;
@@ -817,7 +819,8 @@ mod ei_stage_catalog_tests {
       .collect();
     let expected: BTreeSet<_> = [
       "isos.ui.button.trigger@v0.2",
-      "isos.ui.text.input@v0.2",
+      "isos.ui.text.speak_text@v0.2",
+      "isos.ui.text.hear_text@v0.2",
       "isos.ui.monitor.camera@v0.2",
       "isos.ui.model.monitor@v0.2",
       "isos.ui.control.camera@v0.2",

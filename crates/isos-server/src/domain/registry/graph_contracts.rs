@@ -38,6 +38,8 @@ fn port_profile(node: &Value) -> Value {
   for (direction, port) in ports(node) {
     let mut projected = json!({"name": port["name"], "type_id": port["data_type"]});
     for field in [
+      "port_type",
+      "port_types",
       "transport",
       "delivery_mode",
       "data_class",
@@ -143,6 +145,25 @@ pub(crate) fn type_usage(nodes: &[Value]) -> BTreeMap<&str, Vec<PortUse<'_>>> {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn reviewed_profile_preserves_explicit_types_and_legacy_absence() {
+    let mut node = json!({"id":"ei.bridge.test.example@v0.2",
+      "inputs":[{"name":"input","data_type":"sample@v1.0"}]});
+    assert_eq!(
+      port_profile(&node)["inputs"][0],
+      json!({"name":"input","type_id":"sample@v1.0"})
+    );
+    let legacy = port_profile_digests(std::slice::from_ref(&node)).unwrap();
+    node["inputs"][0]["port_type"] = json!("action");
+    node["inputs"][0]["port_types"] = json!(["action", "service"]);
+    assert_eq!(
+      port_profile(&node)["inputs"][0],
+      json!({"name":"input","type_id":"sample@v1.0","port_type":"action",
+        "port_types":["action","service"]})
+    );
+    assert_ne!(legacy, port_profile_digests(&[node]).unwrap());
+  }
 
   #[test]
   fn indexes_public_ports_in_all_cores_with_exact_package_attribution() {

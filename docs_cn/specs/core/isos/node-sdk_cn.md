@@ -15,7 +15,7 @@ IsOS UI 节点通过标准保存图配置档选择已注册的类型及设置。
 | 组件 | 事件 | 所属服务器路径 |
 | --- | --- | --- |
 | `button` | `activate` | [按钮激活][doc:interfaces.server.isos.node-events] |
-| `text_input` | `submit` | [输入提交][doc:interfaces.server.isos.robot-input] |
+| `text_speak` | `submit` | [输入提交][doc:interfaces.server.isos.text-input] |
 
 浏览器渲染组件并提交类型化请求。Rust 节点使用准入的事件构建发布。跨所属方投递使用精确的已应用路由及接收方的准入规则。浏览器不能指定自定义路由或授权。
 
@@ -103,7 +103,7 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 [doc:develop.node-execution]: <../../../develop/node-execution_cn.md>
 [doc:interfaces.server.isos.node-events]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:interfaces.server.isos.robot-input]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-robot-input>
+[doc:interfaces.server.isos.text-input]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-text-input>
 [doc:sdk.isos:en]: <../../../../docs/specs/core/isos/node-sdk.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors_cn.md#doc-sdk-node-node-data-types>
 <!-- doc-links:end -->

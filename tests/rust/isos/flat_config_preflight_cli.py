@@ -71,11 +71,11 @@ class FlatConfigPreflight(unittest.TestCase):
             leaf = generated / "v2" / revision / generation
             manifest = json.loads((leaf / "manifest.json").read_text())
             captured = {item["path"] for item in manifest["defaults"]}
-            self.assertTrue({"ei.toml", "prompt.toml", "eos.toml"} <= captured)
+            self.assertTrue({"ei.toml", "prompt.md", "eos.toml"} <= captured)
             self.assertFalse({"ui.toml", "isos.toml", "auth.json"} & captured)
             self.assertFalse((leaf / "ei/auth.json").exists())
             self.assertFalse((leaf / "ei/graph-pool").exists())
-            self.assertTrue((leaf / "ei/prompt.toml").is_file())
+            self.assertTrue((leaf / "ei/prompt.md").is_file())
             self.assertTrue((leaf / "ei/profiles/isos.toml").is_file())
             (component / "ui.toml").write_text("different unrelated malformed TOML {{{")
             run("config", "apply", graph, "--revision", revision)

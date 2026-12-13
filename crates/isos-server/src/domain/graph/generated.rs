@@ -25,10 +25,10 @@ use std::{
 
 // Owner-rendered execution overlays remain private generated interfaces.
 const REQUIRED_EI: &[&str] = &["ei.toml", "modes.toml", "profiles/isos.toml"];
-const REQUIRED_FACTORY_EI: &[&str] = &["ei.toml", "prompt.toml", "eos.toml"];
+const REQUIRED_FACTORY_EI: &[&str] = &["ei.toml", "prompt.md", "eos.toml"];
 const EI_INPUTS: &[&str] = &[
   "ei.toml",
-  "prompt.toml",
+  "prompt.md",
   "eos.toml",
   "models.toml",
   "modes.toml",
@@ -508,11 +508,15 @@ fn walk_ei_inputs(root: &Path, source: &str) -> Result<(Vec<DefaultEntry>, Files
     if bytes.len() > 1024 * 1024 || entries.len() >= 128 {
       return Err(unsafe_path("defaults"));
     }
-    if std::str::from_utf8(&bytes)
-      .ok()
-      .and_then(|source| toml::from_str::<toml::Value>(source).ok())
-      .is_none()
-    {
+    // EI owns the Markdown grammar. Capture its exact UTF-8 bytes like every
+    // other applied input and leave section validation to EI initialization.
+    if !std::str::from_utf8(&bytes).is_ok_and(|source| {
+      if child.file_name().is_some_and(|name| name == "prompt.md") {
+        !source.trim().is_empty()
+      } else {
+        toml::from_str::<toml::Value>(source).is_ok()
+      }
+    }) {
       return Err(failure(
         "generated_invalid_default",
         "defaults",
@@ -1699,10 +1703,23 @@ mod tests {
     assert!(!entries.iter().any(|entry| entry.path.contains("auth")));
     fs::write(root.join("models.toml"), "[models]\n").unwrap();
     assert_eq!(walk_ei_inputs(root, "component").unwrap().1.len(), 4);
-    fs::remove_file(root.join("prompt.toml")).unwrap();
+    let prompt = root.join("prompt.md");
+    let markdown = include_bytes!("../../../../../config/prompt.md");
+    fs::write(&prompt, markdown).unwrap();
+    let (updated, files) = walk_ei_inputs(root, "factory").unwrap();
+    assert_ne!(entries, updated);
+    assert!(files.contains(&(PathBuf::from("prompt.md"), markdown.to_vec())));
+    for invalid in [b" ".as_slice(), &[0xff]] {
+      fs::write(&prompt, invalid).unwrap();
+      assert_eq!(
+        walk_ei_inputs(root, "factory").unwrap_err().code,
+        "generated_invalid_default"
+      );
+    }
+    fs::remove_file(prompt).unwrap();
     let entries = walk_ei_inputs(root, "factory").unwrap().0;
     assert!(require_factory_defaults(&entries).is_err());
-    std::os::unix::fs::symlink(root.join("ui.toml"), root.join("prompt.toml")).unwrap();
+    std::os::unix::fs::symlink(root.join("ui.toml"), root.join("prompt.md")).unwrap();
     assert!(walk_ei_inputs(root, "factory").is_err());
   }
 
@@ -2458,7 +2475,7 @@ mod tests {
       })
       .collect();
     require_factory_defaults(&required).unwrap();
-    for omitted in ["ei.toml", "prompt.toml", "eos.toml"] {
+    for omitted in ["ei.toml", "prompt.md", "eos.toml"] {
       let subset: Vec<_> = required
         .iter()
         .filter(|entry| entry.path != omitted)

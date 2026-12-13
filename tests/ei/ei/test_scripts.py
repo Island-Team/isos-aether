@@ -127,7 +127,7 @@ def test_model_script_calls_selection_from_ei_toml(tmp_path: Path) -> None:
     'model = "Gemma4-26B"\n'
     'api_key_env = ""\n'
   )
-  shutil.copy(root.parent / "config/prompt.toml", etc / "prompt.toml")
+  shutil.copy(root.parent / "config/prompt.md", etc / "prompt.md")
   with (etc / "ei.toml").open("a") as target:
     target.write((root.parent / "config/ei.toml").read_text())
   shutil.copy(

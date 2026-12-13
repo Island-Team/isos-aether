@@ -848,7 +848,7 @@ fn identity_with_env(
   Ok(identity.clone())
 }
 
-pub fn prepare_run(paths: &Paths, name: &str, expected_revision: &str) -> Result<()> {
+pub fn prepare_run(paths: &Paths, name: &str, expected_revision: &str) -> Result<Option<PathBuf>> {
   let graph_path = paths.node_graph_path(name);
   let saved =
     graph_contract::read(&graph_path).with_context(|| format!("read {}", graph_path.display()))?;
@@ -871,10 +871,12 @@ pub fn prepare_run(paths: &Paths, name: &str, expected_revision: &str) -> Result
     .map_err(anyhow::Error::new)?;
   // A verified V2 generation already checks current launch paths and bytes.
   // Legacy snapshots still require their separate launch-input validation.
-  if !verify_rendered_snapshot_inner(paths, name, &graph, expected_revision, &prepared.files)? {
+  let root =
+    verify_rendered_snapshot_inner(paths, name, &graph, expected_revision, &prepared.files)?;
+  if root.is_none() {
     verify_launch_inputs(paths, name)?;
   }
-  Ok(())
+  Ok(root)
 }
 
 fn graph_has_nodes(graph: &Value) -> bool {
@@ -1328,11 +1330,11 @@ fn verify_rendered_snapshot_inner(
   graph: &Value,
   graph_revision: &str,
   expected: &[(PathBuf, Vec<u8>)],
-) -> Result<bool> {
-  if crate::domain::graph::generated::selected(paths, name, graph, graph_revision, Some(expected))?
-    .is_some()
+) -> Result<Option<PathBuf>> {
+  if let Some(root) =
+    crate::domain::graph::generated::selected(paths, name, graph, graph_revision, Some(expected))?
   {
-    return Ok(true);
+    return Ok(Some(root));
   }
   verify_revisioned(paths, name, graph, graph_revision)?;
   let root = snapshot_root(paths, name, graph_revision);
@@ -1362,7 +1364,7 @@ fn verify_rendered_snapshot_inner(
       relative.display()
     );
   }
-  Ok(false)
+  Ok(None)
 }
 
 #[cfg(test)]

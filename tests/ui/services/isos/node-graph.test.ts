@@ -146,14 +146,43 @@ describe('current graph reader', () => {
     };
     const notice = nodeGraphReadOnlyReason({ revision: 'saved', graph: draft }, [knownType]);
     expect(notice?.split('\n')).toEqual([
-      'Unsupported node type isos.eos_dispatcher.control.missing@v0.2 at isos/eos_dispatcher/control/command.',
-      'Node type isos.eos_dispatcher.control.external@v0.2 at isos/eos_dispatcher/control/external requires a catalog declaration from vendor/external@source in this profile.',
+      'Unsupported definition isos.eos_dispatcher.control.missing@v0.2 at isos/eos_dispatcher/control/command.',
+      'Definition isos.eos_dispatcher.control.external@v0.2 at isos/eos_dispatcher/control/external requires a catalog declaration from vendor/external@source in this profile.',
     ]);
   });
 
   it('blocks unknown versions, unknown types, and missing catalog without server guidance', () => {
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: { ...graph, version: '2.0.0' } }, [knownType])).toContain('Unsupported graph version');
-    expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: { ...graph, cores: { ...graph.cores, isos: { layers: { eos_dispatcher: { groups: { control: { nodes: { command: { ...graph.cores.isos.layers.eos_dispatcher.groups.control.nodes.command, node_type: 'isos.eos_dispatcher.control@v0.3' } } } } } } } } } }, [knownType])).toContain('Unsupported node type');
+    expect(
+      nodeGraphReadOnlyReason(
+        {
+          revision: 'saved',
+          graph: {
+            ...graph,
+            cores: {
+              ...graph.cores,
+              isos: {
+                layers: {
+                  eos_dispatcher: {
+                    groups: {
+                      control: {
+                        nodes: {
+                          command: {
+                            ...graph.cores.isos.layers.eos_dispatcher.groups.control.nodes.command,
+                            node_type: 'isos.eos_dispatcher.control@v0.3',
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        [knownType],
+      ),
+    ).toContain('Unsupported definition');
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph }, null)).toContain('catalog is unavailable');
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph }, [knownType])).toBeNull();
   });
@@ -224,7 +253,11 @@ describe('current graph reader', () => {
   it('rejects a registered type ID at an unregistered placement', () => {
     const misplaced = structuredClone(graph);
     misplaced.cores.isos.layers.eos_dispatcher.groups.control.nodes.command.node_type = knownType.id;
-    expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: misplaced }, [{ ...knownType, group: 'different' }])).toContain('Unsupported node type');
+    expect(
+      nodeGraphReadOnlyReason({ revision: 'saved', graph: misplaced }, [
+        { ...knownType, group: 'different' },
+      ]),
+    ).toContain('Unsupported definition');
   });
 
   it('keeps a future graph tree in raw inspection when its shape is unknown', () => {
@@ -428,7 +461,11 @@ describe('readiness and local bundle preview API', () => {
 });
 
 it('reads and saves layout with its own revision, outside the graph document', async () => {
-  const layout = { schema_version: '0.1.0' as const, positions: { 'ei/cognition/context/robot': { x: 25, y: -50 } }, mirrors: {} };
+  const layout = {
+    schema_version: '0.1.0' as const,
+    positions: { 'ei/cognition/context/environment': { x: 25, y: -50 } },
+    mirrors: {},
+  };
   vi.mocked(request).mockClear().mockResolvedValue({ revision: 'layout-r1', layout });
   await getGraphLayout('demo');
   await putGraphLayout('demo', 'layout-r1', layout);

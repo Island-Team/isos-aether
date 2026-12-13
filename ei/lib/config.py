@@ -1,4 +1,4 @@
-"""Configuration loading — TOML via stdlib tomllib into Pydantic models.
+"""Configuration loading from TOML settings and ordered Markdown prompts.
 
 Implements the ``etc/`` contract from ``docs/specs/core/ei/supervision.md``: the config
 root is resolved from ``--etc`` or ``EI_ETC`` at startup; a missing root
@@ -18,6 +18,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ei.lib.layout import Layout
+from ei.lib.prompt import EnvironmentPrompt, read_prompt_document
 
 DEFAULT_EI_PORT = 17001
 DEFAULT_EOS_GRPC_PORT = 17002
@@ -49,6 +50,7 @@ __all__ = [
   "PromptSectionConfig",
   "ProposerConfig",
   "ServerConfig",
+  "load_environment_prompt",
   "load_launch_config",
   "load_logging_config",
   "load_mission_templates",
@@ -596,18 +598,17 @@ class AgentPromptConfig(BaseModel):
 
   @property
   def instruction(self) -> str:
-    """Render static sections from low to high priority."""
-    ordered = sorted(
-      enumerate(self.sections), key=lambda item: (item[1].priority, item[0])
-    )
+    """Render static sections in document order."""
     return "\n\n".join(
       f"{section.name.replace('_', ' ').title()}:\n{section.text.strip()}"
-      for _, section in ordered
+      for section in self.sections
     )
 
 
 class PromptConfig(BaseModel):
-  """All Agent-owned model prompts from ``config/prompt.toml``."""
+  """Model lanes and the Environment template from ``config/prompt.md``."""
+
+  environment: EnvironmentPrompt | None = None
 
   version: str = "4"
   token_budget: int = Field(default=32768, ge=256)
@@ -1004,25 +1005,30 @@ def _profile_file(root: Path, mode: str) -> Path | None:
   return None
 
 
+def load_environment_prompt(root: Path) -> EnvironmentPrompt:
+  """Validate the exact applied Markdown file, without consulting live overlays."""
+  prompts = PromptConfig.model_validate(read_prompt_document(root / "prompt.md"))
+  if prompts.environment is None:
+    raise ConfigError("prompt.md is missing the Environment template")
+  return prompts.environment
+
+
 def load_prompt_config(
   etc: str | Path | None = None,
   *,
   defaults: Path | str | None = None,
 ) -> PromptConfig:
-  """Read combined prompt data, retaining explicit legacy file overlays."""
+  """Select one complete Markdown document, preferring the deployment copy."""
   root = resolve_etc_root(str(etc) if isinstance(etc, Path) else etc)
-  document: dict[str, Any] = {}
-  for directory in (_defaults_root(defaults), root):
-    combined = _optional_config_doc(directory / "ei.toml")
-    prompts = combined.get("prompts", {})
-    if not isinstance(prompts, dict):
-      raise ConfigError("EI [prompts] must be a table")
-    document = _deep_merge(document, prompts)
-    document = _deep_merge(document, _optional_config_doc(directory / "prompts.toml"))
-    document = _deep_merge(document, _optional_config_doc(directory / "prompt.toml"))
-  if not document:
+  markdown = root / "prompt.md"
+  if not markdown.exists() and not markdown.is_symlink():
+    markdown = _defaults_root(defaults) / "prompt.md"
+  if not markdown.exists() and not markdown.is_symlink():
     raise ConfigError(f"prompt config not found in {root} or selected factory root")
-  return PromptConfig.model_validate(document)
+  try:
+    return PromptConfig.model_validate(read_prompt_document(markdown))
+  except ValueError as error:
+    raise ConfigError(f"invalid prompt.md: {error}") from error
 
 
 def load_mission_templates(

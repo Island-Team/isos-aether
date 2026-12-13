@@ -225,9 +225,79 @@ export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = 
   }, [source, level, nodePath, correlationId, following, visible, lang]);
   const currentScope = useRef<string | null>(null);
 
-  const copy = lang === 'cn'
-    ? { filters: '更多筛选', title: '日志', source: '来源', all: '所有来源', level: '最低级别', follow: '实时跟踪', close: '关闭', empty: '没有匹配的日志', pendingRun: '等待本次运行的首条就绪或故障事件', pendingManager: '等待管理器会话的首条软件包或 Apply 故障', unavailable: '首条事件不可用；已检测到日志缺口', identityUnavailable: 'IsOS 无法确认当前运行身份；旧日志已标为过期。', anchor: '本次首条事件', anchorAvailable: '本次首条事件已可查看', browser: '浏览器', status: '实时状态', unknown: '未知', stale: '上次范围（已过期，非当前运行）', node: '节点路径', correlation: '关联 ID', invalidNode: '节点路径格式无效', invalidCorrelation: '关联 ID 格式无效', jump: '跳转到首条事件', copyRun: '复制运行 ID', copyCorrelation: '复制关联 ID', boundary: '新的运行范围', gap: '日志缺口', acknowledge: '已知悉缺口', trace: '跟踪及以上', debug: '调试及以上', info: '信息及以上', warn: '警告及以上', error: '仅错误' }
-    : { filters: 'More filters', title: 'Logs', source: 'Source', all: 'All sources', level: 'Minimum level', follow: 'Follow', close: 'Close', empty: 'No matching entries', pendingRun: 'Waiting for the first ready or failure event in this run', pendingManager: 'Waiting for the first package or Apply failure in this manager session', unavailable: 'First event unavailable; a log gap was detected', identityUnavailable: 'IsOS cannot confirm the current run identity; previous logs are stale.', anchor: 'First event in this scope', anchorAvailable: 'First event is available in this scope', browser: 'Browser', status: 'Live status', unknown: 'unknown', stale: 'Previous scope (stale, not current)', node: 'Node path', correlation: 'Correlation ID', invalidNode: 'Invalid node path format', invalidCorrelation: 'Invalid correlation ID format', jump: 'Jump to first event', copyRun: 'Copy run ID', copyCorrelation: 'Copy correlation ID', boundary: 'New run scope', gap: 'Log gap', acknowledge: 'Acknowledge gap', trace: 'Trace and above', debug: 'Debug and above', info: 'Info and above', warn: 'Warnings and errors', error: 'Errors only' };
+  const copy =
+    lang === 'cn'
+      ? {
+          filters: '更多筛选',
+          title: '日志',
+          source: '来源',
+          all: '所有来源',
+          level: '最低级别',
+          follow: '实时跟踪',
+          close: '关闭',
+          empty: '没有匹配的日志',
+          pendingRun: '等待本次运行的首条就绪或故障事件',
+          pendingManager: '等待管理器会话的首条软件包或 Apply 故障',
+          unavailable: '首条事件不可用；已检测到日志缺口',
+          identityUnavailable: 'IsOS 无法确认当前运行身份；旧日志已标为过期。',
+          anchor: '本次首条事件',
+          anchorAvailable: '本次首条事件已可查看',
+          browser: '浏览器',
+          status: '实时状态',
+          unknown: '未知',
+          stale: '上次范围（已过期，非当前运行）',
+          node: '节点类型',
+          correlation: '关联 ID',
+          invalidNode: '节点类型路径格式无效',
+          invalidCorrelation: '关联 ID 格式无效',
+          jump: '跳转到首条事件',
+          copyRun: '复制运行 ID',
+          copyCorrelation: '复制关联 ID',
+          boundary: '新的运行范围',
+          gap: '日志缺口',
+          acknowledge: '已知悉缺口',
+          trace: '跟踪及以上',
+          debug: '调试及以上',
+          info: '信息及以上',
+          warn: '警告及以上',
+          error: '仅错误',
+        }
+      : {
+          filters: 'More filters',
+          title: 'Logs',
+          source: 'Source',
+          all: 'All sources',
+          level: 'Minimum level',
+          follow: 'Follow',
+          close: 'Close',
+          empty: 'No matching entries',
+          pendingRun: 'Waiting for the first ready or failure event in this run',
+          pendingManager: 'Waiting for the first package or Apply failure in this manager session',
+          unavailable: 'First event unavailable; a log gap was detected',
+          identityUnavailable:
+            'IsOS cannot confirm the current run identity; previous logs are stale.',
+          anchor: 'First event in this scope',
+          anchorAvailable: 'First event is available in this scope',
+          browser: 'Browser',
+          status: 'Live status',
+          unknown: 'unknown',
+          stale: 'Previous scope (stale, not current)',
+          node: 'Node type',
+          correlation: 'Correlation ID',
+          invalidNode: 'Invalid node type path',
+          invalidCorrelation: 'Invalid correlation ID format',
+          jump: 'Jump to first event',
+          copyRun: 'Copy run ID',
+          copyCorrelation: 'Copy correlation ID',
+          boundary: 'New run scope',
+          gap: 'Log gap',
+          acknowledge: 'Acknowledge gap',
+          trace: 'Trace and above',
+          debug: 'Debug and above',
+          info: 'Info and above',
+          warn: 'Warnings and errors',
+          error: 'Errors only',
+        };
   const invalidNode = nodePath !== '' && !validNodeFilter(nodePath);
   const invalidCorrelation = correlationId !== '' && !validCorrelationFilter(correlationId);
   const displayedLines = current.lines;

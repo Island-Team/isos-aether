@@ -9,7 +9,7 @@ pub(super) mod monitor_stream;
 pub(super) mod model_monitor;
 pub(super) mod nodes;
 pub(super) mod node_debug;
-pub(super) mod robot;
+pub(super) mod text;
 pub(super) mod owner_control;
 mod package_catalog;
 pub(super) mod package_handlers;
@@ -28,12 +28,16 @@ pub(super) fn router(app: Arc<App>) -> Router {
       post(node_debug::handle).options(preflight),
     )
     .route(
+      "/api/isos/v1/monitor/text",
+      get(model_monitor::text).options(preflight),
+    )
+    .route(
       "/api/isos/v1/monitor/models",
       get(model_monitor::snapshots).options(preflight),
     )
     .route(
-      "/api/isos/v1/nodes/robot",
-      post(robot::input).options(preflight),
+      "/api/isos/v1/nodes/text",
+      post(text::input).options(preflight),
     )
     .route("/api/isos/v1/runtime/logs/browser", browser_logs::route())
     .route("/api/isos/v1/system/health", get(health).options(preflight))

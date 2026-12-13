@@ -70,37 +70,32 @@
     }
   },
   "nodes": {
-    "ei/bridge/command/dispatch": {
+    "ei/bridge/command/execute": {
       "inputs": {
-        "context": {
-          "node": "ei/cognition/context/robot",
-          "output": "arm"
-        },
-        "intent": {
-          "node": "ei/cognition/context/robot",
-          "output": "intent"
+        "result": {
+          "node": "ei/bridge/command/parse",
+          "output": "decision"
         },
         "snapshot": {
-          "node": "ei/cognition/context/robot",
+          "node": "eos/primary/interface/egress/status",
           "output": "snapshot"
-        },
-        "stop": {
-          "node": "ei/cognition/context/robot",
-          "output": "cancel"
-        },
-        "text": {
-          "node": "ei/cognition/context/robot",
-          "output": "decision"
         }
       },
-      "label": "Text to typed robot command",
-      "node_type": "ei.bridge.command.dispatch_event@v0.2",
+      "label": "Execute verified plan",
+      "node_type": "ei.bridge.command.execute@v0.2",
       "settings": {
-        "allow_wait": true,
-        "derive_command_lease": true,
-        "retained_commands": 4096,
-        "target_control": false
+        "task_verify_effects": true
       }
+    },
+    "ei/bridge/command/parse": {
+      "inputs": {
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
+        }
+      },
+      "label": "Parse model result",
+      "node_type": "ei.bridge.command.parse@v0.2"
     },
     "ei/bridge/output/model_monitor": {
       "inputs": {
@@ -109,66 +104,67 @@
           "output": "info"
         },
         "result": {
-          "node": "ei/cognition/model/llama",
+          "node": "ei/bridge/command/parse",
           "output": "result"
         }
       },
       "label": "Inference monitor transfer",
       "node_type": "ei.bridge.output.model_monitor@v0.2"
     },
-    "ei/cognition/context/robot": {
+    "ei/bridge/output/speak": {
       "inputs": {
-        "answer": {
-          "node": "ei/cognition/model/llama",
-          "output": "text"
-        },
-        "feedback": {
-          "node": "ei/bridge/command/dispatch",
-          "output": "feedback"
-        },
-        "goal": {
-          "node": "isos/ui/text/command",
+        "result": {
+          "node": "ei/bridge/command/parse",
+          "output": "result"
+        }
+      },
+      "label": "Speak",
+      "node_type": "ei.bridge.output.speak@v0.2"
+    },
+    "ei/cognition/context/environment": {
+      "inputs": {
+        "hear_text": {
+          "node": "isos/ui/text/speak_text",
           "output": "text"
         },
         "image": {
+          "node": "ei/cognition/context/observations",
+          "output": "image"
+        },
+        "snapshot": {
+          "node": "ei/cognition/context/observations",
+          "output": "snapshot"
+        }
+      },
+      "label": "Environment",
+      "node_type": "ei.cognition.context.environment@v0.2"
+    },
+    "ei/cognition/context/observations": {
+      "inputs": {
+        "image": {
           "node": "eos/primary/interface/egress/model_image",
           "output": "frame"
-        },
-        "model_result": {
-          "node": "ei/cognition/model/llama",
-          "output": "result"
-        },
-        "receipt": {
-          "node": "eos/primary/dispatcher/parts/control",
-          "output": "receipt"
         },
         "snapshot": {
           "node": "eos/primary/interface/egress/status",
           "output": "snapshot"
         }
       },
-      "label": "Robot context and session",
-      "node_type": "ei.cognition.context.robot_event@v0.2",
-      "settings": {
-        "derive_command_lease": true,
-        "request_interval_seconds": 1,
-        "target_control": false,
-        "task_control": true,
-        "task_verify_effects": true
-      }
+      "label": "Pool observations",
+      "node_type": "ei.cognition.context.observations@v0.2"
     },
     "ei/cognition/model/llama": {
       "inputs": {
-        "cancel": {
-          "node": "ei/cognition/context/robot",
-          "output": "model_cancel"
-        },
         "image": {
-          "node": "ei/cognition/context/robot",
+          "node": "ei/cognition/context/environment",
           "output": "image"
         },
+        "observation": {
+          "node": "ei/cognition/context/environment",
+          "output": "observation"
+        },
         "request": {
-          "node": "ei/cognition/context/robot",
+          "node": "ei/cognition/context/environment",
           "output": "request"
         }
       },
@@ -180,6 +176,26 @@
         "model": "Gemma4-26B",
         "port": 18011
       }
+    },
+    "ei/mission/decision/history": {
+      "inputs": {
+        "state": {
+          "node": "ei/mission/decision/system2",
+          "output": "state"
+        }
+      },
+      "label": "Mission history",
+      "node_type": "ei.mission.decision.history@v0.2"
+    },
+    "ei/mission/decision/system2": {
+      "inputs": {
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
+        }
+      },
+      "label": "Record model reply",
+      "node_type": "ei.mission.decision.system2@v0.2"
     },
     "eos/primary/dispatcher/parts/control": {
       "description": "",
@@ -954,7 +970,7 @@
     "eos/primary/interface/ingress/command": {
       "inputs": {
         "command": {
-          "node": "ei/bridge/command/dispatch",
+          "node": "ei/bridge/command/execute",
           "output": "command"
         }
       },
@@ -1081,11 +1097,19 @@
       "label": "Free camera",
       "node_type": "isos.ui.monitor.camera@v0.2"
     },
-    "isos/ui/text/command": {
-      "description": "",
-      "inputs": {},
-      "label": "Robot goal",
-      "node_type": "isos.ui.text.input@v0.2"
+    "isos/ui/text/hear_text": {
+      "inputs": {
+        "text": {
+          "node": "ei/bridge/output/speak",
+          "output": "speak_text"
+        }
+      },
+      "label": "Hear text",
+      "node_type": "isos.ui.text.hear_text@v0.2"
+    },
+    "isos/ui/text/speak_text": {
+      "label": "Speak text",
+      "node_type": "isos.ui.text.speak_text@v0.2"
     }
   },
   "requirements": {

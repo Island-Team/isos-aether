@@ -140,11 +140,11 @@ def repository_mirror_errors(root: Path, paths: list[Path]) -> list[str]:
     errors = []
     for path in sorted(set(paths)):
         relative = path.relative_to(root)
-        # Agent instructions are operational input, not a reader-facing guide.
+        # Agent instructions and the runtime prompt are operational inputs, not a reader-facing guide.
         if (
             not path.is_file()
             or relative.parts[0] in {"docs", "docs_cn"}
-            or relative.as_posix() == "AGENTS.md"
+            or relative.as_posix() in {"AGENTS.md", "config/prompt.md"}
         ):
             continue
         if path.stem.endswith("_cn"):

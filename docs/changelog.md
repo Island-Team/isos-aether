@@ -14,6 +14,8 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 ## 2026-12-13
 
+**System 2 migration.** The [MuJoCo graph][doc:design.isos.robot] separates observation, context assembly, inference, history, speech and command execution. Replace saved session graphs using the [graph pool guide][doc:start.graph-pool]. Move prompt configuration to `prompt.md`. Clients now use the [text endpoint][doc:interfaces.server.isos.text-input] and independent Monitor chat endpoints. The editor displays subscription, publication, action and service ports.
+
 **EOS inference.** Removed the EOS language node and its dedicated payloads. EOS continues to host vision and audio service nodes. Use [EI model nodes][doc:nodes.ei.cognition.model] for vision-language inference.
 
 ## 2026-12-12
@@ -44,7 +46,7 @@ The default `demo` graph runs without EOS instances or a simulator. Existing sav
 
 ## 2026-12-08
 
-Robot task mode retains one user goal across observation–action turns: one command per model turn, then a matching receipt and newer snapshot feed the next decision. Bounded waiting, clarification and model completion are supported; compound goals no longer require separate user submissions. Physical effects and overall goal success remain unverified by default, with explicit effect verification retained. Payload validation, Dispatcher admission, unknown-outcome fencing, no replay and terminal Stop remain in force. See [robot context][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02].
+Robot task mode retains one user goal across observation–action turns: one command per model turn, then a matching receipt and newer snapshot feed the next decision. Bounded waiting, clarification and model completion are supported; compound goals no longer require separate user submissions. Physical effects and overall goal success remain unverified by default, with explicit effect verification retained. Payload validation, Dispatcher admission, unknown-outcome fencing, no replay and terminal Stop remain in force. See [current graph][doc:design.isos.robot].
 
 Shared EOS action, body and world payload schemas are generated from typed Proto fields and structured constraints. The 40 embedded handwritten JSON Schema strings are removed; canonical schema identities and validation rules are unchanged. Generated payload JSON and its manifest are removed from Git and prepared explicitly during Build; installed bundles retain them. Missing or changed generated resources prevent source packaging, including `--no-build` installation. Generated artifact bytes and the aggregate contract digest change, so EI and EOS must use matching builds. See [shared contract validation][doc:contracts.unified-contract-validation].
 
@@ -257,12 +259,12 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:eos.first-use]: <start/eos.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
+[doc:interfaces.server.isos.text-input]: <api/server/isos.md#doc-interfaces-server-isos-text-input>
 [doc:interfaces.servers.versions-and-compatibility]: <api.md#doc-interfaces-servers-versions-and-compatibility>
 [doc:isos.cli.default-ports]: <start/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
-[doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model.md>
 [doc:nodes.eos]: <architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
@@ -286,6 +288,7 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:start.cli.configuration]: <start/configuration.md>
+[doc:start.graph-pool]: <../config/graph-pool/README.md>
 [doc:system.overview]: <architecture.md>
 [doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 [doc:versions:zh]: <../docs_cn/changelog_cn.md>

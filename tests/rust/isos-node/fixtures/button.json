@@ -22,6 +22,7 @@
   "outputs": [
     {
       "name": "activation",
+      "port_type": "pub",
       "data_type": "button_activation@v0.2",
       "required": false,
       "description": "One activation event, without movement arguments",

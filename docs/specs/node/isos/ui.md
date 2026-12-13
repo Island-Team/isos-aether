@@ -2,11 +2,11 @@
 
 [中文][doc:node.isos-ui:zh] | [System architecture][doc:system.overview] > IsOS UI nodes
 
-IsOS UI nodes link the operator to the running graph. Input nodes emit activations, goals, and camera-control intent; monitors display admitted observations and retained model output.
+IsOS UI nodes link the operator to the running graph. Input nodes emit activations, text and camera-control intent. Monitors display admitted observations and retained model output.
 
 **[Button][doc:nodes.isos.ui.input].** Send an operator activation to the running graph.
 
-**[Text input][doc:node.isos-ui.text].** Retain and deliver the operator’s goal text.
+**[Text chat][doc:node.isos-ui.text].** Send text to Environment, receive EI speech or combine both in Monitor.
 
 **[Monitor][doc:nodes.isos.ui.monitor].** Display admitted camera and model outputs.
 

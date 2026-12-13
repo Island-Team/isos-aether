@@ -6,6 +6,8 @@ EI 认知节点共享带来源的文本、部件状态、模型上下文和语�
 
 规范 schema 和载荷描述符位于根目录 [`contract/foundation/schemas/node/`](../../../contract/foundation/schemas/node)，包括 [`payloads.json`](../../../contract/foundation/schemas/node/payloads.json)。各自所属 `ei/core/{cognition,mission,bridge}/` 模块中的 Python 消费方提供私有校验和 DTO，不替代共享 schema 的权威来源。
 
+**纯文本。** [`string@v0.1`](../../../contract/foundation/schemas/node/string.v0.1.schema.json) 传递单个 JSON 字符串，例如 `"你好"`。值包含 1 至 16,384 个 Unicode 码点。按 `json_v1` / `application/json` 编码后，含引号和转义字符在内最多为 65,536 个 UTF-8 字节。传输来源信息由字符串之外的接口承载。
+
 <a id="doc-types-cognition-context-and-semantic-action-values"></a>
 
 ## 上下文与语义动作结构

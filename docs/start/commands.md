@@ -87,7 +87,7 @@ Graph and deployment commands pass requests to Core and show the result. Workben
 | `isos demo result <event-id>` | Look up that event’s outcome. |
 | `isos demo monitor` | Read the current mock-arm observation. |
 | `isos node list [--owner isos\|ei\|eos] [--json]` | List nodes, optionally filtered by owner. |
-| `isos node info <node> [--json]` | Inspect the saved instance, its declared ports and available runtime evidence. [Read the inspection fields][doc:sdk.node.inspection] |
+| `isos node info <node> [--json]` | Use the slash path to inspect the node type, definition, port types and runtime evidence. [Read the inspection fields][doc:sdk.node.inspection] |
 | `isos node echo <node> <port> [--once \| --count <n>] [--timeout <seconds>] [--rate <hz>]` | Read passive output snapshots; shortcut has the same options. Count is positive; timeout defaults to 30 s (1–3600), rate to 5 Hz (1–20). |
 | `isos echo <node> <port> [options]` | Alias for node echo. Uses the same reader and options. |
 | `isos node pub <node> <port> --file <json-file-or->` | Publish one admitted debug input; - reads stdin. See the debug guide below for bounds and authorization. |

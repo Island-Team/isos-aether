@@ -249,8 +249,8 @@ Construction must release acquired resources if it raises before returning. A re
 
 | Type | Layer / group | Graph execution |
 | --- | --- | --- |
-| [ei.bridge.command.dispatch_event@v0.2](../../node/ei/bridge/command.md) | bridge/command | available |
-| ei.bridge.command.robot@v0.2 | bridge/command | available |
+| [ei.bridge.command.execute@v0.2](../../node/ei/bridge/command.md) | bridge/command | available |
+| ei.bridge.command.parse@v0.2 | bridge/command | available |
 | ei.bridge.command.translator@v0.2 | bridge/command | available |
 | [ei.bridge.input.arm_status@v0.2](../../node/ei/bridge/input.md) | bridge/input | available |
 | ei.bridge.input.trigger@v0.2 | bridge/input | available |
@@ -259,9 +259,11 @@ Construction must release acquired resources if it raises before returning. A re
 | ei.bridge.monitor.health@v0.2 | bridge/monitor | available |
 | [ei.bridge.output.forwarder@v0.2](../../node/ei/bridge/output.md) | bridge/output | available |
 | ei.bridge.output.model_monitor@v0.2 | bridge/output | available |
+| ei.bridge.output.speak@v0.2 | bridge/output | available |
 | [ei.cognition.context.compiler@v0.2](../../node/ei/cognition/context.md) | cognition/context | available |
+| ei.cognition.context.environment@v0.2 | cognition/context | available |
+| ei.cognition.context.observations@v0.2 | cognition/context | available |
 | ei.cognition.context.part@v0.2 | cognition/context | available |
-| [ei.cognition.context.robot_event@v0.2](../../node/ei/cognition/context/robot.md) | cognition/context | available |
 | [ei.cognition.model.anthropic@v0.2](../../node/ei/cognition/model.md) | cognition/model | available |
 | ei.cognition.model.infer@v0.2 | cognition/model | available |
 | ei.cognition.model.llama@v0.2 | cognition/model | available |
@@ -270,7 +272,9 @@ Construction must release acquired resources if it raises before returning. A re
 | ei.cognition.policy.system1_python@v0.2 | cognition/policy | isolated_node_only |
 | ei.cognition.policy.vla@v0.2 | cognition/policy | isolated_node_only |
 | [ei.cognition.world.predictor@v0.2](../../node/ei/cognition/world.md) | cognition/world | isolated_node_only |
-| [ei.mission.decision.planner@v0.2](../../node/ei/mission/decision.md) | mission/decision | missing_model_package |
+| [ei.mission.decision.history@v0.2](../../node/ei/mission/decision.md) | mission/decision | available |
+| ei.mission.decision.planner@v0.2 | mission/decision | missing_model_package |
+| ei.mission.decision.system2@v0.2 | mission/decision | available |
 | [ei.mission.memory.recall@v0.2](../../node/ei/mission/memory.md) | mission/memory | isolated_node_only |
 | ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
 | [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue.md) | mission/queue | available |

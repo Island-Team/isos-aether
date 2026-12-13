@@ -34,7 +34,7 @@ EOS receives the [button activation payload][doc:types.button-activation] with r
 
 Both `command` ports use `robot_command@v0.2`; ingress preserves `event_id` and connects to `eos.dispatcher.parts.control_event@v0.2`.
 
-This executable EOS SDK node receives `command: robot_command@v0.2` from the EI command bridge over the run-fenced Unix carrier, validates the envelope and publishes the same command through its in-process `command` output. Connect that output to the selected Dispatcher’s `request` input. Ingress does not invoke Dispatcher admission or emit receipts. The Dispatcher’s separate `receipt` output returns the actual admission outcome to EI context.
+This executable EOS SDK node receives `command: robot_command@v0.2` from the EI command bridge over the run-fenced Unix carrier, validates the envelope and publishes the same command through its in-process `command` output. Connect that output to the selected Dispatcher’s `request` input. Ingress does not invoke Dispatcher admission or emit receipts. For System 2, connect `ei.bridge.command.execute@v0.2` output `command` to this ingress on the same EOS instance that provides the status snapshot. Execute reads the Dispatcher’s retained receipt without a return edge.
 
 The shared command carries `op`, `event_id` and owner-local `dispatcher`. `op: command` additionally names `node`, `port`, `part_port` and the exact hardware command `payload`. Optional `data_type` must match that hardware port. `op: stop` requests scoped Dispatcher Stop through the same graph path. Shared schemas own exact fields and bounds.
 

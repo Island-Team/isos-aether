@@ -1,16 +1,59 @@
-import type { NodeInstance, NodeTypeDefinition, PortDefinition } from '@/services/isos/node-graph';
+import type {
+  NodeEndpointDefinition,
+  NodeInstance,
+  NodeTypeDefinition,
+  PortDefinition,
+} from '@/services/isos/node-graph';
 
-export type PortFamily = 'camera' | 'observation' | 'movement' | 'request' | 'outcome' | 'health' | 'status' | 'context' | 'plan' | 'other';
-export type InteractionRole = 'publisher' | 'subscriber' | 'service' | 'action';
+export type PortFamily =
+  | 'camera'
+  | 'observation'
+  | 'movement'
+  | 'request'
+  | 'outcome'
+  | 'health'
+  | 'status'
+  | 'context'
+  | 'plan'
+  | 'other';
+interface PortGroup {
+  endpoints: NodeEndpointDefinition[];
+  inputs: PortDefinition[];
+  outputs: PortDefinition[];
+}
 
-/** Older catalogs expose port direction but do not declare interaction roles. */
-export function nodeInteractionRoles(definition?: NodeTypeDefinition): InteractionRole[] {
-  if (!definition) return [];
-  if (definition.interaction_roles) return definition.interaction_roles;
-  const roles: InteractionRole[] = [];
-  if (definition.inputs.some((port) => port.transport !== 'none' && port.delivery_mode !== 'declaration')) roles.push('subscriber');
-  if (definition.outputs.some((port) => port.transport !== 'none' && port.delivery_mode !== 'declaration')) roles.push('publisher');
-  return roles;
+/** A request owns the handle. Responses only need source handles for independent wires. */
+export function portGroups(
+  definition: NodeTypeDefinition,
+  connectedOutputs: readonly string[] = [],
+): PortGroup[] {
+  const groups: PortGroup[] = [];
+  const inputs: PortDefinition[] = [];
+  const replies = new Set<string>();
+  const independent = new Set(connectedOutputs);
+  for (const input of definition.inputs) {
+    const endpoints = definition.endpoints?.filter((endpoint) => endpoint.input === input.name);
+    if (!endpoints?.length) {
+      inputs.push(input);
+      continue;
+    }
+    const names = new Set<string>();
+    for (const endpoint of endpoints) {
+      names.add(endpoint.output);
+      if (endpoint.feedback) names.add(endpoint.feedback);
+    }
+    names.forEach((name) => replies.add(name));
+    groups.push({
+      endpoints,
+      inputs: [input],
+      outputs: definition.outputs.filter((port) => names.has(port.name)),
+    });
+  }
+  const outputs = definition.outputs.filter(
+    (port) => !replies.has(port.name) || independent.has(port.name),
+  );
+  if (inputs.length || outputs.length) groups.push({ endpoints: [], inputs, outputs });
+  return groups;
 }
 
 /** Stable layer hue with a bounded group shade for both editor themes. */
@@ -66,10 +109,13 @@ export function frequencyPattern(rate?: number | null): 'unknown' | 'low' | 'med
 export function portVisual(port: PortDefinition): { className: string; style: Record<string, string> } {
   const transport = (port.transport || 'in_process').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
   const delivery = (port.delivery_mode || 'snapshot').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-  return { className: `node-graph-port-transport--${transport} node-graph-port-delivery--${delivery}`, style: { '--port': dataTypeColor(port.data_type) } };
+  return {
+    className: `node-graph-port-transport--${transport} node-graph-port-delivery--${delivery}`,
+    style: { '--port': dataTypeColor(port.data_type) },
+  };
 }
 
-/** Port shape is channel, port color is payload, line pattern is frequency, line color is priority. */
+/** Payload colors belong to ports. Wires encode the rate cap and priority. */
 export function interfaceVisual(port?: PortDefinition, edgeCap?: number, priority = 0): { className: string; style: Record<string, string>; label: string } {
   const rate = edgeCap;
   const transport = (port?.transport || 'in_process').toLowerCase().replace(/[^a-z0-9_-]/g, '-');

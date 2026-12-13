@@ -362,7 +362,7 @@ fn failed_stop_retains_instance_and_allows_cleanup_retry() {
 #[test]
 fn compiled_metadata_validates_against_existing_node_idl() {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
+    "../../../contract/foundation/schemas/graph/node-type.v3.schema.json"
   ))
   .unwrap();
   let validator = jsonschema::validator_for(&schema).unwrap();
@@ -875,7 +875,7 @@ fn canonical_observation_port_preserves_pool_contract_and_explicit_options() {
     json!(["result"])
   );
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
+    "../../../contract/foundation/schemas/graph/node-type.v3.schema.json"
   ))
   .unwrap();
   jsonschema::validator_for(&schema)

@@ -10,7 +10,7 @@
 
 | 声明 | 作者提供的内容 |
 | --- | --- |
-| 节点类型 | 版本化类型 ID、归属核心、层与组，以及标签和简短说明。 |
+| 节点定义 | 版本化类型 ID、归属核心、层与组，以及标签和简短说明。 |
 | 实现 | 软件包节点提供包内相对路径的入口或库，以及支持的归属方接口或 ABI 版本。IsOS 验证产物，归属方管理生命周期。 |
 | 端口 | 稳定名称、方向、准确的载荷类型和交付契约。优先复用 SDK 类型，自定义载荷需要版本化描述符。没有图输入输出的节点可以留空。 |
 | 设置和依赖 | 声明节点所需的运行设置和依赖，并在适用时给出类型、默认值、单位、边界和选择来源。硬件适配器声明可接受的选择器和约束。没有设置的节点可以留空。 |
@@ -24,9 +24,9 @@
 | 名称／示例 | 作用域与含义 |
 | --- | --- |
 | 核心 `isos`、`ei`、`eos` | 执行归属方。软件包选择受支持的核心；发布者名称不会创建新核心。 |
-| 类型 `ei.cognition.custom.filter@v0.2` | `<core>.<layer>.<group>.<type>@<version>`。`cognition` 是层，`custom` 是组，`filter` 是类型的局部名称。位置必须符合注册声明。后缀是类型契约版本，不是软件包发行版本。 |
-| 实例 `ei/cognition/custom/filter_a` | `<core>/<layer>/<group>/<id>`，完整键在保存图内唯一。末段 `id` 为本实例选定，不必等于类型的局部名称。多个实例可以选择同一类型。 |
-| EOS 实例路径 `eos/primary/hardware/mock/arm` | `primary` 是已声明的 `eos_instances` 键；`hardware/mock` 是层／组，`arm` 是节点局部实例 ID。EOS 实例通过 `robot_id` 关联机器人；机器人与 `primary` 均不加入注册类型 ID。 |
+| 定义 `ei.cognition.custom.filter@v0.2` | `<core>.<layer>.<group>.<type>@<version>`。`cognition` 是层，`custom` 是组，`filter` 是类型的局部名称。位置必须符合注册声明。后缀是类型契约版本，不是软件包发行版本。 |
+| 节点类型 `ei/cognition/custom/filter_a` | `<core>/<layer>/<group>/<id>`，完整键在保存图内唯一。末段 `id` 为本实例选定，不必等于类型的局部名称。多个实例可以选择同一类型。 |
+| EOS 节点类型 `eos/primary/hardware/mock/arm` | `primary` 是已声明的 `eos_instances` 键；`hardware/mock` 是层／组，`arm` 是节点局部实例 ID。EOS 实例通过 `robot_id` 关联机器人；机器人与 `primary` 均不加入注册类型 ID。 |
 | 端口 `observation` | 在节点声明的端口方向内局部命名。图连接同时指定节点与端口；单独的端口名不能标识图端点。 |
 | 软件包 `vendor/custom` 与版本 `1.0.0` | 发布者／软件包发行身份，通过精确 pin 选择。斜线不表示图节点，包名也不会自动加到节点类型或载荷 ID 前面。 |
 | 载荷 `joint_state@v0.2` 或贡献类型 `vendor.sample@v0.2` | 所选注册表中的准确数据描述符 ID。内置类型保留已声明名称；贡献 ID 使用其要求的点分命名空间。节点类型的包 pin 不会使冲突的载荷 ID 可以安全注册。 |
@@ -36,7 +36,7 @@
 
 <a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a>
 
-## 注册节点类型
+## 注册定义
 
 注册类型固定 `core`、`layer`、`group`、设置、端口、能力和生命周期。类型 ID 为 `<core>.<layer>.<group>.<type>@v0.2`，其中 `core` 为 `isos`、`ei` 或 `eos`。实例只提供身份与已声明的值，不能改变位置或行为。Apply 时 IsOS 合并归属方目录并验证所选类型。EI 和 EOS 实现自身接口行为；图节点只是这些接口的包装。
 
@@ -44,8 +44,8 @@
 | --- | --- |
 | `id`、`core`、`layer`、`group` | 准确的版本化身份和保存位置。 |
 | `kind`、`description`、`lifecycle` | 节点类别、供人阅读的用途及生命周期模型。归属方定义设置、故障和 Stop 行为。 |
-| `interaction_roles` | 可选通信角色：`publisher`、`subscriber`、`service` 和 `action`；一个类型可同时具有多个角色。 |
-| `endpoints` | 有序的端点声明，包含唯一的 `name`、`role`（service 或 action）、请求输入 `input`、结果输出 `output`，动作可指定反馈输出 `feedback`。注册类型必须声明相应角色和端口。 |
+| `interaction_roles` | 旧版节点级角色，供兼容读取及原有操作权限检查。新客户端读取各端口的 `port_type`。 |
+| `endpoints` | 有序的端点声明，包含唯一的 `name`、`role`（service 或 action）、请求输入 `input`、结果输出 `output`，动作可指定反馈输出 `feedback`。关联端口携带端点角色。旧版声明可在节点上提供对应角色。 |
 | `capabilities` | 归属方声明的功能；允许空数组。 |
 | `settings` | 实例可用值和默认值。 |
 | `extensions` | 可选版本化配置与编辑器描述符，见[扩展][doc:sdk.node.versioned-node-extensions]。 |
@@ -55,7 +55,16 @@
 
 上表定义读者需要的类型声明字段；[端口](#doc-sdk-node-node-ports)和[连接][doc:sdk.node.graph-edges]说明连接方式。维护验证器的贡献者可在 [`contract/node/`][doc:contract.node] 找到机器可读的定义。
 
-`interaction_roles` 描述注册类型参与通信的方式，不是传输、图边或权限授予。publisher 发出类型化数据，subscriber 消费数据；service 处理有界请求与应答；action 表示具有准入、进度或结果以及 Stop 语义的命令。处理节点可同时声明 publisher 和 subscriber。这四种角色适用于 IsOS、EI 与 EOS。归属方仍须分别声明准确端口、投递模式、载体和路由证明。省略角色列表时，旧类型声明仍可读取；读取方可根据实时输入与输出端口推导 subscriber 与 publisher 的展示角色，但不得根据端口名称推断 service 或 action 权限。
+**端口类型。** 同一节点可同时具备多类端口。目录根据端点声明及方向为各端口确定 `port_type`。旧声明无需改写。显式值必须与绑定一致。角色只描述交互方式，原有载荷、传输、授权和 Stop 约束继续生效。
+
+| 端口类型 | 声明依据 |
+| --- | --- |
+| `sub` | 未绑定到端点的输入。 |
+| `pub` | 未绑定到端点的输出。 |
+| `service` | 服务的请求输入和应答输出。 |
+| `action` | 动作的请求输入、结果输出和可选反馈输出。 |
+
+若同一方向的同名端口同时属于动作和服务，目录返回 `port_type:"action"` 和 `port_types:["action","service"]`。例如，服务的请求输入和应答输出均为 `service`，同一节点独立的状态发布端口为 `pub`。
 
 <a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a>
 
@@ -68,6 +77,7 @@
 | 字段 | 含义 |
 | --- | --- |
 | `name` | 在本方向内唯一的端口名。 |
+| `port_type`、`port_types` | 上述交互类型。仅共用端口带有第二个字段。 |
 | `data_type` | 准确的注册负载类型；静态声明使用 `topology_link`。 |
 | `data_class` | 可选语义类别：软件包端口可使用 `image`、`observation`、`command`、`event`、`state` 或 `opaque`。两端都声明时值必须一致；它不能替代准确的 `data_type`。 |
 | `frequency_hz` | 可选的正有限标称端口频率，单位为赫兹；不设置运行时采样节奏。软件包声明中已废弃的 `expected_rate_hz` 会被拒绝。 |

@@ -24,8 +24,8 @@ pub use serde as __serde;
 pub use serde_json as __serde_json;
 mod endpoint;
 pub use endpoint::{
-  declared_operations, validate_endpoints, EndpointDescriptor, EndpointContext, EndpointRole,
-  EndpointTask, EndpointReceipt,
+  declared_operations, project_port_types, validate_endpoints, EndpointDescriptor, EndpointContext,
+  EndpointRole, EndpointTask, EndpointReceipt,
 };
 mod runtime;
 mod export;

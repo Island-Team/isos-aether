@@ -45,7 +45,7 @@ def ui_exchange(port: int, route: str, body: dict | None = None) -> tuple[int, d
         connection.close()
 
 
-UI_TEXT_NODE = "isos/ui/text/goal"
+UI_TEXT_NODE = "isos/ui/text/send"
 UI_SNAPSHOT_NODE = "eos/primary/interface/egress/ui-snapshot"
 
 
@@ -63,7 +63,7 @@ def add_ui_text_profile(graph: dict) -> None:
     graph["nodes"].update(
         {
             UI_TEXT_NODE: {
-                "node_type": "isos.ui.text.input@v0.2",
+                "node_type": "isos.ui.text.speak_text@v0.2",
                 "label": "Fixture text input",
             },
             UI_SNAPSHOT_NODE: {
@@ -79,12 +79,22 @@ def add_ui_text_profile(graph: dict) -> None:
                     }
                 },
             },
-            "ei/cognition/context/ui-probe": {
-                "node_type": "ei.cognition.context.robot_event@v0.2",
-                "label": "Fixture goal receiver",
+            "ei/cognition/context/observations": {
+                "node_type": "ei.cognition.context.observations@v0.2",
+                "label": "Fixture observations",
                 "inputs": {
-                    "goal": {"node": UI_TEXT_NODE, "output": "text"},
-                    "snapshot": {"node": UI_SNAPSHOT_NODE, "output": "snapshot"},
+                    "snapshot": {"node": UI_SNAPSHOT_NODE, "output": "snapshot"}
+                },
+            },
+            "ei/cognition/context/ui-probe": {
+                "node_type": "ei.cognition.context.environment@v0.2",
+                "label": "Fixture text receiver",
+                "inputs": {
+                    "hear_text": {"node": UI_TEXT_NODE, "output": "text"},
+                    "snapshot": {
+                        "node": "ei/cognition/context/observations",
+                        "output": "snapshot",
+                    },
                 },
             },
         }
@@ -98,7 +108,7 @@ def exercise_ui_events(
     assert status == 200 and catalog["ok"], catalog
     expected = {
         "isos.ui.button.trigger@v0.2": {"component": "button", "event": "activate"},
-        "isos.ui.text.input@v0.2": {"component": "text_input", "event": "submit"},
+        "isos.ui.text.speak_text@v0.2": {"component": "text_speak", "event": "submit"},
     }
     renderers = {}
     for node in catalog["data"]["types"]:
@@ -135,23 +145,22 @@ def exercise_ui_events(
     assert reply["data"]["status"] in {"accepted", "running", "succeeded"}, reply
     record("ui-button-accepted", reply)
     text = {
-        "schema_version": 2,
+        "schema_version": 1,
         "node": UI_TEXT_NODE,
-        "op": "goal",
         "run_id": run["run_id"],
         "active_revision": run["revision"],
         "event_id": "id1_0123456789abcdef0123456789abcdef",
-        "text": "Record a fixture goal without starting the model session.",
+        "text": "Send a fixture message.",
     }
     retired = {key: value for key, value in text.items() if key != "event_id"}
-    retired.update(schema_version=1, request_id="old-ui")
-    status, reply = ui_exchange(port, "nodes/robot", retired)
+    retired.update(schema_version=2, request_id="old-ui")
+    status, reply = ui_exchange(port, "nodes/text", retired)
     assert status == 400 and not reply["ok"], reply
     record("ui-text-retired-wire", reply)
-    status, reply = ui_exchange(port, "nodes/robot", {**text, "text": " "})
+    status, reply = ui_exchange(port, "nodes/text", {**text, "text": " "})
     assert status == 400 and not reply["ok"], reply
     record("ui-text-invalid", reply)
-    status, reply = ui_exchange(port, "nodes/robot", text)
+    status, reply = ui_exchange(port, "nodes/text", text)
     assert status == 200 and reply["ok"], reply
     assert reply["data"]["event_id"] == text["event_id"], reply
     record("ui-text-accepted", reply)
@@ -726,7 +735,7 @@ def run(
                     button, text = ui_event
                     for name, route, event in (
                         ("button", "nodes/events", button),
-                        ("text", "nodes/robot", text),
+                        ("text", "nodes/text", text),
                     ):
                         code, reply = ui_exchange(
                             int(env["ISOS_HTTP_PORT"]), route, event

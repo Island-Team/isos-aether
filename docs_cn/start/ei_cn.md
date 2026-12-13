@@ -8,7 +8,7 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 ## 受管 Agent 启动
 
-日常使用请[安装已验证的发行包][doc:isos.production]并使用随附的 EI 运行时，开发时可从源码构建。在图中配置模型、Robot Context 和 Bridge 节点，并检查生效设置。按首次部署通过 IsOS 执行 Check、Apply 和 Run。首次运行请使用纯软件演示。对于硬件工作流，在所选配置中设置外部 EOS 端点。
+日常使用请[安装已验证的发行包][doc:isos.production]并使用随附的 EI 运行时，开发时可从源码构建。在图中配置模型、Context 和 Bridge 节点，并检查生效设置。按首次部署通过 IsOS 执行 Check、Apply 和 Run。首次运行请使用纯软件演示。对于硬件工作流，在所选配置中设置外部 EOS 端点。
 
 随附的 EI 运行时从共享目录 `share/isos/config/` 读取出厂配置。请安装完整的已验证发行包，确保该目录包含 `ei.toml` 和 EOS 资源映射 `eos.toml`。
 
@@ -16,11 +16,11 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 通过 IsOS 状态和日志检查精确 Run 与图修订。使用 `isos deployment stop` 并等待 owner 确认和直接子进程退出。`ei-config` 与 `ei --capabilities` 仍提供配置准备和 reader 检查，不授予执行器权限。凭据保留在私有配置中，不进入图诊断。
 
-**网页任务通道。** 启用任务模式，按[机器人 Context 接口][doc:nodes.ei.cognition.context]配置连线，然后 Check、Apply 并启动部署 Run。输入目标后选择 **发送**。文本面板会启动空闲会话，或将目标加入活动会话的队列。模型追问时，在文本面板选择答复或新目标，再使用 **发送**。
+**网页任务通道。** 选择当前 `demo-mujoco`，配置仿真服务和模型后执行 Check、Apply、Launch。[Observations][doc:nodes.ei.cognition.context] 自动读取池更新，Environment 在首条消息到达前即可发送只读观测。修改 `prompt.md` 后重新 Apply 并启动新 Run 才会生效。
 
-执行被封锁或 Stop 后，准入关闭，直到新的部署 Run。明确的输入预算准备拒绝后仍可提交后续目标。状态区分规划、执行、效果验证和能力不支持。参见[网页交互][doc:design.isos.ui.webui]和[外部仿真器集成图][doc:start.graph-pool]。
+打开[监控][doc:design.isos.ui.webui]。对话面板自动发现两个[文本节点][doc:node.isos-ui.text]。直接输入消息，模型追问时在同一输入框回复，无需启动会话。[Speak][doc:node.ei-bridge.output] 显示模型回复，[Mission][doc:node.ei-mission.decision] 保留对话历史。[Parse 和 Execute][doc:nodes.ei.bridge.command] 分离模型输出与执行，只有匹配显式请求的计划才可进入命令检查。模型回复不能证明动作已完成。参见[仿真图][doc:start.graph-pool]。
 
-**任务上下文预算：** 使用任务模式时，将 Context 的 `request` 输出接到模型 `request` 输入，选择明确模型别名及 `model_input/1`。不单独限制输入 token；输入加上预留输出不得超过 128K-token 客户端窗口。完整能力和必要观测保留，不另设任务传输字节上限；共享载荷／SDK 边界仍保留。旧图须重新 Check、Apply 并启动新 Run。精确设置、计数服务要求和失败诊断见[模型节点][doc:nodes.ei.cognition.model]；紧凑输入／输出和连续任务见机器人 Context。
+**任务上下文预算：** 将 Environment 的 `request` 输出接到模型 `request` 输入，选择明确模型别名及 `model_input/1`。不单独限制输入 token；输入加上预留输出不得超过 128K-token 客户端窗口。完整能力和必要观测保留，不另设任务传输字节上限；共享载荷／SDK 边界仍保留。旧图须重新 Check、Apply 并启动新 Run。精确设置、计数服务要求和失败诊断见[模型节点][doc:nodes.ei.cognition.model]。
 
 <a id="ei-命令参考"></a>
 
@@ -103,6 +103,9 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../api/server/ei_cn.md#doc-interfaces-server-ei-model-inference-owner-exchange>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:isos.production]: <../start_cn.md#doc-isos-production>
+[doc:node.ei-bridge.output]: <../specs/node/ei/bridge/output_cn.md>
+[doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision_cn.md>
+[doc:node.isos-ui.text]: <../specs/node/isos/ui/text_cn.md>
 [doc:nodes.ei.bridge.command]: <../specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model_cn.md>

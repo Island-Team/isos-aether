@@ -8,6 +8,8 @@
 
 Use camera and model monitors to display outputs from an applied graph. The camera control source publishes view changes when the selected virtual camera has been admitted for control.
 
+For text alone, use [text monitor mode][doc:node.isos-ui.text].
+
 <a id="isos-monitor-camera"></a>
 
 ## IsOS Monitor camera
@@ -43,6 +45,7 @@ A subscription is bound to one active monitor path, run ID, saved revision, tran
 [doc:node.isos-ui]: <../ui.md>
 [doc:node.isos-ui.control]: <control.md>
 [doc:node.isos-ui.model]: <model.md>
+[doc:node.isos-ui.text]: <text.md>
 [doc:nodes.isos.ui.monitor:zh]: <../../../../../docs_cn/specs/node/isos/ui/monitor_cn.md>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

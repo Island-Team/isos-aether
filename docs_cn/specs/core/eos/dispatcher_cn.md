@@ -85,7 +85,7 @@ Gate 消费者先在不修改可见帧槽的情况下准备帧。最终期限与
 
 ## 图命令投递
 
-机器人演示将 `robot_command@v0.2` 从 EI 送入 EOS 命令入口，再由普通 `command` 输出边进入 Dispatcher 的 `request`。入口校验并转发封装，不调用 Dispatcher。封装保留目标绑定、命令身份及命令／Stop 操作。Dispatcher 校验归属方分配的自身身份和已选硬件绑定，再将内部准入工作延迟交给归属方，避免同步工作进程回调等待自身归属方而死锁。现有持久化准入与物理释放路径保持权威。配置的部件输出必须匹配硬件输入边，不允许普通软件任意向执行器发布。实际结果由 Dispatcher 的 `receipt` 产生，并通过合格 EOS→EI 反馈边返回。断开入口与 `request` 的边不会产生准入意图。
+机器人演示将 `robot_command@v0.2` 从 EI 送入 EOS 命令入口，再由普通 `command` 输出边进入 Dispatcher 的 `request`。入口校验并转发封装，不调用 Dispatcher。封装保留目标绑定、命令身份及命令／Stop 操作。Dispatcher 校验归属方分配的自身身份和已选硬件绑定，再将内部准入工作延迟交给归属方，避免同步工作进程回调等待自身归属方而死锁。现有持久化准入与物理释放路径保持权威。配置的部件输出必须匹配硬件输入边，不允许普通软件任意向执行器发布。归属方为当前 Run 的每个 Dispatcher 保留最新的 `receipt`。即使图中没有 EOS→EI 回执边，Execute 也能读取该结果。断开入口与 `request` 的边不会产生准入意图。
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>

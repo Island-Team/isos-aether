@@ -94,6 +94,7 @@ secrets.toml
 /config/isos/custom/
 /config/isosui.toml
 /config/ei/*.toml
+/config/ei/prompt.md
 /config/ei/profiles/*.toml
 /config/ei/custom/
 
@@ -112,7 +113,6 @@ secrets.toml
 # Canonical flat runtime files are tracked; private TOML overrides stay local.
 /config/*.toml
 !/config/ei.toml
-!/config/prompt.toml
 !/config/eos.toml
 !/config/isos.toml
 !/config/ui.toml

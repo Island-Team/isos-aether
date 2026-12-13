@@ -114,11 +114,12 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 
 使用此载体、由服务支持的 native v2 设备，如果 observation 输出已绑定状态池，则按实例声明的 `observation.max_rate_hz` 采样，并受 host 的 1000 Hz 上限约束。这样执行器观测可持续推进，无需 EI 增加专用轮询或动作分支；测量有效性与源时钟仍由适配器负责。
 
-**结果与 Stop。** 适配器投递成功回执与实测效果分开。Context 默认命令模式将匹配的成功回执报告为受理，不验证效果，并允许空的完成检查声明。显式效果验证模式将描述符检查绑定到已准入参数并要求更新的实测证据；空检查不能使该模式合格。对此类控制模型可返回 `checks:[]`。旧任务检查只在旧控制上继续兼容。Stop 仍需要 owner 与适配器证据；取消或传输超时均不证明物理停止。结果未知不自动重放。新载体不新增长操作进度协议、导航资格或急停恢复权限；这些需要所属生命周期契约，恢复仍要求操作员明确确认。
+**结果与 Stop。** 适配器回执确认投递。[Bridge Execute][doc:nodes.ei.bridge.command] 默认验证效果。适配器完成检查将已准入参数绑定到新测量。声明这些检查时模型可提供 `checks:[]`。结果不确定的命令不会重放。物理 Stop 需要 owner 和适配器证据，取消请求或超时不能证明已停止。急停恢复仍需操作员确认。
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
+[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
 [doc:sdk.eos.hardware:en]: <../../../../docs/specs/core/eos/adapters.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <node-sdk_cn.md#doc-sdk-eos-native-callbacks-and-worker-interface>

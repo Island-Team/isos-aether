@@ -85,7 +85,7 @@ class Connections:
   def close(self) -> None:
     self._closed.set()
 
-  def deliver(self, source: str, output: str, payload: dict) -> None:
+  def deliver(self, source: str, output: str, payload: dict | str) -> None:
     source_node = self.nodes[source]
     cancellation = _Cancellation(self._closed, source_node.cancel_event)
     deadline = time.monotonic() + source_node.publication_timeout
@@ -120,7 +120,7 @@ class Connections:
       lock.release()
 
   def _admit(
-    self, edge: Connection, payload: dict, deadline: float, cancel: _Cancellation
+    self, edge: Connection, payload: dict | str, deadline: float, cancel: _Cancellation
   ) -> None:
     self.nodes[edge.target].admit(
       {"port": edge.input, "payload": payload}, deadline=deadline, cancel=cancel

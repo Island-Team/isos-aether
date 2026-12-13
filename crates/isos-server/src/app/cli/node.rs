@@ -116,6 +116,74 @@ fn read_payload(file: PathBuf) -> Result<Value> {
   Ok(serde_json::from_slice(&bytes)?)
 }
 
+fn node_info(reply: &Value) -> Result<String> {
+  use std::fmt::Write;
+  let definition = &reply["definition"];
+  let mut output = String::new();
+  writeln!(
+    output,
+    "Node type   {}",
+    reply["node"].as_str().context("missing node identity")?
+  )?;
+  writeln!(
+    output,
+    "Definition  {}",
+    definition["id"]
+      .as_str()
+      .context("missing node definition")?
+  )?;
+  writeln!(
+    output,
+    "Owner       {} ({})",
+    reply["owner"].as_str().unwrap_or("-"),
+    reply["owner_state"].as_str().unwrap_or("unavailable")
+  )?;
+  writeln!(
+    output,
+    "Revision    {}",
+    reply["revision"].as_str().unwrap_or("-")
+  )?;
+  writeln!(
+    output,
+    "Run         {}",
+    reply["run_id"].as_str().unwrap_or("-")
+  )?;
+  for (direction, label) in [("inputs", "in"), ("outputs", "out")] {
+    for port in definition[direction].as_array().into_iter().flatten() {
+      let role = port["port_types"].as_array().map_or_else(
+        || port["port_type"].as_str().unwrap_or("-").to_owned(),
+        |types| {
+          types
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join("/")
+        },
+      );
+      writeln!(
+        output,
+        "{label: <4} {role: <14} {: <22} {}",
+        port["name"].as_str().unwrap_or("-"),
+        port["data_type"].as_str().unwrap_or("-")
+      )?;
+    }
+  }
+  if let Some(settings) = reply["instance"].get("settings") {
+    writeln!(output, "Settings    {settings}")?;
+  }
+  for edge in reply["connections"].as_array().into_iter().flatten() {
+    writeln!(
+      output,
+      "{}.{} -> {}.{}",
+      edge["source"].as_str().unwrap_or("-"),
+      edge["output"].as_str().unwrap_or("-"),
+      edge["target"].as_str().unwrap_or("-"),
+      edge["input"].as_str().unwrap_or("-")
+    )?;
+  }
+  Ok(output)
+}
+
 pub(crate) fn run(paths: &Paths, deployment: &str, command: NodeCommand) -> Result<()> {
   let origin = server::local_origin()?;
   let identity = manager_call(paths, deployment, "manager_identity")?;
@@ -181,6 +249,7 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: NodeCommand) -> Resu
       if as_json {
         println!("{}", serde_json::to_string_pretty(&reply)?);
       } else {
+        println!("Node type\tDefinition\tOwner state");
         for node in reply["nodes"].as_array().context("invalid node list")? {
           println!(
             "{}\t{}\t{}",
@@ -191,11 +260,16 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: NodeCommand) -> Resu
         }
       }
     }
-    NodeCommand::Info { node, json: _ } => {
-      println!(
-        "{}",
-        serde_json::to_string_pretty(&call(&json!({"schema_version":1,"op":"info","node":node}))?)?
-      );
+    NodeCommand::Info {
+      node,
+      json: as_json,
+    } => {
+      let reply = call(&json!({"schema_version":1,"op":"info","node":node}))?;
+      if as_json {
+        println!("{}", serde_json::to_string_pretty(&reply)?);
+      } else {
+        print!("{}", node_info(&reply)?);
+      }
     }
     NodeCommand::Pub(args) => {
       let body = fenced(
@@ -275,6 +349,20 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: NodeCommand) -> Resu
 #[cfg(test)]
 mod tests {
   use super::*;
+  #[test]
+  fn human_info_separates_the_node_definition_and_port_types() {
+    let reply = json!({"node":"ei/bridge/input/probe","definition":{
+      "id":"ei.bridge.input.endpoint_probe@v0.2",
+      "inputs":[{"name":"query","port_type":"sub","data_type":"sample@v1"}],
+      "outputs":[{"name":"reply","port_type":"action","port_types":["action","service"],"data_type":"result@v1"}]
+    }});
+    let info = node_info(&reply).unwrap();
+    assert!(info.contains("Node type   ei/bridge/input/probe"));
+    assert!(info.contains("Definition  ei.bridge.input.endpoint_probe@v0.2"));
+    assert!(info.contains("sub") && info.contains("action/service"));
+    assert!(info.contains("sample@v1") && info.contains("result@v1"));
+  }
+
   #[test]
   fn echo_aliases_and_finite_read_options_are_checked() {
     assert!(matches!(

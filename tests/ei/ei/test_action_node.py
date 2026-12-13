@@ -6,7 +6,6 @@ import json
 from datetime import UTC, datetime
 
 import pytest
-
 from ei.lib.node.types import NodeContext
 from ei.node.bridge.command.translator import ActionSettings
 from ei.node.bridge.command.translator.runtime import ActionNode

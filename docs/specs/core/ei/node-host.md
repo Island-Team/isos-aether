@@ -58,7 +58,7 @@ Each Run validates the immutable graph projection, constructs selected instances
 
 <a id="stage-composition-and-runtime-values"></a><a id="admission-error-and-compatibility-behavior"></a>
 
-**Runtime composition:** Only the System owner creates and connects graph nodes. The process-local StageRuntime and standalone Agent pipeline are removed. Robot Context owns concrete task turns; commands pass through Bridge and EOS admission.
+**Runtime composition.** The System owner creates and connects graph nodes. In the [MuJoCo graph][doc:design.isos.robot], Context supplies the model input. Commands pass through Bridge and EOS admission.
 
 <a id="activation-data-pass-mvp"></a>
 
@@ -70,7 +70,7 @@ The saved graph remains intent → EOS. The [IsOS projection adapter][doc:interf
 
 **Arm-status observations.** EI arm-status node types can process explicitly delivered typed observations through local graph edges. The owner no longer polls EOS or serves `/v1/monitor`; the current demo reads the EOS status pool through IsOS. Missing stage inputs do not form edges and receive no values. The owner still checks the complete activation path before forwarding to EOS.
 
-Task feedback is owned explicitly by Robot Context and bounded task iterations; the removed StageRuntime is not a second graph executor. Global neural model management, tools, learned EI skills, belief and independent evaluation remain source placeholders, not graph nodes.
+Mission history and execution outcomes are scoped to a single Run. The next model request can read them through the [Environment store][doc:design.ei.cognition.context].
 
 <a id="registered-context-chain"></a>
 
@@ -80,8 +80,10 @@ Task feedback is owned explicitly by Robot Context and bounded task iterations; 
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
+[doc:design.ei.cognition.context]: <context.md>
 [doc:design.ei.runtime.sdk:zh]: <../../../../docs_cn/specs/core/ei/node-host_cn.md>
 [doc:design.isos.pkg.shared-registration]: <../isos/packages.md#doc-design-isos-pkg-shared-registration>
+[doc:design.isos.robot]: <../isos/robot.md>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>

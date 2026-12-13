@@ -30,6 +30,9 @@ fn public_catalog(mut catalog: Value, graph_version: &str) -> Value {
       });
     }
   }
+  for node in catalog["types"].as_array_mut().into_iter().flatten() {
+    island_node_sdk::project_port_types(node);
+  }
   let nodes = catalog["types"].as_array().map_or(&[][..], Vec::as_slice);
   catalog["type_usage"] = json!(crate::domain::registry::graph_contracts::type_usage(nodes));
   catalog
@@ -38,6 +41,26 @@ fn public_catalog(mut catalog: Value, graph_version: &str) -> Value {
 #[cfg(test)]
 mod catalog_visibility_tests {
   use super::*;
+
+  #[test]
+  fn all_and_selected_catalogs_derive_types_without_changing_package_bindings() {
+    let descriptor = json!({
+      "id":"ei.bridge.input.test@v0.2","package":{"id":"example","version":"1.0.0"},
+      "inputs":[{"name":"source"},{"name":"query"}],"outputs":[{"name":"answer"}],
+      "interaction_roles":["subscriber","service"],
+      "endpoints":[{"role":"service","name":"lookup","input":"query","output":"answer"}]
+    });
+    for version in ["0.2.1", "0.3.1"] {
+      let visible = public_catalog(json!({"types":[descriptor]}), version);
+      let node = &visible["types"][0];
+      assert_eq!(node["inputs"][0]["port_type"], "sub");
+      assert_eq!(node["inputs"][1]["port_type"], "service");
+      assert_eq!(node["outputs"][0]["port_type"], "service");
+      assert_eq!(node["package"], descriptor["package"]);
+      assert_eq!(node["id"], descriptor["id"]);
+      assert_eq!(node["interaction_roles"], descriptor["interaction_roles"]);
+    }
+  }
 
   #[test]
   fn new_graph_catalog_hides_legacy_dispatcher_types_and_routes() {

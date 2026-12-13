@@ -17,6 +17,7 @@ fn fixture_with_abi(abi: &str) -> (NodeTypeRegistry, Value) {
   let mut target = source.clone();
   target.id = "eos.vision.media.target@v0.2".into();
   target.inputs = source.outputs.clone();
+  target.inputs[0].port_type = Some("sub".into());
   target.outputs.clear();
   registry.register(source).unwrap();
   registry.register(target).unwrap();

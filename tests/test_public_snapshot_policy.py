@@ -86,6 +86,7 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
             "config/ei/models.toml",
             "config/ei/modes.toml",
             "config/ei/prompts.toml",
+            "config/ei/prompt.md",
             "config/ei/missions.toml",
             "config/ei/profiles/live.toml",
             "config/ei/profiles/fleet.toml",
@@ -102,7 +103,7 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
         self.assertNotIn("synthetic-sensitive-body", "\n".join(errors))
         for portable in (
             "config/ei.toml",
-            "config/prompt.toml",
+            "config/prompt.md",
             "config/eos.toml",
             "config/isos.toml",
             "config/ui.toml",

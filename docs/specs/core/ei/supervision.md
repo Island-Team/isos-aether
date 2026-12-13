@@ -6,9 +6,9 @@ The IsOS manager starts EI Agent from a saved graph after Check and Apply. Durin
 
 ## Current execution chain
 
-Robot Context aggregates admitted observations and retains goals and bounded task turns. Model nodes produce decisions, Robot Bridge submits through EOS Dispatcher, and matching receipts return to the task controller. Effect verification, when enabled, waits for qualified new observations. Each node interface owns its ports, settings and Stop.
+In the [MuJoCo graph][doc:design.isos.robot], Observations reads the selected pools. Environment queues operator text and assembles the latest model input. The model publishes one result to Mission and Bridge. Mission records replies and proposed commands. Bridge parses results, publishes speech and checks plans before submitting commands through EOS Dispatcher.
 
-Cognition owns models and context, Mission supplies records and reusable domain algorithms, Bridge owns external exchange, and System composes and supervises them. Robot Context currently still composes goal queuing, planning turns and effect verification. Retained Mission queue, planner, memory and operation services are reusable libraries; the owner does not automatically start the old decision loop or memory background tasks. The unavailable Mission planner node is never an implicit fallback executor.
+The owner binds Run-local state through the authored graph. Each node owns its ports, settings and Stop behavior. The Mission queue, planner and memory libraries run only through their configured consumers.
 
 ## Run, admission and Stop
 
@@ -18,7 +18,7 @@ Owner inputs, cross-owner data and debugging check current run identity and life
 
 ## Task failures and recovery
 
-Robot Context currently retains planning, execution, verification, completion, failure and cancellation states. Model-budget preparation errors do not permanently close task admission; other failures can still set `task_blocked`. Removing the old orchestration does not change that policy or add automatic replay of uncertain commands. Complete delivery-certainty classification, recovery scope and task-state transitions still require node and shared-contract work.
+A failed model request cannot authorize execution. [Execute][doc:nodes.ei.bridge.command] consumes each request’s evidence once, reads the matching Dispatcher outcome and checks fresh measurements when verification is enabled. An uncertain submission blocks further commands for this Run. A retry of the same chat event never replays a command.
 
 ## Clocks, diagnostics and storage
 
@@ -26,7 +26,7 @@ Use foundation time and diagnostics through EI injection and event policy. Measu
 
 ## Verification
 
-From repository root run `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_robot_tasks.py tests/ei/ei/test_robot_commands.py`. These exercise retired-entry rejection, owner data admission, node tasks and Stop. Local tests do not establish a MuJoCo field replay or release qualification.
+From repository root run `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_system2.py tests/ei/ei/test_bridge_execute.py`. These exercise retired-entry rejection, owner data admission, node tasks and Stop. Local tests do not establish a MuJoCo field replay or release qualification.
 
 **Integration verification.** Run `ei/.venv/bin/python scripts/check.py --scope ei --output data/test/ei-graph-pr650/ei-checks` from the repository root. On 2026-12-10 this passed formatting, Ruff, Pyright, all nine import contracts and 1,577 tests, with six skipped. `cargo test -p island-foundation --locked` passed 62 tests and `cargo clippy -p island-foundation --all-targets --locked` passed. Evidence is in the ignored `data/test/ei-graph-pr650/` directory.
 
@@ -37,4 +37,6 @@ From repository root run `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.runtime.runtime:zh]: <../../../../docs_cn/specs/core/ei/supervision_cn.md>
+[doc:design.isos.robot]: <../isos/robot.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
 <!-- doc-links:end -->

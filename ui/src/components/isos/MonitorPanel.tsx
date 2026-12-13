@@ -11,7 +11,7 @@ export function monitorStorageKey(robotId?: string): string {
 export function resetMonitorLayout(robotId?: string): void {
   const key = monitorStorageKey(robotId);
   try {
-    for (const panel of ['logs', 'model']) localStorage.removeItem(`${key}:panel:${panel}`);
+    for (const panel of ['logs', 'model', 'chat']) localStorage.removeItem(`${key}:panel:${panel}`);
   } catch { /* Storage may be unavailable. */ }
   window.dispatchEvent(new CustomEvent("isosui:monitor-layout-reset", { detail: key }));
 }
@@ -34,8 +34,37 @@ function fit(geometry: Geometry, canvas: Size): Geometry {
 }
 
 /** Presentation geometry is scoped to the robot and never changes graph bytes. */
-export function MonitorPanel({ id, storageKey, title, lang, children, onClose }: { id: string; storageKey: string; title: string; lang: Language; children: React.ReactNode; onClose?: () => void }): React.ReactElement {
-  return <FloatingPanel key={`${storageKey}:panel:${id}`} storageKey={`${storageKey}:panel:${id}`} defaults={{ x: id === 'logs' ? 24 : 460, y: 64, width: id === 'logs' ? 560 : 440, height: 440 }} title={title} lang={lang} onClose={onClose}>{children}</FloatingPanel>;
+export function MonitorPanel({
+  id,
+  storageKey,
+  title,
+  lang,
+  children,
+  onClose,
+}: {
+  id: string;
+  storageKey: string;
+  title: string;
+  lang: Language;
+  children: React.ReactNode;
+  onClose?: () => void;
+}): React.ReactElement {
+  const defaults =
+    id === 'chat'
+      ? { x: 920, y: 24, width: 380, height: 440 }
+      : { x: id === 'logs' ? 24 : 460, y: 64, width: id === 'logs' ? 560 : 440, height: 440 };
+  return (
+    <FloatingPanel
+      key={`${storageKey}:panel:${id}`}
+      storageKey={`${storageKey}:panel:${id}`}
+      defaults={defaults}
+      title={title}
+      lang={lang}
+      onClose={onClose}
+    >
+      {children}
+    </FloatingPanel>
+  );
 }
 
 function FloatingPanel({ storageKey, defaults, title, lang, children, onClose }: { storageKey: string; defaults: Geometry; title: string; lang: Language; children: React.ReactNode; onClose?: () => void }): React.ReactElement {

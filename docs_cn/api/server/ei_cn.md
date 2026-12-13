@@ -114,13 +114,15 @@ IsOS 使用一份有界 JSON 请求调用选定的 `ei-config` 进程，操作�
 
 ## 上下文链本地路由
 
-EI 接受共享单来源、来源数组以及 `sources`/`desired_rate_hz` 包装形式。多来源输入必须声明 `cardinality:many`；空来源和重复来源拒绝。本地路由须匹配源/输出、目标/输入、载荷类型、载体、交付方式与协议契约；循环在 Run 前拒绝。owner 同步扇出不提供事务回滚。速率包装仅验证配置，不增加 owner 节流保证。Stop 关闭运行准入后，包括 Stop 未确认时，上下文节点输入和激活均以 HTTP 409 `run_identity_mismatch` 拒绝。参见[上下文][doc:nodes.ei.cognition.context]与[转换器][doc:nodes.ei.bridge.command]了解支持的图路径及仅提案边界。
+EI 接受共享单来源、来源数组以及 `sources`/`desired_rate_hz` 包装形式。多来源输入必须声明 `cardinality:many`；空来源和重复来源拒绝。本地路由须匹配源/输出、目标/输入、载荷类型、载体、交付方式与协议契约；即时发布环路在 Run 前拒绝。本地 SDK 在各目标处排队交付，成功入队不能确认回调已完成。扇出失败时无法回滚其他目标。速率包装仅验证配置，不增加 owner 节流保证。Stop 关闭运行准入后，包括 Stop 未确认时，上下文节点输入和激活均以 HTTP 409 `run_identity_mismatch` 拒绝。参见[上下文][doc:nodes.ei.cognition.context]与[命令处理][doc:nodes.ei.bridge.command]了解支持的图路径及准入边界。
 
-### 紧凑机器人会话 owner 操作
+### 对话操作
 
-`POST /v1/robot-input` 使用 `{schema_version:1,core:"ei",op:"robot-input",run_id,revision,node,port,payload}`，仅操作运行中的 `ei.bridge.command.robot@v0.2` 实例。`port` 为 `goal`、`start` 或 `stop`；载荷遵循[节点契约][doc:nodes.ei.bridge.command.eibridgecommandrobotv02]。IsOS 负责操作员文本来源归属，并在转发前校验已编排 UI 路由。Start 和 Stop 使用 `model_control@v0.2`（`{request_id}`）。
+`POST /v1/text-monitor` 使用 `{schema_version:1,core:"ei",op:"text-monitor",run_id,revision,node}`，按当前会话读取 [EI 对话桥][doc:node.ei-bridge.output]。成功响应为 `{ok:true,run_id,revision,node,messages}`。运行或修订过期时返回 409，节点不可用时返回 422。
 
-`POST /v1/robot-status` 使用相同身份信封及 `op:"robot-status"`，省略 `port`、`payload`。成功响应包括 `schema_version`、`core`、`ok:true`、`run_id`、`revision`、`status`（状态、会话身份、轮次、最后命令或有界错误）。必须匹配活动运行和修订，已停止或替换的运行会拒绝。会话 Stop 与整个运行的 EOS Stop 不同。
+**对话输入。** `POST /v1/text-input` 使用 `{schema_version:1,core:"ei",op:"text-input",run_id,revision,node,port:"hear_text",source_id,event_id,payload}`。`node` 指向 [Environment][doc:nodes.ei.cognition.context] 实例，`source_id` 标识图中连接的 IsOS 发送节点。`payload` 为原始 JSON 字符串。回复追问时使用同一接口并更换 `event_id`，无需启动会话。
+
+提交成功时返回 HTTP 200 和 `{ok:true,run_id,revision}`。使用已接收的事件标识重复提交相同文本具备幂等性。同一标识的文本不同、发送方未绑定或事件保留容量耗尽时返回 422。Run 身份过期或准入关闭时返回 409。准入成功不能确认模型已完成推理或命令已执行。
 
 ## 归属方节点调试
 
@@ -132,8 +134,8 @@ EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debuggi
 [doc:interfaces.server.ei:en]: <../../../docs/api/server/ei.md>
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos_cn.md#doc-interfaces-servers-owner-node-debugging>
+[doc:node.ei-bridge.output]: <../../specs/node/ei/bridge/output_cn.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
-[doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command_cn.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker_cn.md#doc-sdk-ei-worker-ei-activation-nodes>

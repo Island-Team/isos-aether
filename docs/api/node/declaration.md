@@ -10,7 +10,7 @@ A node declaration identifies a reusable implementation and tells its execution 
 
 | Declaration | What the author supplies |
 | --- | --- |
-| Node type | Versioned type ID, owning core, layer and group, label, and short description. |
+| Definition | Versioned type ID, owning core, layer and group, label, and short description. |
 | Implementation | For a package node, a package-relative entrypoint or library and supported owner interface or ABI version. IsOS verifies the artifact and the owner manages its lifecycle. |
 | Ports | Stable names, directions, exact payload types and delivery contracts. Reuse SDK types where possible. Custom payloads require a versioned descriptor. Nodes without graph I/O can leave their ports empty. |
 | Settings and dependencies | Declare the node's operational settings and dependencies, with types, defaults, units, bounds, and selection sources where applicable. A hardware adapter declares its accepted selector and constraints. Nodes without settings can leave them empty. |
@@ -24,9 +24,9 @@ A namespace says what kind of object a name identifies and where it is unique. T
 | Name / example | Scope and interpretation |
 | --- | --- |
 | Core `isos`, `ei`, `eos` | Execution owner. A package selects a supported core; its publisher name does not create another core. |
-| Type `ei.cognition.custom.filter@v0.2` | `<core>.<layer>.<group>.<type>@<version>`. `cognition` is the layer, `custom` the group, and `filter` the type's local name. Placement must match the registered declaration. The suffix versions the type contract, not the package release. |
-| Instance `ei/cognition/custom/filter_a` | `<core>/<layer>/<group>/<id>`, unique as a whole key in the saved graph. The final `id` is chosen for this instance and need not equal the type's local name. Several instances can select one type. |
-| EOS instance path `eos/primary/hardware/mock/arm` | `primary` is a declared `eos_instances` key; `hardware/mock` is layer/group and `arm` is the node's local instance ID. The EOS instance is associated with a robot through `robot_id`; neither the robot nor `primary` is inserted into a registered type ID. |
+| Definition `ei.cognition.custom.filter@v0.2` | `<core>.<layer>.<group>.<type>@<version>`. `cognition` is the layer, `custom` the group, and `filter` the type's local name. Placement must match the registered declaration. The suffix versions the type contract, not the package release. |
+| Node type `ei/cognition/custom/filter_a` | `<core>/<layer>/<group>/<id>`, unique as a whole key in the saved graph. The final `id` is chosen for this instance and need not equal the type's local name. Several instances can select one type. |
+| EOS node type `eos/primary/hardware/mock/arm` | `primary` is a declared `eos_instances` key; `hardware/mock` is layer/group and `arm` is the node's local instance ID. The EOS instance is associated with a robot through `robot_id`; neither the robot nor `primary` is inserted into a registered type ID. |
 | Port `observation` | Local to its node's declared port direction. A graph connection identifies the node and port together; a bare port name does not identify a graph endpoint. |
 | Package `vendor/custom` with version `1.0.0` | Publisher/package release identity, selected with an exact pin. Its slash does not identify a graph node, and the package name is not automatically prepended to node types or payload IDs. |
 | Payload `joint_state@v0.2` or contributed `vendor.sample@v0.2` | Exact data descriptor ID in the selected registry. Built-ins retain their declared names; contributed IDs use their required dotted namespace. A type's package pin does not make a colliding payload ID safe to register. |
@@ -36,7 +36,7 @@ The instance path is a logical key. Changing a label leaves that key intact. Cha
 
 <a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--registered-node-type"></a>
 
-## Registered node type
+## Registered definition
 
 A registered type fixes `core`, `layer`, `group`, settings, ports, capabilities, and lifecycle. Its ID has the form `<core>.<layer>.<group>.<type>@v0.2`, where `core` is `isos`, `ei`, or `eos`. An instance supplies identity and declared values; it cannot change placement or behavior. IsOS merges owner catalogs and verifies each selected type at Apply. EI and EOS implement their own interface behavior; graph nodes are wrappers over those interfaces.
 
@@ -44,8 +44,8 @@ A registered type fixes `core`, `layer`, `group`, settings, ports, capabilities,
 | --- | --- |
 | `id`, `core`, `layer`, `group` | Exact versioned identity and saved placement. |
 | `kind`, `description`, `lifecycle` | Node category, human-readable purpose and lifecycle model. The owner defines setup, failure and Stop behavior. |
-| `interaction_roles` | Optional communication roles: `publisher`, `subscriber`, `service`, and `action`; more than one may apply. |
-| `endpoints` | Each entry names a unique endpoint, its `role` (service or action), registered request `input` and result `output`. An action can name an optional `feedback` output. The type must declare the corresponding interaction role. |
+| `interaction_roles` | Legacy node roles retained for older readers and existing operation checks. Read `port_type` on the individual ports. |
+| `endpoints` | Each entry names a unique endpoint, its `role` (service or action), registered request `input` and result `output`. An action can name an optional `feedback` output. The linked ports carry the endpoint role. Older declarations can supply the matching node role. |
 | `capabilities` | Owner-advertised functions; an empty array is valid. |
 | `settings` | Allowed instance values and defaults. |
 | `extensions` | Optional versioned configuration and editor descriptors; see [extensions](#doc-sdk-node-versioned-node-extensions). |
@@ -55,7 +55,16 @@ A registered type fixes `core`, `layer`, `group`, settings, ports, capabilities,
 
 The fields above define the type declaration for readers; [ports](#doc-sdk-node-node-ports) and [edges][doc:sdk.node.graph-edges] explain how it connects. Contributors maintaining validation can find the machine-readable definition in [`contract/node/`][doc:contract.node].
 
-`interaction_roles` describes how a registered type participates in communication; it is not a transport, graph edge, or authority grant. A publisher emits typed data and a subscriber consumes it. A service handles a bounded request and reply. An action represents a command with admission, progress or result, and Stop semantics. A processing node may declare both publisher and subscriber. The four roles apply across IsOS, EI, and EOS. The owner still declares exact ports, delivery mode, carrier, and route proof separately. An omitted role list keeps existing type declarations readable; readers derive publisher and subscriber presentation from live output and input ports, but never infer service or action authority from a port name.
+**Port types.** A node can combine several types of interaction. Catalog readers derive each port’s `port_type` from its endpoint bindings and direction, including for older declarations. An explicit value must agree with the binding. The payload, transport, permissions and Stop rules still apply independently.
+
+| Port type | Binding |
+| --- | --- |
+| `sub` | Input outside any endpoint. |
+| `pub` | Output outside any endpoint. |
+| `service` | Request input and reply output of a declared service. |
+| `action` | Request input, result output and optional feedback output of a declared action. |
+
+For a port shared by both endpoint kinds in the same direction, the catalog reports `port_type:"action"` and `port_types:["action","service"]`. For example, a device can expose a `service` request and reply alongside an independent `pub` status stream.
 
 <a id="ports"></a><a id="ports--node-ports"></a><a id="doc-sdk-node-node-ports"></a>
 
@@ -68,6 +77,7 @@ An input port receives and an output port sends. A live port declares a communic
 | Field | Meaning |
 | --- | --- |
 | `name` | Unique port name within its direction. |
+| `port_type`, `port_types` | Interaction as defined above. Only shared ports need the second field. |
 | `data_type` | Exact registered payload type, or `topology_link` for a static declaration. |
 | `data_class` | Optional semantic class: `image`, `observation`, `command`, `event`, `state`, or `opaque` for package ports. If both endpoints declare it, their values must match. It does not substitute for the exact `data_type`. |
 | `frequency_hz` | Optional positive finite nominal port rate in hertz; it does not set the runtime sampling cadence. The former `expected_rate_hz` field is rejected in package declarations. |

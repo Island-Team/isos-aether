@@ -8,6 +8,8 @@
 
 Choose the generic inference node for structured requests with retained result snapshots. For graph text and optional images, use a llama.cpp or OpenAI-compatible node. The reserved Anthropic declaration has no live inference implementation.
 
+**Continuous observations.** Llama and OpenAI-compatible nodes accept optional `observation` on the same in-process `model_input@v0.1` event contract as `request`. Select `model_input/1` and an explicit model alias. During inference only the latest fully bound observation waits. A task request has priority over that observation. The next call starts when the worker is idle. Stop discards the waiting slot.
+
 ## ei.cognition.model.infer@v0.2
 
 This implemented EI-owned software node performs one bounded text or image-assisted completion through an independently running llama.cpp HTTP service. It belongs at `ei/cognition/model/<id>`. The backend owns weights and compute; the node owns request admission, local HTTP lifetime and retained results. No model download, process launch, planner, tools or actuator command is implicit.
@@ -76,11 +78,11 @@ Cancel targets only its request ID. Stop closes admission, cancels local I/O and
 
 ## `ei.cognition.model.llama@v0.2`
 
-A provider-specific SDK node calls llama.cpp and emits only the final answer on `text` (`text_message@v0.1`). Its input `text` uses that identical contract: ordinary text becomes a user message; the context builder's JSON string supplies ordered chat `messages`. Optional `image` is a separate `image_frame@v0.2` input and is attached to the last user message. In legacy mode, a context JSON request with `use_image:false` sends text only even if the node has a cached frame. `cancel` accepts `model_control@v0.2` and closes local inference for the Run. The node performs no robot interpretation or command submission.
+Llama calls llama.cpp using `model_input/1`. The `text` input accepts a serialized request in `text_message@v0.1`. The `request` and `observation` ports accept the structured value directly. The optional `image` carries the corresponding frame. A completed reply produces a full `result`, metadata on `info` and the final answer on `text`. The MuJoCo graph connects `result` to both Mission and Bridge Parse.
 
-Endpoint, model alias, thinking mode, sampling, connection/deadline/Stop, retention and media budgets use the inference settings above, with `enable_thinking=false`, `max_image_bytes=2097152` (1–4194304), and `max_request_bytes=4194304` (1024–8388608). Additional settings are `max_text_bytes=16000` (1–16000 encoded bytes) and `poll_interval_seconds=0.05` (0.01–1). All settings, including SDK queue limits, are visible in the node inspector. One request is active; incomplete, oversized or failed inference produces failure text rather than an executable command. Provider reasoning is not published.
+Endpoint, model alias, thinking mode, sampling, connection/deadline/Stop, retention and media budgets use the inference settings above, with `enable_thinking=false`, `max_image_bytes=2097152` (1–4194304), and `max_request_bytes=4194304` (1024–8388608). Additional settings are `max_text_bytes=16000` (1–16000 encoded bytes) and `poll_interval_seconds=0.05` (0.01–1). All settings, including SDK queue limits, are visible in the node inspector.
 
-**Large request input and token admission.** The optional `request` input consumes [large model input][doc:types.cognition] directly, with the local protocol `{owner:"ei",id:"model-input",version:"1"}`. Use `input_protocol:"model_input/1"` and an explicit model alias. It shares busy, duplicate-ID, media binding, cancellation and Stop admission with text requests, but does not pass through the small text envelope. Connect one request path per producer; no output duplication is intended. The receiving adapter still applies its shared carrier/SDK and HTTP bounds (`max_request_bytes`); Context adds no independent 2 MiB task gate. `max_text_bytes` limits generated text and the legacy text path, not this input.
+**Request admission.** Connect [model input][doc:types.cognition] over `{owner:"ei",id:"model-input",version:"1"}` and configure an explicit model alias. Requests share identity, media and cancellation checks. Choose one input per request. The HTTP request must fit `max_request_bytes`. The generated text must fit `max_text_bytes`.
 
 There is no separate input-token cap. `context_window_tokens` defaults to and cannot exceed 131,072 tokens (128K; configurable downward to 2), the approved client window ceiling rather than a measured backend value. Configuration rejects an output reservation greater than or equal to the window. Remove the earlier `input_token_budget` setting and replace any previous 262,144-token window override before Check. Before completion, the adapter uses the selected service's `/apply-template` and `/tokenize` endpoints with the same model/options; it counts the rendered text/template, not escaped transport JSON. Missing or malformed counting support fails closed without a completion. OpenAI-compatible providers using this input must expose these llama-compatible endpoints; the reserved Anthropic node stays unavailable. No character-count fallback is used. Input plus the `max_tokens` output reservation must fit the configured window. With default `max_tokens:1024`, the available input allowance is 130,048 tokens. For images, `image_token_reserve` is an explicit per-image allowance, default 8,192 (1–262,144), added to the measured text tokens; it is not an exact vision-token measurement and must be qualified for the selected model. Reported prompt usage is checked again before publishing an answer. No capability/observation is truncated automatically.
 
@@ -90,15 +92,15 @@ Model status exposes `budget`: request identity, window limit and derived `avail
 
 The OpenAI-compatible node uses the same `text`, `image`, `cancel`, `result` and `info` ports. It calls `/v1/chat/completions` without the llama thinking extension. Configure the IP address (or localhost), port, scheme, model alias, optional `api_key_env` credential reference and `modalities` (`text` or `text_image`). Bearer credentials require HTTPS or loopback HTTP. Stop closes local inference I/O.
 
-Both nodes support `input_protocol: "model_input/1"`. It is the default and only mode on the OpenAI-compatible node. The llama node defaults to `legacy` to preserve the existing demo. In C2 mode, the text envelope ID must match the request ID. A non-null image reference must match the single declared image producer, frame sample metadata and decoded JPEG SHA-256. Text admission freezes the matched bytes before background work. Null references send no image. Invalid bindings reject before HTTP. Only matched, normally completed answers reach the text output. Graph validation rejects multiple image sources in C2 mode and any image link on a text-only node. If a completed answer exceeds `max_text_bytes` in UTF-8, both monitor outputs report `failed` with `response_too_large`. C2 publishes no answer on `text` in that case.
+Both nodes use `model_input/1`. The text envelope ID must match the request ID. When an image is referenced, the declared source, frame metadata and decoded JPEG SHA-256 must match. The node freezes those bytes before background work. A null reference omits the image. Invalid bindings reject before HTTP. Text-only configurations reject image links. An oversized answer produces `failed` and `response_too_large` on both monitor outputs and no text publication.
 
-In C2 mode, `cancel` targets the pending request ID. A matching cancellation before dispatch publishes `cancelled` on `result` and `info` without HTTP. A matching cancellation during inference aborts local I/O and fences a late reply. Other IDs are rejected and future requests can run after the worker releases its slot. The legacy llama mode retains Run-wide cancellation.
+A matching `cancel` aborts local inference, fences late replies and publishes `cancelled` on `result` and `info`. Before dispatch, cancellation avoids the HTTP call. Other request IDs are rejected. The next request can run when the worker releases its slot.
 
 ### Monitor publications
 
 The additional `info` output carries `model_result@v0.2` with generated `text` omitted. Request identity, status, model, finish reason, token usage, local monotonic elapsed time and failure details match the corresponding `result`. Unavailable fields remain absent. A 10 Hz SDK timer publishes retained terminal transitions without requiring a poll input; the HTTP worker itself never publishes. Explicit poll and cancel retain their existing snapshot behavior. The [model monitor][doc:nodes.isos.ui.monitor] consumes these two ports through an explicit EI output carrier.
 
-The llama-specific `ei.cognition.model.llama@v0.2` also publishes `result` and `info` with these same contracts while preserving its existing `text` output for command translation. Its cooperative completion loop publishes changes as inference runs and completes; repeated identical polls do not republish. Cancel reports a cancelled monitor snapshot and closes local inference I/O. The monitor carrier accepts either inference node.
+In the demo, Parse relays the model’s unchanged `result` to the monitor carrier. The model sends `info` directly.
 
 ## `ei.cognition.model.anthropic@v0.2`
 
@@ -156,7 +158,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 | `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
-| `input_protocol` | string | `"legacy"` | false | — |
+| `input_protocol` | string | `"model_input/1"` | false | — |
 | `max_text_bytes` | integer | `16000` | false | 1..16000 |
 | `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `context_window_tokens` | integer | `131072` | false | 2..131072 |

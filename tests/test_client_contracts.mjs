@@ -89,3 +89,23 @@ test('current FlatNodeGraph projection follows its indexed Omit declaration', ()
   assert.deepEqual(schema.$defs.BinaryVisionFrame.properties.encoding, { const: 'jpeg' });
   assert.equal(schema.$defs.BinaryVisionFrame.properties.frame, undefined);
 });
+
+test('port-aware catalogs preserve the previous client projection', () => {
+  const catalog = (version) =>
+    project(
+      readFileSync(new URL(`../contract/isos/client/isos.v${version}.ts`, import.meta.url), 'utf8'),
+    ).$defs;
+  const previous = catalog('0.1.7');
+  const current = catalog('0.1.8');
+  assert.equal(previous.PortDefinition.properties.port_type, undefined);
+  assert.equal(current.PortDefinition.properties.port_type.$ref, '#/$defs/PortType');
+  assert.deepEqual(
+    current.PortType.anyOf.map((v) => v.const),
+    ['sub', 'pub', 'action', 'service'],
+  );
+  assert.equal(
+    current.NodeTypeDefinition.properties.endpoints.items.$ref,
+    '#/$defs/NodeEndpointDefinition',
+  );
+  assert.deepEqual(previous.PortDefinition.required, current.PortDefinition.required);
+});

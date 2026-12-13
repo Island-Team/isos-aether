@@ -33,6 +33,22 @@ class DocumentationFormatTests(unittest.TestCase):
                 )
                 self.assertTrue(all(plan.read_text() == authored for plan in plans))
 
+    def test_runtime_markdown_keeps_literal_newlines(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            prompt = root / "config/prompt.md"
+            prompt.parent.mkdir()
+            authored = "# EI prompts\n\nVersion: 4\nToken budget: 32768\n"
+            prompt.write_text(authored)
+            for check in (False, True):
+                self.assertEqual(
+                    format_docs.format_tree(
+                        root, check=check, nodes={}, files=[prompt]
+                    ),
+                    0,
+                )
+                self.assertEqual(prompt.read_text(), authored)
+
     def test_generated_tables_are_idempotent_and_preserve_prose(self):
         marker = "ei-node:ei.cognition.model.infer@v0.2:settings"
         source = f"# Model\n\nHuman explanation.\n<!-- {marker}:start -->\nstale\n<!-- {marker}:end -->\n\nHuman conclusion.\n"

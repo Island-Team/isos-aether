@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.string.v0.1",
+  "description": "A bounded Unicode string encoded as a JSON scalar.",
+  "type": "string",
+  "minLength": 1,
+  "maxLength": 16384
+}

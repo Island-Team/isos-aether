@@ -147,9 +147,9 @@ def plan(
                 python,
                 "-m",
                 "pytest",
-                "tests/ei/ei/test_motion.py",
-                "tests/ei/ei/test_motion_session.py",
-                "tests/ei/ei/test_explicit_robot_chain.py",
+                "tests/ei/ei/test_bridge_execute.py",
+                "tests/ei/ei/test_mission_history.py",
+                "tests/ei/ei/test_system2.py",
                 "tests/test_robot_graph.py",
                 "-q",
             )

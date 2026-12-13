@@ -4,13 +4,12 @@ import { decodeBinaryVisionFrame, getGraphVisionBindings, graphVisionSocketUrl, 
 import type { Language } from '../../types';
 import './eos-workbench.scss';
 import { VisionCanvas } from './VisionCanvas';
-import { RobotCommand } from './RobotCommand';
+import { ChatMonitor, chatBindings } from './ChatMonitor';
 import { IsosLogsPanel } from './IsosLogsPanel';
 import type { AppPreferences } from './preferences';
 import { MonitorPanel, monitorStorageKey } from './MonitorPanel';
 import { CameraControl } from './CameraControl';
 import { ModelMonitor } from './ModelMonitor';
-import { robotInputCurrent, robotSessionTarget } from './robot-session';
 
 export interface VisionMonitor { path: string; label: string }
 export function graphVisionMonitors(graph: NodeGraph | null): VisionMonitor[] {
@@ -134,16 +133,68 @@ export function GraphVision({ lang, graph, revision, status, visible, preference
   const observing = visible && tabVisible;
   const monitors = graphVisionMonitors(graph);
 
-  const all = Object.entries(graph?.cores || {}).flatMap(([core, value]) => Object.entries(value.layers).flatMap(([layer, value]) => Object.entries(value.groups).flatMap(([group, value]) => Object.entries(value.nodes).map(([id, node]) => ({ path: `${core}/${layer}/${group}/${id}`, node })))));
-  const commands = all.filter((entry) => entry.node.node_type === 'isos.ui.text.input@v0.2');
-  const current = observing && hasMonitorFence(status, revision);
+  const all = Object.entries(graph?.cores || {}).flatMap(([core, value]) =>
+    Object.entries(value.layers).flatMap(([layer, value]) =>
+      Object.entries(value.groups).flatMap(([group, value]) =>
+        Object.entries(value.nodes).map(([id, node]) => ({
+          path: `${core}/${layer}/${group}/${id}`,
+          node,
+        })),
+      ),
+    ),
+  );
+  const selectedRun = hasMonitorFence(status, revision);
+  const current = observing && selectedRun;
   const hasModel = all.some((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');
   const storageKey = monitorStorageKey(graph?.robot.id);
   const overlays = <div className="monitor-overlays" style={{ '--monitor-opacity': `${preferences.monitorOpacity}%` } as React.CSSProperties}>
-    <MonitorPanel lang={lang} id="logs" storageKey={storageKey} title={lang === 'cn' ? '日志' : 'Logs'}><IsosLogsPanel lang={lang} visible={tabVisible} /></MonitorPanel>
-    {hasModel && preferences.monitorModel && <MonitorPanel lang={lang} id="model" storageKey={storageKey} title={lang === 'cn' ? '模型状态' : 'Model status'} onClose={() => onChange({ monitorModel: false })}><ModelMonitor lang={lang} runId={status?.run_id} revision={revision} visible={current} /></MonitorPanel>}
+      <MonitorPanel
+        lang={lang}
+        id="logs"
+        storageKey={storageKey}
+        title={lang === 'cn' ? '日志' : 'Logs'}
+      >
+        <IsosLogsPanel lang={lang} visible={tabVisible} />
+      </MonitorPanel>
+      {hasModel && preferences.monitorModel && (
+        <MonitorPanel
+          lang={lang}
+          id="model"
+          storageKey={storageKey}
+          title={lang === 'cn' ? '模型状态' : 'Model status'}
+          onClose={() => onChange({ monitorModel: false })}
+        >
+          <ModelMonitor lang={lang} runId={status?.run_id} revision={revision} visible={current} />
+        </MonitorPanel>
+      )}
+      <ChatMonitor
+        lang={lang}
+        storageKey={storageKey}
+        bindings={chatBindings(all)}
+        runId={status?.run_id}
+        revision={revision}
+        active={selectedRun && status?.data_admission_open !== false}
+        visible={observing}
+      />
   </div>;
-  return <VisionCanvas onStop={onStop} overlays={overlays} lang={lang} storageKey={`isos-vision-v1:${graph?.robot.id || 'unknown'}:${monitors.map((item) => item.path).join(',')}`} views={monitors.map((monitor) => ({ ...monitor, content: <VisionNodeView lang={lang} monitor={monitor} revision={revision} status={status} visible={observing} /> }))}>
-    {commands.length > 0 && commands.map((source) => <RobotCommand key={source.path} lang={lang} source={source.path} target={robotSessionTarget(all, source.path)} current={observing && robotInputCurrent(status, revision)} statusCurrent={current} runId={status?.run_id} revision={revision} />)}
-  </VisionCanvas>;
+  return (
+    <VisionCanvas
+      onStop={onStop}
+      overlays={overlays}
+      lang={lang}
+      storageKey={`isos-vision-v1:${graph?.robot.id || 'unknown'}:${monitors.map((item) => item.path).join(',')}`}
+      views={monitors.map((monitor) => ({
+        ...monitor,
+        content: (
+          <VisionNodeView
+            lang={lang}
+            monitor={monitor}
+            revision={revision}
+            status={status}
+            visible={observing}
+          />
+        ),
+      }))}
+    />
+  );
 }

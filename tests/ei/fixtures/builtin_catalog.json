@@ -91,6 +91,7 @@
         "inputs": [
           {
             "name": "request",
+            "port_type": "sub",
             "description": "Arm the current inference request.",
             "data_type": "model_request@v0.2",
             "transport": "in_process",
@@ -106,6 +107,7 @@
           },
           {
             "name": "result",
+            "port_type": "sub",
             "description": "Completed inference containing strict semantic action JSON.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -123,6 +125,7 @@
         "outputs": [
           {
             "name": "proposal",
+            "port_type": "pub",
             "description": "Validated proposal; no actuator authority.",
             "data_type": "primitive_proposal@v0.2",
             "transport": "in_process",
@@ -182,6 +185,7 @@
         "inputs": [
           {
             "name": "observation",
+            "port_type": "sub",
             "description": "Read-only six-joint arm state.",
             "data_type": "arm_monitor_state@v0.2",
             "transport": "in_process",
@@ -199,6 +203,7 @@
         "outputs": [
           {
             "name": "observation",
+            "port_type": "pub",
             "description": "Read-only six-joint arm state.",
             "data_type": "arm_monitor_state@v0.2",
             "transport": "in_process",
@@ -258,6 +263,7 @@
         "inputs": [
           {
             "name": "activation",
+            "port_type": "sub",
             "description": "General button activation event.",
             "data_type": "button_activation@v0.2",
             "transport": "unix_socket",
@@ -275,6 +281,7 @@
         "outputs": [
           {
             "name": "activation",
+            "port_type": "pub",
             "description": "General button activation event.",
             "data_type": "button_activation@v0.2",
             "transport": "in_process",
@@ -340,6 +347,7 @@
         "inputs": [
           {
             "name": "proposal",
+            "port_type": "sub",
             "description": "Typed primitive proposal for execution.",
             "data_type": "primitive_proposal@v0.2",
             "transport": "in_process",
@@ -355,6 +363,7 @@
           },
           {
             "name": "gateway",
+            "port_type": "sub",
             "description": "Gateway endpoint configuration.",
             "data_type": "gateway_endpoint@v0.2",
             "transport": "in_process",
@@ -372,6 +381,7 @@
         "outputs": [
           {
             "name": "discovery",
+            "port_type": "pub",
             "description": "Discovered backend resources.",
             "data_type": "discovery_result@v0.2",
             "transport": "in_process",
@@ -387,6 +397,7 @@
           },
           {
             "name": "resource",
+            "port_type": "pub",
             "description": "Resource descriptors for admission.",
             "data_type": "resource_bundle@v0.2",
             "transport": "in_process",
@@ -402,6 +413,7 @@
           },
           {
             "name": "result",
+            "port_type": "pub",
             "description": "Operation result feedback.",
             "data_type": "operation_result@v0.2",
             "transport": "in_process",
@@ -417,6 +429,7 @@
           },
           {
             "name": "health",
+            "port_type": "pub",
             "description": "Backend health update.",
             "data_type": "health_update@v0.2",
             "transport": "in_process",
@@ -473,6 +486,7 @@
         "inputs": [
           {
             "name": "observation",
+            "port_type": "sub",
             "description": "Read-only six-joint arm state.",
             "data_type": "arm_monitor_state@v0.2",
             "transport": "in_process",
@@ -490,6 +504,7 @@
         "outputs": [
           {
             "name": "observation",
+            "port_type": "pub",
             "description": "Read-only six-joint arm state.",
             "data_type": "arm_monitor_state@v0.2",
             "transport": "in_process",
@@ -548,6 +563,7 @@
         "inputs": [
           {
             "name": "health",
+            "port_type": "sub",
             "description": "Health update from gateway.",
             "data_type": "health_update@v0.2",
             "transport": "in_process",
@@ -565,6 +581,7 @@
         "outputs": [
           {
             "name": "status",
+            "port_type": "pub",
             "description": "Health status report.",
             "data_type": "health_status@v0.2",
             "transport": "in_process",
@@ -624,6 +641,7 @@
         "inputs": [
           {
             "name": "activation",
+            "port_type": "sub",
             "description": "General button activation event.",
             "data_type": "button_activation@v0.2",
             "transport": "in_process",
@@ -641,6 +659,7 @@
         "outputs": [
           {
             "name": "activation",
+            "port_type": "pub",
             "description": "General button activation event.",
             "data_type": "button_activation@v0.2",
             "transport": "unix_socket",
@@ -744,6 +763,7 @@
         "inputs": [
           {
             "name": "section",
+            "port_type": "sub",
             "description": "Rendered part context preserving source identity, time, and ordering.",
             "data_type": "context_section@v0.1",
             "transport": "in_process",
@@ -759,6 +779,7 @@
           },
           {
             "name": "goal",
+            "port_type": "sub",
             "description": "Source-attributed bounded text with observation ordering.",
             "data_type": "text_message@v0.1",
             "transport": "in_process",
@@ -774,6 +795,7 @@
           },
           {
             "name": "compile",
+            "port_type": "sub",
             "description": "Inference polling or cancellation identity.",
             "data_type": "model_control@v0.2",
             "transport": "in_process",
@@ -791,6 +813,7 @@
         "outputs": [
           {
             "name": "request",
+            "port_type": "pub",
             "description": "Bounded text/image inference request.",
             "data_type": "model_request@v0.2",
             "transport": "in_process",
@@ -877,6 +900,7 @@
         "inputs": [
           {
             "name": "status",
+            "port_type": "sub",
             "description": "Part status in source time; status keys remain owned by the selected part interface.",
             "data_type": "part_status@v0.1",
             "transport": "in_process",
@@ -894,6 +918,7 @@
         "outputs": [
           {
             "name": "section",
+            "port_type": "pub",
             "description": "Rendered part context preserving source identity, time, and ordering.",
             "data_type": "context_section@v0.1",
             "transport": "in_process",
@@ -1057,6 +1082,7 @@
         "inputs": [
           {
             "name": "request",
+            "port_type": "sub",
             "description": "Submit one inference.",
             "data_type": "model_request@v0.2",
             "transport": "in_process",
@@ -1072,6 +1098,7 @@
           },
           {
             "name": "poll",
+            "port_type": "sub",
             "description": "Read a retained inference snapshot.",
             "data_type": "model_control@v0.2",
             "transport": "in_process",
@@ -1087,6 +1114,7 @@
           },
           {
             "name": "cancel",
+            "port_type": "sub",
             "description": "Cancel local inference I/O.",
             "data_type": "model_control@v0.2",
             "transport": "in_process",
@@ -1104,6 +1132,7 @@
         "outputs": [
           {
             "name": "result",
+            "port_type": "pub",
             "description": "Inference snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -1119,6 +1148,7 @@
           },
           {
             "name": "info",
+            "port_type": "pub",
             "description": "Request identity, status, token usage and local elapsed time; text omitted.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -1225,6 +1255,7 @@
         "inputs": [
           {
             "name": "input",
+            "port_type": "sub",
             "description": "One bounded typed input.",
             "data_type": "grounded_goal@v0.2",
             "transport": "in_process",
@@ -1242,6 +1273,7 @@
         "outputs": [
           {
             "name": "output",
+            "port_type": "pub",
             "description": "Bounded typed output.",
             "data_type": "motion_proposal@v0.2",
             "transport": "in_process",
@@ -1348,6 +1380,7 @@
         "inputs": [
           {
             "name": "input",
+            "port_type": "sub",
             "description": "One bounded typed input.",
             "data_type": "grounded_goal@v0.2",
             "transport": "in_process",
@@ -1365,6 +1398,7 @@
         "outputs": [
           {
             "name": "output",
+            "port_type": "pub",
             "description": "Bounded typed output.",
             "data_type": "motion_proposal@v0.2",
             "transport": "in_process",
@@ -1471,6 +1505,7 @@
         "inputs": [
           {
             "name": "input",
+            "port_type": "sub",
             "description": "One bounded typed input.",
             "data_type": "vla_input@v0.2",
             "transport": "in_process",
@@ -1488,6 +1523,7 @@
         "outputs": [
           {
             "name": "output",
+            "port_type": "pub",
             "description": "Bounded typed output.",
             "data_type": "grounded_goal@v0.2",
             "transport": "in_process",
@@ -1589,6 +1625,7 @@
         "inputs": [
           {
             "name": "candidate",
+            "port_type": "sub",
             "description": "One bounded typed input.",
             "data_type": "motion_proposal@v0.2",
             "transport": "in_process",
@@ -1606,6 +1643,7 @@
         "outputs": [
           {
             "name": "output",
+            "port_type": "pub",
             "description": "Bounded typed output.",
             "data_type": "prediction@v0.2",
             "transport": "in_process",
@@ -1664,6 +1702,7 @@
         "inputs": [
           {
             "name": "selected",
+            "port_type": "sub",
             "description": "Selected mission from queue.",
             "data_type": "selected_mission@v0.2",
             "transport": "in_process",
@@ -1679,6 +1718,7 @@
           },
           {
             "name": "snapshot",
+            "port_type": "sub",
             "description": "Context snapshot from builder.",
             "data_type": "context_snapshot@v0.2",
             "transport": "in_process",
@@ -1696,6 +1736,7 @@
         "outputs": [
           {
             "name": "proposal",
+            "port_type": "pub",
             "description": "Typed primitive proposal.",
             "data_type": "primitive_proposal@v0.2",
             "transport": "in_process",
@@ -1711,6 +1752,7 @@
           },
           {
             "name": "plan_state",
+            "port_type": "pub",
             "description": "Plan state update.",
             "data_type": "plan_state@v0.2",
             "transport": "in_process",
@@ -1815,6 +1857,7 @@
         "inputs": [
           {
             "name": "query",
+            "port_type": "sub",
             "description": "One bounded typed input.",
             "data_type": "memory_reference@v0.2",
             "transport": "in_process",
@@ -1832,6 +1875,7 @@
         "outputs": [
           {
             "name": "output",
+            "port_type": "pub",
             "description": "Bounded typed output.",
             "data_type": "memory_reference@v0.2",
             "transport": "in_process",
@@ -1935,6 +1979,7 @@
         "inputs": [
           {
             "name": "record",
+            "port_type": "sub",
             "description": "One bounded typed input.",
             "data_type": "memory_reference@v0.2",
             "transport": "in_process",
@@ -1952,6 +1997,7 @@
         "outputs": [
           {
             "name": "output",
+            "port_type": "pub",
             "description": "Bounded typed output.",
             "data_type": "memory_reference@v0.2",
             "transport": "in_process",
@@ -2012,6 +2058,7 @@
         "inputs": [
           {
             "name": "intent",
+            "port_type": "sub",
             "description": "Mission intent (owner-internal, not wired in graph).",
             "data_type": "mission_intent@v0.2",
             "transport": "in_process",
@@ -2027,6 +2074,7 @@
           },
           {
             "name": "result",
+            "port_type": "sub",
             "description": "Previous operation result.",
             "data_type": "operation_result@v0.2",
             "transport": "in_process",
@@ -2044,6 +2092,7 @@
         "outputs": [
           {
             "name": "selected",
+            "port_type": "pub",
             "description": "Selected mission for planner.",
             "data_type": "selected_mission@v0.2",
             "transport": "in_process",
@@ -2059,6 +2108,7 @@
           },
           {
             "name": "lifecycle",
+            "port_type": "pub",
             "description": "Mission lifecycle event.",
             "data_type": "mission_lifecycle@v0.2",
             "transport": "in_process",
@@ -2079,293 +2129,6 @@
       ],
       "graph_error": null,
       "bridge": false
-    },
-    "ei.bridge.command.robot@v0.2": {
-      "catalog": {
-        "id": "ei.bridge.command.robot@v0.2",
-        "core": "ei",
-        "layer": "bridge",
-        "group": "command",
-        "description": "One finite session; EOS remains the authority for every actuator command.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "external",
-          "interface": "ei.owner.stage.v1",
-          "version": "1",
-          "lifecycle_adapter": "ei-owner-stage"
-        },
-        "capabilities": [
-          "publication_router_v1",
-          "bridge"
-        ],
-        "settings_fields": [
-          {
-            "name": "address",
-            "data_type": "string",
-            "required": false,
-            "default": "127.0.0.1"
-          },
-          {
-            "name": "port",
-            "data_type": "integer",
-            "required": false,
-            "default": 8080,
-            "min": 1,
-            "max": 65535
-          },
-          {
-            "name": "model",
-            "data_type": "string",
-            "required": false
-          },
-          {
-            "name": "timeout_seconds",
-            "data_type": "number",
-            "required": false,
-            "default": 60.0,
-            "min": 0.1,
-            "max": 300
-          },
-          {
-            "name": "max_tokens",
-            "data_type": "integer",
-            "required": false,
-            "default": 1024,
-            "min": 1,
-            "max": 8192
-          },
-          {
-            "name": "temperature",
-            "data_type": "number",
-            "required": false,
-            "default": 0.3,
-            "min": 0,
-            "max": 2
-          },
-          {
-            "name": "enable_thinking",
-            "data_type": "boolean",
-            "required": false,
-            "default": false,
-            "description": "Direct mode (false, default) disables thinking; Thinking mode (true) enables provider reasoning."
-          },
-          {
-            "name": "connect_timeout_seconds",
-            "data_type": "number",
-            "required": false,
-            "default": 2.0,
-            "min": 0.1,
-            "max": 30
-          },
-          {
-            "name": "stop_timeout_seconds",
-            "data_type": "number",
-            "required": false,
-            "default": 3.0,
-            "min": 0.1,
-            "max": 30
-          },
-          {
-            "name": "retained_results",
-            "data_type": "integer",
-            "required": false,
-            "default": 16,
-            "min": 1,
-            "max": 256
-          },
-          {
-            "name": "max_request_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 4194304,
-            "min": 1024,
-            "max": 8388608
-          },
-          {
-            "name": "max_image_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 2097152,
-            "min": 1,
-            "max": 4194304
-          },
-          {
-            "name": "max_response_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 1048576,
-            "min": 1024,
-            "max": 8388608
-          },
-          {
-            "name": "max_result_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 65536,
-            "min": 1024,
-            "max": 65536
-          },
-          {
-            "name": "max_sessions",
-            "data_type": "integer",
-            "required": false,
-            "default": 256,
-            "min": 1,
-            "max": 4096
-          },
-          {
-            "name": "max_iterations",
-            "data_type": "integer",
-            "required": false,
-            "default": 8,
-            "min": 1,
-            "max": 100
-          },
-          {
-            "name": "observation_timeout_seconds",
-            "data_type": "number",
-            "required": false,
-            "default": 5.0,
-            "min": 0.1,
-            "max": 60
-          },
-          {
-            "name": "max_snapshot_age_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 5000,
-            "min": 1,
-            "max": 60000
-          },
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
-          }
-        ],
-        "service_inputs": {},
-        "inputs": [
-          {
-            "name": "goal",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "unix_socket",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "one",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "snapshot",
-            "description": "Bounded heterogeneous robot status snapshot with exact source payloads",
-            "data_type": "robot_snapshot@v0.1",
-            "transport": "unix_socket",
-            "delivery_mode": "event",
-            "data_class": "observation",
-            "cardinality": "one",
-            "required": false,
-            "contract": {
-              "owner": "eos",
-              "id": "robot_snapshot@v0.1",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "image",
-            "description": "Bounded camera image with source time and frame identity",
-            "data_type": "image_frame@v0.2",
-            "transport": "unix_socket",
-            "delivery_mode": "event",
-            "data_class": "image",
-            "cardinality": "one",
-            "required": false,
-            "contract": {
-              "owner": "eos",
-              "id": "image_frame@v0.2",
-              "version": "0.2"
-            }
-          },
-          {
-            "name": "start",
-            "description": "Inference polling or cancellation identity.",
-            "data_type": "model_control@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "one",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "start-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "stop",
-            "description": "Inference polling or cancellation identity.",
-            "data_type": "model_control@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "one",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "stop-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "result",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          }
-        ],
-        "bridge": {
-          "adapter": "unix_socket",
-          "inputs": [
-            "goal",
-            "snapshot",
-            "image"
-          ],
-          "outputs": []
-        }
-      },
-      "graph_inputs": [
-        "goal",
-        "image",
-        "snapshot",
-        "start",
-        "stop"
-      ],
-      "graph_error": null,
-      "bridge": true
     },
     "ei.bridge.output.model_monitor@v0.2": {
       "catalog": {
@@ -2405,6 +2168,7 @@
         "inputs": [
           {
             "name": "result",
+            "port_type": "sub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -2420,6 +2184,7 @@
           },
           {
             "name": "info",
+            "port_type": "sub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -2437,6 +2202,7 @@
         "outputs": [
           {
             "name": "result",
+            "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "unix_socket",
@@ -2452,6 +2218,7 @@
           },
           {
             "name": "info",
+            "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "unix_socket",
@@ -2498,7 +2265,8 @@
           "lifecycle_adapter": "ei-owner-stage"
         },
         "capabilities": [
-          "publication_router_v1"
+          "publication_router_v1",
+          "owner_dependency_v1:system2_state_v1"
         ],
         "settings_fields": [
           {
@@ -2610,7 +2378,7 @@
             "name": "input_protocol",
             "data_type": "string",
             "required": false,
-            "default": "legacy"
+            "default": "model_input/1"
           },
           {
             "name": "max_text_bytes",
@@ -2662,6 +2430,7 @@
         "inputs": [
           {
             "name": "text",
+            "port_type": "sub",
             "description": "Source-attributed bounded text with observation ordering.",
             "data_type": "text_message@v0.1",
             "transport": "in_process",
@@ -2677,6 +2446,7 @@
           },
           {
             "name": "image",
+            "port_type": "sub",
             "description": "Bounded camera image with source time and frame identity",
             "data_type": "image_frame@v0.2",
             "transport": "in_process",
@@ -2692,6 +2462,7 @@
           },
           {
             "name": "request",
+            "port_type": "sub",
             "description": "Large model request with exact optional image binding; independent of model token admission.",
             "data_type": "model_input@v0.1",
             "transport": "in_process",
@@ -2706,7 +2477,24 @@
             }
           },
           {
+            "name": "observation",
+            "port_type": "sub",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
+            }
+          },
+          {
             "name": "cancel",
+            "port_type": "sub",
             "description": "Inference polling or cancellation identity.",
             "data_type": "model_control@v0.2",
             "transport": "in_process",
@@ -2724,6 +2512,7 @@
         "outputs": [
           {
             "name": "text",
+            "port_type": "pub",
             "description": "Source-attributed bounded text with observation ordering.",
             "data_type": "text_message@v0.1",
             "transport": "in_process",
@@ -2739,6 +2528,7 @@
           },
           {
             "name": "result",
+            "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -2754,6 +2544,7 @@
           },
           {
             "name": "info",
+            "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -2772,6 +2563,7 @@
       "graph_inputs": [
         "cancel",
         "image",
+        "observation",
         "request",
         "text"
       ],
@@ -2975,6 +2767,7 @@
         "inputs": [
           {
             "name": "text",
+            "port_type": "sub",
             "description": "Source-attributed bounded text with observation ordering.",
             "data_type": "text_message@v0.1",
             "transport": "in_process",
@@ -2990,6 +2783,7 @@
           },
           {
             "name": "image",
+            "port_type": "sub",
             "description": "Bounded camera image with source time and frame identity",
             "data_type": "image_frame@v0.2",
             "transport": "in_process",
@@ -3005,6 +2799,7 @@
           },
           {
             "name": "request",
+            "port_type": "sub",
             "description": "Large model request with exact optional image binding; independent of model token admission.",
             "data_type": "model_input@v0.1",
             "transport": "in_process",
@@ -3019,7 +2814,24 @@
             }
           },
           {
+            "name": "observation",
+            "port_type": "sub",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
+            }
+          },
+          {
             "name": "cancel",
+            "port_type": "sub",
             "description": "Inference polling or cancellation identity.",
             "data_type": "model_control@v0.2",
             "transport": "in_process",
@@ -3037,6 +2849,7 @@
         "outputs": [
           {
             "name": "text",
+            "port_type": "pub",
             "description": "Source-attributed bounded text with observation ordering.",
             "data_type": "text_message@v0.1",
             "transport": "in_process",
@@ -3052,6 +2865,7 @@
           },
           {
             "name": "result",
+            "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -3067,6 +2881,7 @@
           },
           {
             "name": "info",
+            "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -3085,6 +2900,7 @@
       "graph_inputs": [
         "cancel",
         "image",
+        "observation",
         "request",
         "text"
       ],
@@ -3277,6 +3093,7 @@
         "inputs": [
           {
             "name": "text",
+            "port_type": "sub",
             "description": "Source-attributed bounded text with observation ordering.",
             "data_type": "text_message@v0.1",
             "transport": "in_process",
@@ -3292,6 +3109,7 @@
           },
           {
             "name": "image",
+            "port_type": "sub",
             "description": "Bounded camera image with source time and frame identity",
             "data_type": "image_frame@v0.2",
             "transport": "in_process",
@@ -3307,6 +3125,7 @@
           },
           {
             "name": "request",
+            "port_type": "sub",
             "description": "Large model request with exact optional image binding; independent of model token admission.",
             "data_type": "model_input@v0.1",
             "transport": "in_process",
@@ -3321,7 +3140,24 @@
             }
           },
           {
+            "name": "observation",
+            "port_type": "sub",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
+            }
+          },
+          {
             "name": "cancel",
+            "port_type": "sub",
             "description": "Inference polling or cancellation identity.",
             "data_type": "model_control@v0.2",
             "transport": "in_process",
@@ -3339,6 +3175,7 @@
         "outputs": [
           {
             "name": "text",
+            "port_type": "pub",
             "description": "Source-attributed bounded text with observation ordering.",
             "data_type": "text_message@v0.1",
             "transport": "in_process",
@@ -3354,6 +3191,7 @@
           },
           {
             "name": "result",
+            "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -3369,6 +3207,7 @@
           },
           {
             "name": "info",
+            "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
             "transport": "in_process",
@@ -3387,15 +3226,346 @@
       "graph_inputs": [
         "cancel",
         "image",
+        "observation",
         "request",
         "text"
       ],
       "graph_error": null,
       "bridge": false
     },
-    "ei.bridge.command.dispatch_event@v0.2": {
+    "ei.bridge.output.speak@v0.2": {
       "catalog": {
-        "id": "ei.bridge.command.dispatch_event@v0.2",
+        "id": "ei.bridge.output.speak@v0.2",
+        "core": "ei",
+        "layer": "bridge",
+        "group": "output",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1",
+          "bridge"
+        ],
+        "settings_fields": [
+          {
+            "name": "retained_messages",
+            "data_type": "integer",
+            "required": false,
+            "default": 16,
+            "min": 1,
+            "max": 32
+          },
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "result",
+            "port_type": "sub",
+            "description": "Run-fenced inference result snapshot.",
+            "data_type": "model_result@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "result-local",
+              "version": "1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "speak_text",
+            "port_type": "pub",
+            "description": "A bounded Unicode string encoded as a JSON scalar.",
+            "data_type": "string@v0.1",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "shared",
+              "id": "string",
+              "version": "0.1"
+            }
+          }
+        ],
+        "bridge": {
+          "adapter": "unix_socket",
+          "inputs": [],
+          "outputs": [
+            "speak_text"
+          ]
+        }
+      },
+      "graph_inputs": [
+        "result"
+      ],
+      "graph_error": null,
+      "bridge": true
+    },
+    "ei.cognition.context.environment@v0.2": {
+      "catalog": {
+        "id": "ei.cognition.context.environment@v0.2",
+        "core": "ei",
+        "layer": "cognition",
+        "group": "context",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1",
+          "bridge",
+          "owner_dependency_v1:system2_state_v1"
+        ],
+        "settings_fields": [
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          },
+          {
+            "name": "retained_events",
+            "data_type": "integer",
+            "required": false,
+            "default": 4096,
+            "min": 1,
+            "max": 65536
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "hear_text",
+            "port_type": "sub",
+            "description": "A bounded Unicode string encoded as a JSON scalar.",
+            "data_type": "string@v0.1",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": false,
+            "contract": {
+              "owner": "shared",
+              "id": "string",
+              "version": "0.1"
+            }
+          },
+          {
+            "name": "snapshot",
+            "port_type": "sub",
+            "description": "Bounded heterogeneous robot status snapshot with exact source payloads",
+            "data_type": "robot_snapshot@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "observation",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "eos",
+              "id": "robot_snapshot@v0.1",
+              "version": "0.1"
+            }
+          },
+          {
+            "name": "image",
+            "port_type": "sub",
+            "description": "Bounded camera image with source time and frame identity",
+            "data_type": "image_frame@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "image",
+            "cardinality": "one",
+            "required": false,
+            "contract": {
+              "owner": "eos",
+              "id": "image_frame@v0.2",
+              "version": "0.2"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "image",
+            "port_type": "pub",
+            "description": "Bounded camera image with source time and frame identity",
+            "data_type": "image_frame@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "eos",
+              "id": "image_frame@v0.2",
+              "version": "0.2"
+            }
+          },
+          {
+            "name": "request",
+            "port_type": "pub",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
+            }
+          },
+          {
+            "name": "observation",
+            "port_type": "pub",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
+            }
+          }
+        ],
+        "bridge": {
+          "adapter": "unix_socket",
+          "inputs": [
+            "hear_text"
+          ],
+          "outputs": []
+        }
+      },
+      "graph_inputs": [
+        "hear_text",
+        "image",
+        "snapshot"
+      ],
+      "graph_error": null,
+      "bridge": true
+    },
+    "ei.mission.decision.system2@v0.2": {
+      "catalog": {
+        "id": "ei.mission.decision.system2@v0.2",
+        "core": "ei",
+        "layer": "mission",
+        "group": "decision",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1"
+        ],
+        "settings_fields": [
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "result",
+            "port_type": "sub",
+            "description": "Run-fenced inference result snapshot.",
+            "data_type": "model_result@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "result-local",
+              "version": "1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "state",
+            "port_type": "pub",
+            "description": "Source-attributed bounded text with observation ordering.",
+            "data_type": "text_message@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "shared",
+              "id": "text_message",
+              "version": "0.1"
+            }
+          }
+        ]
+      },
+      "graph_inputs": [
+        "result"
+      ],
+      "graph_error": null,
+      "bridge": false
+    },
+    "ei.bridge.command.execute@v0.2": {
+      "catalog": {
+        "id": "ei.bridge.command.execute@v0.2",
         "core": "ei",
         "layer": "bridge",
         "group": "command",
@@ -3411,6 +3581,274 @@
         "capabilities": [
           "publication_router_v1",
           "owner_bridge_output_v1:command",
+          "bridge",
+          "owner_dependency_v1:system2_state_v1"
+        ],
+        "settings_fields": [
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          },
+          {
+            "name": "task_verify_effects",
+            "data_type": "boolean",
+            "required": false,
+            "default": true
+          },
+          {
+            "name": "task_verification_seconds",
+            "data_type": "number",
+            "required": false,
+            "default": 5,
+            "min": 0.1,
+            "max": 60
+          },
+          {
+            "name": "observation_timeout_seconds",
+            "data_type": "number",
+            "required": false,
+            "default": 5,
+            "min": 0.1,
+            "max": 60
+          },
+          {
+            "name": "max_snapshot_age_ms",
+            "data_type": "integer",
+            "required": false,
+            "default": 5000,
+            "min": 1,
+            "max": 60000
+          },
+          {
+            "name": "max_lease_ms",
+            "data_type": "integer",
+            "required": false,
+            "default": 1000,
+            "min": 1,
+            "max": 60000
+          },
+          {
+            "name": "retained_commands",
+            "data_type": "integer",
+            "required": false,
+            "default": 4096,
+            "min": 1,
+            "max": 4096
+          },
+          {
+            "name": "stop_timeout_seconds",
+            "data_type": "number",
+            "required": false,
+            "default": 3,
+            "min": 0.1,
+            "max": 30
+          },
+          {
+            "name": "feedback_timeout_seconds",
+            "data_type": "number",
+            "required": false,
+            "default": 90,
+            "min": 0.1,
+            "max": 600
+          },
+          {
+            "name": "poll_interval_seconds",
+            "data_type": "number",
+            "required": false,
+            "default": 0.05,
+            "min": 0.01,
+            "max": 1
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "result",
+            "port_type": "sub",
+            "description": "Run-fenced inference result snapshot.",
+            "data_type": "model_result@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "result-local",
+              "version": "1"
+            }
+          },
+          {
+            "name": "snapshot",
+            "port_type": "sub",
+            "description": "Bounded heterogeneous robot status snapshot with exact source payloads",
+            "data_type": "robot_snapshot@v0.1",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "observation",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "eos",
+              "id": "robot_snapshot@v0.1",
+              "version": "0.1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "command",
+            "port_type": "pub",
+            "description": "Fenced SDK Dispatcher admission robot command",
+            "data_type": "robot_command@v0.2",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "eos",
+              "id": "robot_command@v0.2",
+              "version": "0.2"
+            }
+          }
+        ],
+        "bridge": {
+          "adapter": "unix_socket",
+          "inputs": [
+            "snapshot"
+          ],
+          "outputs": [
+            "command"
+          ]
+        }
+      },
+      "graph_inputs": [
+        "result",
+        "snapshot"
+      ],
+      "graph_error": null,
+      "bridge": true
+    },
+    "ei.bridge.command.parse@v0.2": {
+      "catalog": {
+        "id": "ei.bridge.command.parse@v0.2",
+        "core": "ei",
+        "layer": "bridge",
+        "group": "command",
+        "description": "Forward current model events for display and extract completed plans for execution.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1"
+        ],
+        "settings_fields": [
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "result",
+            "port_type": "sub",
+            "description": "Run-fenced inference result snapshot.",
+            "data_type": "model_result@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "result-local",
+              "version": "1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "result",
+            "port_type": "pub",
+            "description": "Run-fenced inference result snapshot.",
+            "data_type": "model_result@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "result-local",
+              "version": "1"
+            }
+          },
+          {
+            "name": "decision",
+            "port_type": "pub",
+            "description": "Run-fenced inference result snapshot.",
+            "data_type": "model_result@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "result-local",
+              "version": "1"
+            }
+          }
+        ]
+      },
+      "graph_inputs": [
+        "result"
+      ],
+      "graph_error": null,
+      "bridge": false
+    },
+    "ei.cognition.context.observations@v0.2": {
+      "catalog": {
+        "id": "ei.cognition.context.observations@v0.2",
+        "core": "ei",
+        "layer": "cognition",
+        "group": "context",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1",
           "bridge"
         ],
         "settings_fields": [
@@ -3428,314 +3866,11 @@
             }
           },
           {
-            "name": "target_control",
-            "data_type": "boolean",
-            "required": false,
-            "default": false
-          },
-          {
-            "name": "derive_command_lease",
-            "data_type": "boolean",
-            "required": false,
-            "default": false
-          },
-          {
-            "name": "allow_wait",
-            "data_type": "boolean",
-            "required": false,
-            "default": false
-          },
-          {
-            "name": "max_snapshot_age_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 60000,
-            "min": 1,
-            "max": 60000
-          },
-          {
-            "name": "max_lease_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 1000,
-            "min": 1,
-            "max": 60000
-          },
-          {
-            "name": "max_feedback_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 8192,
-            "min": 512,
-            "max": 16000
-          },
-          {
-            "name": "retained_commands",
-            "data_type": "integer",
-            "required": false,
-            "default": 256,
-            "min": 1,
-            "max": 4096
-          }
-        ],
-        "service_inputs": {},
-        "inputs": [
-          {
-            "name": "intent",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "text",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "context",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "motion",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "snapshot",
-            "description": "Bounded heterogeneous robot status snapshot with exact source payloads",
-            "data_type": "robot_snapshot@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "eos",
-              "id": "robot_snapshot@v0.1",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "stop",
-            "description": "Inference polling or cancellation identity.",
-            "data_type": "model_control@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "cancel-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "command",
-            "description": "Fenced SDK Dispatcher admission robot command",
-            "data_type": "robot_command@v0.2",
-            "transport": "unix_socket",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "eos",
-              "id": "robot_command@v0.2",
-              "version": "0.2"
-            }
-          },
-          {
-            "name": "feedback",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          }
-        ],
-        "bridge": {
-          "adapter": "unix_socket",
-          "inputs": [],
-          "outputs": [
-            "command"
-          ]
-        }
-      },
-      "graph_inputs": [
-        "context",
-        "intent",
-        "motion",
-        "snapshot",
-        "stop",
-        "text"
-      ],
-      "graph_error": null,
-      "bridge": true
-    },
-    "ei.cognition.context.robot_event@v0.2": {
-      "catalog": {
-        "id": "ei.cognition.context.robot_event@v0.2",
-        "core": "ei",
-        "layer": "cognition",
-        "group": "context",
-        "description": "UI-compatible session controller that never constructs an inference service.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "external",
-          "interface": "ei.owner.stage.v1",
-          "version": "1",
-          "lifecycle_adapter": "ei-owner-stage"
-        },
-        "capabilities": [
-          "publication_router_v1",
-          "stateful_feedback_v1:feedback",
-          "stateful_feedback_v1:answer",
-          "stateful_feedback_v1:model_result",
-          "bridge"
-        ],
-        "settings_fields": [
-          {
-            "name": "task_control",
-            "data_type": "boolean",
-            "required": false,
-            "default": false
-          },
-          {
-            "name": "task_verify_effects",
-            "data_type": "boolean",
-            "required": false,
-            "default": false
-          },
-          {
-            "name": "task_queue_capacity",
-            "data_type": "integer",
-            "required": false,
-            "default": 8,
-            "min": 1,
-            "max": 64
-          },
-          {
-            "name": "task_queue_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 65536,
-            "min": 16384,
-            "max": 1048576
-          },
-          {
-            "name": "task_max_clarifications",
-            "data_type": "integer",
-            "required": false,
-            "default": 3,
-            "min": 1,
-            "max": 8
-          },
-          {
-            "name": "task_clarification_seconds",
+            "name": "poll_interval_seconds",
             "data_type": "number",
             "required": false,
-            "default": 120,
-            "min": 1,
-            "max": 600
-          },
-          {
-            "name": "task_verification_seconds",
-            "data_type": "number",
-            "required": false,
-            "default": 5,
-            "min": 0.1,
-            "max": 60
-          },
-          {
-            "name": "target_control",
-            "data_type": "boolean",
-            "required": false,
-            "default": false
-          },
-          {
-            "name": "request_interval_seconds",
-            "data_type": "number",
-            "required": false
-          },
-          {
-            "name": "derive_command_lease",
-            "data_type": "boolean",
-            "required": false,
-            "default": false
-          },
-          {
-            "name": "max_iterations",
-            "data_type": "integer",
-            "required": false,
-            "default": 8,
-            "min": 1,
-            "max": 100
-          },
-          {
-            "name": "max_sessions",
-            "data_type": "integer",
-            "required": false,
-            "default": 256,
-            "min": 1,
-            "max": 4096
-          },
-          {
-            "name": "observation_timeout_seconds",
-            "data_type": "number",
-            "required": false,
-            "default": 5.0,
-            "min": 0.1,
+            "default": 1.0,
+            "min": 0.05,
             "max": 60
           },
           {
@@ -3750,7 +3885,7 @@
             "name": "stop_timeout_seconds",
             "data_type": "number",
             "required": false,
-            "default": 3.0,
+            "default": 5.0,
             "min": 0.1,
             "max": 30
           },
@@ -3761,67 +3896,50 @@
             "default": 2097152,
             "min": 1,
             "max": 4194304
-          },
-          {
-            "name": "max_text_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 16000,
-            "min": 1024,
-            "max": 16000
-          },
-          {
-            "name": "feedback_timeout_seconds",
-            "data_type": "number",
-            "required": false,
-            "default": 90.0,
-            "min": 0.1,
-            "max": 600
-          },
-          {
-            "name": "poll_interval_seconds",
-            "data_type": "number",
-            "required": false,
-            "default": 0.05,
-            "min": 0.01,
-            "max": 1
-          },
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
           }
         ],
         "service_inputs": {},
         "inputs": [
           {
-            "name": "goal",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
+            "name": "snapshot",
+            "port_type": "sub",
+            "description": "Bounded heterogeneous robot status snapshot with exact source payloads",
+            "data_type": "robot_snapshot@v0.1",
             "transport": "unix_socket",
             "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
+            "data_class": "observation",
+            "cardinality": "one",
+            "required": true,
             "contract": {
-              "owner": "shared",
-              "id": "text_message",
+              "owner": "eos",
+              "id": "robot_snapshot@v0.1",
               "version": "0.1"
             }
           },
           {
+            "name": "image",
+            "port_type": "sub",
+            "description": "Bounded camera image with source time and frame identity",
+            "data_type": "image_frame@v0.2",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "image",
+            "cardinality": "one",
+            "required": false,
+            "contract": {
+              "owner": "eos",
+              "id": "image_frame@v0.2",
+              "version": "0.2"
+            }
+          }
+        ],
+        "outputs": [
+          {
             "name": "snapshot",
+            "port_type": "pub",
             "description": "Bounded heterogeneous robot status snapshot with exact source payloads",
             "data_type": "robot_snapshot@v0.1",
-            "transport": "unix_socket",
+            "transport": "in_process",
             "delivery_mode": "event",
             "data_class": "observation",
             "cardinality": "many",
@@ -3834,9 +3952,10 @@
           },
           {
             "name": "image",
+            "port_type": "pub",
             "description": "Bounded camera image with source time and frame identity",
             "data_type": "image_frame@v0.2",
-            "transport": "unix_socket",
+            "transport": "in_process",
             "delivery_mode": "event",
             "data_class": "image",
             "cardinality": "many",
@@ -3846,309 +3965,116 @@
               "id": "image_frame@v0.2",
               "version": "0.2"
             }
-          },
-          {
-            "name": "start",
-            "description": "Inference polling or cancellation identity.",
-            "data_type": "model_control@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "start-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "stop",
-            "description": "Inference polling or cancellation identity.",
-            "data_type": "model_control@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "stop-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "receipt",
-            "description": "Fenced SDK Dispatcher admission command receipt",
-            "data_type": "command_receipt@v0.2",
-            "transport": "unix_socket",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "eos",
-              "id": "command_receipt@v0.2",
-              "version": "0.2"
-            }
-          },
-          {
-            "name": "feedback",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "answer",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "model_result",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "cancel",
-            "description": "Inference polling or cancellation identity.",
-            "data_type": "model_control@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "cancel-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "model_cancel",
-            "description": "Inference polling or cancellation identity.",
-            "data_type": "model_control@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "cancel-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "intent",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "text",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "request",
-            "description": "Large model request with exact optional image binding; independent of model token admission.",
-            "data_type": "model_input@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "model-input",
-              "version": "1"
-            }
-          },
-          {
-            "name": "arm",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "decision",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "motion",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          },
-          {
-            "name": "image",
-            "description": "Bounded camera image with source time and frame identity",
-            "data_type": "image_frame@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "eos",
-              "id": "image_frame@v0.2",
-              "version": "0.2"
-            }
-          },
-          {
-            "name": "snapshot",
-            "description": "Bounded heterogeneous robot status snapshot with exact source payloads",
-            "data_type": "robot_snapshot@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "eos",
-              "id": "robot_snapshot@v0.1",
-              "version": "0.1"
-            }
           }
         ],
         "bridge": {
           "adapter": "unix_socket",
           "inputs": [
-            "goal",
             "snapshot",
-            "image",
-            "receipt"
+            "image"
           ],
           "outputs": []
         }
       },
       "graph_inputs": [
-        "answer",
-        "feedback",
-        "goal",
         "image",
-        "model_result",
-        "receipt",
-        "snapshot",
-        "start",
-        "stop"
+        "snapshot"
       ],
       "graph_error": null,
       "bridge": true
+    },
+    "ei.mission.decision.history@v0.2": {
+      "catalog": {
+        "id": "ei.mission.decision.history@v0.2",
+        "core": "ei",
+        "layer": "mission",
+        "group": "decision",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1",
+          "owner_dependency_v1:system2_state_v1"
+        ],
+        "settings_fields": [
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          },
+          {
+            "name": "retained_results",
+            "data_type": "integer",
+            "required": false,
+            "default": 8,
+            "min": 1,
+            "max": 16
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "state",
+            "port_type": "sub",
+            "description": "Source-attributed bounded text with observation ordering.",
+            "data_type": "text_message@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "shared",
+              "id": "text_message",
+              "version": "0.1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "state",
+            "port_type": "pub",
+            "description": "Source-attributed bounded text with observation ordering.",
+            "data_type": "text_message@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "shared",
+              "id": "text_message",
+              "version": "0.1"
+            }
+          }
+        ]
+      },
+      "graph_inputs": [
+        "state"
+      ],
+      "graph_error": null,
+      "bridge": false
     }
   },
   "routes": [
     {
-      "source_type": "ei.bridge.command.dispatch_event@v0.2",
-      "output": "command",
-      "target_type": "eos.interface.ingress.command_event@v0.2",
-      "input": "command",
-      "transport": "unix_socket",
-      "delivery_mode": "event",
-      "data_type": "robot_command@v0.2",
-      "contract": {
-        "owner": "eos",
-        "id": "robot_command@v0.2",
-        "version": "0.2"
-      }
-    },
-    {
-      "source_type": "isos.ui.text.input@v0.2",
-      "output": "text",
-      "target_type": "ei.bridge.command.robot@v0.2",
-      "input": "goal",
-      "transport": "unix_socket",
-      "delivery_mode": "event",
-      "data_type": "text_message@v0.1",
-      "contract": {
-        "owner": "shared",
-        "id": "text_message",
-        "version": "0.1"
-      }
-    },
-    {
       "source_type": "eos.interface.egress.status_snapshot@v0.2",
       "output": "snapshot",
-      "target_type": "ei.bridge.command.robot@v0.2",
+      "target_type": "ei.bridge.command.execute@v0.2",
       "input": "snapshot",
       "transport": "unix_socket",
       "delivery_mode": "event",
@@ -4160,16 +4086,16 @@
       }
     },
     {
-      "source_type": "eos.interface.egress.image_snapshot@v0.2",
-      "output": "frame",
-      "target_type": "ei.bridge.command.robot@v0.2",
-      "input": "image",
+      "source_type": "ei.bridge.command.execute@v0.2",
+      "output": "command",
+      "target_type": "eos.interface.ingress.command_event@v0.2",
+      "input": "command",
       "transport": "unix_socket",
       "delivery_mode": "event",
-      "data_type": "image_frame@v0.2",
+      "data_type": "robot_command@v0.2",
       "contract": {
         "owner": "eos",
-        "id": "image_frame@v0.2",
+        "id": "robot_command@v0.2",
         "version": "0.2"
       }
     },
@@ -4300,6 +4226,20 @@
       }
     },
     {
+      "source_type": "ei.bridge.output.speak@v0.2",
+      "output": "speak_text",
+      "target_type": "isos.ui.text.hear_text@v0.2",
+      "input": "text",
+      "transport": "unix_socket",
+      "delivery_mode": "event",
+      "data_type": "string@v0.1",
+      "contract": {
+        "owner": "shared",
+        "id": "string",
+        "version": "0.1"
+      }
+    },
+    {
       "source_type": "ei.cognition.context.compiler@v0.2",
       "output": "request",
       "target_type": "ei.cognition.model.infer@v0.2",
@@ -4314,37 +4254,23 @@
       }
     },
     {
-      "source_type": "ei.cognition.context.part@v0.2",
-      "output": "section",
-      "target_type": "ei.cognition.context.compiler@v0.2",
-      "input": "section",
-      "transport": "in_process",
-      "delivery_mode": "event",
-      "data_type": "context_section@v0.1",
-      "contract": {
-        "owner": "ei",
-        "id": "section-local",
-        "version": "1"
-      }
-    },
-    {
-      "source_type": "isos.ui.text.input@v0.2",
+      "source_type": "isos.ui.text.speak_text@v0.2",
       "output": "text",
-      "target_type": "ei.cognition.context.robot_event@v0.2",
-      "input": "goal",
+      "target_type": "ei.cognition.context.environment@v0.2",
+      "input": "hear_text",
       "transport": "unix_socket",
       "delivery_mode": "event",
-      "data_type": "text_message@v0.1",
+      "data_type": "string@v0.1",
       "contract": {
         "owner": "shared",
-        "id": "text_message",
+        "id": "string",
         "version": "0.1"
       }
     },
     {
       "source_type": "eos.interface.egress.status_snapshot@v0.2",
       "output": "snapshot",
-      "target_type": "ei.cognition.context.robot_event@v0.2",
+      "target_type": "ei.cognition.context.observations@v0.2",
       "input": "snapshot",
       "transport": "unix_socket",
       "delivery_mode": "event",
@@ -4358,7 +4284,7 @@
     {
       "source_type": "eos.interface.egress.image_snapshot@v0.2",
       "output": "frame",
-      "target_type": "ei.cognition.context.robot_event@v0.2",
+      "target_type": "ei.cognition.context.observations@v0.2",
       "input": "image",
       "transport": "unix_socket",
       "delivery_mode": "event",
@@ -4370,17 +4296,17 @@
       }
     },
     {
-      "source_type": "eos.dispatcher.parts.control_event@v0.2",
-      "output": "receipt",
-      "target_type": "ei.cognition.context.robot_event@v0.2",
-      "input": "receipt",
-      "transport": "unix_socket",
+      "source_type": "ei.cognition.context.part@v0.2",
+      "output": "section",
+      "target_type": "ei.cognition.context.compiler@v0.2",
+      "input": "section",
+      "transport": "in_process",
       "delivery_mode": "event",
-      "data_type": "command_receipt@v0.2",
+      "data_type": "context_section@v0.1",
       "contract": {
-        "owner": "eos",
-        "id": "command_receipt@v0.2",
-        "version": "0.2"
+        "owner": "ei",
+        "id": "section-local",
+        "version": "1"
       }
     },
     {
@@ -4401,7 +4327,6 @@
   "payloads": {
     "arm_monitor_state@v0.2": "760d00e375cddd3827d354954ac91ed3c323f2e50bca8b448dc4cf1adfde7ff3",
     "button_activation@v0.2": "ab85ad0078c17a49c4e9e10854b0488a141bc6a6b76e2c3bedc5d5669fb3a777",
-    "command_receipt@v0.2": "83b4936f410345e76874227f63c7758e91edbfcdd946a07307c244b38e442280",
     "context_section@v0.1": "54bfdce7f3c3f51fb335c5349f7a103d9b6e375b24d911088384ef832ba5d37b",
     "context_snapshot@v0.2": "5c2b9ab7c5c460323491715a6fc4e99816bbe1428c8aab38670eea46ecdaab28",
     "discovery_result@v0.2": "aede8462e8777a0378b9faba71edd3a3e431621a86be19b121554fcb4079ab12",
@@ -4430,6 +4355,7 @@
     "robot_snapshot@v0.1": "43f8b822f13a907b567c7f3c4561e0c1702d066ac58c92b978bb0537af697b2e",
     "selected_mission@v0.2": "a94d697cd789e9d033d39b4d2cb66b463f06f71e10b89cab7b303b18e4aede97",
     "semantic_action@v0.1": "cb821996ce606adebf944b95c66af871c0e8ecf3792955be7bd91b3e53df2c26",
+    "string@v0.1": "bf61eae46c707005b27ca30d5813ae54408f7314c9bbdc4c11f04499fa451050",
     "text_message@v0.1": "6decf463b319b7d4104e8cc4560690388f00f81c87292afe260968ca15b6e18f",
     "vla_input@v0.2": "c381799c6b57cefdc12a7ca7cd9fb861d6a4befeab6b3f3c7886d20afd985213"
   }

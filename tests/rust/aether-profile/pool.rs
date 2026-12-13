@@ -559,15 +559,42 @@ fn robot_snapshot_bridges_advertise_real_cross_owner_carriers() {
       .catalog_bridge_adapters()
       .iter()
       .any(|bridge| bridge["node_type"] == id && bridge["adapter"] == "unix_socket"));
-    assert!(registry
-      .catalog_port_routes()
-      .iter()
-      .any(|route| route["source_type"] == id
-        && route["output"] == output
-        && route["target_type"] == "ei.bridge.command.robot@v0.2"
-        && route["input"] == input
-        && route["transport"] == "unix_socket"));
+    let routes = registry.catalog_port_routes();
+    let admitted = |target: &str| {
+      routes.iter().any(|route| {
+        route["source_type"] == id
+          && route["output"] == output
+          && route["target_type"] == target
+          && route["input"] == input
+          && route["data_type"] == data_type
+          && route["transport"] == "unix_socket"
+      })
+    };
+    assert!(!admitted("ei.cognition.context.environment@v0.2"));
+    assert!(admitted("ei.cognition.context.observations@v0.2"));
+    assert_eq!(
+      admitted("ei.bridge.command.execute@v0.2"),
+      output == "snapshot"
+    );
   }
+  let routes = registry.catalog_port_routes();
+  assert!(!routes.iter().any(|route| {
+    route["source_type"] == "eos.dispatcher.parts.control_event@v0.2"
+      && route["output"] == "receipt"
+  }));
+  let mut execute = routes
+    .iter()
+    .filter(|route| route["source_type"] == "ei.bridge.command.execute@v0.2");
+  let command = execute.next().expect("Execute command ingress");
+  assert_eq!(
+    command["target_type"],
+    "eos.interface.ingress.command_event@v0.2"
+  );
+  assert_eq!(command["output"], "command");
+  assert_eq!(command["input"], "command");
+  assert_eq!(command["data_type"], "robot_command@v0.2");
+  assert_eq!(command["transport"], "unix_socket");
+  assert!(execute.next().is_none());
   // Existing local image export remains a local data port, with no new owner-crossing claim.
   assert_eq!(
     serde_json::to_value(registry.get("eos.pool.vision.export@v0.2").unwrap()).unwrap()["outputs"]

@@ -211,14 +211,14 @@ python3 - "$CANONICAL" <<'PYCONFIG'
 from pathlib import Path
 import sys
 root = Path(sys.argv[1]).resolve()
-for name in ("ei", "prompt", "eos", "isos", "ui"):
-  path = root / f"{name}.toml"
+for name in ("ei.toml", "prompt.md", "eos.toml", "isos.toml", "ui.toml"):
+  path = root / name
   if path.is_symlink() or not path.is_file() or path.resolve().parent != root:
     raise SystemExit(f"canonical configuration must be a contained regular file: {name}")
 PYCONFIG
 mkdir -p "$STAGE/share/isos/config"
-for config_name in ei prompt eos isos ui; do
-  cp "$CANONICAL/$config_name.toml" "$STAGE/share/isos/config/"
+for config_name in ei.toml prompt.md eos.toml isos.toml ui.toml; do
+  cp "$CANONICAL/$config_name" "$STAGE/share/isos/config/"
 done
 # End shipped configuration staging.
 cp "$ROOT/LICENSE" "$STAGE/share/isos/LICENSE"

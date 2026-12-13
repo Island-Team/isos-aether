@@ -109,6 +109,7 @@ def create(
     context.run_id,
     context.revision,
     context.diagnostics,
+    context.environment_prompt,
   )
   module_name, name = definition.runtime_factory.split(":")
   try:

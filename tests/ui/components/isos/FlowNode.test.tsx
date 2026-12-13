@@ -3,7 +3,13 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 const updateNodeInternals = vi.fn();
-vi.mock('reactflow', async (importOriginal) => ({ ...(await importOriginal<typeof import('reactflow')>()), Handle: ({ type, position }: { type: string; position: string }) => <span data-testid="handle" data-type={type} data-position={position} />, useUpdateNodeInternals: () => updateNodeInternals }));
+vi.mock('reactflow', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('reactflow')>()),
+  Handle: ({ type, position, id, ...props }: { type: string; position: string; id: string }) => (
+    <span data-testid="handle" data-id={id} data-type={type} data-position={position} {...props} />
+  ),
+  useUpdateNodeInternals: () => updateNodeInternals,
+}));
 it('recalculates connected handle anchors when the node is mirrored', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/NodeGraphManager');
@@ -12,6 +18,16 @@ it('recalculates connected handle anchors when the node is mirrored', async () =
   const props = { id: entry.path, type: 'profile', data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
   expect([...container.querySelectorAll('[data-testid="handle"]')].map((handle) => [handle.getAttribute('data-type'), handle.getAttribute('data-position')])).toEqual([['target', 'left'], ['source', 'right']]);
+  expect(
+    container
+      .querySelector('[data-shape="notch"] [data-id="in:observation"]')
+      ?.getAttribute('aria-label'),
+  ).toContain('Sub');
+  expect(
+    container
+      .querySelector('[data-shape="tab"] [data-id="out:observation"]')
+      ?.getAttribute('aria-label'),
+  ).toContain('Pub');
   updateNodeInternals.mockClear();
   await act(async () => root.render(<FlowNode {...props} data={{ ...props.data, mirrored: true }} />));
   expect([...container.querySelectorAll('[data-testid="handle"]')].map((handle) => [handle.getAttribute('data-type'), handle.getAttribute('data-position')])).toEqual([['target', 'right'], ['source', 'left']]);
@@ -29,6 +45,13 @@ it('opens node details by focus and hover without card action buttons covering h
   const node = container.querySelector('.node-graph-card') as HTMLElement;
   await act(async () => node.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
   expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('Catalog notes');
+  const identity = document.querySelector('.node-graph-info-card .node-graph-identity')!;
+  expect([...identity.children].map((item) => item.textContent)).toEqual([
+    'Node type',
+    entry.path,
+    'Definition',
+    entry.node.node_type,
+  ]);
   expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('Instance notes');
   expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('m/s');
   expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('eos/base-movement@1.0');
@@ -64,28 +87,86 @@ it('labels a health-only node without creating graph ports', async () => {
   await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals();
 });
 
-it('renders registered interaction roles as distinct card variants', async () => {
+it('renders one integrated handle per endpoint and keeps independent response wires', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/NodeGraphManager');
-  const container = document.createElement('div'); document.body.appendChild(container); const root = createRoot(container);
-  const entry = { path: 'eos/process/vision/transform', node: { id: 'transform', node_type: 'eos.process.vision.transform@v0.2', label: 'Vision' }, definition: { id: 'eos.process.vision.transform@v0.2', core: 'eos', layer: 'process', group: 'vision', kind: 'software', lifecycle: 'internal', interaction_roles: ['subscriber', 'publisher', 'service', 'action'], capabilities: [], settings: [], inputs: [], outputs: [] } };
-  const props = { id: entry.path, type: 'profile', data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0];
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const port = (name: string) => ({ name, data_type: 'data@v1', required: false });
+  const entry = {
+    path: 'eos/process/vision/transform',
+    node: { id: 'transform', node_type: 'eos.process.vision.transform@v0.2', label: 'Vision' },
+    definition: {
+      id: 'eos.process.vision.transform@v0.2',
+      core: 'eos',
+      layer: 'process',
+      group: 'vision',
+      kind: 'software',
+      lifecycle: 'internal',
+      inputs: [port('request'), port('goal'), port('stop')],
+      outputs: [port('reply'), port('result'), port('progress'), port('stopped')],
+      endpoints: [
+        { name: 'read', role: 'service', input: 'request', output: 'reply' },
+        { name: 'run', role: 'action', input: 'goal', output: 'result', feedback: 'progress' },
+        { name: 'halt', role: 'action', input: 'stop', output: 'stopped' },
+      ],
+    },
+  };
+  const props = {
+    id: entry.path,
+    type: 'profile',
+    data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+    selected: true,
+  } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
-  const card = container.querySelector('.node-graph-card');
-  for (const role of entry.definition.interaction_roles) {
-    expect(card?.classList.contains(`node-graph-card--${role}`)).toBe(true);
-    expect(card?.querySelector(`.node-graph-card__role--${role}`)).not.toBeNull();
-  }
-  expect(card?.querySelectorAll('.node-graph-card__role-strip .node-graph-card__role')).toHaveLength(4);
-  expect(card?.textContent).toContain('Publisher');
-  expect(card?.textContent).toContain('Subscriber');
-  expect(card?.textContent).toContain('Service');
-  expect(card?.textContent).toContain('Action');
-  await act(async () => root.render(<FlowNode {...props} data={{ ...props.data, lang: 'cn' }} />));
-  expect(card?.textContent).toContain('发布');
-  expect(card?.textContent).toContain('订阅');
-  expect(card?.textContent).toContain('服务');
-  expect(card?.textContent).toContain('动作');
+  const card = container.querySelector('.node-graph-card--selected')!;
+  expect(card.querySelector('.node-graph-card__role-strip')).toBeNull();
+  const service = card.querySelector('[aria-label="Service read"]')!;
+  expect(service.querySelector('[data-shape="notch"] [data-id="in:request"]')).not.toBeNull();
+  expect(service.querySelector('[data-id="in:request"] [data-lobes="1"]')).not.toBeNull();
+  expect(service.querySelector('.node-graph-card__response')?.textContent).toBe(
+    'Reply reply · data@v1',
+  );
+  const action = card.querySelector('[aria-label="Action run"]')!;
+  expect(action.querySelectorAll('[data-shape="notch"]')).toHaveLength(1);
+  expect(action.querySelector('[data-id="in:goal"] [data-lobes="2"]')).not.toBeNull();
+  expect(action.querySelector('[data-id="in:goal"]')?.getAttribute('aria-label')).toContain(
+    'Feedback progress',
+  );
+  expect(
+    [...action.querySelectorAll('.node-graph-card__response')].map((item) => item.textContent),
+  ).toEqual(['Result result · data@v1', 'Feedback progress · data@v1']);
+  const halt = card.querySelector('[aria-label="Action halt"]')!;
+  expect(halt.querySelector('[data-id="in:stop"] [data-lobes="2"]')).not.toBeNull();
+  expect(halt.textContent).not.toContain('Feedback');
+  expect(card.querySelectorAll('[data-testid="handle"]')).toHaveLength(3);
+  expect(card.querySelector('[data-shape="tab"]')).toBeNull();
+  await act(async () =>
+    root.render(
+      <FlowNode
+        {...props}
+        data={{
+          ...props.data,
+          lang: 'cn',
+          mirrored: true,
+          connectedOutputs: ['reply', 'progress', 'progress'],
+        }}
+      />,
+    ),
+  );
+  expect(card.querySelector('[aria-label="动作 run"]')?.textContent).toContain('反馈');
+  expect(
+    card
+      .querySelector('[aria-label="服务 read"] [data-id="in:request"]')
+      ?.getAttribute('data-position'),
+  ).toBe('right');
+  expect(card.querySelectorAll('[data-testid="handle"]')).toHaveLength(5);
+  expect(card.querySelector('[data-id="out:reply"]')?.getAttribute('data-position')).toBe('left');
+  expect(card.querySelectorAll('[data-id="out:progress"]')).toHaveLength(1);
+  expect(card.querySelector('[data-id="out:result"]')).toBeNull();
+  await act(async () => root.render(<FlowNode {...props} />));
+  expect(card.querySelectorAll('[data-testid="handle"]')).toHaveLength(3);
   await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals();
 });
 
@@ -124,8 +205,18 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   const props = { id: entry.path, type: 'profile', data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
   const card = container.querySelector('.node-graph-card')!;
-  expect(card.querySelector('.node-graph-card__endpoint.node-graph-card__role--service')?.textContent).toBe('Service command');
-  expect(card.querySelector('.node-graph-card__endpoint.node-graph-card__role--action')?.textContent).toBe('Action goal');
+  expect(card.querySelector('.node-graph-card__endpoint')?.textContent).toBe(
+    'Service command · Action goal',
+  );
+  expect(card.querySelectorAll('[data-id="in:command"]')).toHaveLength(1);
+  expect(card.querySelector('[data-id="in:command"]')?.getAttribute('aria-label')).toContain(
+    'Goal / Request',
+  );
+  expect(card.querySelectorAll('[data-testid="handle"]')).toHaveLength(1);
+  expect(card.querySelector('[data-id="in:command"] [data-lobes="2"]')).not.toBeNull();
+  expect(card.querySelector('.node-graph-card__response')?.textContent).toBe(
+    'Result / Reply receipt · command_receipt@v0.2',
+  );
   await act(async () => card.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
   const details = document.querySelector('.node-graph-info-card')!;
   expect(details.textContent).toContain('Request command · normalized_axes_command@v0.2');
@@ -137,30 +228,11 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   expect(details.textContent).toContain('Debug disabled in graph');
   const legacy = { ...global, interaction_roles: undefined };
   await act(async () => root.render(<FlowNode {...props} data={{ ...props.data, entry: { ...entry, definition: legacy } }} />));
-  expect(card.querySelector('.node-graph-card__role--subscriber')).not.toBeNull();
-  expect(card.querySelector('.node-graph-card__role--service')).toBeNull();
-  expect(card.querySelector('[role="alert"]')?.textContent).toContain('Selected type lacks endpoints enabled in the graph · command');
-  await act(async () => root.unmount());
-  container.remove();
-  vi.unstubAllGlobals();
-});
-
-it('renders every role combination independently of registry order', async () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
-  const container = document.createElement('div'); document.body.appendChild(container); const root = createRoot(container);
-  const roles = ['publisher', 'subscriber', 'service', 'action'] as const;
-  const signatures = new Set<string>();
-  for (let mask = 1; mask < 16; mask += 1) {
-    const selected = roles.filter((_, index) => mask & (1 << index));
-    const entry = { path: 'eos/process/vision/test', node: { id: 'test', node_type: 'test@v0.2' }, definition: { core: 'eos', layer: 'process', group: 'vision', kind: 'software', interaction_roles: [...selected].reverse(), inputs: [], outputs: [] } };
-    await act(async () => root.render(<FlowNode {...({ id: entry.path, type: 'profile', data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0])} />));
-    const signature = roles.map((role) => container.querySelector(`.node-graph-card__role-strip .node-graph-card__role--${role}`) ? '1' : '0').join('');
-    expect([...container.querySelectorAll('.node-graph-card__role-strip .node-graph-card__role')].map((badge) => badge.classList[1])).toEqual(selected.map((role) => `node-graph-card__role--${role}`));
-    signatures.add(signature);
-    expect(signature).toBe(roles.map((role) => selected.includes(role) ? '1' : '0').join(''));
-  }
-  expect(signatures.size).toBe(15);
+  expect(card.querySelector('[data-port-types="sub"]')).not.toBeNull();
+  expect(card.querySelector('[data-port-types~="service"]')).toBeNull();
+  expect(card.querySelector('[role="alert"]')?.textContent).toContain(
+    'Selected definition lacks endpoints enabled in the graph · command',
+  );
   await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals();
 });
 
@@ -170,8 +242,8 @@ it('shows graph placement and a catalog error when a definition is unavailable',
   const container = document.createElement('div'); document.body.appendChild(container); const root = createRoot(container);
   const entry = { path: 'ei/cognition/context/builder', node: { id: 'builder', node_type: 'ei.cognition.context.health@v0.2', label: 'EI cognition', description: '' }, definition: undefined };
   await act(async () => root.render(<FlowNode {...({ id: entry.path, type: 'profile', data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0])} />));
-  expect(container.textContent).toContain('cognition / context');
-  expect(container.textContent).toContain('Catalog type unavailable; ports cannot be shown');
+  expect(container.textContent).toContain(entry.path);
+  expect(container.textContent).toContain('Definition unavailable, ports cannot be shown');
   expect(container.querySelector('[data-testid="handle"]')).toBeNull();
   await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals();
 });
@@ -190,9 +262,20 @@ it('keeps the runtime Activate action while removing Info and Configure card but
   await act(async () => root.render(<FlowNode {...({ id: entry.path, type: 'profile', data: { entry: untrusted, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0])} />));
   expect(container.querySelector('.node-graph-card__actions button')).toBeNull();
 
-  const textType = 'isos.ui.text.input@v0.2';
-  const text = { path: 'isos/ui/text/goal', node: { ...entry.node, id: 'goal', node_type: textType }, definition: { ...entry.definition, id: textType, group: 'text', extensions: [{ ...entry.definition.extensions[0], config: { component: 'text_input', event: 'submit' } }] } };
+  const textType = 'isos.ui.text.speak_text@v0.2';
+  const text = {
+    path: 'isos/ui/text/sender',
+    node: { ...entry.node, id: 'sender', node_type: textType },
+    definition: {
+      ...entry.definition,
+      id: textType,
+      group: 'text',
+      extensions: [
+        { ...entry.definition.extensions[0], config: { component: 'text_speak', event: 'submit' } },
+      ],
+    },
+  };
   await act(async () => root.render(<FlowNode {...({ id: text.path, type: 'profile', data: { entry: text, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0])} />));
-  expect(container.querySelector('.robot-command textarea')).not.toBeNull();
+  expect(container.querySelector('textarea')).toBeNull();
   await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals();
 });

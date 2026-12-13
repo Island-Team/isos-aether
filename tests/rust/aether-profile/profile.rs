@@ -458,6 +458,7 @@ fn dispatcher_command_bridge_cannot_skip_the_local_interface() {
   definition["layer"] = json!("dispatcher");
   definition["group"] = json!("test");
   definition["inputs"] = definition["outputs"].clone();
+  definition["inputs"][0]["port_type"] = json!("sub");
   definition["inputs"][0]["transport"] = json!("unix_socket");
   definition["outputs"] = json!([]);
   definition["capabilities"] = json!(["bridge"]);

@@ -114,63 +114,62 @@ def test_oneof_preserves_exactly_one_typed_operation(tmp_path):
 def test_generated_capability_uses_existing_task_and_bridge_with_adapter_evidence(
   tmp_path, field, target, initial
 ):
-  from tests.ei.ei.test_robot_tasks import Chain, wait_until
+  from tests.ei.ei.system2_fixtures import decision, goal, snapshot, wait_until
+  from tests.ei.ei.test_bridge_execute import P1, Harness
 
   text = (ROOT / f"examples/eos-capability/proto/{field}.proto").read_text()
   _, [descriptor] = generate(
     tmp_path, text.replace(f'member_id:"{field}"', 'member_id:"lift"')
   )
-  chain = Chain(update=False)
-  chain.host.settings.task_verification_seconds = 1
-  previous_read = chain.read
-  measured = {field: initial}
+  chain = Harness(task_verify_effects=True, task_verification_seconds=1)
 
-  def read():
-    snapshot = previous_read()
-    control = snapshot["capabilities"]["controls"][0]
+  def read(index):
+    sample = snapshot(index)
+    control = sample["capabilities"]["controls"][0]
     control["schema"] = descriptor["schema"]
     control["max_payload_bytes"] = descriptor["max_payload_bytes"]
     control["completion_checks"] = descriptor["schema"]["x-isos-command"][
       "completion_checks"
     ]
     control.pop("stop_payload", None)
-    snapshot["members"][0]["payload"] = dict(measured)
-    return snapshot
+    sample["members"][0]["payload"] = {field: target if index else initial}
+    return sample
 
-  def plan(reply):
-    action = reply["actions"][0]
-    action["payload"] = {field: target}
-    # Deliberately wrong model predicate; the adapter owns actual verification.
-    action["checks"] = [
-      {
-        "member_id": "lift",
-        "pointer": f"/{field}",
-        "operation": "equals",
-        "value": measured[field],
-      }
-    ]
-    if target != "stand":
-      action["checks"] = []
-    return reply
-
-  chain.host.bind(read, lambda *_: pytest.fail("hidden hardware call"))
-  chain.reply_transform = plan
   try:
-    chain.submit(target)
-    chain.start()
-    wait_until(lambda: chain.host.status()["state"] == "verifying")
-    assert not chain.host.status().get("effect_verified")
-    measured[field] = target
-    wait_until(lambda: chain.host.status()["state"] == "task_completed")
+    chain.sample = read(0)
+    chain.store.remember(P1, goal(), chain.sample)
+    plan = decision(P1, "s0")
+    action = plan["actions"][0]
+    action["payload"] = {field: target}
+    # The model predicate is deliberately wrong. Adapter evidence takes priority.
+    action["checks"] = (
+      [
+        {
+          "member_id": "lift",
+          "pointer": f"/{field}",
+          "operation": "equals",
+          "value": initial,
+        }
+      ]
+      if target == "stand"
+      else []
+    )
+    chain.send(plan)
+    wait_until(lambda: chain.commands)
+    chain.settle()
+    wait_until(lambda: chain.runtime.node._state["state"] == "verifying")
+    assert chain.store.execution() is None
+    chain.sample = read(1)
+    wait_until(chain.store.execution)
     assert chain.commands[0]["payload"] == {field: target}
     assert len(chain.commands) == 1
-    assert chain.host.status()["last_verification"]["checks"][0]["value"] == target
+    assert chain.store.execution()["action_history"][0]["checks"][0]["value"] == target
   finally:
-    chain.close()
+    chain.runtime.stop()
 
 
 def test_control_validation_rejects_nonfinite_values_and_encoded_byte_overflow():
-  from ei.node.bridge.command.robot_context import validate_control
+  from ei.node.bridge.command.execute.plan import validate_control
 
   schema = {"type": "object", "properties": {"text": {"type": "string"}}}
   validate_control(schema, {"text": "好"}, max_payload_bytes=14)

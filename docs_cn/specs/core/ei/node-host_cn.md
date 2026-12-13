@@ -58,7 +58,7 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 <a id="阶段组合与运行时值"></a><a id="准入错误与兼容行为"></a>
 
-**运行组合：** 只有 System owner 创建与连接图节点。旧进程内 StageRuntime 与独立 Agent 管线已删除；具体任务回合属于 Robot Context，命令经 Bridge 和 EOS 准入。
+**运行组合。** System owner 创建与连接图节点。在 [MuJoCo 图][doc:design.isos.robot] 中，Context 提供模型输入，命令经过 Bridge 和 EOS 准入。
 
 <a id="激活数据传递-mvp"></a>
 
@@ -70,7 +70,7 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 **机械臂状态观测。** EI 机械臂状态节点可通过本地图边处理显式交付的带类型观测。所有者不再轮询 EOS，也不提供 `/v1/monitor`；当前演示通过 IsOS 读取 EOS 状态池。缺少阶段输入时不构成边，节点也不会收到值。所有者在向 EOS 转发前仍检查完整的激活路径。
 
-任务反馈由 Robot Context 与有界任务迭代明确持有；已删除的 StageRuntime 不再作为第二套图执行器。全局神经网络模型管理、工具、学习式 EI 技能、信念及独立评估仍是源码占位，不是图节点。
+Mission 历史与执行结果限定于一次 Run。下一次模型请求可通过 [Environment 存储][doc:design.ei.cognition.context] 读取它们。
 
 <a id="注册上下文链"></a>
 
@@ -80,8 +80,10 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
+[doc:design.ei.cognition.context]: <context_cn.md>
 [doc:design.ei.runtime.sdk:en]: <../../../../docs/specs/core/ei/node-host.md>
 [doc:design.isos.pkg.shared-registration]: <../isos/packages_cn.md#doc-design-isos-pkg-shared-registration>
+[doc:design.isos.robot]: <../isos/robot_cn.md>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>

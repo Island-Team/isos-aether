@@ -103,7 +103,8 @@ class Codec:
     if len(raw) > self._descriptor["max_payload_bytes"]:
       raise ValueError("SDK payload exceeds encoded byte budget")
     decoded = json.loads(raw)
-    if not isinstance(decoded, dict):
+    scalar = self.canonical and self._descriptor["schema"].get("type") == "string"
+    if not scalar and not isinstance(decoded, dict):
       raise TypeError("SDK owner payload must be a JSON object")
     error = next(self._validator.iter_errors(decoded), None)
     if error is not None:
@@ -122,7 +123,7 @@ class Codec:
       return typed
     return decoded
 
-  def encode(self, value: Any) -> dict[str, Any]:
+  def encode(self, value: Any) -> dict[str, Any] | str:
     return json.loads(json_bytes(self.validate(value)))
 
 

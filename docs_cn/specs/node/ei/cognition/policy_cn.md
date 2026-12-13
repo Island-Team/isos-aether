@@ -18,7 +18,7 @@
 
 <a id="invocation-carrier-and-timing"></a><a id="policy-vla-输入载荷"></a><a id="vla-输入载荷"></a>
 
-### VLA 输入载荷
+## VLA 输入载荷
 
 `vla_input@v0.2` 使用共享溯源字段，并要求 `image`、`language`、`robot_state` 对象。`image` 包含资源 ID、SHA-256 摘要、源时间、坐标系、1–8192 像素的宽高、`jpeg` 或 `rgb8` 编码及标定 ID。`language` 包含 `text`（1–4096 字符）及 `language`（2–16 字符）；这两个字段也定义 `language_instruction@v0.2`。`robot_state` 包含源时间、坐标系、1–64 个不重复关节名、等量且在 ±12.57 内的有限 `position_rad` 值和模型版本。图像与机器人状态各自必须新鲜，坐标系必须匹配外层。图像不内嵌字节：直接验证器检查引用元数据及摘要格式，但不读取字节，也不验证其摘要或标定。
 
@@ -94,7 +94,7 @@
 
 <a id="policy-调用载体与时序"></a><a id="调用载体与时序"></a>
 
-### 调用载体与时序
+## 调用载体与时序
 
 这些类型只接受进程内直接调用；没有已声明的图载体或跨核心路由。输入对象由 `IsolatedNode.input` 校验，`read` 返回最近输出；原生策略夹具通过 `isos_node_v1` C ABI 接收序列化 JSON。调用事件驱动，不固定发布 Hz；`max_rate_hz` 默认 20 Hz，上限 100 Hz，超额调用拒绝。通用默认值为 `deadline_ms=1000`、`max_output_bytes=65536`、`max_input_age_ms=5000`；`frame_id` 未设置时不额外固定帧。每个类型的特有必填值及限制见上述契约。
 

@@ -112,13 +112,15 @@ An accepted request returns HTTP 200 with `schema_version:1`, `core:"ei"`, `ok:t
 
 ## Context-chain local routing
 
-EI accepts the shared single source, source array, and `sources`/`desired_rate_hz` input binding forms. A multi-source input requires declared `cardinality:many`; empty and duplicate sources reject. Local routes must match the declared source/output, target/input, payload type, carrier, delivery and protocol contract; cycles reject before Run. The owner delivers synchronous fanout without transactional rollback. Rate wrappers are validated configuration, not an added owner pacing guarantee. Context node inputs and activation reject with HTTP 409 `run_identity_mismatch` once Stop closes run admission, including when Stop remains unconfirmed. See [context][doc:nodes.ei.cognition.context] and [translator][doc:nodes.ei.bridge.command] for the supported graph path and proposal-only boundary.
+EI accepts the shared single source, source array, and `sources`/`desired_rate_hz` input binding forms. A multi-source input requires declared `cardinality:many`; empty and duplicate sources reject. Local routes must match the declared source/output, target/input, payload type, carrier, delivery and protocol contract; immediate publication cycles reject before Run. Local SDK delivery queues inputs at each destination. Successful admission does not confirm callback completion. A fanout failure cannot roll back other destinations. Rate wrappers are validated configuration, not an added owner pacing guarantee. Context node inputs and activation reject with HTTP 409 `run_identity_mismatch` once Stop closes run admission, including when Stop remains unconfirmed. See [context][doc:nodes.ei.cognition.context] and [command processing][doc:nodes.ei.bridge.command] for the supported graph paths and admission boundaries.
 
-### Compact robot session owner operations
+### Chat operations
 
-`POST /v1/robot-input` uses `{schema_version:1,core:"ei",op:"robot-input",run_id,revision,node,port,payload}` for a live `ei.bridge.command.robot@v0.2` instance. `port` is `goal`, `start` or `stop`; payloads follow the [node contract][doc:nodes.ei.bridge.command.eibridgecommandrobotv02]. IsOS owns operator text attribution and validates the authored UI route before forwarding. Start and Stop use `model_control@v0.2` (`{request_id}`).
+`POST /v1/text-monitor` uses `{schema_version:1,core:"ei",op:"text-monitor",run_id,revision,node}` to read the [speech bridge][doc:node.ei-bridge.output] in the current session. Success returns `{ok:true,run_id,revision,node,messages}`. A stale run or revision returns 409. An unavailable bridge returns 422.
 
-`POST /v1/robot-status` uses the same identity envelope with `op:"robot-status"`, omitting `port` and `payload`. Successful replies include `schema_version`, `core`, `ok:true`, `run_id`, `revision`, and `status` (state, session identity, iteration, last command or bounded error). These local operations require exact active run/revision; stopped and replaced runs reject. Session Stop is distinct from whole-run EOS Stop.
+**Chat input.** `POST /v1/text-input` uses `{schema_version:1,core:"ei",op:"text-input",run_id,revision,node,port:"hear_text",source_id,event_id,payload}`. Target the [Environment][doc:nodes.ei.cognition.context] instance and identify its connected IsOS sender with `source_id`. The `payload` is the original JSON string. Send clarification replies the same way, with a new `event_id`. No session Start is required.
+
+An accepted submission returns HTTP 200 with `{ok:true,run_id,revision}`. Repeating an accepted event ID with identical text is idempotent. A different payload for the same ID, an unbound sender or exhausted event retention returns 422. A stale or closed Run returns 409. Admission does not confirm model completion or command execution.
 
 ## Owner node debugging
 
@@ -130,8 +132,8 @@ EI uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-
 [doc:interfaces.server.ei:zh]: <../../../docs_cn/api/server/ei_cn.md>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos.md#doc-interfaces-servers-owner-node-debugging>
+[doc:node.ei-bridge.output]: <../../specs/node/ei/bridge/output.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
-[doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker.md#doc-sdk-ei-worker-ei-activation-nodes>

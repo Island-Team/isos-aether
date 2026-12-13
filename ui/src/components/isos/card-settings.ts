@@ -1,4 +1,4 @@
-import type { SettingDefinition } from '../../../../contract/isos/client/isos.v0.1.7';
+import type { SettingDefinition } from '../../../../contract/isos/client/isos.v0.1.8';
 
 /** 卡片上的两个分区。 */
 export type CardSlot = 'primary' | 'environment';

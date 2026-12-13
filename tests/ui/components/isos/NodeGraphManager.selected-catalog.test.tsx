@@ -258,8 +258,10 @@ it('switches library modes, shows installed packages without nodes, and refreshe
   const packageSummary = [...container.querySelectorAll('summary')].find((item) => item.textContent?.includes('cog@1.2.0'))!;
   await act(async () => packageSummary.click());
   expect(container.querySelector('.node-graph-side')?.textContent).toContain('abc123');
-  expect(container.querySelector('.node-graph-side')?.textContent).toContain('no configuration descriptor');
-  expect(container.textContent).toContain('contributes no node types');
+  expect(container.querySelector('.node-graph-side')?.textContent).toContain(
+    'no configuration descriptor',
+  );
+  expect(container.textContent).toContain('contributes no definitions');
   const previousCalls = mocks.snapshot.mock.calls.length;
   await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Refresh packages"]')!.click());
   expect(mocks.installed.mock.calls.length).toBeGreaterThan(1);
@@ -286,10 +288,22 @@ it('follows package, node, wire, and multi-selection while preserving the packag
   await act(async () => summaries[0].click());
   const draft = container.querySelector<HTMLInputElement>('[aria-label="Package draft"]')!;
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(draft, 'keep me'); draft.dispatchEvent(new Event('input', { bubbles: true })); });
-  await act(async () => [...container.querySelectorAll('button')].find((item) => item.textContent === 'Select isos/ui/demo/first')!.click());
-  expect(container.querySelector('.node-graph-side')?.textContent).toContain('Type description: Demo type');
+  await act(async () =>
+    [...container.querySelectorAll('button')]
+      .find((item) => item.textContent === 'Select isos/ui/demo/first')!
+      .click(),
+  );
+  expect(container.querySelector('.node-graph-side .node-graph-identity')?.textContent).toBe(
+    'Node typeisos/ui/demo/firstDefinitionisos.ui.demo@v0.2',
+  );
+  expect(container.querySelector('.node-graph-side')?.textContent).toContain(
+    'Definition description: Demo type',
+  );
   expect(container.querySelector('.node-graph-debug-details pre[aria-label="Node instance JSON"]')?.textContent).toContain('"node_type": "isos.ui.demo@v0.2"');
-  expect(container.querySelector('.node-graph-debug-details pre[aria-label="Type declaration JSON"]')?.textContent).toContain('"description": "Demo type"');
+  expect(
+    container.querySelector('.node-graph-debug-details pre[aria-label="Definition JSON"]')
+      ?.textContent,
+  ).toContain('"description": "Demo type"');
   expect(draft.value).toBe('keep me');
   expect(draft.closest('[hidden]')).toBeTruthy();
   await act(async () => [...container.querySelectorAll('button')].find((item) => item.textContent === 'Select multiple')!.click());
@@ -565,12 +579,17 @@ it('lets the operator edit and save a pool draft when a node type is absent from
   const { container, root } = await mount();
   const select = [...container.querySelectorAll('select')].find((item) => item.parentElement?.textContent?.includes('Graph file'))!;
   await act(async () => { select.value = 'other'; select.dispatchEvent(new Event('change', { bubbles: true })); });
-  await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Open file')!.click());
-  expect(container.textContent).toContain(`Unsupported node type ${nodeType}`);
+  await act(async () =>
+    [...container.querySelectorAll('button')]
+      .find((button) => button.textContent === 'Open file')!
+      .click(),
+  );
+  expect(container.textContent).toContain(`Unsupported definition ${nodeType}`);
   expect(getBrowserLogs()).toContainEqual(expect.objectContaining({
-    event_code: 'graph_catalog_notice',
-    message: `Unsupported node type ${nodeType} at ei/bridge/monitor/unknown.`,
-  }));
+      event_code: 'graph_catalog_notice',
+      message: `Unsupported definition ${nodeType} at ei/bridge/monitor/unknown.`,
+    }),
+  );
   const button = (label: string) => [...container.querySelectorAll('button')].find((item) => item.textContent === label)!;
   expect(button('Apply graph').disabled).toBe(false);
   await act(async () => button('Select ei/bridge/monitor/unknown').click());
@@ -750,25 +769,44 @@ it('loads the disk demo and saves position changes against the layout revision',
   const document = await actual.getNewNodeGraph();
   mocks.poolEntry.mockResolvedValue({ name: 'demo', revision: 'd'.repeat(64), graph: document.graph });
   const diskPosition = { x: 1729, y: -456 };
-  mocks.layout.mockResolvedValue({ revision: 'layout-disk', layout: { schema_version: '0.1.0', positions: { 'ei/cognition/context/robot': diskPosition }, mirrors: { 'ei/cognition/context/robot': true } } });
+  mocks.layout.mockResolvedValue({
+    revision: 'layout-disk',
+    layout: {
+      schema_version: '0.1.0',
+      positions: { 'ei/cognition/context/environment': diskPosition },
+      mirrors: { 'ei/cognition/context/environment': true },
+    },
+  });
   mocks.status.mockResolvedValue({ ...status, state: 'stopped', run_id: null, active_revision: null });
   const { container, root } = await mount();
   await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Load current node demo')!.click());
-  for (const path of ['ei/cognition/context/robot', 'ei/cognition/model/llama', 'ei/bridge/command/dispatch', 'eos/primary/interface/ingress/command']) expect(container.textContent).toContain(`Select ${path}`);
+  for (const path of [
+    'ei/cognition/context/environment',
+    'ei/cognition/model/llama',
+    'ei/bridge/command/execute',
+    'eos/primary/interface/ingress/command',
+  ])
+    expect(container.textContent).toContain(`Select ${path}`);
   for (const pool of ['state_0', 'state_1', 'state_2', 'state_3', 'agent_image_0', 'agent_image_1', 'agent_image_2']) expect(container.textContent).toContain(`Select eos/primary/pool/ingest/${pool}`);
   for (const camera of ['agentview-left', 'agentview-right', 'eye-in-hand', 'free']) expect(container.textContent).toContain(`Select eos/primary/hardware/camera/${camera}`);
   expect(container.textContent).not.toContain('Select isos/ui/button/trigger');
   expect(mocks.apply).not.toHaveBeenCalled();
   expect(mocks.control).not.toHaveBeenCalled();
   expect(mocks.putPool).not.toHaveBeenCalled();
-  const node = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Select ei/cognition/context/robot')!;
+  const node = [...container.querySelectorAll('button')].find(
+    (button) => button.textContent === 'Select ei/cognition/context/environment',
+  )!;
   expect(node.getAttribute('data-x')).toBe(String(diskPosition.x));
   expect(node.getAttribute('data-y')).toBe(String(diskPosition.y));
   await act(async () => node.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   mocks.pool.mockResolvedValue({ graphs: [{ name: 'demo', revision: 'd'.repeat(64), version: document.graph.version }] });
   await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Save file')!.click());
   expect(mocks.putPool).not.toHaveBeenCalled();
-  expect(mocks.putLayout).toHaveBeenCalledWith('demo', 'layout-disk', expect.objectContaining({ mirrors: { 'ei/cognition/context/robot': true } }));
+  expect(mocks.putLayout).toHaveBeenCalledWith(
+    'demo',
+    'layout-disk',
+    expect.objectContaining({ mirrors: { 'ei/cognition/context/environment': true } }),
+  );
   expect(mocks.newGraph).not.toHaveBeenCalled();
   expect(Object.entries(demoGraph.nodes).filter(([, node]) => node.node_type === 'isos.ui.monitor.camera@v0.2')).toHaveLength(1);
   expect(demoGraph.nodes['eos/primary/interface/egress/camera_0'].inputs.frame.node).toBe('eos/primary/hardware/camera/free');
@@ -836,7 +874,7 @@ it('keeps a named draft editable when the active graph has a catalog failure', a
     ...active,
     graph: { ...active.graph, pool_name: 'active', read_only: true, diagnostics: [{ path: '/nodes', code: 'package_missing_file', message: 'Install the active package' }] },
     selected: null,
-    reason: 'Selected node type catalog is unavailable.',
+    reason: 'Selected definition catalog is unavailable.',
   });
   mocks.pool.mockResolvedValue({ graphs: [{ name: 'draft', revision, version: '0.2.1' }] });
   mocks.poolEntry.mockResolvedValue({ name: 'draft', revision, graph });
@@ -866,8 +904,11 @@ it('opens and saves a named layout while the package catalog is pending or unava
   expect(button(`Select ${path}`).getAttribute('data-x')).toBe('900');
   await act(async () => finishCatalog({
     graph: { revision, graph: draft, pool_name: 'demo', read_only: true, diagnostics: [{ path: '/nodes', code: 'package_missing_file', message: 'Install vendor/camera@1.0.0' }] },
-    selected: null, global: null, reason: 'Selected node type catalog is unavailable.',
-  }));
+      selected: null,
+      global: null,
+      reason: 'Selected definition catalog is unavailable.',
+    }),
+  );
   expect(container.textContent).toContain('Install vendor/camera@1.0.0');
   expect(button('Apply graph').disabled).toBe(false);
   expect(button('Save and Run').disabled).toBe(false);
@@ -893,7 +934,22 @@ it('reports package failures without blocking draft actions and retries until re
   vi.useFakeTimers();
   try {
     const revision = 'a'.repeat(64);
-    const unavailable: GraphCatalogSnapshot = { ...snapshot(revision), graph: { ...snapshot(revision).graph, read_only: true, diagnostics: [{ path: '/nodes', code: 'package_missing_file', message: 'Reinstall or relink vendor/camera@source' }] }, selected: null, reason: 'Selected node type catalog is unavailable.' };
+    const unavailable: GraphCatalogSnapshot = {
+      ...snapshot(revision),
+      graph: {
+        ...snapshot(revision).graph,
+        read_only: true,
+        diagnostics: [
+          {
+            path: '/nodes',
+            code: 'package_missing_file',
+            message: 'Reinstall or relink vendor/camera@source',
+          },
+        ],
+      },
+      selected: null,
+      reason: 'Selected definition catalog is unavailable.',
+    };
     mocks.snapshot.mockResolvedValue(unavailable);
     mocks.status.mockResolvedValue({ ...status, state: 'stopped', run_id: null, active_revision: null });
     const { container, root } = await mount();

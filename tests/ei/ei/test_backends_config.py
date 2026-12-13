@@ -226,8 +226,8 @@ def test_installer_staged_profiles_load_with_bundled_defaults(
   source = tmp_path / "source"
   stage = tmp_path / "stage"
   (source / "config").mkdir(parents=True)
-  for name in ("ei", "prompt", "eos", "isos", "ui"):
-    shutil.copy2(root / f"config/{name}.toml", source / f"config/{name}.toml")
+  for name in ("ei.toml", "prompt.md", "eos.toml", "isos.toml", "ui.toml"):
+    shutil.copy2(root / f"config/{name}", source / f"config/{name}")
   (stage / "share/isos/config").mkdir(parents=True)
   subprocess.run(
     ["bash", "-eu", "-c", staging],

@@ -10,10 +10,34 @@ import json
 import re
 from typing import Any
 
-from ei.node.bridge.command.robot_context import action_object, canonical
-
 _KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*\Z")
 _TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|([A-Za-z_][A-Za-z0-9_-]*)\s*(=)|=')
+
+
+def canonical(value: Any) -> str:
+  return json.dumps(
+    value, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+  )
+
+
+def action_object(text: str) -> dict[str, Any]:
+  """Reject duplicate keys and nonfinite JSON instead of silently choosing values."""
+
+  def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
+    value: dict[str, Any] = {}
+    for key, item in items:
+      if key in value:
+        raise ValueError("duplicate model action key")
+      value[key] = item
+    return value
+
+  def invalid(value: str) -> None:
+    raise ValueError(f"nonfinite model action: {value}")
+
+  value = json.loads(text, object_pairs_hook=pairs, parse_constant=invalid)
+  if not isinstance(value, dict):
+    raise TypeError("model action must be an object")
+  return value
 
 
 def _key(key: str) -> str:

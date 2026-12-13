@@ -348,7 +348,7 @@ mod tests {
       .0;
     assert_eq!(initial["data"]["revision"], "");
     assert_eq!(initial["data"]["layout"]["positions"], json!({}));
-    let layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/robot":{"x":-40.5,"y":812}},"mirrors":{"ei/cognition/context/robot":true}});
+    let layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":-40.5,"y":812}},"mirrors":{"ei/cognition/context/environment":true}});
     let saved = put_layout(
       State(app.clone()),
       HeaderMap::new(),
@@ -407,7 +407,7 @@ mod tests {
   async fn demo_layout_reads_disk_changes_and_rejects_conflicts() {
     let (_temp, app) = layout_app();
     let path = app.paths.config.join("graph-pool/web-ui-demo.json");
-    let mut layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/robot":{"x":321,"y":456}},"mirrors":{"ei/cognition/context/robot":true}});
+    let mut layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":321,"y":456}},"mirrors":{"ei/cognition/context/environment":true}});
     let bytes = serde_json::to_vec(&layout).unwrap();
     fs::write(&path, &bytes).unwrap();
     let initial = get_layout(State(app.clone()), HeaderMap::new(), UrlPath("demo".into()))
@@ -419,7 +419,7 @@ mod tests {
       initial["data"]["revision"],
       graph_contract::revision(&bytes)
     );
-    layout["positions"]["ei/cognition/context/robot"]["x"] = json!(654);
+    layout["positions"]["ei/cognition/context/environment"]["x"] = json!(654);
     fs::write(&path, serde_json::to_vec(&layout).unwrap()).unwrap();
     let reloaded = get_layout(State(app.clone()), HeaderMap::new(), UrlPath("demo".into()))
       .await
@@ -460,8 +460,8 @@ mod tests {
     let (temp, app) = layout_app();
     for layout in [
       json!({"schema_version":"0.1.0","positions":{"bad":{"x":0,"y":0}},"mirrors":{}}),
-      json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/robot":{"x":1e9,"y":0}},"mirrors":{}}),
-      json!({"schema_version":"0.1.0","positions":{},"mirrors":{"ei/cognition/context/robot":"yes"}}),
+      json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":1e9,"y":0}},"mirrors":{}}),
+      json!({"schema_version":"0.1.0","positions":{},"mirrors":{"ei/cognition/context/environment":"yes"}}),
       json!({"schema_version":"9","positions":{},"mirrors":{}}),
     ] {
       assert_eq!(

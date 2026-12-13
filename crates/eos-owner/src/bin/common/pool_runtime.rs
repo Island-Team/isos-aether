@@ -74,6 +74,30 @@ impl ResourceRead {
     serde_json::from_value(value.clone()).ok()
   }
 }
+/// Run-local metadata for a cached combined export. The full payload stays in
+/// the budgeted output pool. No member lease survives the composition step.
+#[derive(Debug)]
+pub(super) struct SnapshotStamp {
+  pub id: String,
+  sampled_at: Instant,
+  expires_at: Option<Instant>,
+}
+
+impl SnapshotStamp {
+  pub fn refresh_ages(&self, payload: &mut Value, now: Instant) -> Option<()> {
+    if payload["snapshot_id"] != self.id || self.expires_at.is_some_and(|end| now >= end) {
+      return None;
+    }
+    let elapsed = now.saturating_duration_since(self.sampled_at).as_millis() as u64;
+    for member in payload["members"].as_array_mut()? {
+      let age = member["received_age_ms"].as_u64()?.checked_add(elapsed)?;
+      member["received_age_ms"] = json!(age);
+    }
+    // Additional digits in updated ages still count against the carrier bound.
+    (serde_json::to_vec(payload).ok()?.len() <= 32768).then_some(())
+  }
+}
+
 pub(super) struct OutputPools {
   pub broker: Arc<PoolBroker>,
   started: Instant,
@@ -473,8 +497,14 @@ impl OutputPools {
     }))
   }
   /// Combine admitted status resources in the pool owner. Reads never capture or mutate hardware.
-  pub fn status_snapshot(&self, node: &str, settings: &Value) -> Result<Value, String> {
+  pub fn status_snapshot(
+    &self,
+    node: &str,
+    settings: &Value,
+  ) -> Result<(Value, SnapshotStamp), String> {
     use sha2::{Digest, Sha256};
+    let sampled_at = Instant::now();
+    let mut expires_at: Option<Instant> = None;
     let _workspace = self
       .broker
       .reserve_copy_bytes(node, 196608)
@@ -496,7 +526,12 @@ impl OutputPools {
           }
           value["id"] = json!(id);
           value["pool"] = binding["pool"].clone();
-          value["received_age_ms"] = json!(read.received().elapsed().as_millis() as u64);
+          value["received_age_ms"] = json!(sampled_at
+            .saturating_duration_since(read.received())
+            .as_millis() as u64);
+          expires_at = Some(expires_at.map_or(read.freshness_deadline, |end| {
+            end.min(read.freshness_deadline)
+          }));
           combined_bytes = combined_bytes
             .checked_add(serde_json::to_vec(&value).map_err(|e| e.to_string())?.len())
             .ok_or("pool_size_overflow")?;
@@ -545,11 +580,19 @@ impl OutputPools {
       capabilities
     ]))
     .map_err(|e| e.to_string())?;
-    let value = json!({"snapshot_id":format!("{:x}",Sha256::digest(key)),"run_id":self.identity.run_id,"revision":self.identity.revision,"robot_id":self.identity.robot,"members":members,"diagnostics":diagnostics,"capabilities":capabilities});
+    let stamp = SnapshotStamp {
+      id: format!("{:x}", Sha256::digest(key)),
+      sampled_at,
+      expires_at,
+    };
+    let value = json!({"snapshot_id":stamp.id,"run_id":self.identity.run_id,"revision":self.identity.revision,"robot_id":self.identity.robot,"members":members,"diagnostics":diagnostics,"capabilities":capabilities});
     if serde_json::to_vec(&value).map_err(|e| e.to_string())?.len() > 32768 {
       return Err("pool_snapshot_size_exceeded".into());
     }
-    Ok(value)
+    if expires_at.is_some_and(|end| Instant::now() >= end) {
+      return Err("pool_Stale".into());
+    }
+    Ok((value, stamp))
   }
   pub fn binding(&self, node: &str, resource: &str) -> Option<&Value> {
     self.bindings.get(&(node.into(), resource.into()))
@@ -1487,7 +1530,7 @@ mod snapshot_tests {
       )
       .unwrap_err()
       .contains("warming_up"));
-    let snapshot = pools
+    let (snapshot, stamp) = pools
       .status_snapshot(reader, &json!({"capabilities":{"controls":[]}}))
       .unwrap();
     assert_eq!(snapshot["members"][0]["type_id"], "pose_state@v0.2");
@@ -1497,8 +1540,20 @@ mod snapshot_tests {
       snapshot["snapshot_id"],
       pools
         .status_snapshot(reader, &json!({"capabilities":{"controls":[]}}))
-        .unwrap()["snapshot_id"]
+        .unwrap()
+        .0["snapshot_id"]
     );
+    let mut cached = snapshot.clone();
+    stamp
+      .refresh_ages(&mut cached, stamp.sampled_at + Duration::from_millis(100))
+      .unwrap();
+    assert_eq!(
+      cached["members"][0]["received_age_ms"].as_u64().unwrap(),
+      snapshot["members"][0]["received_age_ms"].as_u64().unwrap() + 100
+    );
+    assert!(stamp
+      .refresh_ages(&mut cached, stamp.expires_at.unwrap())
+      .is_none());
     pools
       .publish_at(
         "eos/hardware/test/hand",
@@ -1508,7 +1563,7 @@ mod snapshot_tests {
         Instant::now() - Duration::from_millis(2000),
       )
       .unwrap();
-    let snapshot = pools.status_snapshot(reader, &json!({})).unwrap();
+    let (snapshot, _) = pools.status_snapshot(reader, &json!({})).unwrap();
     assert_eq!(snapshot["members"].as_array().unwrap().len(), 1);
     assert!(snapshot["diagnostics"][0]["reason"]
       .as_str()

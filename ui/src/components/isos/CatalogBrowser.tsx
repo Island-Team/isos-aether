@@ -17,7 +17,18 @@ const unique = (values: string[]): string[] => [...new Set(values)].sort();
 export function TypeTree({ types, value, lang, onChange, search = '', packageScoped = false }: { types: NodeTypeDefinition[]; value: string; lang: Language; onChange: (id: string) => void; search?: string; packageScoped?: boolean }): React.ReactElement {
   const query = search.trim().toLowerCase();
   const visible = types.filter((type) => !query || `${type.id} ${type.description || ''} ${type.core} ${type.layer} ${type.group} ${packagePin(type)}`.toLowerCase().includes(query));
-  const copy = lang === 'cn' ? { builtIn: '内置', noTypes: '没有匹配的节点类型。', noPackageTypes: '此软件包没有节点类型。' } : { builtIn: 'Built-in', noTypes: 'No matching node types.', noPackageTypes: 'This package contributes no node types.' };
+  const copy =
+    lang === 'cn'
+      ? {
+          builtIn: '内置',
+          noTypes: '没有匹配的节点定义。',
+          noPackageTypes: '此软件包没有节点定义。',
+        }
+      : {
+          builtIn: 'Built-in',
+          noTypes: 'No matching definitions.',
+          noPackageTypes: 'This package contributes no definitions.',
+        };
   const typeButton = (type: NodeTypeDefinition): React.ReactElement => <button type="button" key={catalogTypeKey(type)} className="node-library-type" aria-pressed={catalogTypeKey(type) === value} style={type.package ? { '--package-accent': packageAccent(packagePin(type)) } as React.CSSProperties : undefined} onClick={() => onChange(catalogTypeKey(type))}>
     <span className={`node-library-type__mark${type.package ? ' node-library-type__mark--package' : ''}`} aria-hidden="true" />
     <span><strong>{typeName(type)}</strong><small>{type.package ? packagePin(type) : copy.builtIn}</small></span>
@@ -42,7 +53,22 @@ export function TypeTree({ types, value, lang, onChange, search = '', packageSco
 export function CatalogBrowser({ types, value, lang, onChange }: { types: NodeTypeDefinition[]; value: string; lang: Language; onChange: (id: string) => void }): React.ReactElement {
   const [search, setSearch] = useState('');
   const browsable = useMemo(() => types.filter((type) => !(type.package && type.implementation?.kind === 'managed_process')), [types]);
-  const copy = lang === 'cn' ? { search: '搜索节点类型', description: '类型描述', source: '来源', fallback: '当前目录没有类型描述。', builtIn: '内置' } : { search: 'Search node types', description: 'Type description', source: 'Source', fallback: 'No type description in this catalog.', builtIn: 'Built-in' };
+  const copy =
+    lang === 'cn'
+      ? {
+          search: '搜索节点定义',
+          description: '定义说明',
+          source: '来源',
+          fallback: '当前目录没有定义说明。',
+          builtIn: '内置',
+        }
+      : {
+          search: 'Search definitions',
+          description: 'Definition description',
+          source: 'Source',
+          fallback: 'No definition description in this catalog.',
+          builtIn: 'Built-in',
+        };
   const selected = browsable.find((type) => catalogTypeKey(type) === value);
   return <div className="node-graph-catalog-browser">
     <label>{copy.search}<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
