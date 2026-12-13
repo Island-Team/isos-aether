@@ -417,11 +417,6 @@ en = "docs/specs/node/ei/mission.md"
 zh = "docs_cn/specs/node/ei/mission_cn.md"
 parent = "system.overview"
 
-[pages."nodes.eos.dispatcher"]
-en = "docs/specs/node/eos/dispatcher.md"
-zh = "docs_cn/specs/node/eos/dispatcher_cn.md"
-parent = "system.overview"
-
 [pages."nodes.eos.hardware"]
 en = "docs/specs/node/eos/hardware.md"
 zh = "docs_cn/specs/node/eos/hardware_cn.md"
@@ -440,11 +435,6 @@ parent = "system.overview"
 [pages."nodes.eos.pool"]
 en = "docs/specs/node/eos/pool.md"
 zh = "docs_cn/specs/node/eos/pool_cn.md"
-parent = "system.overview"
-
-[pages."nodes.eos.skill"]
-en = "docs/specs/node/eos/skill.md"
-zh = "docs_cn/specs/node/eos/skill_cn.md"
 parent = "system.overview"
 
 [pages."nodes.isos.ui.input"]
@@ -1063,7 +1053,7 @@ page = "node.ei-cognition.context.robot"
 anchor = "doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"
 
 [topics."nodes.ei.cognition.context.bounded-target-execution"]
-page = "node.ei-cognition.context.target"
+page = "node.ei-cognition.context.robot"
 anchor = "doc-nodes-ei-cognition-context-bounded-target-execution"
 
 [topics."nodes.eos.dispatcher.dispatcherparts-group"]
@@ -1231,7 +1221,7 @@ parent = "nodes.ei.mission"
 [pages."node.eos-dispatcher.parts"]
 en = "docs/specs/node/eos/dispatcher/parts.md"
 zh = "docs_cn/specs/node/eos/dispatcher/parts_cn.md"
-parent = "nodes.eos.dispatcher"
+parent = "system.overview"
 
 [pages."node.eos-hardware.mock"]
 en = "docs/specs/node/eos/hardware/mock.md"
@@ -1253,11 +1243,6 @@ en = "docs/specs/node/eos/inference/audio.md"
 zh = "docs_cn/specs/node/eos/inference/audio_cn.md"
 parent = "nodes.eos.inference"
 
-[pages."node.eos-inference.language"]
-en = "docs/specs/node/eos/inference/language.md"
-zh = "docs_cn/specs/node/eos/inference/language_cn.md"
-parent = "nodes.eos.inference"
-
 [pages."node.eos-interface.ingress"]
 en = "docs/specs/node/eos/interface/ingress.md"
 zh = "docs_cn/specs/node/eos/interface/ingress_cn.md"
@@ -1273,15 +1258,10 @@ en = "docs/specs/node/eos/pool/ingest.md"
 zh = "docs_cn/specs/node/eos/pool/ingest_cn.md"
 parent = "nodes.eos.pool"
 
-[pages."node.eos-pool.export"]
-en = "docs/specs/node/eos/pool/export.md"
-zh = "docs_cn/specs/node/eos/pool/export_cn.md"
-parent = "nodes.eos.pool"
-
 [pages."node.eos-skill.demo"]
 en = "docs/specs/node/eos/skill/demo.md"
 zh = "docs_cn/specs/node/eos/skill/demo_cn.md"
-parent = "nodes.eos.skill"
+parent = "system.overview"
 
 [pages."node.isos-ui.text"]
 en = "docs/specs/node/isos/ui/text.md"
@@ -1313,29 +1293,9 @@ en = "docs/specs/node/isos/ui.md"
 zh = "docs_cn/specs/node/isos/ui_cn.md"
 parent = "system.overview"
 
-[pages."node.ei-cognition.context.target"]
-en = "docs/specs/node/ei/cognition/context/target.md"
-zh = "docs_cn/specs/node/ei/cognition/context/target_cn.md"
-parent = "node.ei-cognition.context.robot"
-
 [topics."nodes.eos.inference.envelope"]
 page = "nodes.eos.inference"
 anchor = "doc-nodes-eos-inference-envelope"
-
-[pages."node.eos-pool.vision"]
-en = "docs/specs/node/eos/pool/vision.md"
-zh = "docs_cn/specs/node/eos/pool/vision_cn.md"
-parent = "node.eos-pool.export"
-
-[pages."node.eos-pool.status"]
-en = "docs/specs/node/eos/pool/status.md"
-zh = "docs_cn/specs/node/eos/pool/status_cn.md"
-parent = "node.eos-pool.export"
-
-[pages."node.eos-pool.point-cloud"]
-en = "docs/specs/node/eos/pool/point_cloud.md"
-zh = "docs_cn/specs/node/eos/pool/point_cloud_cn.md"
-parent = "node.eos-pool.export"
 
 [topics."sdk.node"]
 page = "interfaces"
@@ -1444,42 +1404,70 @@ en = "docs/specs/node/ei/mission/memory.md"
 zh = "docs_cn/specs/node/ei/mission/memory_cn.md"
 parent = "nodes.ei.mission"
 
-[pages."nodes.eos.perception"]
-en = "docs/specs/node/eos/perception.md"
-zh = "docs_cn/specs/node/eos/perception_cn.md"
-parent = "system.overview"
-
 [pages."node.eos-perception.physical"]
 en = "docs/specs/node/eos/perception/physical.md"
 zh = "docs_cn/specs/node/eos/perception/physical_cn.md"
-parent = "nodes.eos.perception"
-
-[pages."nodes.eos.safety"]
-en = "docs/specs/node/eos/safety.md"
-zh = "docs_cn/specs/node/eos/safety_cn.md"
 parent = "system.overview"
 
 [pages."node.eos-safety.device"]
 en = "docs/specs/node/eos/safety/device.md"
 zh = "docs_cn/specs/node/eos/safety/device_cn.md"
-parent = "nodes.eos.safety"
-
-[pages."nodes.eos.evidence"]
-en = "docs/specs/node/eos/evidence.md"
-zh = "docs_cn/specs/node/eos/evidence_cn.md"
 parent = "system.overview"
 
 [pages."node.eos-evidence.episode"]
 en = "docs/specs/node/eos/evidence/episode.md"
 zh = "docs_cn/specs/node/eos/evidence/episode_cn.md"
-parent = "nodes.eos.evidence"
-
-[pages."nodes.eos.dataset"]
-en = "docs/specs/node/eos/dataset.md"
-zh = "docs_cn/specs/node/eos/dataset_cn.md"
 parent = "system.overview"
 
 [pages."node.eos-dataset.export"]
 en = "docs/specs/node/eos/dataset/export.md"
 zh = "docs_cn/specs/node/eos/dataset/export_cn.md"
-parent = "nodes.eos.dataset"
+parent = "system.overview"
+
+[topics."nodes.eos.dataset"]
+page = "node.eos-dataset.export"
+anchor = "doc-nodes-eos-dataset"
+
+[topics."nodes.eos.dispatcher"]
+page = "node.eos-dispatcher.parts"
+anchor = "doc-nodes-eos-dispatcher"
+
+[topics."nodes.eos.evidence"]
+page = "node.eos-evidence.episode"
+anchor = "doc-nodes-eos-evidence"
+
+[topics."nodes.eos.perception"]
+page = "node.eos-perception.physical"
+anchor = "doc-nodes-eos-perception"
+
+[topics."nodes.eos.safety"]
+page = "node.eos-safety.device"
+anchor = "doc-nodes-eos-safety"
+
+[topics."nodes.eos.skill"]
+page = "node.eos-skill.demo"
+anchor = "doc-nodes-eos-skill"
+
+[topics."node.eos-pool.export"]
+page = "nodes.eos.pool"
+anchor = "doc-node-eos-pool-export"
+
+[topics."node.eos-pool.vision"]
+page = "nodes.eos.pool"
+anchor = "doc-node-eos-pool-vision"
+
+[topics."node.eos-pool.status"]
+page = "nodes.eos.pool"
+anchor = "doc-node-eos-pool-status"
+
+[topics."node.eos-pool.point-cloud"]
+page = "nodes.eos.pool"
+anchor = "doc-node-eos-pool-point-cloud"
+
+[topics."node.ei-cognition.context.target"]
+page = "node.ei-cognition.context.robot"
+anchor = "doc-node-ei-cognition-context-target"
+
+[topics."node.eos-inference.language"]
+page = "nodes.eos.inference"
+anchor = "doc-node-eos-inference-language"

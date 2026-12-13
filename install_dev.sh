@@ -5,11 +5,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   cat <<'HELP'
-Usage: ./install_dev.sh [--ui] [--rust] [--python] [--build-only]
+Usage: ./install_dev.sh [--ui] [--rust] [--python] [--packages] [--build-only]
 
   --ui          Build the local Web and TUI bundles.
   --rust        Build the Rust workspace.
   --python      Prepare EI and build its native library dependencies and bindings.
+  --packages    Rebuild installed @source packages from registered checkouts.
   --build-only  Reuse the prepared npm and EI environments without npm ci or uv sync.
   -h, --help    Show this help.
 
@@ -21,21 +22,24 @@ HELP
 BUILD_UI=0
 BUILD_RUST=0
 BUILD_PYTHON=0
+BUILD_PACKAGES=0
 BUILD_ONLY=0
 for argument in "$@"; do
   case "$argument" in
     --ui) BUILD_UI=1 ;;
     --rust) BUILD_RUST=1 ;;
     --python) BUILD_PYTHON=1 ;;
+    --packages) BUILD_PACKAGES=1 ;;
     --build-only) BUILD_ONLY=1 ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'install_dev: unknown option: %s\n' "$argument" >&2; usage >&2; exit 2 ;;
   esac
 done
-if (( ! (BUILD_UI || BUILD_RUST || BUILD_PYTHON) )); then
+if (( ! (BUILD_UI || BUILD_RUST || BUILD_PYTHON || BUILD_PACKAGES) )); then
   BUILD_UI=1
   BUILD_RUST=1
   BUILD_PYTHON=1
+  BUILD_PACKAGES=1
 fi
 
 # Source-checkout overrides are fallback values; explicit process exports win.
@@ -162,6 +166,10 @@ if (( BUILD_UI )); then
     ( cd "$ROOT/ui" && npm run build:local && npm run build:tui )
     python3 "$ROOT/scripts/ui_build_cache.py" dev write
   fi
+fi
+
+if (( BUILD_PACKAGES )); then
+  ISOS_MODE=dev "$ROOT/isos" pkg rebuild-sources
 fi
 
 if (( BUILD_RUST && BUILD_PYTHON && BUILD_UI )); then

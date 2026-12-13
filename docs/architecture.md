@@ -258,7 +258,7 @@ EOS hosts the nodes that observe hardware and admit actuator commands. On the co
 
 **[Pool][doc:nodes.eos.pool].** Ingests samples and exports read-only resources.
 
-**[Inference][doc:nodes.eos.inference].** Processes vision, audio and language requests with a configured provider.
+**[Inference][doc:nodes.eos.inference].** Processes vision and audio requests with a configured provider.
 
 **[EOS perception][doc:nodes.eos.perception].** Derive physical events from caller-supplied joint samples.
 
@@ -297,16 +297,16 @@ Continue with [Contributors][doc:contributors].
 [doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model.md>
 [doc:nodes.ei.mission]: <specs/node/ei/mission.md>
-[doc:nodes.eos.dataset]: <specs/node/eos/dataset.md>
-[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
-[doc:nodes.eos.evidence]: <specs/node/eos/evidence.md>
+[doc:nodes.eos.dataset]: <specs/node/eos/dataset/export.md#doc-nodes-eos-dataset>
+[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
+[doc:nodes.eos.evidence]: <specs/node/eos/evidence/episode.md#doc-nodes-eos-evidence>
 [doc:nodes.eos.hardware]: <specs/node/eos/hardware.md>
 [doc:nodes.eos.inference]: <specs/node/eos/inference.md>
 [doc:nodes.eos.interface]: <specs/node/eos/interface.md>
-[doc:nodes.eos.perception]: <specs/node/eos/perception.md>
+[doc:nodes.eos.perception]: <specs/node/eos/perception/physical.md#doc-nodes-eos-perception>
 [doc:nodes.eos.pool]: <specs/node/eos/pool.md>
-[doc:nodes.eos.safety]: <specs/node/eos/safety.md>
-[doc:nodes.eos.skill]: <specs/node/eos/skill.md>
+[doc:nodes.eos.safety]: <specs/node/eos/safety/device.md#doc-nodes-eos-safety>
+[doc:nodes.eos.skill]: <specs/node/eos/skill/demo.md#doc-nodes-eos-skill>
 [doc:nodes.isos.ui.input]: <specs/node/isos/ui/button.md>
 [doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor.md>
 [doc:project]: <../README.md>

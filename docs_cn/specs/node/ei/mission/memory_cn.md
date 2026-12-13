@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-mission.memory:en] | [任务节点][doc:nodes.ei.mission] > 直接调用记忆
 
+**节点声明** [`remember`](../../../../../ei/node/mission/memory/remember.py)、[`recall`](../../../../../ei/node/mission/memory/recall.py)
+
 记忆节点在注入的认知存储中写入和查询类型化记录引用。
 
 <a id="direct-memory"></a><a id="直接调用记忆"></a><a id="doc-sdk-ei-library-direct-call-memory"></a>

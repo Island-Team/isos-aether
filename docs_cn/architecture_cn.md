@@ -258,7 +258,7 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 
 **[池][doc:nodes.eos.pool]。** 写入样本并导出只读资源。
 
-**[推理][doc:nodes.eos.inference]。** 通过配置的提供方处理视觉、音频和语言请求。
+**[推理][doc:nodes.eos.inference]。** 通过配置的提供方处理视觉和音频请求。
 
 **[EOS 感知][doc:nodes.eos.perception]。** 从调用方提供的关节样本推导物理事件。
 
@@ -299,16 +299,16 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model_cn.md>
 [doc:nodes.ei.mission]: <specs/node/ei/mission_cn.md>
-[doc:nodes.eos.dataset]: <specs/node/eos/dataset_cn.md>
-[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher_cn.md>
-[doc:nodes.eos.evidence]: <specs/node/eos/evidence_cn.md>
+[doc:nodes.eos.dataset]: <specs/node/eos/dataset/export_cn.md#doc-nodes-eos-dataset>
+[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
+[doc:nodes.eos.evidence]: <specs/node/eos/evidence/episode_cn.md#doc-nodes-eos-evidence>
 [doc:nodes.eos.hardware]: <specs/node/eos/hardware_cn.md>
 [doc:nodes.eos.inference]: <specs/node/eos/inference_cn.md>
 [doc:nodes.eos.interface]: <specs/node/eos/interface_cn.md>
-[doc:nodes.eos.perception]: <specs/node/eos/perception_cn.md>
+[doc:nodes.eos.perception]: <specs/node/eos/perception/physical_cn.md#doc-nodes-eos-perception>
 [doc:nodes.eos.pool]: <specs/node/eos/pool_cn.md>
-[doc:nodes.eos.safety]: <specs/node/eos/safety_cn.md>
-[doc:nodes.eos.skill]: <specs/node/eos/skill_cn.md>
+[doc:nodes.eos.safety]: <specs/node/eos/safety/device_cn.md#doc-nodes-eos-safety>
+[doc:nodes.eos.skill]: <specs/node/eos/skill/demo_cn.md#doc-nodes-eos-skill>
 [doc:nodes.isos.ui.input]: <specs/node/isos/ui/button_cn.md>
 [doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor_cn.md>
 [doc:project]: <../README_cn.md>

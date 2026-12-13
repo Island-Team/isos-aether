@@ -4,6 +4,8 @@
 
 [中文][doc:nodes.ei.bridge.command:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > Translate model answers and submit robot commands
 
+**Node declarations** [`translator`](../../../../../ei/node/bridge/command/translator/__init__.py), [`robot`](../../../../../ei/node/bridge/command/robot/__init__.py), [`dispatch_event`](../../../../../ei/node/bridge/command/dispatch_event/__init__.py)
+
 An EI command bridge submits an admitted model answer through EOS. The translator first matches the model result to its request and emits a primitive proposal. The existing robot node remains available for graphs that run observation, inference, and submission in one session.
 
 ## ei.bridge.command.translator@v0.2
@@ -178,7 +180,7 @@ The additional `motion` input uses the shared text carrier for sequenced context
 [doc:nodes.ei.bridge]: <../bridge.md>
 [doc:nodes.ei.bridge.command:zh]: <../../../../../docs_cn/specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context.md>
-[doc:nodes.ei.cognition.context.bounded-target-execution]: <../cognition/context/target.md#doc-nodes-ei-cognition-context-bounded-target-execution>
+[doc:nodes.ei.cognition.context.bounded-target-execution]: <../cognition/context/robot.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../cognition/model.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition.md>

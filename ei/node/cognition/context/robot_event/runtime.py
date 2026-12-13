@@ -182,6 +182,8 @@ class ContextRuntime(RobotControl):
       if not self._wake.wait(0.05):
         continue
       self._wake.clear()
+      with self._guard:
+        session = self._session
       try:
         self._iterate(stopped)
       except (OSError, ValueError, TypeError, KeyError) as error:
@@ -198,7 +200,8 @@ class ContextRuntime(RobotControl):
         if self._operator_stopped:
           self._settle_stop(stopped)
         with self._guard:
-          self._session = None
+          if self._session == session:
+            self._session = None
 
   def _settle_stop(self, stopped: threading.Event) -> None:
     from ei.node.cognition.context.robot_event import ContextSettings

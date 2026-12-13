@@ -2,6 +2,8 @@
 
 [English][doc:node.eos-pool.ingest:en] | [在 EOS 池中写入与读取有类型的样本][doc:nodes.eos.pool] > 池写入节点
 
+**节点声明** [`writer`](../../../../../crates/eos-builtin-nodes/pool/ingest/writer.rs)
+
 <a id="poolingest"></a>
 
 使用 EOS 池写入节点将已准入的图数据发布到池。Rust 宿主运行 `eos.pool.ingest.writer@v0.2`，在保存的图中将实例放在 `eos/<instance>/pool/ingest/<id>`。

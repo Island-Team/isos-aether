@@ -170,7 +170,9 @@ isos --profile demo pkg install --graph /absolute/demo.nodes.json
 
 ## Inference examples
 
-For a graph with a camera, add the declared [inference node][doc:nodes.eos.inference] and bind it to a compatible camera output or [pool resource][doc:sdk.eos.pools]. Create a local file using the [provider configuration guide][doc:design.eos.providers], and set `EOS_PROVIDERS_CONFIG` before launching the manager. Keep provider endpoints and credentials in local settings. Check and Apply the saved graph, then Run and inspect camera and provider health. Reapply after changing provider configuration.
+For a graph with a camera, add an [EOS vision service node][doc:node.eos-inference.vision] and bind it to a compatible camera output or [pool resource][doc:sdk.eos.pools]. Create a local file using the [provider configuration guide][doc:design.eos.providers], and set `EOS_PROVIDERS_CONFIG` before launching the manager. Keep provider endpoints and credentials in local settings. Check and Apply the saved graph, then Run and inspect camera and provider health. Reapply after changing provider configuration.
+
+For vision-language completion, configure the external model service and select an [EI model node][doc:nodes.ei.cognition.model].
 
 ## Mutable data layout
 
@@ -198,7 +200,8 @@ Folders are created only when needed. A directory named `cache` is always rebuil
 [doc:ei.first-use]: <ei.md>
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>
-[doc:nodes.eos.inference]: <../specs/node/eos/inference.md>
+[doc:node.eos-inference.vision]: <../specs/node/eos/inference/vision.md>
+[doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model.md>
 [doc:packages.profiles]: <packages.md#doc-packages-profiles>
 [doc:release]: <../release.md>
 [doc:sdk.ei.library.settings]: <../specs/core/ei/library.md#doc-sdk-ei-library-settings>

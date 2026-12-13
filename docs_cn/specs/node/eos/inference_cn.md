@@ -1,28 +1,28 @@
 <a id="eos-推理节点"></a>
 
-# 在 EOS 中执行视觉、音频与语言推理
+# 在 EOS 中执行视觉与音频推理
 
-[English][doc:nodes.eos.inference:en] | [系统架构][doc:system.overview] > 在 EOS 中执行视觉、音频与语言推理
+[English][doc:nodes.eos.inference:en] | [系统架构][doc:system.overview] > 在 EOS 中执行视觉与音频推理
 
-EOS 推理节点将传入的图像、音频或语言交给已配置的提供方解读。根据图所需的输入模态和结果选择节点。
+EOS 推理节点将传入的图像或音频交给已配置的提供方解读。根据图所需的输入模态和结果选择节点。
 
 <a id="eos-推理节点-1"></a>
 
 ## 共同节点契约
 
-EOS 推理节点把有类型的请求交给指定提供方，通过校验后发布结果。四个视觉节点处理图像，三个音频节点处理语音识别、语音活动检测与语音合成，一个语言节点处理 VLM 请求。更换提供方不会改变能力对应的节点身份。非模型处理、Dispatcher 准入及紧急 Stop 仍由原归属方负责。
+EOS 推理节点把有类型的请求交给指定提供方，通过校验后发布结果。四个视觉节点处理图像，三个音频节点处理语音识别、语音活动检测与语音合成。更换提供方不会改变能力对应的节点身份。非模型处理、Dispatcher 准入及紧急 Stop 仍由原归属方负责。
 
 <a id="频率与载体"></a>
 
 ### 频率与载体
 
-推理由输入驱动，没有周期请求或默认结果频率。请求输入采用声明的 Unix socket 桥，结果输出采用 `in_process`；视觉帧输入使用视觉节点声明的载体。节点仅在输入已准入或选中资源样本时执行。节点超时（默认 1000 ms）限制工作，不代表采样周期。下列共享设置原样适用于八种节点。
+推理由输入驱动，没有周期请求或默认结果频率。请求输入采用声明的 Unix socket 桥，结果输出采用 `in_process`；视觉帧输入使用视觉节点声明的载体。节点仅在输入已准入或选中资源样本时执行。节点超时（默认 1000 ms）限制工作，不代表采样周期。下列共享设置原样适用于七种节点。
 
 <a id="注册与生命周期"></a>
 
 ### 注册与生命周期
 
-内置推理定义与工厂同位于 [eos-builtin-nodes](../../../../crates/eos-builtin-nodes/inference/inference.rs)。配置注册表导入这些声明，EOS Setup 和工作进程使用相同类型查找来校验和构造实例。已安装软件包声明仍单独验证。不扫描文件夹，也不由提供方注册节点。这八个类型可在图中运行；已有六个隔离库类型在单独完成验证前仍仅支持直接调用。
+内置推理定义与工厂同位于 [eos-builtin-nodes](../../../../crates/eos-builtin-nodes/inference/inference.rs)。配置注册表导入这些声明，EOS Setup 和工作进程使用相同类型查找来校验和构造实例。已安装软件包声明仍单独验证。不扫描文件夹，也不由提供方注册节点。这七个类型可在图中运行；已有六个隔离库类型在单独完成验证前仍仅支持直接调用。
 
 保存图 `0.2.1` 的实例路径为 `eos/<instance>/inference/<group>/<name>`；EOS 所有者投影使用本地 `eos/inference/<group>/<name>`。这些是软件节点，没有硬件适配器、运动限制或执行器输入，使用通用工作进程生命周期及运行栅栏。Setup 拒绝无效设置、缺少提供方或能力不匹配。Start 仅创建选定实例；输入在调用所选提供方前校验精确端口及类型。Stop 封闭实例，之后的输入被拒绝。失败调用不伪造结果。
 
@@ -37,7 +37,7 @@ EOS 推理节点把有类型的请求交给指定提供方，通过校验后发�
 
 ### 共享请求与结果信封
 
-每个节点都有通过明确声明的 Unix 套接字桥接的可选 `request` 输入，以及本地进程内 `result` 输出。外部 EI／IsOS 生产者须已声明且类型兼容；端点本身不授予输入路线。缺少图输入不会自动生成请求。四个视觉节点还有 `frame` 输入，见[视觉契约](inference_cn.md)。端口载荷 ID 为 `inference_<name>_request@v0.2` 和 `inference_<name>_result@v0.2`，其中 `<name>` 为 `objects`、`humans`、`pose`、`faces`、`asr`、`vad`、`tts` 或 `vlm`。注册 schema 拒绝未知字段。载荷须符合图的注册字节上限；当前 HTTP 提供方还对请求及响应施加更小的 1 MiB 上限。直接所有者输入及其传输信封须符合所有者请求上限。
+每个节点都有通过明确声明的 Unix 套接字桥接的可选 `request` 输入，以及本地进程内 `result` 输出。外部 EI／IsOS 生产者须已声明且类型兼容；端点本身不授予输入路线。缺少图输入不会自动生成请求。四个视觉节点还有 `frame` 输入，见[视觉契约][doc:node.eos-inference.vision]。端口载荷 ID 为 `inference_<name>_request@v0.2` 和 `inference_<name>_result@v0.2`，其中 `<name>` 为 `objects`、`humans`、`pose`、`faces`、`asr`、`vad` 或 `tts`。注册 schema 拒绝未知字段。载荷须符合图的注册字节上限；当前 HTTP 提供方还对请求及响应施加更小的 1 MiB 上限。直接所有者输入及其传输信封须符合所有者请求上限。
 
 | 请求字段 | 类型／单位 | 含义、校验及缺省行为 |
 | --- | --- | --- |
@@ -88,13 +88,17 @@ TTS 请求载荷示例：
 
 **[音频推理节点][doc:node.eos-inference.audio]。** 通过配置的服务提供方处理输入音频。
 
-**[语言推理节点][doc:node.eos-inference.language]。** 向所选服务提供方发送视觉语言请求。
+<a id="doc-node-eos-inference-language"></a>
+
+视觉语言推理由 EI [模型节点][doc:nodes.ei.cognition.model]执行。使用旧 EOS VLM 节点的保存图需要在 Check 和 Apply 前改用 EI 模型节点，并按其契约连接输入和输出。
+
+**验证。** 配置测试确认七种服务类型可用，并拒绝已移除的 EOS 语言类型。所有者回放验证音频输入准入、提供方响应和 Stop。在仓库根目录运行 `cargo test --locked -p eos-profile --test inference` 和 `cargo test --locked -p eos-runtime --test inference_graph`。
 
 <!-- doc-links:start -->
 [doc:design.eos.providers]: <../../core/eos/providers_cn.md>
 [doc:node.eos-inference.audio]: <inference/audio_cn.md>
-[doc:node.eos-inference.language]: <inference/language_cn.md>
 [doc:node.eos-inference.vision]: <inference/vision_cn.md>
+[doc:nodes.ei.cognition.model]: <../ei/cognition/model_cn.md>
 [doc:nodes.eos.inference:en]: <../../../../docs/specs/node/eos/inference.md>
 [doc:system.overview]: <../../../architecture_cn.md>
 <!-- doc-links:end -->

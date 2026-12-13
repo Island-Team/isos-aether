@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-cognition.policy:zh] | [Cognition nodes][doc:node.ei-cognition] > Direct-call policies
 
+**Node declarations** [`vla`](../../../../../ei/node/cognition/policy/vla.py)
+
 <a id="direct-policy"></a><a id="direct-call-policies"></a><a id="doc-sdk-ei-library-direct-call-policies"></a>
 
 These direct-call nodes have no graph route. `ei-config catalog` describes them, but graph validation rejects an instance with `isolated_node_only`. They do not invoke an actuator.

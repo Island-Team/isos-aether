@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-cognition.world:zh] | [Cognition nodes][doc:node.ei-cognition] > Direct-call prediction
 
+**Node declarations** [`predictor`](../../../../../ei/node/cognition/world/predictor.py)
+
 <a id="direct-predictor"></a><a id="direct-call-prediction"></a><a id="doc-sdk-ei-library-direct-call-prediction"></a>
 
 `ei.cognition.world.predictor@v0.2` accepts `candidate`: `motion_proposal@v0.2` and emits `prediction@v0.2`. It is a deterministic shadow baseline available for direct one-node invocation only; graph validation rejects it with `isolated_node_only`.

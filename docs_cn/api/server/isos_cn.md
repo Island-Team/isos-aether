@@ -580,7 +580,7 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 
 **Run 耗时：** IsOS 将已完成测量的阶段作为 INFO `deployment_run_stage` 事件写入部署管理器日志。`fields.stage` 是无单位字符串，取值为 `graph_preparation`、`launch_selection`、`package_services` 或所属进程键（`ei`、`eos`、`eos-<instance-id>`）；`fields.elapsed_ms` 是非负整数，表示通过管理器单调时钟测得的毫秒耗时。必需布尔值 `fields.ok` 表示该测量阶段是否成功。这些字段仅用于诊断，不是就绪或 Stop 证明；缺少某阶段记录不能证明该阶段已完成。`graph_preparation` 包括图验证、渲染及生成记录检查；`launch_selection` 包括最终软件包选择及启动请求准备；`package_services` 包括所选软件包服务启动；所属进程键测量对应所属进程的 Run 交互。比较这些记录可定位缓慢 Run 的耗时来源。
 
-在空闲的 `manager_session` 日志视图中，即使保留的 EOS、EI 文件记录的 `run_id` 与当前管理器会话 ID 不同，IsOS 仍将它们返回。IsOS 自己的记录继续受当前管理器会话约束。选定部署运行后，`deployment_run` 视图只包含三个来源中精确匹配该运行 ID 的记录。来源或级别筛选均在各自范围内生效；旧所有者记录或可见日志行都不授予运行控制权。
+在空闲的 `manager_session` 日志视图中，即使保留的 EOS、EI 文件记录的 `run_id` 与当前管理器会话 ID 不同，IsOS 仍将它们返回。IsOS 自己的记录继续受当前管理器会话约束。选定部署运行后，`deployment_run` 视图包含该运行及当前管理器会话的初始化记录。IsOS 用 `fields.log_scope:"manager_initialization"` 标记初始化记录，并保留原运行归属。来源或级别筛选均在各自范围内生效；旧所有者记录或可见日志行都不授予运行控制权。
 
 进程状态为 `starting` 时，存在回执则当前日志视图使用回执的运行范围，否则选择当前 `manager_session`。Restart 期间旧回执可保持选中直到 Stop 确认；写入候选的待定回执后改为新的诊断范围。这些启动记录仅用于观察：部署就绪前，运行时 `run_id` 仍为 null。日志范围变化时重置游标；启动之外仍沿用末次准入运行的历史选择。`GET /api/isos/v1/runtime/logs?view=current` 在任何运行准入前选择 `manager_session`，此后选择 `deployment_run`。末次准入运行在 Stop 和管理器重启后仍保持选中，直到另一运行准入。管理器锚点选择保留的首条启动前软件包或 Apply 故障；仅验证产生的故障不合格。部署锚点按 IsOS 接收序号跨来源选择保留的首条就绪或故障事件。待定锚点的 `event` 为 null，可用进度记录仍可出现在 `lines` 中；不可用锚点报告 `log_anchor_unavailable`。找到锚点后，详情筛选不改变它，`lines` 位于它之后。筛选后空页若推进游标且没有诊断，只表示没有匹配详情，并非记录丢失。
 
@@ -1088,7 +1088,7 @@ target = "127.0.0.1:18003"
 
 通过已认证的本地 UI 提交操作员文本及显式机器人会话操作。请求上限为 65,536 字节。[客户端类型](../../../contract/isos/client/robot.v0.2.ts)声明 `{schema_version:2,run_id,active_revision,node,op,event_id,text?}`。`op` 支持 `goal`、`start`、`stop` 与 `status`。`event_id` 使用 Foundation 身份格式，成功时由 IsOS 在响应中回显。仅 `goal` 携带 `text`，字段须符合[文本节点限制][doc:nodes.isos.ui.input]。重试同一目标时复用原有身份及文本。
 
-对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配来源元数据，通过注册的 Rust 输入节点构造并保留载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和 `status` 中的会话状态；接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
+对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配来源元数据，通过注册的 Rust 输入节点构造并保留载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和 `status` 中的会话状态；`status.session_active` 表示控制器是否持有活动处理会话。Workbench 在目标接收后据此判断是否发送 Start。接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
 
 ```json
 {

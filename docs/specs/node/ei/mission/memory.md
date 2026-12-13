@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-mission.memory:zh] | [Mission nodes][doc:nodes.ei.mission] > Direct-call memory
 
+**Node declarations** [`remember`](../../../../../ei/node/mission/memory/remember.py), [`recall`](../../../../../ei/node/mission/memory/recall.py)
+
 The memory nodes write and query typed record references in an injected cognitive store.
 
 <a id="direct-memory"></a><a id="direct-call-memory"></a><a id="doc-sdk-ei-library-direct-call-memory"></a>

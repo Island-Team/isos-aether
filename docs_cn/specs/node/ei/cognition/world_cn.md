@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-cognition.world:en] | [认知节点][doc:node.ei-cognition] > 直接调用预测器
 
+**节点声明** [`predictor`](../../../../../ei/node/cognition/world/predictor.py)
+
 <a id="direct-predictor"></a><a id="直接调用预测器"></a><a id="doc-sdk-ei-library-direct-call-prediction"></a>
 
 `ei.cognition.world.predictor@v0.2` 接受 `candidate`：`motion_proposal@v0.2`，输出 `prediction@v0.2`。它是仅供直接单节点调用的确定性影子基线；图校验以 `isolated_node_only` 拒绝实例。

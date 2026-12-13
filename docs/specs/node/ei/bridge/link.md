@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-bridge.link:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > EI gateway link
 
+**Node declarations** [`gateway`](../../../../../ei/node/bridge/link/gateway.py)
+
 The gateway link lets explicit callers exchange EOS records through EI’s local Bridge interface. The caller supplies the record to carry.
 
 <a id="bridge_link"></a><a id="bridge_link--bridge--link"></a><a id="bridge--link"></a><a id="bridge_link--gateway"></a><a id="gateway"></a><a id="bridge_link--eibridgelinkgatewayv02"></a><a id="eibridgelinkgatewayv02"></a>

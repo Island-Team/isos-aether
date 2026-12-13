@@ -4,6 +4,8 @@
 
 [English][doc:nodes.ei.bridge.command:en] | [接收与转发 EI 观测和事件][doc:nodes.ei.bridge] > 转换模型答案并提交机器人命令
 
+**节点声明** [`translator`](../../../../../ei/node/bridge/command/translator/__init__.py)、[`robot`](../../../../../ei/node/bridge/command/robot/__init__.py)、[`dispatch_event`](../../../../../ei/node/bridge/command/dispatch_event/__init__.py)
+
 EI 命令桥通过 EOS 提交已准入的模型答案。转换器先将模型结果与对应请求匹配，再输出原语提案。对在一个会话内完成观测、推理和提交的图，仍可使用已有的机器人节点。
 
 ## ei.bridge.command.translator@v0.2
@@ -178,7 +180,7 @@ Stop 在节点锁下关闭准入并清除当前请求，无阻塞 I/O。Stop 后
 [doc:nodes.ei.bridge]: <../bridge_cn.md>
 [doc:nodes.ei.bridge.command:en]: <../../../../../docs/specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context_cn.md>
-[doc:nodes.ei.cognition.context.bounded-target-execution]: <../cognition/context/target_cn.md#doc-nodes-ei-cognition-context-bounded-target-execution>
+[doc:nodes.ei.cognition.context.bounded-target-execution]: <../cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../cognition/model_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>

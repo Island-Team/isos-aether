@@ -66,16 +66,19 @@ isos --version
 ./isos --version
 ```
 
-默认情况下，`install_dev.sh` 构建 Rust 工作区及 Web 和 TUI 客户端，准备 EI 的 Python 环境，为配置部署准备所需程序。随后按下文步骤 Apply 并启动部署。
+默认情况下，`install_dev.sh` 构建 Rust 工作区及 Web 和 TUI 客户端，准备 EI 的 Python 环境，并从所选配置目录中已登记的源码目录重新构建已安装的 `@source` 包。随后按下文步骤 Apply 并启动部署。
 
 | 选项 | 作用 |
 | --- | --- |
 | `--ui` | 构建 Web 和 TUI 客户端。 |
 | `--rust` | 编译 Rust 工作区及嵌入的客户端契约。 |
 | `--python` | 准备 EI 环境并构建其原生库。 |
+| `--packages` | 使用已有的本地 IsOS 构建重新构建已安装的 `@source` 包。 |
 | `--build-only` | 使用已准备好的 npm 和 uv 依赖构建。可与组件选项组合，重新构建所选组件。 |
 
 组合组件选项可选择多个组件。所有组件均构建成功后，脚本才将源码目录标记为可用于本地开发。运行 `./install_dev.sh --help` 查看选项。
+
+使用 `ISOS_PROFILE=NAME ./install_dev.sh --packages` 重新构建指定配置档案中的源码包。使用前请显式登记源码目录，并在替换包文件前完成 Stop。重新构建后，请再次 Check 和 Apply 已保存的图。 [源码包安装][doc:packages]
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="运行软件演示"></a>
 

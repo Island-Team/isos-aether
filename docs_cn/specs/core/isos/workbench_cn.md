@@ -28,11 +28,11 @@
 
 **载入当前节点演示。** 从图库打开纯软件 `demo` 图及其布局。该图将内置按钮连接到 EI 激活输入，无需外部软件包或 EOS 实例。载入、保存、Apply 和 Run 分别执行。
 
-文本节点卡片与 Vision 指令区根据唯一的 `text → goal` 图绑定发现显式 `ei.cognition.context.robot_event@v0.2` 会话控制器，同时保留旧机器人会话兼容。Start、Stop 与状态轮询指向该控制器。多个匹配控制器不会任意选择目标。这些 UI 控件不限制其他相同文本载荷之间的连线。
+文本节点卡片与 Vision 指令区根据唯一的 `text → goal` 图绑定选择 EI Context 控制器或旧版机器人控制器。所选保存图须匹配当前 Run 和修订，且数据准入须开放。如果 EI 可达且数据准入仍开放，降级部署也可接收目标。
 
-**机器人目标交互。** `RobotCommand` 轮询所选控制器状态。任务模式下，只要任务准入开放，规划、执行和验证期间仍可发送目标，新任务按 FIFO 排队。Start 指向处理会话，不是逐个目标；会话已活动时再次 Start 会被拒绝。当前 Start 按钮没有区分正在处理与空闲状态。等待队列排空后，后续到达的目标需要再次 Start。队列及会话生命周期由 [Context 节点][doc:nodes.ei.cognition.context]拥有。
+**机器人目标交互。** **发送** 等待 EI 接收目标；若控制器会话空闲，则启动会话。任务模式下，新目标加入活动会话的队列。遇到追问时，选择答复当前问题或提交新目标，再使用同一个 **发送** 按钮。目标已接收但启动失败时，界面保留草稿，重试复用两步请求标识。队列及会话生命周期由 [Context 节点][doc:nodes.ei.cognition.context]拥有。
 
-owner 报告 `task_blocked` 或操作者终止控制后，网页禁用发送目标与 Start；owner 也会拒绝，因此仅清空浏览器状态不能恢复控制。停止控制终止本轮 Run 的控制，不是暂停或取消当前任务。当前没有恢复或重新使能按钮。停止按钮本身仅在所选图没有当前 Run／修订时禁用，文本框仍可编辑。如果全部动作按钮均禁用，除了任务状态，还应检查所选图与当前 Run 身份。界面区分请求接收、效果未验证的命令受理、效果已验证、命令拒绝及结果未知。命令模式区分等待新观测、有界等待及目标成功未验证的模型结束；一个用户目标可以跨多个动作轮次。终态不在主状态面板显示模型生成的成功文字，原始详情仍可查看。其他任务异常仍显示控制失败，没有独立的计划校验阶段。这些交互与恢复限制仍待评审，打开网页不会解决这些限制。
+归属方报告 `task_blocked` 或操作者终止控制后，网页禁用发送。Workbench 和 Vision 仍提供部署 Stop。界面区分文本接收、效果未验证的命令受理、效果已验证、命令拒绝和投递结果不确定。可查看状态详情了解当前会话。
 
 **依赖故障与重试。** 包或所选目录故障保留画布和已保存图，并显示可操作的诊断。草稿仍可编辑和保存。Workbench 逐项报告无法解析的节点类型，并列出图路径及已指定的精确软件包锁定。日志逐项记录目录提示和图验证的错误及警告。Graph 可见且浏览器标签页处于前台时，每 5 秒重试不可用的目录、草稿选项或首次图读取；定时重试不与尚未完成的读取重叠，也没有次数上限。恢复后清除暂时故障，仅更新通过修订校验的目录，不替换未保存图或布局。HTTP 请求成功但所选选项仍不可用时也继续重试；诊断显示首个不可用节点、设置、值及所属原因。重试等待在途选项读取结束，不会周期性取消较慢的读取。恢复失败继续重试；隐藏、卸载或恢复可用后停止定时重试。后台读取不重放 Apply、Run 或命令发布。
 
@@ -190,7 +190,7 @@ poll_interval_ms = 2000
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
-[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
+[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor_cn.md>
 [doc:nodes.isos.ui.monitor.camera-control-source]: <../../node/isos/ui/control_cn.md#doc-nodes-isos-ui-monitor-camera-control-source>
 [doc:packages]: <../../../start/packages_cn.md>

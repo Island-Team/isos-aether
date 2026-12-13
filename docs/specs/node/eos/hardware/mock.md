@@ -2,6 +2,8 @@
 
 [中文][doc:node.eos-hardware.mock:zh] | [Control and observe the mock arm][doc:nodes.eos.hardware] > Mock hardware nodes
 
+**Node declarations** [`arm`](../../../../../crates/eos-builtin-nodes/hardware/mock/arm.rs), [`arm_observer`](../../../../../crates/eos-builtin-nodes/hardware/mock/arm_observer.rs), [`camera`](../../../../../crates/eos-builtin-nodes/hardware/mock/camera.rs)
+
 The mock arm exposes separate paths for control and observation. It accepts joint targets, while its observer reads an independent arm sampler.
 
 <a id="hardware_mock"></a><a id="hardware_mock--hardwaremock-group"></a><a id="hardwaremock-group"></a><a id="doc-nodes-eos-hardware-hardwaremock-group"></a><a id="hardware_mock--arm"></a><a id="arm"></a><a id="hardware_mock--eos-mock-arm-hardware-boundary"></a><a id="eos-mock-arm-hardware-boundary"></a><a id="doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary"></a>

@@ -1,6 +1,10 @@
+<a id="doc-nodes-eos-evidence"></a>
+
 # Episode 记录器
 
-[English][doc:node.eos-evidence.episode:en] | [EOS 证据][doc:nodes.eos.evidence] > Episode 记录器
+[English][doc:node.eos-evidence.episode:en] | [系统架构][doc:system.overview] > Episode 记录器
+
+**节点声明** [`recorder`](../../../../../crates/eos-builtin-nodes/evidence/episode/recorder.rs)
 
 在归属方提供的本地存储中记录有界运行元数据。
 
@@ -82,6 +86,6 @@
 
 <!-- doc-links:start -->
 [doc:node.eos-evidence.episode:en]: <../../../../../docs/specs/node/eos/evidence/episode.md>
-[doc:nodes.eos.evidence]: <../evidence_cn.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library_cn.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:system.overview]: <../../../../architecture_cn.md>
 <!-- doc-links:end -->

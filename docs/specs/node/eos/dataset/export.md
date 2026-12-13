@@ -1,6 +1,10 @@
+<a id="doc-nodes-eos-dataset"></a>
+
 # Dataset manifest exporter
 
-[中文][doc:node.eos-dataset.export:zh] | [EOS datasets][doc:nodes.eos.dataset] > Dataset manifest exporter
+[中文][doc:node.eos-dataset.export:zh] | [System architecture][doc:system.overview] > Dataset manifest exporter
+
+**Node declarations** [`manifest`](../../../../../crates/eos-builtin-nodes/dataset/export/manifest.rs)
 
 Build manifests from authorized episode references.
 
@@ -61,6 +65,6 @@ A valid JSON payload:
 
 <!-- doc-links:start -->
 [doc:node.eos-dataset.export:zh]: <../../../../../docs_cn/specs/node/eos/dataset/export_cn.md>
-[doc:nodes.eos.dataset]: <../dataset.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:system.overview]: <../../../../architecture.md>
 <!-- doc-links:end -->

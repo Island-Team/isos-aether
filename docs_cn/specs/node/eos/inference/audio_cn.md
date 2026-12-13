@@ -1,6 +1,8 @@
 # 音频推理节点
 
-[English][doc:node.eos-inference.audio:en] | [在 EOS 中执行视觉、音频与语言推理][doc:nodes.eos.inference] > 音频推理节点
+[English][doc:node.eos-inference.audio:en] | [在 EOS 中执行视觉与音频推理][doc:nodes.eos.inference] > 音频推理节点
+
+**节点声明** [`asr`](../../../../../crates/eos-builtin-nodes/inference/audio/asr.rs)、[`vad`](../../../../../crates/eos-builtin-nodes/inference/audio/vad.rs)、[`tts`](../../../../../crates/eos-builtin-nodes/inference/audio/tts.rs)
 
 <a id="inferenceaudio-分组"></a>
 

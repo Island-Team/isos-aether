@@ -214,7 +214,7 @@ In a mixed run, Status and health require both worker children to remain reachab
 
 Exact typed links between package nodes hosted by the native graph worker execute within that worker. The owner retains the existing IsOS-selected package pins and service handoffs; a package adapter cannot open a new actuator route through a graph link.
 
-For each selected v2 service node, Run derives the expected service generation from the run ID, revision, package pin, and service instance, then sends the IsOS framed `health` request to its verified handoff socket for the selected `device_id`. Readiness requires an accepted reply with that generation and the `strict-socket-v1` feature. A missing socket or stale reply rejects Run as `service_not_ready` or `service_generation_mismatch`. Status and GET health repeat these probes within one 500 ms aggregate deadline, deduplicating nodes that share a service device; service loss or a failed native observation route latches the run as `failed` until Stop. This applies to every selected service node, including software nodes with a service handoff.
+For each selected v2 service node, Run derives the expected service generation from the run ID, revision, package pin, and service instance, then sends the IsOS framed `health` request to its verified handoff socket for the selected `device_id`. Readiness requires an accepted reply with that generation and the `strict-socket-v1` feature. Run and ongoing health allow two attempts per device within three seconds. The first attempt has one second, and EOS waits 50 ms before retrying a missing, slow, or temporarily unready service. Invalid replies and generation mismatches fail immediately. Status and GET health schedule one background probe at a time, share a probe for nodes bound to the same service device, and report confirmed loss on the next Status or Health read. A retry that succeeds leaves the run active. Confirmed service loss or a failed native observation route latches the run as `failed` until Stop. EOS logs the node, reason, attempt count, and elapsed time when a probe recovers or confirms loss. This applies to every selected service node, including software nodes with a service handoff.
 
 <a id="package_observer"></a><a id="package_observer--package-observer-runtime"></a><a id="doc-interfaces-server-eos-package-observer-runtime"></a>
 
@@ -570,7 +570,7 @@ EOS uses the shared owner-debugging contract with `core:"eos"`. IsOS converts EO
 [doc:interfaces.server.isos.bound-package-process-handoff]: <isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
 [doc:nodes.eos]: <../../architecture.md#doc-specs-nodes-eos>
-[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
+[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware]: <../../specs/node/eos/hardware.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>

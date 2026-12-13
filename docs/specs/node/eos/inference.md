@@ -1,28 +1,28 @@
 <a id="eos-inference-nodes"></a>
 
-# Run vision, audio and language inference in EOS
+# Run vision and audio inference in EOS
 
-[中文][doc:nodes.eos.inference:zh] | [System architecture][doc:system.overview] > Run vision, audio and language inference in EOS
+[中文][doc:nodes.eos.inference:zh] | [System architecture][doc:system.overview] > Run vision and audio inference in EOS
 
-EOS inference nodes send supplied images, audio, or language to a configured provider for interpretation. Choose a node by the input modality and the result the graph needs.
+EOS inference nodes send supplied images or audio to a configured provider for interpretation. Choose a node by the input modality and the result the graph needs.
 
 <a id="eos-inference-nodes-1"></a>
 
 ## Shared node contract
 
-EOS inference nodes send a typed request to the configured provider and publish the validated result. Four vision nodes interpret images, three audio nodes handle speech recognition, voice activity and text-to-speech, and one language node handles VLM requests. Each capability retains the same node identity when the provider changes. Non-model processing, Dispatcher admission and emergency Stop stay with their existing owners.
+EOS inference nodes send a typed request to the configured provider and publish the validated result. Four vision nodes interpret images and three audio nodes handle speech recognition, voice activity and text-to-speech. Each capability retains the same node identity when the provider changes. Non-model processing, Dispatcher admission and emergency Stop stay with their existing owners.
 
 <a id="frequency-and-carriers"></a>
 
 ### Frequency and carriers
 
-Inference is input-driven, with no periodic request or default result frequency. A request input uses the declared Unix-socket bridge and a result output uses `in_process`; vision frame inputs use the carrier declared on the vision node. A node executes only for admitted input or a selected resource sample. Node timeout (default 1000 ms) bounds work; it is not a requested sampling period. The shared settings below apply unchanged to each of the eight node types.
+Inference is input-driven, with no periodic request or default result frequency. A request input uses the declared Unix-socket bridge and a result output uses `in_process`; vision frame inputs use the carrier declared on the vision node. A node executes only for admitted input or a selected resource sample. Node timeout (default 1000 ms) bounds work; it is not a requested sampling period. The shared settings below apply unchanged to each of the seven node types.
 
 <a id="registration-and-lifecycle"></a>
 
 ### Registration and lifecycle
 
-The built-in inference definitions are colocated with their factory in [eos-builtin-nodes](../../../../crates/eos-builtin-nodes/inference/inference.rs). The profile registry imports these declarations, and EOS Setup and the worker use the same type lookup to validate and construct instances. Installed package declarations remain separately verified. There is no folder scan or provider-driven registration. These eight types are graph-runnable; the six existing isolated-library types remain direct-only until separately qualified.
+The built-in inference definitions are colocated with their factory in [eos-builtin-nodes](../../../../crates/eos-builtin-nodes/inference/inference.rs). The profile registry imports these declarations, and EOS Setup and the worker use the same type lookup to validate and construct instances. Installed package declarations remain separately verified. There is no folder scan or provider-driven registration. These seven types are graph-runnable; the six existing isolated-library types remain direct-only until separately qualified.
 
 Instances use `eos/<instance>/inference/<group>/<name>` in saved graph `0.2.1`; the EOS owner projection uses local `eos/inference/<group>/<name>`. These are software nodes with no hardware adapter, movement limits or actuator inputs. They use the generic worker's lifecycle and run fence. Setup rejects invalid settings and missing/wrong-capability providers. Start creates only selected instances; input validates exact port and type before calling the selected provider. Stop seals the instance, and subsequent input is rejected. A failed call emits no fabricated result.
 
@@ -37,7 +37,7 @@ Unknown settings reject. URLs, bearer tokens and vendor-specific request templat
 
 ### Shared request and result envelopes
 
-Every node has an optional `request` input over an explicitly declared Unix-socket bridge and a local in-process `result` output. External EI/IsOS producers must be declared and type-compatible; an endpoint alone grants no input route. The absence of an authored input does not synthesize a request. Four vision nodes also accept `frame`; that port is described by the [vision contract](inference.md). Port payload IDs are `inference_<name>_request@v0.2` and `inference_<name>_result@v0.2`, with `<name>` equal to `objects`, `humans`, `pose`, `faces`, `asr`, `vad`, `tts` or `vlm`. Registered schemas reject unknown fields. Payloads must fit the graph's registered byte bound; the current HTTP provider imposes a narrower 1 MiB request and response bound. Direct owner input, including its transport envelope, must fit the owner request bound.
+Every node has an optional `request` input over an explicitly declared Unix-socket bridge and a local in-process `result` output. External EI/IsOS producers must be declared and type-compatible; an endpoint alone grants no input route. The absence of an authored input does not synthesize a request. Four vision nodes also accept `frame`; that port is described by the [vision contract][doc:node.eos-inference.vision]. Port payload IDs are `inference_<name>_request@v0.2` and `inference_<name>_result@v0.2`, with `<name>` equal to `objects`, `humans`, `pose`, `faces`, `asr`, `vad`, or `tts`. Registered schemas reject unknown fields. Payloads must fit the graph's registered byte bound; the current HTTP provider imposes a narrower 1 MiB request and response bound. Direct owner input, including its transport envelope, must fit the owner request bound.
 
 | Request field | Type / unit | Meaning, validation and absence |
 | --- | --- | --- |
@@ -88,13 +88,17 @@ The optional `frame` pool resource supports latest and newer samples. Automatic 
 
 **[Audio inference nodes][doc:node.eos-inference.audio].** Process supplied audio with the configured provider.
 
-**[Language inference nodes][doc:node.eos-inference.language].** Send visual language requests to the selected provider.
+<a id="doc-node-eos-inference-language"></a>
+
+Vision-language inference runs through [EI model nodes][doc:nodes.ei.cognition.model]. For a saved graph that used the former EOS VLM node, select an EI model node and wire its declared inputs and outputs before Check and Apply.
+
+**Verification.** The profile tests confirm the seven service types and reject the retired EOS Language type. The owner replay checks Audio input admission, provider responses, and Stop. From the repository root, run `cargo test --locked -p eos-profile --test inference` and `cargo test --locked -p eos-runtime --test inference_graph`.
 
 <!-- doc-links:start -->
 [doc:design.eos.providers]: <../../core/eos/providers.md>
 [doc:node.eos-inference.audio]: <inference/audio.md>
-[doc:node.eos-inference.language]: <inference/language.md>
 [doc:node.eos-inference.vision]: <inference/vision.md>
+[doc:nodes.ei.cognition.model]: <../ei/cognition/model.md>
 [doc:nodes.eos.inference:zh]: <../../../../docs_cn/specs/node/eos/inference_cn.md>
 [doc:system.overview]: <../../../architecture.md>
 <!-- doc-links:end -->

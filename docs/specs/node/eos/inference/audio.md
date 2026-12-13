@@ -1,6 +1,8 @@
 # Audio inference nodes
 
-[中文][doc:node.eos-inference.audio:zh] | [Run vision, audio and language inference in EOS][doc:nodes.eos.inference] > Audio inference nodes
+[中文][doc:node.eos-inference.audio:zh] | [Run vision and audio inference in EOS][doc:nodes.eos.inference] > Audio inference nodes
+
+**Node declarations** [`asr`](../../../../../crates/eos-builtin-nodes/inference/audio/asr.rs), [`vad`](../../../../../crates/eos-builtin-nodes/inference/audio/vad.rs), [`tts`](../../../../../crates/eos-builtin-nodes/inference/audio/tts.rs)
 
 <a id="inferenceaudio-group"></a>
 

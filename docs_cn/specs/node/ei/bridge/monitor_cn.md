@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-bridge.monitor:en] | [接收与转发 EI 观测和事件][doc:nodes.ei.bridge] > EI Bridge 监控
 
+**节点声明** [`arm_status`](../../../../../ei/node/bridge/monitor/arm_status.py)、[`health`](../../../../../ei/node/bridge/monitor/health.py)
+
 EI Bridge 监控节点通过只读接口提供机械臂观测和健康状态。按消费者所需的观测或状态选择监控节点。
 
 <a id="bridge_monitor_cn"></a><a id="bridge_monitor_cn--bridge--monitor"></a><a id="bridge--monitor"></a><a id="bridge_monitor_cn--arm-status"></a><a id="bridge_monitor_cn--eibridgemonitorarmstatusv02"></a><a id="eibridgemonitorarm_statusv02"></a>

@@ -10,7 +10,7 @@ from typing import Any, cast
 
 from ei.lib.clock import utc_timestamp
 from ei.node.bridge.command.dispatch_contract import receipt_identity
-from ei.node.bridge.command.motion import MotionPlan
+from ei.node.bridge.command.motion import MotionFeedbackUnavailable, MotionPlan
 from ei.node.bridge.command.robot_context import action_feedback, canonical
 from ei.node.bridge.command.robot_identity import motion_id
 
@@ -42,6 +42,10 @@ def execute_target(
     "outcome": "running",
   }
   neutral_sent = False
+  feedback_waits = 0
+  feedback_state = "not_requested"
+  step_request_id = None
+  phase = "progress"
 
   def check() -> bool:
     if stopped.is_set() or host._cancel.is_set():
@@ -57,6 +61,7 @@ def execute_target(
 
   try:
     for index in range(400):
+      phase = "progress"
       if not check():
         return
       if time.monotonic() >= deadline:
@@ -75,6 +80,7 @@ def execute_target(
         neutral_sent = False
       cycle_started = time.monotonic()
       key = motion_id(action["request_id"], index)
+      step_request_id = key
       with host._guard:
         if host._goal != goal:
           return
@@ -103,6 +109,7 @@ def execute_target(
         }
       )
       result: dict[str, Any] = {}
+      phase = "receipt"
       while True:
         # Replacement closes unsent admission, but the released step must
         # settle before the next goal can begin issuing work.
@@ -176,7 +183,9 @@ def execute_target(
         )
       evidence["steps_completed"] += 1
       evidence["last_receipt"] = copy.deepcopy(result)
-      previous_measurement = plan.measurement_id(snapshot)
+      phase = "observation"
+      feedback_state = "waiting"
+      previous_measurement = json.loads(plan.measurement_id(snapshot))
       observation_deadline = min(
         deadline, time.monotonic() + host.settings.observation_timeout_seconds
       )
@@ -189,22 +198,27 @@ def execute_target(
         ]
         if current != [control]:
           raise ValueError("motion control metadata changed during target")
-        if plan.measurement_id(newer) != previous_measurement:
-          before = json.loads(previous_measurement)
-          after = json.loads(plan.measurement_id(newer))
-          if (
-            after["clock"] != before["clock"]
-            or after["source_time_ns"] <= before["source_time_ns"]
-          ):
-            raise ValueError("motion measurement clock changed or moved backwards")
-          snapshot = newer
-          break
+        try:
+          measurement = json.loads(plan.measurement_id(newer))
+        except MotionFeedbackUnavailable:
+          feedback_state = "unavailable"
+        else:
+          if measurement["clock"] != previous_measurement["clock"]:
+            feedback_state = "clock_changed"
+            raise ValueError("motion measurement clock changed during target")
+          if measurement["source_time_ns"] > previous_measurement["source_time_ns"]:
+            feedback_state = "advanced"
+            snapshot = newer
+            break
+          feedback_state = "non_advancing"
+        feedback_waits += 1
         if time.monotonic() >= observation_deadline:
           raise TimeoutError("motion requires a new physical measurement after step")
         host._cancel.wait(host.settings.poll_interval_seconds)
       # Do not queue commands faster than the qualified control step. Slow
       # dispatch is never compensated by a burst of catch-up commands.
       host._cancel.wait(max(0.0, cycle_started + plan.step_seconds - time.monotonic()))
+    phase = "step_budget"
     raise TimeoutError("motion target step budget exhausted")
   except (OSError, ValueError, TypeError, KeyError) as error:
     if evidence["outcome"] not in {"unknown", "failed", "rejected"}:
@@ -215,6 +229,22 @@ def execute_target(
         if isinstance(error, TimeoutError)
         else "failed",
         error=str(error)[:512],
+      )
+    if evidence["outcome"] != "cancelled":
+      host.logger.warning(
+        "motion_target_interrupted",
+        message="EI motion target could not advance",
+        request_id=evidence["request_id"],
+        step_request_id=step_request_id,
+        control_id=evidence["control_id"],
+        phase=phase,
+        outcome=evidence["outcome"],
+        steps_completed=evidence["steps_completed"],
+        feedback_waits=feedback_waits,
+        feedback_state=feedback_state,
+        timeout_seconds=plan.timeout_seconds,
+        observation_timeout_seconds=host.settings.observation_timeout_seconds,
+        error_type=type(error).__name__,
       )
     raise
   finally:

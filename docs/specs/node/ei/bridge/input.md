@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-bridge.input:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > EI bridge inputs
 
+**Node declarations** [`arm_status`](../../../../../ei/node/bridge/input/arm_status.py), [`trigger`](../../../../../ei/node/bridge/input/trigger/__init__.py)
+
 EI receives arm observations and operator activations through Bridge input nodes. Each input admits its own event or observation on the declared route.
 
 <a id="bridge_input"></a><a id="bridge_input--bridge--input"></a><a id="bridge--input"></a><a id="bridge_input--arm-status"></a><a id="arm-status"></a><a id="bridge_input--eibridgeinputarmstatusv02"></a><a id="eibridgeinputarm_statusv02"></a>

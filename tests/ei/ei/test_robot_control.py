@@ -413,7 +413,10 @@ def test_owner_binding_uses_unix_admission_and_fences_identity(
           "node": "eos/primary/interface/egress/status",
           "output": "snapshot",
         },
-        "goal": {"node": "isos/ui/text/command", "output": "text"},
+        "goal": {
+          "sources": [{"node": "isos/ui/text/command", "output": "text"}],
+          "desired_rate_hz": {"max": 1},
+        },
       }
     },
     node_path,
@@ -429,10 +432,13 @@ def test_owner_binding_uses_unix_admission_and_fences_identity(
   }
   try:
     value = {**goal(), "source_id": "isos/ui/text/command"}
-    assert robot_input({**envelope, "port": "goal", "payload": value}, owner)[0] == 200
+    code, accepted = robot_input({**envelope, "port": "goal", "payload": value}, owner)
+    assert code == 200
+    assert accepted["status"]["session_active"] is False
     assert (
       robot_input(
-        {**envelope, "port": "start", "payload": {"request_id": "session"}}, owner
+        {**envelope, "port": "start", "payload": {"request_id": value["message_id"]}},
+        owner,
       )[0]
       == 200
     )

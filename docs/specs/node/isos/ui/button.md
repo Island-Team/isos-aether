@@ -4,6 +4,8 @@
 
 [中文][doc:nodes.isos.ui.input:zh] | [IsOS UI nodes][doc:node.isos-ui] > Submit operator activations and text goals
 
+**Node declarations** [`trigger`](../../../../../crates/isos-builtin-nodes/ui/button/trigger.rs)
+
 The operator can publish one activation from a button or submit a goal from a text source. Each event belongs to a specific run and saved graph revision.
 
 <a id="isos-ui-button-group"></a>

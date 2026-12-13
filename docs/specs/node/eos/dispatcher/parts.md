@@ -1,14 +1,18 @@
+<a id="doc-nodes-eos-dispatcher"></a><a id="eos-dispatcher-nodes"></a>
+
 # Dispatcher part nodes
 
-[中文][doc:node.eos-dispatcher.parts:zh] | [Admit commands for robot hardware][doc:nodes.eos.dispatcher] > Dispatcher part nodes
+[中文][doc:node.eos-dispatcher.parts:zh] | [System architecture][doc:system.overview] > Dispatcher part nodes
 
-Dispatcher part nodes apply command admission to the hardware selected in a graph. A node can bind a single hardware part or a group of parts.
+**Node declarations** [`part`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/part.rs), [`control_event`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_event.rs)
+
+Dispatcher admits commands for bound robot hardware. Select a `part` instance to check commands for one hardware input, or a `control_event` instance for named parts of the same robot.
 
 <a id="dispatcher_parts"></a><a id="dispatcherparts-group"></a><a id="doc-nodes-eos-dispatcher-dispatcherparts-group"></a><a id="eosdispatcherpartspartv02"></a>
 
 ## `eos.dispatcher.parts.part@v0.2`
 
-Each instance controls one hardware part. Create separate instances for the left arm, right arm, head, or other selected actuators. The node is a graph-facing configuration of the shared Rust Dispatcher admission module; it does not create a second actuator route. Existing `control` instances remain supported with their multi-part bindings and unchanged payloads.
+Each instance controls one hardware part. Create separate instances for the left arm, right arm, head, or other selected actuators. The node is a graph-facing configuration of the shared Rust Dispatcher admission module; it does not create a second actuator route. Existing `control_event` instances remain supported with their multi-part bindings and unchanged payloads.
 
 The node has one input and one output, both named `command`. Its output always uses the exact selected hardware command contract. In `direct` mode, the input has that same contract. In `delta` mode, the input uses [`joint_delta_command@v0.2`][doc:types.hardware.jointdeltacommandv02]; the admitted output is a standard absolute joint-position target. Hardware binding determines the carrier and delivery mode. Commands are processed on arrival, with no implicit frequency or default movement.
 
@@ -81,7 +85,7 @@ Each Dispatcher owns its admission child and durable journal. Stop closes admiss
 [doc:interfaces.server.eos]: <../../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:node.eos-dispatcher.parts:zh]: <../../../../../docs_cn/specs/node/eos/dispatcher/parts_cn.md>
-[doc:nodes.eos.dispatcher]: <../dispatcher.md>
 [doc:nodes.eos.hardware]: <../hardware.md>
+[doc:system.overview]: <../../../../architecture.md>
 [doc:types.hardware.jointdeltacommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointdeltacommandv02>
 <!-- doc-links:end -->

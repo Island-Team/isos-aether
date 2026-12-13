@@ -38,6 +38,15 @@ Stop records retain role, run ID, stop kind (`MotionStop`, `RobotStop`, or `Safe
 
 **Verification boundary.** The [frozen cases](../../../../tests/fixtures/r03_admission_revision/cases.json) cover managed revision provenance, missing and stale revisions, caller grants, exact bindings, typed limits, fake-clock health and deadlines, blocked-queue rechecks, duplicate IDs, journal failures, restart, concurrent Stop, and former bypass paths. Unit tests use fake clocks and one-call adapters; integration tests use the real Rust listener and private socket with a stub adapter. Physical controller deduplication and selected service child stop/reap timing need separate owner qualification and are not inferred from these mocks.
 
+**Recovery by admission outcome**
+
+| Condition | What it protects | Recovery |
+| --- | --- | --- |
+| Binding, revision, authority or payload checks fail before release | A valid command must address the intended adapter in the intended run and use that adapter’s units and contract. | Reject the individual command. Recheck the graph binding or submit a corrected request. |
+| Required health or measured feedback is temporarily unavailable | A relative command needs a current, valid starting state. | Reject the command without release. The node can recover after a valid fresh probe. |
+| Release or persistence outcome is unknown | Sending a second command could repeat motion that already occurred. | Inhibit motion and require explicit Stop recovery with proof before clearing the barrier. Consult the retained journal for the correlated command and run. |
+| Stop races with release | A delayed adapter write could otherwise actuate after Stop. | Close Dispatcher admission and latch at the adapter’s write boundary. Both checks are required because release crosses that boundary. |
+
 <a id="eos-local-logs"></a><a id="doc-design-eos-dispatcher-eos-local-logs"></a>
 
 ## EOS local logs
@@ -83,7 +92,7 @@ The robot demo carries `robot_command@v0.2` from EI to EOS command ingress, then
 [doc:design.eos.runtime.eos-runtime-foundation]: <hardware-runtime.md#doc-design-eos-runtime-eos-runtime-foundation>
 [doc:design.isos.logger]: <../isos/logs.md>
 [doc:eos.first-use.inspect-observation-delivery]: <../../../start/eos.md#doc-eos-first-use-inspect-observation-delivery>
-[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
+[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>
 <!-- doc-links:end -->

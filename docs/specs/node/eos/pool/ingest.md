@@ -2,6 +2,8 @@
 
 [中文][doc:node.eos-pool.ingest:zh] | [Write and read typed samples in EOS pools][doc:nodes.eos.pool] > Pool ingestion nodes
 
+**Node declarations** [`writer`](../../../../../crates/eos-builtin-nodes/pool/ingest/writer.rs)
+
 <a id="poolingest"></a>
 
 Use the EOS pool writer to publish admitted graph data into a pool. The Rust host runs `eos.pool.ingest.writer@v0.2`; place an instance at `eos/<instance>/pool/ingest/<id>` in a saved graph.

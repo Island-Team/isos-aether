@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { newEventId } from '../../services/isos/event-identity';
 import { robotInput } from '../../services/isos/robot';
+import { IsosApiError } from '../../services/isos/api-client';
 import type { Language } from '../../types';
 
 interface Props { lang: Language; source: string; target?: string; runId?: string | null; revision?: string | null; current: boolean; statusCurrent?: boolean }
@@ -15,27 +16,56 @@ export function RobotCommand({ lang, source, target, runId, revision, current, s
   const [taskMode, setTaskMode] = useState(false);
   const [question, setQuestion] = useState('');
   const [questionId, setQuestionId] = useState('');
+  const [queueDuringQuestion, setQueueDuringQuestion] = useState(false);
   const [queueCount, setQueueCount] = useState(0);
   const [taskBlocked, setTaskBlocked] = useState(false);
   const [taskMessage, setTaskMessage] = useState('');
   const [queuedGoals, setQueuedGoals] = useState<string[]>([]);
   const previous = useRef<{ text: string; id: string; fence: string } | null>(null);
-  const fence = `${runId}:${revision}`;
-  const currentFence = useRef(fence); currentFence.current = fence;
+  const fence = `${runId}:${revision}:${source}:${target}`;
+  const currentFence = useRef(fence);
+  currentFence.current = fence;
   const enabled = current && !!runId && !!revision && !!target;
-  const send = async (op: 'goal' | 'start' | 'stop', clarify = false): Promise<void> => {
-    if (!enabled || !runId || !revision || !target) return;
-    setPending(true); setFeedback('');
+  const replying = !!questionId && !queueDuringQuestion;
+  const send = async (): Promise<void> => {
+    if (!enabled || !runId || !revision || !target || pending) return;
+    const draft = text;
+    const submittedText = replying ? JSON.stringify({ protocol: 'robot_clarification/1', request_id: questionId, text: draft }) : draft;
+    let goalAccepted = false;
+    setPending(true);
+    setFeedback('');
     try {
       const prior = previous.current;
-      const submittedText = clarify ? JSON.stringify({ protocol: 'robot_clarification/1', request_id: questionId, text }) : text;
-      const id = op === 'goal' && prior?.text === submittedText && prior.fence === fence ? prior.id : newEventId();
-      if (op === 'goal') previous.current = { text: submittedText, id, fence };
-      await robotInput({ schema_version: 2, run_id: runId, active_revision: revision, node: op === 'goal' ? source : target, op, event_id: id, ...(op === 'goal' ? { text: submittedText } : {}) });
-      if (currentFence.current === fence) { setFeedback(lang === 'cn' ? '已接收' : 'Accepted'); if (op === 'stop') setOperatorStopped(true); if (op === 'goal' && taskMode) { previous.current = null; setText(''); } }
-    } catch (caught) { if (currentFence.current === fence) setFeedback(caught instanceof Error ? caught.message : String(caught)); }
-    finally { setPending(false); }
+      const id = prior?.text === submittedText && prior.fence === fence ? prior.id : newEventId();
+      previous.current = { text: submittedText, id, fence };
+      const identity = { schema_version: 2 as const, run_id: runId, active_revision: revision, event_id: id };
+      const reply = await robotInput({ ...identity, node: source, op: 'goal', text: submittedText });
+      if (currentFence.current !== fence) return;
+      goalAccepted = true;
+      const status = reply.status as { session_active?: boolean } | undefined;
+      if (!replying && status?.session_active !== true) {
+        try {
+          await robotInput({ ...identity, node: target, op: 'start' });
+        } catch (error) {
+          if (!(error instanceof IsosApiError && error.code === 'robot_input_rejected'
+            && (error.details as { reason?: string } | undefined)?.reason === 'robot session already active')) throw error;
+        }
+      }
+      if (currentFence.current === fence) {
+        previous.current = null;
+        setText((value) => value === draft ? '' : value);
+        setFeedback(lang === 'cn' ? '已接收' : 'Accepted');
+      }
+    } catch (caught) {
+      if (currentFence.current === fence) {
+        const reason = caught instanceof Error ? caught.message : String(caught);
+        setFeedback(goalAccepted ? (lang === 'cn' ? `目标已接收，启动失败：${reason}` : `Goal received. Could not start: ${reason}`) : reason);
+      }
+    } finally {
+      setPending(false);
+    }
   };
+  useEffect(() => setQueueDuringQuestion(false), [questionId]);
   useEffect(() => {
     setFeedback(''); setSession(''); setSessionDetails(''); setOperatorStopped(false); setTaskMode(false); setQuestion(''); setQuestionId(''); setQueueCount(0); setTaskBlocked(false); setTaskMessage(''); setQueuedGoals([]);
     if (!statusCurrent || !target || !runId || !revision) return;
@@ -73,12 +103,12 @@ export function RobotCommand({ lang, source, target, runId, revision, current, s
     };
     void poll();
     return () => { controller.abort(); if (timer !== undefined) window.clearTimeout(timer); };
-  }, [statusCurrent, target, runId, revision, lang]);
+  }, [statusCurrent, target, runId, revision, lang, fence]);
   return <section className="robot-command nodrag nowheel" aria-label={lang === 'cn' ? '机器人指令' : 'Robot command'} onKeyDown={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
-    <label>{lang === 'cn' ? '目标' : 'Goal'}<textarea rows={3} value={text} onChange={(event) => setText(event.target.value)} placeholder={lang === 'cn' ? '输入机器人任务…' : 'Type a task for the robot…'} /></label>
-    <div><button type="button" disabled={!enabled || pending || (taskMode && (operatorStopped || taskBlocked)) || !text.trim() || [...text].length > 16384} onClick={() => void send('goal')}>{lang === 'cn' ? '发送目标' : 'Send goal'}</button>
-      {questionId && <button type="button" disabled={!enabled || pending || operatorStopped || !text.trim() || new TextEncoder().encode(text).length > 4096} onClick={() => void send('goal', true)}>{lang === 'cn' ? '回答当前问题' : 'Answer current question'}</button>}
-      {target && <><button type="button" disabled={!enabled || pending || operatorStopped || taskBlocked} onClick={() => void send('start')}>{lang === 'cn' ? '开始' : 'Start'}</button><button type="button" disabled={!enabled} onClick={() => void send('stop')}>{lang === 'cn' ? '停止控制' : 'Stop control'}</button></>}
-    </div><small role="status">{feedback}</small><small role="status">{session}</small>{question && <p aria-live="polite">{question}</p>}{!question && taskMessage && <p>{taskMessage}</p>}{taskMode && <small>{lang === 'cn' ? '排队任务：' : 'Queued tasks: '}{queueCount}</small>}{queuedGoals.length > 0 && <ol>{queuedGoals.map((goal, index) => <li key={index}>{goal}</li>)}</ol>}{sessionDetails && <details><summary>{lang === 'cn' ? '详情' : 'Details'}</summary><small>{sessionDetails}</small></details>}
+    <label>{replying ? (lang === 'cn' ? '回答' : 'Answer') : (lang === 'cn' ? '目标' : 'Goal')}<textarea rows={3} value={text} onChange={(event) => setText(event.target.value)} placeholder={replying ? undefined : (lang === 'cn' ? '输入机器人任务…' : 'Type a task for the robot…')} /></label>
+    {questionId && <label>{lang === 'cn' ? '提交类型' : 'Send as'}<select value={queueDuringQuestion ? 'goal' : 'answer'} onChange={(event) => setQueueDuringQuestion(event.target.value === 'goal')}><option value="answer">{lang === 'cn' ? '答复当前问题' : 'Answer current question'}</option><option value="goal">{lang === 'cn' ? '新目标' : 'New goal'}</option></select></label>}
+    <div><button type="button" disabled={!enabled || pending || operatorStopped || taskBlocked || !text.trim() || (replying ? new TextEncoder().encode(text).length > 4096 : [...text].length > 16384)} onClick={() => void send()}>{lang === 'cn' ? '发送' : 'Send'}</button></div>
+    {!target && <small>{lang === 'cn' ? '将文本输出连接到一个机器人目标输入。' : 'Connect the text output to one robot goal input.'}</small>}
+    {target && !enabled && <small>{lang === 'cn' ? '等待所选部署允许输入。' : 'Waiting for the selected deployment to accept input.'}</small>}<small role="status">{feedback}</small><small role="status">{session}</small>{question && <p aria-live="polite">{question}</p>}{!question && taskMessage && <p>{taskMessage}</p>}{taskMode && <small>{lang === 'cn' ? '排队任务：' : 'Queued tasks: '}{queueCount}</small>}{queuedGoals.length > 0 && <ol>{queuedGoals.map((goal, index) => <li key={index}>{goal}</li>)}</ol>}{sessionDetails && <details><summary>{lang === 'cn' ? '详情' : 'Details'}</summary><small>{sessionDetails}</small></details>}
   </section>;
 }

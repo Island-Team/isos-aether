@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-mission.queue:zh] | [Select pending missions by priority][doc:nodes.ei.mission] > Mission queue nodes
 
+**Node declarations** [`priority`](../../../../../ei/node/mission/queue/priority.py)
+
 EI uses the Mission queue to select pending work. The priority node implements that selection for a local graph.
 
 <a id="mission_queue"></a><a id="mission_queue--cognition--missions"></a><a id="mission--queue"></a><a id="mission_queue--queue"></a><a id="queue"></a><a id="mission_queue--eimissionqueuepriorityv02"></a><a id="eimissionqueuepriorityv02"></a>

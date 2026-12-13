@@ -102,6 +102,23 @@ describe('P07 stub IsOS API', () => {
     await expect(getCurrentLogPage({ source: 'all', level: 'info' })).rejects.toThrow('invalid current log page');
   });
 
+  it('keeps manager and owner initialization visible on the first page of a new run', async () => {
+    const { isCurrentLogPage } = await import('@/services/isos/node-graph');
+    const init = { ...event('setup_started', 'm-current'), core: 'isos', source: 'isos.setup@aether-v0.2.2', fields: { log_scope: 'manager_initialization' } };
+    const ownerInit = { ...init, core: 'eos', source: 'eos.owner@aether-v0.2.2', run_id: null };
+    const current = { ...page('r9', 'eos_ready'), lines: [init, ownerInit, event('deployment_ready', 'r9')] };
+    const retired = page('r7', 'eos_ready', [event('retired_run')]);
+    expect(isCurrentLogPage(current)).toBe(true);
+    if (!isCurrentLogPage(current) || !isCurrentLogPage(retired)) throw new Error('Expected valid log pages');
+    const previous = acceptCurrentLogPage(emptyCurrentLogState, retired);
+    const started = acceptCurrentLogPage(previous, current);
+    expect(started.lines.map((line) => line.message)).toEqual(['setup_started', 'setup_started', 'deployment_ready']);
+    const busy = acceptCurrentLogPage(started, { ...current, lines: Array.from({ length: 1001 }, () => event('live', 'r9')) });
+    expect(busy.lines.slice(0, 2).map((line) => line.message)).toEqual(['setup_started', 'setup_started']);
+    expect(busy.lines).toHaveLength(1002);
+    expect(isCurrentLogPage({ ...current, lines: [{ ...init, run_id: 'r7' }] })).toBe(false);
+  });
+
   it('rejects a malformed current page without accepting it', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(envelope({
       ...page('r7', 'eos_ready', [event('wrong_run', 'r8')]),

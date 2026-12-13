@@ -4,6 +4,8 @@
 
 [English][doc:nodes.ei.cognition.model:en] | [EI 认知节点][doc:node.ei-cognition] > 对文本和图像执行模型推理
 
+**节点声明** [`infer`](../../../../../ei/node/cognition/model/infer/__init__.py)、[`llama`](../../../../../ei/node/cognition/model/llama/__init__.py)、[`openai`](../../../../../ei/node/cognition/model/openai.py)、[`anthropic`](../../../../../ei/node/cognition/model/anthropic.py)
+
 结构化请求与保留的结果快照使用通用推理节点。图文本和可选图像使用 llama.cpp 或兼容 OpenAI 的节点。预留的 Anthropic 声明尚无实时推理实现。
 
 ## ei.cognition.model.infer@v0.2

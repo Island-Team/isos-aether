@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-mission.decision:zh] | [Select pending missions by priority][doc:nodes.ei.mission] > Mission decision nodes
 
+**Node declarations** [`planner`](../../../../../ei/node/mission/decision/planner.py)
+
 A Mission decision node connects a selected task to a planner. The built-in planner becomes selectable only with verified model-package wiring.
 
 <a id="mission_decision"></a><a id="mission_decision--cognition--decision"></a><a id="mission--decision"></a><a id="mission_decision--planner"></a><a id="planner"></a><a id="mission_decision--eimissiondecisionplannerv02"></a><a id="eimissiondecisionplannerv02"></a><a id="doc-nodes-ei-mission-eimissiondecisionplannerv02"></a>

@@ -10,7 +10,7 @@ import type { AppPreferences } from './preferences';
 import { MonitorPanel, monitorStorageKey } from './MonitorPanel';
 import { CameraControl } from './CameraControl';
 import { ModelMonitor } from './ModelMonitor';
-import { robotSessionTarget } from './robot-session';
+import { robotInputCurrent, robotSessionTarget } from './robot-session';
 
 export interface VisionMonitor { path: string; label: string }
 export function graphVisionMonitors(graph: NodeGraph | null): VisionMonitor[] {
@@ -144,6 +144,6 @@ export function GraphVision({ lang, graph, revision, status, visible, preference
     {hasModel && preferences.monitorModel && <MonitorPanel lang={lang} id="model" storageKey={storageKey} title={lang === 'cn' ? '模型状态' : 'Model status'} onClose={() => onChange({ monitorModel: false })}><ModelMonitor lang={lang} runId={status?.run_id} revision={revision} visible={current} /></MonitorPanel>}
   </div>;
   return <VisionCanvas onStop={onStop} overlays={overlays} lang={lang} storageKey={`isos-vision-v1:${graph?.robot.id || 'unknown'}:${monitors.map((item) => item.path).join(',')}`} views={monitors.map((monitor) => ({ ...monitor, content: <VisionNodeView lang={lang} monitor={monitor} revision={revision} status={status} visible={observing} /> }))}>
-    {commands.length > 0 && commands.map((source) => <RobotCommand key={source.path} lang={lang} source={source.path} target={robotSessionTarget(all, source.path)} current={current && status?.state === 'running'} statusCurrent={current} runId={status?.run_id} revision={revision} />)}
+    {commands.length > 0 && commands.map((source) => <RobotCommand key={source.path} lang={lang} source={source.path} target={robotSessionTarget(all, source.path)} current={observing && robotInputCurrent(status, revision)} statusCurrent={current} runId={status?.run_id} revision={revision} />)}
   </VisionCanvas>;
 }

@@ -12,6 +12,10 @@ See the [root README][doc:versions.current-version-identities] for current versi
 
 The build-bundled [`contract/version-support.toml`](../contract/version-support.toml) records selected identities and is checked against the build. Runtime readers and verified package requirements add exact type/capability checks. [Contributing][doc:contributing.version-and-contract-changes] owns when to change a version; [SDK][doc:sdk.compatibility] owns author requirements and migration usage; [server][doc:interfaces.servers.versions-and-compatibility] owns integration checks. Version history does not authorize a package or runtime route.
 
+## 2026-12-13
+
+**EOS inference.** Removed the EOS language node and its dedicated payloads. EOS continues to host vision and audio service nodes. Use [EI model nodes][doc:nodes.ei.cognition.model] for vision-language inference.
+
 ## 2026-12-12
 
 **Foundation contract cutover.** EI and EOS C++ scaffolds can generate package payloads from plain Protobuf and discover their exports from graph ports. Reviewed package locks pin the payloads and public port profiles. The command graph uses the event-ID payloads, and EI Build exports operator schemas from its typed models. See [package authoring][doc:sdk.package.scaffolds] and the [release catalog][doc:sdk.package.package-release-contract].
@@ -259,8 +263,9 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:isos.first-use]: <start.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
+[doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model.md>
 [doc:nodes.eos]: <architecture.md#doc-specs-nodes-eos>
-[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
+[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
 [doc:packages]: <start/packages.md>
 [doc:packages.profiles]: <start/packages.md#doc-packages-profiles>
 [doc:release]: <release.md>

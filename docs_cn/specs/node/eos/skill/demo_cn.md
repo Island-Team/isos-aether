@@ -1,8 +1,12 @@
+<a id="doc-nodes-eos-skill"></a><a id="eos-演示技能"></a>
+
 # 演示技能节点
 
-[English][doc:node.eos-skill.demo:en] | [根据模拟机械臂激活事件生成关节目标][doc:nodes.eos.skill] > 演示技能节点
+[English][doc:node.eos-skill.demo:en] | [系统架构][doc:system.overview] > 演示技能节点
 
-演示技能用一次激活和机械臂当前的关节观测生成一个关节目标准备提交。
+**节点声明** [`joint_position`](../../../../../crates/eos-builtin-nodes/skill/demo/joint_position.rs)
+
+演示技能为每次激活生成一个模拟机械臂目标。它读取当前六关节快照，叠加固定偏移，再将绝对关节目标交给 Dispatcher 准入。
 
 <a id="skill_demo_cn"></a><a id="skill_demo_cn--skilldemo-分组"></a><a id="skilldemo-分组"></a><a id="skill_demo_cn--joint-position"></a><a id="joint-position"></a><a id="skill_demo_cn--eosskilldemojointpositionv02"></a><a id="eosskilldemojoint_positionv02"></a>
 
@@ -31,7 +35,7 @@
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:node.eos-skill.demo:en]: <../../../../../docs/specs/node/eos/skill/demo.md>
-[doc:nodes.eos.skill]: <../skill_cn.md>
+[doc:system.overview]: <../../../../architecture_cn.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>
 [doc:types.hardware]: <../../../../api/type/hardware_cn.md>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>

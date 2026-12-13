@@ -1,6 +1,10 @@
+<a id="doc-nodes-eos-evidence"></a>
+
 # Episode recorder
 
-[中文][doc:node.eos-evidence.episode:zh] | [EOS evidence][doc:nodes.eos.evidence] > Episode recorder
+[中文][doc:node.eos-evidence.episode:zh] | [System architecture][doc:system.overview] > Episode recorder
+
+**Node declarations** [`recorder`](../../../../../crates/eos-builtin-nodes/evidence/episode/recorder.rs)
 
 Record bounded run metadata in an owner-supplied local store.
 
@@ -80,6 +84,6 @@ A valid JSON payload:
 
 <!-- doc-links:start -->
 [doc:node.eos-evidence.episode:zh]: <../../../../../docs_cn/specs/node/eos/evidence/episode_cn.md>
-[doc:nodes.eos.evidence]: <../evidence.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:system.overview]: <../../../../architecture.md>
 <!-- doc-links:end -->

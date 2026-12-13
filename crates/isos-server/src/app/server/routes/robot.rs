@@ -163,13 +163,14 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
   {
     return Err(err(StatusCode::BAD_REQUEST, "invalid robot input fields"));
   }
-  let status = crate::runtime::manager::manager_status_for_http(&paths, &deployment)
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  if status["run_id_state"] != "known"
-    || status["run_id"] != request.run_id
-    || status["active_revision"] != request.active_revision
-    || !matches!(status["state"].as_str(), Some("running" | "degraded"))
-  {
+  let admitted = crate::runtime::manager::owner_deployment::data_admitted(
+    &paths,
+    &deployment,
+    &request.run_id,
+    &request.active_revision,
+  )
+  .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+  if !admitted {
     return Err(err(StatusCode::CONFLICT, "robot input run fence is stale"));
   }
   let saved = graph_contract::read(&paths.node_graph_path(&deployment))

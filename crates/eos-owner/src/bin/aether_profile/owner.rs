@@ -90,6 +90,9 @@ struct State {
   pool_sources: BTreeSet<(String, String)>,
   status_readers: BTreeMap<String, StatusReader>,
   service_endpoints: Vec<(Value, eos_profile::NodeProfile)>,
+  service_probe: Option<std::thread::JoinHandle<ServiceHealth>>,
+  service_probe_index: usize,
+  service_probe_after: Option<Instant>,
   package_child: Option<super::package_runtime::ProcessChild>,
   package_inputs: super::package_runtime::PackageInputs,
   package_socket: std::path::PathBuf,
@@ -241,6 +244,9 @@ fn sync_cross_sampler(state: &mut State) {
   if let Ok(snapshot) = sampler.snapshot.lock() {
     state.last_mock_sequence = snapshot.sequence;
     state.skipped_mock_samples = snapshot.skipped;
+    if state.cross_error.as_deref() == Some("service_unavailable") {
+      return;
+    }
     state.cross_error = snapshot
       .error
       .clone()
@@ -646,51 +652,122 @@ fn mark_native_observation_error(state: &mut State, reason: &str) {
   }
 }
 
+const SERVICE_PROBE_BUDGET: Duration = Duration::from_secs(3);
+const SERVICE_FIRST_ATTEMPT: Duration = Duration::from_secs(1);
+const SERVICE_RETRY_DELAY: Duration = Duration::from_millis(50);
+const SERVICE_SWEEP_INTERVAL: Duration = Duration::from_millis(500);
+
+struct ServiceHealth {
+  node: eos_profile::NodeProfile,
+  result: Result<(), &'static str>,
+  attempts: u8,
+  elapsed: Duration,
+}
+
 fn check_selected_services(state: &mut State) {
-  if state.cross_error.is_some() || state.run_id.is_empty() {
+  if state.cross_error.is_some()
+    || state.run_id.is_empty()
+    || state.stopping
+    || state.service_endpoints.is_empty()
+  {
     return;
   }
-  let deadline = Instant::now() + Duration::from_millis(500);
-  let mut checked = BTreeSet::new();
-  let failed = state.service_endpoints.iter().any(|(handoff, node)| {
-    let key = (
-      handoff["socket_path"].as_str().unwrap_or("").to_owned(),
-      handoff["service_generation"]
-        .as_str()
-        .unwrap_or("")
-        .to_owned(),
-      node
-        .adapter
-        .settings
-        .get("device_id")
-        .and_then(|value| value.as_str())
-        .unwrap_or("")
-        .to_owned(),
-    );
-    if !checked.insert(key) {
-      return false;
+  if let Some(probe) = &state.service_probe {
+    if !probe.is_finished() {
+      return;
     }
-    let unavailable =
-      probe_service_handoff(handoff, node, &state.run_id, &state.revision, deadline).is_err();
-    let log = NodeDiagnostics::new(
-      node.path(),
-      &state.run_id,
-      &state.revision,
-      &state.eos_instance,
-    );
-    if let Some(log) = log.filter(|_| unavailable) {
-      log.record(
-        "error",
-        "node_service_lost",
-        "EOS node's verified package service failed its health check",
-        None,
-      );
+    let probe = state.service_probe.take().expect("finished service probe");
+    let Ok(health) = probe.join() else {
+      mark_native_observation_error(state, "service_unavailable");
+      return;
+    };
+    record_service_health(&health, &state.run_id, &state.revision, &state.eos_instance);
+    if health.result.is_err() {
+      state.cross_error = Some("service_unavailable".into());
+      return;
     }
-    unavailable
-  });
-  if failed {
-    mark_native_observation_error(state, "service_unavailable");
+    if state.service_probe_index == 0 {
+      state.service_probe_after = Some(Instant::now() + SERVICE_SWEEP_INTERVAL);
+    }
   }
+  if state
+    .service_probe_after
+    .is_some_and(|after| Instant::now() < after)
+  {
+    return;
+  }
+  let (handoff, node) = state.service_endpoints[state.service_probe_index].clone();
+  let run_id = state.run_id.clone();
+  let revision = state.revision.clone();
+  let active = state.input_admission.clone();
+  match std::thread::Builder::new()
+    .name("eos-service-health".into())
+    .spawn(move || check_service_health(&handoff, node, &run_id, &revision, Some(&active)))
+  {
+    Ok(probe) => {
+      state.service_probe = Some(probe);
+      state.service_probe_index = (state.service_probe_index + 1) % state.service_endpoints.len();
+    }
+    Err(_) => {
+      mark_native_observation_error(state, "service_unavailable");
+    }
+  }
+}
+
+fn record_service_health(health: &ServiceHealth, run_id: &str, revision: &str, instance: &str) {
+  let (level, code, outcome) = match health.result {
+    Err(reason) => ("error", "node_service_lost", reason),
+    Ok(()) if health.attempts > 1 => ("info", "node_service_recovered", "ready_after_retry"),
+    Ok(()) => return,
+  };
+  if let Some(log) = NodeDiagnostics::new(health.node.path(), run_id, revision, instance) {
+    log.record(
+      level,
+      code,
+      &format!(
+        "EOS package service health: {outcome}, attempts={}, elapsed_ms={}, budget_ms={}",
+        health.attempts,
+        health.elapsed.as_millis(),
+        SERVICE_PROBE_BUDGET.as_millis()
+      ),
+      None,
+    );
+  }
+}
+
+fn check_service_health(
+  handoff: &Value,
+  node: eos_profile::NodeProfile,
+  run_id: &str,
+  revision: &str,
+  active: Option<&AtomicBool>,
+) -> ServiceHealth {
+  let started = Instant::now();
+  let (result, attempts) = retry_service_health(started, |deadline| {
+    if active.is_some_and(|active| !active.load(Ordering::Acquire)) {
+      return Err("service_probe_cancelled");
+    }
+    probe_service_handoff(handoff, &node, run_id, revision, deadline)
+  });
+  ServiceHealth {
+    node,
+    result,
+    attempts,
+    elapsed: started.elapsed(),
+  }
+}
+
+fn retry_service_health(
+  started: Instant,
+  mut probe: impl FnMut(Instant) -> Result<(), &'static str>,
+) -> (Result<(), &'static str>, u8) {
+  let result = probe(started + SERVICE_FIRST_ATTEMPT);
+  let deadline = started + SERVICE_PROBE_BUDGET;
+  if result != Err("service_not_ready") || Instant::now() + SERVICE_RETRY_DELAY >= deadline {
+    return (result, 1);
+  }
+  std::thread::sleep(SERVICE_RETRY_DELAY);
+  (probe(deadline), 2)
 }
 
 fn adapter_command_payload<'a>(
@@ -833,6 +910,9 @@ fn rollback_native_start(state: &mut State) -> bool {
   state.skipped_mock_samples = 0;
   state.cross_error = None;
   state.service_endpoints.clear();
+  state.service_probe = None;
+  state.service_probe_index = 0;
+  state.service_probe_after = None;
   state.ei_socket = None;
   state.ei_links.clear();
   state.native_inputs.clear();
@@ -1043,16 +1123,27 @@ fn probe_service_handoff(
   let metadata_size = u32::from_le_bytes(header[..4].try_into().unwrap()) as usize;
   let payload_size = u32::from_le_bytes(header[4..].try_into().unwrap()) as usize;
   if !(1..=65536).contains(&metadata_size) || payload_size != 0 {
-    return Err("service_not_ready");
+    return Err("service_health_invalid_reply");
   }
   let mut metadata = vec![0u8; metadata_size];
   service_read_exact(&mut stream, &mut metadata, deadline)?;
-  let reply: Value = serde_json::from_slice(&metadata).map_err(|_| "service_not_ready")?;
-  if reply["version"] != "2.0.0"
-    || reply["id"] != "eos-health"
-    || reply["ok"] != true
+  let reply: Value =
+    serde_json::from_slice(&metadata).map_err(|_| "service_health_invalid_reply")?;
+  if reply["version"] != "2.0.0" || reply["id"] != "eos-health" {
+    return Err("service_health_invalid_reply");
+  }
+  let generation = reply["generation_id"].as_str();
+  if generation.is_some_and(|generation| generation != expected) {
+    return Err("service_generation_mismatch");
+  }
+  if reply["ok"] == false && reply["error"]["code"] == "device_unavailable" {
+    return Err("service_not_ready");
+  }
+  if generation != Some(expected.as_str()) {
+    return Err("service_generation_mismatch");
+  }
+  if reply["ok"] != true
     || reply["accepted"] != true
-    || reply["generation_id"] != expected
     || !reply["features"]
       .as_array()
       .is_some_and(|features| features.iter().any(|feature| feature == "strict-socket-v1"))
@@ -1818,6 +1909,11 @@ fn run_native(
   run_id: &str,
   revision: &str,
 ) -> Value {
+  let eos_instance = profile
+    .cores
+    .get("eos")
+    .and_then(|core| core.instance_id.clone())
+    .unwrap_or_else(|| "eos".into());
   state.part_conversions = profile
     .all_nodes()
     .filter(|node| node.node_type == "eos.dispatcher.parts.part@v0.2")
@@ -1963,16 +2059,23 @@ fn run_native(
       Err(error) => return json!({"schema_version":1,"core":"eos","ok":false,"error":error}),
     };
     if let Some(handoff) = service {
-      if let Err(error) = probe_service_handoff(
-        handoff,
-        node,
-        run_id,
-        revision,
-        Instant::now() + Duration::from_secs(2),
-      ) {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":error});
+      let already_checked =
+        service_endpoints
+          .iter()
+          .any(|(previous, selected): &(Value, eos_profile::NodeProfile)| {
+            previous["socket_path"] == handoff["socket_path"]
+              && previous["service_generation"] == handoff["service_generation"]
+              && selected.adapter.settings.get("device_id")
+                == node.adapter.settings.get("device_id")
+          });
+      if !already_checked {
+        let health = check_service_health(handoff, node.clone(), run_id, revision, None);
+        record_service_health(&health, run_id, revision, &eos_instance);
+        if let Err(error) = health.result {
+          return json!({"schema_version":1,"core":"eos","ok":false,"error":error});
+        }
+        service_endpoints.push((handoff.clone(), node.clone()));
       }
-      service_endpoints.push((handoff.clone(), node.clone()));
     }
     let pool_export = eos_profile::pool::is_export(&node.node_type, registry);
     let pool_ingest = eos_profile::pool::is_ingest(&node.node_type);
@@ -2690,11 +2793,7 @@ fn run_native(
   state.run_id = run_id.into();
   state.revision = revision.into();
   state.robot_id = profile.robot.id.clone();
-  state.eos_instance = profile
-    .cores
-    .get("eos")
-    .and_then(|core| core.instance_id.clone())
-    .unwrap_or_else(|| "eos".into());
+  state.eos_instance = eos_instance;
   state.stopping = false;
   state.input_admission = Arc::new(AtomicBool::new(true));
   state.worker_socket = worker_socket;
@@ -4422,6 +4521,9 @@ fn lifecycle(
   state.skipped_mock_samples = 0;
   state.cross_error = None;
   state.service_endpoints.clear();
+  state.service_probe = None;
+  state.service_probe_index = 0;
+  state.service_probe_after = None;
   state.ei_socket = None;
   state.ei_links.clear();
   state.native_inputs.clear();

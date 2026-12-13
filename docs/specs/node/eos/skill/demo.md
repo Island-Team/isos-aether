@@ -1,8 +1,12 @@
+<a id="doc-nodes-eos-skill"></a><a id="eos-demo-skill"></a>
+
 # Demo skill nodes
 
-[中文][doc:node.eos-skill.demo:zh] | [Generate a joint target from a mock-arm activation][doc:nodes.eos.skill] > Demo skill nodes
+[中文][doc:node.eos-skill.demo:zh] | [System architecture][doc:system.overview] > Demo skill nodes
 
-The demo skill turns one activation and the arm’s current joint observations into a proposed joint target.
+**Node declarations** [`joint_position`](../../../../../crates/eos-builtin-nodes/skill/demo/joint_position.rs)
+
+The demo skill produces one mock-arm target for each activation. It reads the current six-joint snapshot, adds its fixed offsets, and sends the absolute joint target to Dispatcher for admission.
 
 <a id="skill_demo"></a><a id="skill_demo--skilldemo-group"></a><a id="skilldemo-group"></a><a id="skill_demo--joint-position"></a><a id="joint-position"></a><a id="skill_demo--eosskilldemojointpositionv02"></a><a id="eosskilldemojoint_positionv02"></a>
 
@@ -31,7 +35,7 @@ The [arm control route][doc:interfaces.server.eos.eos-demo-arm-activation] defin
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:node.eos-skill.demo:zh]: <../../../../../docs_cn/specs/node/eos/skill/demo_cn.md>
-[doc:nodes.eos.skill]: <../skill.md>
+[doc:system.overview]: <../../../../architecture.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
 [doc:types.hardware]: <../../../../api/type/hardware.md>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>

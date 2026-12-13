@@ -1,14 +1,18 @@
+<a id="doc-nodes-eos-dispatcher"></a><a id="eos-dispatcher-节点"></a>
+
 # Dispatcher 部件节点
 
-[English][doc:node.eos-dispatcher.parts:en] | [对机器人硬件命令执行准入检查][doc:nodes.eos.dispatcher] > Dispatcher 部件节点
+[English][doc:node.eos-dispatcher.parts:en] | [系统架构][doc:system.overview] > Dispatcher 部件节点
 
-Dispatcher 部件节点对图中选定的硬件执行命令准入。节点可以绑定单个硬件部件或一组部件。
+**节点声明** [`part`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/part.rs)、[`control_event`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_event.rs)
+
+Dispatcher 为绑定的机器人硬件执行命令准入。使用 `part` 实例检查单个硬件输入的命令，或用 `control_event` 实例检查同一机器人上多个具名部件的命令。
 
 <a id="dispatcher_parts_cn"></a><a id="dispatcherparts-组"></a><a id="doc-nodes-eos-dispatcher-dispatcherparts-group"></a><a id="eosdispatcherpartspartv02"></a>
 
 ## `eos.dispatcher.parts.part@v0.2`
 
-每个实例控制一个硬件部件。左臂、右臂、头部或其他选定执行器分别创建实例。该节点是在图中配置共用 Rust Dispatcher 准入模块的入口，不会建立第二条执行器路线。现有 `control` 实例继续支持多部件绑定，载荷语义保持不变。
+每个实例控制一个硬件部件。左臂、右臂、头部或其他选定执行器分别创建实例。该节点是在图中配置共用 Rust Dispatcher 准入模块的入口，不会建立第二条执行器路线。现有 `control_event` 实例继续支持多部件绑定，载荷语义保持不变。
 
 节点只有一个输入和一个输出，均名为 `command`。输出始终使用选定硬件命令的精确契约。`direct` 模式的输入使用同一契约；`delta` 模式的输入使用 [`joint_delta_command@v0.2`][doc:types.hardware.jointdeltacommandv02]，准入后的输出为标准绝对关节位置目标。传输载体和交付模式来自硬件绑定。命令到达时处理，不隐含周期频率或默认运动。
 
@@ -81,7 +85,7 @@ Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有�
 [doc:interfaces.server.eos]: <../../../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:node.eos-dispatcher.parts:en]: <../../../../../docs/specs/node/eos/dispatcher/parts.md>
-[doc:nodes.eos.dispatcher]: <../dispatcher_cn.md>
 [doc:nodes.eos.hardware]: <../hardware_cn.md>
+[doc:system.overview]: <../../../../architecture_cn.md>
 [doc:types.hardware.jointdeltacommandv02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointdeltacommandv02>
 <!-- doc-links:end -->

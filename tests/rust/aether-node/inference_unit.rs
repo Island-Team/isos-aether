@@ -79,11 +79,6 @@ fn cases() -> Vec<(&'static str, Value, Value)> {
       json!({"text":"hello"}),
       json!({"data_b64":pcm(),"media_type":"audio/wav","format":"wav"}),
     ),
-    (
-      "vlm",
-      json!({"messages":[{"role":"user","content":"hello"}]}),
-      json!({"text":"hello"}),
-    ),
   ]
 }
 #[test]
@@ -257,7 +252,7 @@ fn vision_requests_reject_invalid_jpeg_and_explicit_non_jpeg_media_before_provid
     result: Ok(json!({"objects":[],"object_count":0})),
     calls: 0,
   };
-  for name in ["objects", "humans", "pose", "faces", "vlm"] {
+  for name in ["objects", "humans", "pose", "faces"] {
     for input in [
       json!({"data_b64":fake}),
       json!({"data_b64":jpeg(),"media_type":"image/png"}),
@@ -266,9 +261,6 @@ fn vision_requests_reject_invalid_jpeg_and_explicit_non_jpeg_media_before_provid
       let mut body = json!({"input":input});
       if name == "faces" {
         body["operation"] = json!("recognize");
-      }
-      if name == "vlm" {
-        body["messages"] = json!([{"role":"user","content":"describe"}]);
       }
       assert!(node(name).input(&request(body), &mut provider).is_err());
     }

@@ -46,6 +46,7 @@ def status(host: Any) -> dict[str, Any]:
   with host._guard:
     return {
       **copy.deepcopy(host._state),
+      "session_active": host._session is not None,
       "task_control": True,
       "task_verify_effects": host.settings.task_verify_effects,
       "task_blocked": host._task_blocked,
@@ -457,6 +458,9 @@ def run_tasks(host: Any, stopped: threading.Event) -> None:
     _check_running(host, stopped)
     with host._guard:
       if not host._task_queue:
+        # Close the session with the empty-queue observation. A concurrent
+        # goal will either join this session or see that it needs a new one.
+        host._session = None
         return
       goal = host._task_queue.pop(0)
       host._task_index += 1
