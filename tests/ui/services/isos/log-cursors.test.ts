@@ -72,6 +72,30 @@ describe('P07 stub IsOS API', () => {
     await expect(controlProcesses('run')).rejects.toMatchObject({ status: 500, code: 'log_scope_publish_failed' });
   });
 
+  it('accepts retained EI and EOS rows only in a manager session', async () => {
+    const retained = [
+      { ...event('previous_eos', 'm-previous'), source: 'eos.owner_service.rs@aether-v0.2.2' },
+      { ...event('previous_ei', 'r7'), source: 'ei.owner_service.py@aether-v0.2.2', core: 'ei' },
+    ];
+    const managerPage = {
+      ...page('m-current', 'unused'),
+      scope: { kind: 'manager_session', run_id: 'm-current', active_revision: null },
+      anchor: { kind: 'first_prelaunch_failure', state: 'pending', event: null },
+      lines: retained,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(envelope(managerPage)));
+    const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/node-graph');
+    const response = await getCurrentLogPage({ source: 'all', level: 'info' });
+    expect(acceptCurrentLogPage(emptyCurrentLogState, response).lines).toEqual(retained);
+    expect(isCurrentLogPage(page('r9', 'eos_ready', retained))).toBe(false);
+    expect(isCurrentLogPage({
+      ...managerPage, lines: [{ ...retained[0], core: 'isos', source: 'isos.runtime.manager@aether-v0.2.2' }],
+    })).toBe(false);
+    expect(isCurrentLogPage({
+      ...managerPage, anchor: { ...managerPage.anchor, state: 'found', event: retained[0] },
+    })).toBe(false);
+  });
+
   it('rejects a page without scope and anchor', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(envelope({ lines: [event('unscoped')], next_cursor: 'old', rotated: false })));
     const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/node-graph');

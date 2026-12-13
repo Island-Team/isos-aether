@@ -595,7 +595,7 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 | `scope` | 对象 `{kind,run_id,active_revision}`／— | 必需；`kind` 为 `manager_session` 或 `deployment_run`，ID 为 1–64 ASCII 字节，活动修订为摘要或 null。身份选择日志历史，不代表实时健康。 |
 | `process-status.run_id`、`run_id_state` | 字符串或 null；枚举／运行身份 | `run_id_state` 为 `none`、`known` 或 `unavailable`；仅 known 有 1–64 ASCII 字节的末次准入运行 ID。none 允许管理器范围；unavailable 阻止当前运行声明。 |
 | `anchor` | 对象 `{kind,state,event}`／— | 必需；待定／不可用的 event 为 null，找到时是完整脱敏日志事件。固定显示于全部筛选器上方。 |
-| `lines`、`rotated` | 事件数组；布尔值／— | 至多 `limit` 条同范围且严格晚于锚点的事件；仅 `rotated` 不代表丢失。 |
+| `lines`、`rotated` | 事件数组；布尔值／— | 至多 `limit` 条严格晚于锚点的事件，管理器范围可包含保留的 EOS 和 EI 历史记录；仅 `rotated` 不代表丢失。 |
 | `diagnostics` | `{code,count}` 数组／丢失事件 | code 为 `log_run_changed`、`log_cursor_expired`、`log_collector_gap` 或 `log_anchor_unavailable`；count 为非负整数或未知时 null。丢失或运行改变要显示持续可访问的提示。 |
 
 IsOS 在启动子进程前发布新运行范围。`/run_id` 上的 HTTP 500 `log_scope_publish_failed` 表示范围发布不确定，不能据此认定旧运行仍为当前运行。选择运行前重新读取进程状态和 `view=current`；该错误不证明子进程就绪。

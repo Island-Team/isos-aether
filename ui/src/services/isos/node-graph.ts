@@ -689,7 +689,11 @@ export function isCurrentLogPage(page: unknown): page is CurrentLogPage {
   if (!['first_prelaunch_failure', 'first_ready_or_failure'].includes(String(anchor.kind)) || !['pending', 'found', 'unavailable'].includes(String(anchor.state))) return false;
   if ((anchor.state === 'found') !== (isLogLine(anchor.event) && anchor.event.run_id === scope.run_id)) return false;
   if (anchor.state !== 'found' && anchor.event !== null) return false;
-  if (!page.lines.every((line: unknown) => isLogLine(line) && line.run_id === scope.run_id)) return false;
+  if (!page.lines.every((line: unknown) => isLogLine(line) && (
+    line.run_id === scope.run_id ||
+    (scope.kind === 'manager_session' &&
+      (line.core === 'eos' || line.core === 'ei') && line.source.startsWith(`${line.core}.`))
+  ))) return false;
   if (typeof page.next_cursor !== 'string' || page.next_cursor.length > 512 || !/^[\x21-\x7E]*$/.test(page.next_cursor) || typeof page.rotated !== 'boolean') return false;
   const codes = ['log_run_changed', 'log_cursor_expired', 'log_collector_gap', 'log_anchor_unavailable'];
   return page.diagnostics.every((item: unknown) => isObject(item) && codes.includes(String(item.code)) && (item.count === null || (Number.isSafeInteger(item.count) && Number(item.count) >= 0)));

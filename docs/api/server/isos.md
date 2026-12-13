@@ -593,7 +593,7 @@ While process status is `starting`, the current-log view uses the receipt's run 
 | `scope` | object `{kind,run_id,active_revision}` / — | Required; `kind` is `manager_session` or `deployment_run`, ID is 1–64 ASCII bytes, active revision is a digest or null. Identity selects log history, not live health. |
 | `process-status.run_id`, `run_id_state` | string or null; enum / run identity | `run_id_state` is `none`, `known` or `unavailable`; only `known` has the last admitted run ID, 1–64 ASCII bytes. `none` permits manager scope; `unavailable` blocks a current-run claim. |
 | `anchor` | object `{kind,state,event}` / — | Required; pending/unavailable has null event, found has a complete sanitized log event. Pinned above all filters. |
-| `lines`, `rotated` | event array; Boolean / — | At most `limit` same-scope events strictly after anchor; `rotated` alone does not mean loss. |
+| `lines`, `rotated` | event array; Boolean / — | At most `limit` events strictly after the anchor, with retained EOS and EI history allowed in manager scope; `rotated` alone does not mean loss. |
 | `diagnostics` | array of `{code,count}` / lost events | `code` is `log_run_changed`, `log_cursor_expired`, `log_collector_gap` or `log_anchor_unavailable`; nonnegative count or null if unknown. Show a persistent accessible notice for loss or run change. |
 
 IsOS publishes the new run scope before starting children. HTTP 500 `log_scope_publish_failed` at `/run_id` means scope publication was uncertain, not that the previous run remains current. Re-read process status and `view=current` before selecting a run; no child readiness follows from that error.
