@@ -371,6 +371,9 @@ fn record_graph_failure(app: &App, result: &ApiResult) {
       {
         fields.insert("diagnostic_message".into(), json!(message));
       }
+      if let Some(stage) = diagnostic["stage"].as_str().filter(|s| s.len() <= 64) {
+        fields.insert("diagnostic_stage".into(), json!(stage));
+      }
       let _ = logs.append_event_context(
         "isos",
         "error",
@@ -1330,7 +1333,7 @@ mod tests {
           body["data"]["next_cursor"]
             .as_str()
             .unwrap()
-            .starts_with("lf1.")
+            .starts_with("lf2.")
         );
       } else if !code.is_empty() {
         assert_eq!(body["error"]["details"]["diagnostics"][0]["code"], code);
@@ -1351,7 +1354,7 @@ mod tests {
       deployment: "default".into(),
     });
     let store = LogStore::new(&app.paths, "default").unwrap();
-    let path = store.state_root().join("owner-pool/eos.jsonl");
+    let path = store.root().join("eos.jsonl");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     let run_id = store.manager_scope_id().unwrap();
     fs::write(&path, format!("{}\n{}\n",

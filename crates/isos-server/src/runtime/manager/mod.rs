@@ -208,7 +208,7 @@ mod identity_tests {
       "{}",
       String::from_utf8_lossy(&output.stderr)
     );
-    // EI writes the current local-core envelope, collected through owner pools.
+    // EI writes the current local-core envelope, read directly from the owner file.
     let ei: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(ei["correlation_id"], correlation);
     let directory = tempfile::tempdir().unwrap();
@@ -220,7 +220,7 @@ mod identity_tests {
     };
     paths.prepare().unwrap();
     let logs = log_store::LogStore::new(&paths, "default").unwrap();
-    logs.append_owner_pool("ei", &[ei]).unwrap();
+    std::fs::write(logs.root().join("ei.jsonl"), format!("{ei}\n")).unwrap();
     let owner_page = logs
       .read_local_current(
         &paths,

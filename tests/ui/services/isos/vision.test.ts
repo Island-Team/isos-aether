@@ -9,8 +9,9 @@ describe('graph Vision frame admission', () => {
   it('accepts canonical multi-EOS and legacy bindings with the correct monitor scope', () => {
     expect(validVisionBinding(binding)).toBe(true);
     const current = { ...binding, transfer_path: 'eos/primary/interface/egress/front', source_path: 'eos/primary/pool/vision/export' };
-    expect(validVisionBinding(current)).toBe(true);
+    expect(validVisionBinding({ ...current, single_frame: true })).toBe(true);
     for (const invalid of [
+      { ...current, single_frame: 'true' },
       { ...current, monitor_path: 'eos/primary/ui/vision/front' },
       { ...current, monitor_path: 'isos/extra/ui/vision/front' },
       { ...current, transfer_path: 'eos/primary/hardware/camera/front' },
@@ -73,6 +74,11 @@ describe('binary graph Vision frames', () => {
     expect(decoded.value.width_px).toBe(1280);
     expect(decoded.value.height_px).toBe(720);
     expect(decoded.blob.size).toBe(4);
+  });
+  it('accepts nonnegative system-clock nanoseconds above the safe integer range', () => {
+    const system = { ...frame.sample, clock: 'system', source_time_ns: 1_800_000_000_000_000_000 };
+    expect(decodeBinaryVisionFrame(packet({ sample: system }), binding, 'run-1', message.revision).value.sample.clock).toBe('system');
+    expect(() => decodeBinaryVisionFrame(packet({ sample: { ...system, source_time_ns: -1 } }), binding, 'run-1', message.revision)).toThrow('frame_invalid');
   });
   it('accepts server-admitted JPEG packets larger than 20 MiB', () => {
     const decoded = decodeBinaryVisionFrame(packet({}, 21 * 1024 * 1024), binding, 'run-1', 'a'.repeat(64));

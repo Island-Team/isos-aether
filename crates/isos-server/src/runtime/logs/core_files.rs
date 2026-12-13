@@ -1,4 +1,4 @@
-//! IsOS-owned selected owner log pool and manager JSONL reads for the workbench.
+//! Direct reads of the manager and owner JSONL files.
 
 use super::{CorrelationFilter, CurrentError, CurrentQuery, LogStore, cursor, level_rank, valid_source};
 use crate::app::config::Paths;
@@ -6,7 +6,7 @@ use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-  fs::OpenOptions,
+  fs::{self, OpenOptions},
   io::{BufRead, BufReader, Read, Seek, SeekFrom},
   os::unix::fs::{MetadataExt, OpenOptionsExt},
   path::PathBuf,
@@ -16,7 +16,7 @@ use std::{
 struct Cursor {
   filter: String,
   run_id: String,
-  files: [FileCursor; 3],
+  files: std::collections::BTreeMap<String, FileCursor>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -32,12 +32,28 @@ struct Row {
   value: Value,
 }
 
-fn core_paths(store: &LogStore, _paths: &Paths) -> [PathBuf; 3] {
-  [
-    store.root().join("isos.jsonl"),
-    store.state_root().join("owner-pool/eos.jsonl"),
-    store.state_root().join("owner-pool/ei.jsonl"),
-  ]
+fn core_paths(store: &LogStore) -> Vec<(String, PathBuf)> {
+  let mut files = fs::read_dir(store.root())
+    .into_iter()
+    .flatten()
+    .filter_map(Result::ok)
+    .filter_map(|entry| {
+      let name = entry.file_name().into_string().ok()?;
+      let stem = name.strip_suffix(".jsonl")?;
+      (matches!(stem, "isos" | "ei" | "eos") || stem.strip_prefix("eos-").is_some_and(valid_source))
+        .then(|| (stem.to_owned(), entry.path()))
+    })
+    .collect::<Vec<_>>();
+  files.sort_by(|a, b| a.0.cmp(&b.0));
+  files
+}
+
+fn core_name(stem: &str) -> &str {
+  if stem.starts_with("eos-") {
+    "eos"
+  } else {
+    stem
+  }
 }
 
 fn invalid(code: &'static str, path: &'static str, message: &'static str) -> CurrentError {
@@ -72,7 +88,7 @@ pub(super) fn has_event_code(record: &Value) -> bool {
 
 fn read(
   store: &LogStore,
-  paths: &Paths,
+  _paths: &Paths,
   scope_run_id: Option<&str>,
   query: CurrentQuery<'_>,
 ) -> Result<Value, CurrentError> {
@@ -123,15 +139,20 @@ fn read(
       store.manager_scope_id().unwrap_or_else(|| "m0".into()),
     ),
   };
-  let filter = format!(
-    "{}|{}|{}|{}",
-    query.source,
-    query.level,
-    query.node_path.unwrap_or(""),
-    query.correlation_id.unwrap_or("")
-  );
+  let filter = {
+    use sha2::{Digest, Sha256};
+    let fields = (
+      query.source,
+      query.level,
+      query.node_path,
+      query.correlation_id,
+    );
+    hex::encode(Sha256::digest(
+      serde_json::to_vec(&fields).expect("string fields serialize"),
+    ))
+  };
   let mut cursor = if let Some(raw) = query.cursor {
-    if raw.len() > 512 || !raw.is_ascii() {
+    if raw.len() > 4096 || !raw.is_ascii() {
       return Err(invalid(
         "log_cursor_invalid",
         "/query/cursor",
@@ -139,7 +160,7 @@ fn read(
       ));
     }
     let parts: Vec<_> = raw.split('.').collect();
-    if parts.len() != 3 || parts[0] != "lf1" {
+    if parts.len() != 3 || parts[0] != "lf2" {
       return Err(invalid(
         "log_cursor_invalid",
         "/query/cursor",
@@ -169,7 +190,7 @@ fn read(
     let bytes = URL_SAFE_NO_PAD
       .decode(token)
       .map_err(|_| invalid("log_cursor_invalid", "/query/cursor", "Log cursor invalid"))?;
-    if bytes.len() > 384 {
+    if bytes.len() > 3000 {
       return Err(invalid(
         "log_cursor_invalid",
         "/query/cursor",
@@ -197,20 +218,24 @@ fn read(
   let mut rows = Vec::new();
   let mut rotated = false;
   let mut gaps = Vec::new();
-  for (index, path) in core_paths(store, paths).into_iter().enumerate() {
+  let files = core_paths(store);
+  cursor
+    .files
+    .retain(|stem, _| files.iter().any(|(current, _)| current == stem));
+  for (index, (stem, path)) in files.iter().enumerate() {
     let Ok(mut file) = OpenOptions::new()
       .read(true)
-      .custom_flags(libc::O_NOFOLLOW)
-      .open(&path)
+      .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+      .open(path)
     else {
       continue;
     };
     let Ok(meta) = file.metadata() else { continue };
-    if !meta.is_file() {
+    if !meta.is_file() || meta.nlink() != 1 || meta.uid() != unsafe { libc::geteuid() } {
       continue;
     }
     let identity = format!("{:x}-{:x}", meta.dev(), meta.ino());
-    let state = &mut cursor.files[index];
+    let state = cursor.files.entry(stem.clone()).or_default();
     if !state.identity.is_empty() && (state.identity != identity || state.offset > meta.len()) {
       rotated = true;
       state.offset = 0;
@@ -268,7 +293,7 @@ fn read(
         gaps.push(json!({"code":"log_collector_gap","count":null}));
         continue;
       }
-      let core = ["isos", "eos", "ei"][index];
+      let core = core_name(stem);
       let Some(source) = value["source"].as_str() else {
         continue;
       };
@@ -307,7 +332,8 @@ fn read(
         continue;
       }
       value["core"] = json!(core);
-      if value["run_id"].as_str() != Some(&run_id) && !(index > 0 && kind == "manager_session") {
+      if value["run_id"].as_str() != Some(&run_id) && !(core != "isos" && kind == "manager_session")
+      {
         continue;
       }
       rows.push(Row {
@@ -331,8 +357,12 @@ fn read(
   });
   let mut output = Vec::new();
   for row in rows.into_iter().take(query.limit) {
-    cursor.files[row.core].offset = row.end;
-    cursor.files[row.core].discarding = false;
+    let file = cursor
+      .files
+      .get_mut(&files[row.core].0)
+      .expect("scanned log file");
+    file.offset = row.end;
+    file.discarding = false;
     output.push(row.value);
   }
   if run_changed {
@@ -351,7 +381,7 @@ fn read(
   Ok(json!({
     "scope":{"kind":kind,"run_id":run_id,"active_revision":query.active_revision},
     "anchor":{"kind":if kind == "deployment_run" {"first_ready_or_failure"} else {"first_prelaunch_failure"},"state":"pending","event":null},
-    "lines":output,"next_cursor":format!("lf1.{token}.{signature}"),"rotated":rotated,"diagnostics":gaps
+    "lines":output,"next_cursor":format!("lf2.{token}.{signature}"),"rotated":rotated,"diagnostics":gaps
   }))
 }
 
@@ -379,24 +409,13 @@ pub(super) fn tail(
     ),
     "invalid log source"
   );
-  let data = store.data.clone();
-  let paths = Paths {
-    config: PathBuf::new(),
-    data: data.clone(),
-    runtime: PathBuf::new(),
-    qualification_projection: None,
-  };
-  let mut files = core_paths(store, &paths).to_vec();
-  for filename in ["launcher.jsonl", "install.jsonl"] {
-    files.push(store.root().join(filename));
+  let mut files = core_paths(store);
+  for stem in ["launcher", "install"] {
+    files.push((stem.to_owned(), store.root().join(format!("{stem}.jsonl"))));
   }
   let mut output = Vec::new();
-  for path in files {
-    let core = path
-      .file_name()
-      .and_then(|name| name.to_str())
-      .unwrap_or("")
-      .trim_end_matches(".jsonl");
+  for (stem, path) in files {
+    let core = core_name(&stem);
     if source != "all" && source != core {
       continue;
     }
@@ -753,15 +772,13 @@ mod tests {
     };
     let store = LogStore::new(&paths, "demo").unwrap();
     let run_id = store.manager_scope_id().unwrap();
-    for (core, time) in [
+    for (stem, time) in [
       ("isos", "2026-11-09T09:00:00Z"),
-      ("eos", "2026-11-09T09:00:01Z"),
+      ("eos-primary", "2026-11-09T09:00:01Z"),
       ("ei", "2026-11-09T09:00:02Z"),
     ] {
-      let path = core_paths(&store, &paths)
-        .into_iter()
-        .find(|path| path.file_name().unwrap().to_string_lossy() == format!("{core}.jsonl"))
-        .unwrap();
+      let core = core_name(stem);
+      let path = store.root().join(format!("{stem}.jsonl"));
       fs::create_dir_all(path.parent().unwrap()).unwrap();
       let mut file = fs::OpenOptions::new()
         .append(true)
@@ -776,7 +793,7 @@ mod tests {
       let page = read_current(&store, &paths, None, query(cursor.as_deref(), 1)).unwrap();
       seen.push(page["lines"][0]["message"].as_str().unwrap().to_owned());
       cursor = page["next_cursor"].as_str().map(str::to_owned);
-      assert!(cursor.as_ref().unwrap().len() <= 512);
+      assert!(cursor.as_ref().unwrap().len() <= 4096);
     }
     assert_eq!(seen, ["isos", "eos", "ei"]);
     let page = read_current(&store, &paths, None, query(cursor.as_deref(), 1)).unwrap();
@@ -801,11 +818,10 @@ mod tests {
       qualification_projection: None,
     };
     let store = LogStore::new(&paths, "demo").unwrap();
-    let eos = core_paths(&store, &paths)[1].clone();
+    let eos = store.root().join("eos.jsonl");
     fs::create_dir_all(eos.parent().unwrap()).unwrap();
     let target = temp.path().join("outside");
     fs::write(&target, format!("{}\n", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.fake@aether-v0.2.2","event_code":"diagnostic_message","message":"outside"}))).unwrap();
-    fs::remove_file(&eos).unwrap();
     std::os::unix::fs::symlink(&target, &eos).unwrap();
     let page = read_current(&store, &paths, None, query(None, 10)).unwrap();
     assert!(page["lines"].as_array().unwrap().is_empty());
@@ -822,7 +838,7 @@ mod tests {
     };
     let store = LogStore::new(&paths, "demo").unwrap();
     store.publish_run("rnew").unwrap();
-    let eos = core_paths(&store, &paths)[1].clone();
+    let eos = store.root().join("eos.jsonl");
     fs::create_dir_all(eos.parent().unwrap()).unwrap();
     let mut file = fs::OpenOptions::new()
       .append(true)
@@ -848,7 +864,7 @@ mod tests {
       qualification_projection: None,
     };
     let store = LogStore::new(&paths, "demo").unwrap();
-    let eos = core_paths(&store, &paths)[1].clone();
+    let eos = store.root().join("eos.jsonl");
     fs::write(
       eos,
       format!(
@@ -891,7 +907,7 @@ mod tests {
   }
 
   #[test]
-  fn owner_pool_keeps_history_for_later_ui_reads() {
+  fn direct_owner_files_keep_history_for_later_ui_reads() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
       config: temp.path().join("config"),
@@ -908,9 +924,11 @@ mod tests {
     });
     let mut later_entry = entry.clone();
     later_entry["message"] = json!("worker restarted");
-    store
-      .append_owner_pool("ei", &[entry, json!({"level":"warn"}), later_entry])
-      .unwrap();
+    fs::write(
+      store.root().join("ei.jsonl"),
+      format!("{entry}\nnot-json\n{later_entry}\n"),
+    )
+    .unwrap();
     let reopened = LogStore::new(&paths, "demo").unwrap();
     let page = read_current(&reopened, &paths, None, query(None, 10)).unwrap();
     assert_eq!(page["lines"][0]["message"], "worker unavailable");
@@ -921,10 +939,6 @@ mod tests {
         .iter()
         .any(|line| line["message"] == "worker restarted")
     );
-    assert!(
-      lines
-        .iter()
-        .any(|line| line["event_code"] == "owner_log_records_skipped")
-    );
+    assert_eq!(page["diagnostics"][0]["code"], "log_collector_gap");
   }
 }

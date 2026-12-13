@@ -6,10 +6,15 @@ function visible(value: string): string {
 
 /** Presentation changes neither the canonical source nor the structured record. */
 export function readableLogParts(line: LogLine): { source: string; level: string; tail: string } {
+  const diagnostic = line.fields?.diagnostic_message;
+  const path = line.fields?.diagnostic_path || line.node_path;
+  const stage = line.fields?.diagnostic_stage;
+  const context = typeof path === 'string' ? path : typeof stage === 'string' ? stage : '';
+  const message = typeof diagnostic === 'string' ? diagnostic : line.message;
   return {
     source: `${visible(line.source.split('@')[0])}@IsOS-aether-v0.2.2`,
     level: `[${visible(line.level.toUpperCase())}]`,
-    tail: `[${visible(line.timestamp)}]: ${visible(line.message)}`,
+    tail: `[${visible(line.timestamp)}]: ${context ? `${visible(context)}: ` : ''}${visible(message)}`,
   };
 }
 

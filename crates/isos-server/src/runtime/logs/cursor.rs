@@ -489,6 +489,7 @@ pub(super) fn initialize(store: &LogStore, fresh_root: bool) -> Result<()> {
     scope_seal: String::new(),
   };
   save_state(store, &state)?;
+  clear_intent(store)?;
   let _ = key(store)?;
   Ok(())
 }

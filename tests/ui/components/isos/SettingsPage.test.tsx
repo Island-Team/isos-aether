@@ -35,7 +35,7 @@ afterEach(async () => {
 it('renders every preference section in both languages', async () => {
   const { container } = await mount('cn');
   expect(container.querySelector('h1')?.textContent).toBe('设置');
-  for (const heading of ['外观', '界面', '监控', '日志', '模型状态', '面板不透明度', '终端客户端', '主题', '强调色', '语言', '默认打开页面', '记住上次打开的页面']) {
+  for (const heading of ['外观', '界面', '监控', '模型状态', '面板不透明度', '终端客户端', '主题', '强调色', '语言', '默认打开页面', '记住上次打开的页面']) {
     expect(container.textContent).toContain(heading);
   }
   expect(container.querySelectorAll('.isos-settings__section')).toHaveLength(4);
@@ -85,10 +85,8 @@ it('switches the interface language through the settings page', async () => {
 it('updates monitor panel preferences and resets only the current robot panel layout', async () => {
   const { container, onChange } = await mount('en');
   const monitor = container.querySelector('[aria-labelledby="isos-settings-monitor"]')!;
-  const [logs, model] = monitor.querySelectorAll<HTMLInputElement>('[type="checkbox"]');
-  await click(logs);
+  const model = monitor.querySelector<HTMLInputElement>('[type="checkbox"]')!;
   await click(model);
-  expect(onChange).toHaveBeenCalledWith({ monitorLogs: true });
   expect(onChange).toHaveBeenCalledWith({ monitorModel: false });
   localStorage.setItem('isos-monitor-v1:unknown:panel:logs', '{}');
   localStorage.setItem('isos-monitor-v1:other:panel:logs', '{}');

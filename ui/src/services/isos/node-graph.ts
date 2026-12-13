@@ -335,17 +335,23 @@ export function isUuidInstalledPackage(entry: InstalledPackage): entry is UuidIn
   return entry.schema_version === 3 || entry.schema_version === 4;
 }
 
-export function installedPackageMatches(entry: InstalledPackage, slot: GraphPackageSlot): boolean {
+/** Match immutable slot bytes before asking IsOS to verify a saved selection. */
+export function installedPackageSelectionCandidate(entry: InstalledPackage, slot: GraphPackageSlot): boolean {
   if (entry.id !== slot.id || entry.version !== slot.version) return false;
   const { binding } = slot;
   if (!binding) return !isUuidInstalledPackage(entry);
   return isUuidInstalledPackage(entry)
     && entry.package_uuid === binding.uuid
-    && entry.center.source === binding.center.source
-    && entry.center.key_id === binding.center.key_id
     && entry.asset_sha256 === binding.asset_sha256
     && entry.release_sha256 === binding.release_sha256
     && entry.payload_sha256 === binding.payload_sha256;
+}
+
+export function installedPackageMatches(entry: InstalledPackage, slot: GraphPackageSlot): boolean {
+  return installedPackageSelectionCandidate(entry, slot)
+    && (!slot.binding || (isUuidInstalledPackage(entry)
+      && entry.center.source === slot.binding.center.source
+      && entry.center.key_id === slot.binding.center.key_id));
 }
 
 export function installedPackageKey(entry: InstalledPackage): string {
@@ -683,8 +689,12 @@ export function isCurrentLogPage(page: unknown): page is CurrentLogPage {
   if (!['first_prelaunch_failure', 'first_ready_or_failure'].includes(String(anchor.kind)) || !['pending', 'found', 'unavailable'].includes(String(anchor.state))) return false;
   if ((anchor.state === 'found') !== (isLogLine(anchor.event) && anchor.event.run_id === scope.run_id)) return false;
   if (anchor.state !== 'found' && anchor.event !== null) return false;
-  if (!page.lines.every((line: unknown) => isLogLine(line) && line.run_id === scope.run_id)) return false;
-  if (typeof page.next_cursor !== 'string' || page.next_cursor.length > 512 || !/^[\x21-\x7E]*$/.test(page.next_cursor) || typeof page.rotated !== 'boolean') return false;
+  if (!page.lines.every((line: unknown) => isLogLine(line) && (
+    line.run_id === scope.run_id ||
+    (scope.kind === 'manager_session' &&
+      (line.core === 'eos' || line.core === 'ei') && line.source.startsWith(`${line.core}.`))
+  ))) return false;
+  if (typeof page.next_cursor !== 'string' || page.next_cursor.length > 4096 || !/^[\x21-\x7E]*$/.test(page.next_cursor) || typeof page.rotated !== 'boolean') return false;
   const codes = ['log_run_changed', 'log_cursor_expired', 'log_collector_gap', 'log_anchor_unavailable'];
   return page.diagnostics.every((item: unknown) => isObject(item) && codes.includes(String(item.code)) && (item.count === null || (Number.isSafeInteger(item.count) && Number(item.count) >= 0)));
 }

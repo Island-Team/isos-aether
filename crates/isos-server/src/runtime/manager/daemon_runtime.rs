@@ -9,7 +9,6 @@ pub(crate) fn daemon(
   // A manager session boundary is explicit; one-shot CLI reads must not
   // silently rotate the pre-run scope between commands.
   log_store::LogStore::new(paths, deployment)?.begin_manager_session()?;
-  let _owner_logs = crate::runtime::owners::owner_services::OwnerLogPump::start(paths, deployment)?;
   let mut service_manager = services::ServiceManager::new(paths, deployment)?;
   let intake = super::socket::RequestIntake::start(listener)?;
   if !INTERRUPTED.load(Ordering::SeqCst)

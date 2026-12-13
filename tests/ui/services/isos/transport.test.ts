@@ -1,9 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createIsosClient, isLoopbackOrigin } from '@/services/isos/transport';
+import { createIsosClient, isLoopbackOrigin, isosSocketUrl } from '@/services/isos/transport';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('shared IsOS transport', () => {
+  it('resolves HTTP and WebSocket paths from an origin with a trailing slash', async () => {
+    const origin = 'http://127.0.0.1:17000/';
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ schema_version: '0.1.0', ok: true, data: {}, error: null }) });
+    vi.stubGlobal('fetch', fetchMock);
+    await createIsosClient(origin)('/graph');
+    expect(fetchMock.mock.calls[0][0]).toBe('http://127.0.0.1:17000/api/isos/v1/graph');
+    expect(isosSocketUrl(origin, '/runtime/status/ws').href).toBe('ws://127.0.0.1:17000/api/isos/v1/runtime/status/ws');
+  });
+
   it('accepts only a loopback origin', () => {
     expect(isLoopbackOrigin('http://127.0.0.1:17000')).toBe(true);
     expect(isLoopbackOrigin('https://127.0.0.1:17000')).toBe(false);

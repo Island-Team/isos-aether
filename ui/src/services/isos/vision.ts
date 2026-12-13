@@ -1,9 +1,10 @@
 import type { VisionBinding as BaseVisionBinding, ImageFrame, GraphVisionFrame, BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.7';
 export type { ImageFrame, GraphVisionFrame, BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.7';
 import type { FreeCameraCapability } from '../../../../contract/isos/client/monitor.v0.2.0';
-export interface VisionBinding extends BaseVisionBinding { control?: FreeCameraCapability }
+export interface VisionBinding extends BaseVisionBinding { single_frame?: boolean; control?: FreeCameraCapability }
 export interface VisionBindings { run_id: string; revision: string; bindings: VisionBinding[] }
 import { request, resolveIsosApiOrigin } from './api-client';
+import { isosSocketUrl } from './transport';
 
 const MONITOR_PATH = /^isos\/ui\/monitor\/[A-Za-z0-9_.-]+$/;
 const TRANSFER_PATH = /^eos\/(?:[A-Za-z0-9_.-]+\/)?interface\/egress\/[A-Za-z0-9_.-]+$/;
@@ -11,6 +12,7 @@ const SOURCE_PATH = /^eos\/(?:[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]
 export function validVisionBinding(value: unknown): value is VisionBinding {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<VisionBinding>;
+  if (item.single_frame !== undefined && typeof item.single_frame !== 'boolean') return false;
   if (item.control !== undefined) {
     const control = item.control;
     if (!control || !/^isos\/ui\/control\/[A-Za-z0-9_.-]+$/.test(control.control_node) || !/^eos\/(?:[A-Za-z0-9_.-]+\/)?interface\/ingress\/[A-Za-z0-9_.-]+$/.test(control.ingress_path) || control.mode !== 'free_fly' || !['position_limit', 'pitch_limit_deg', 'default_speed', 'max_speed', 'max_rate_hz', 'lease_ms'].every((name) => typeof control[name as keyof typeof control] === 'number' && Number.isFinite(control[name as keyof typeof control]) && Number(control[name as keyof typeof control]) > 0) || control.pitch_limit_deg > 89 || control.default_speed > control.max_speed || control.max_rate_hz > 30) return false;
@@ -23,9 +25,7 @@ export async function getGraphVisionBindings(): Promise<VisionBindings> {
   return value;
 }
 export async function graphVisionSocketUrl(): Promise<string> {
-  const url = new URL(`${await resolveIsosApiOrigin(true)}/api/isos/v1/vision/ws`);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  return url.toString();
+  return isosSocketUrl(await resolveIsosApiOrigin(true), '/vision/ws').toString();
 }
 /** Legacy JSON decoder; callers exceeding the default must pass their admitted byte limit. */
 export function decodeGraphVisionFrame(value: unknown, binding: VisionBinding, runId: string, revision: string, admittedPayloadBytes = 20 * 1024 * 1024): Blob {
@@ -64,7 +64,7 @@ export function decodeBinaryVisionFrame(packet: ArrayBuffer, binding: VisionBind
   if (headerLength < 1 || headerLength > 4096 || 4 + headerLength + 4 > bytes.length) throw new Error('frame_invalid');
   const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(4, 4 + headerLength))) as BinaryVisionFrame;
   if (value.op !== 'frame' || value.run_id !== runId || value.revision !== revision || value.monitor_path !== binding.monitor_path || value.transfer_path !== binding.transfer_path || value.source_path !== binding.source_path) throw new Error('frame_identity_mismatch');
-  if (!Number.isSafeInteger(value.output_sequence) || value.output_sequence < 0 || value.encoding !== 'jpeg' || !Number.isSafeInteger(value.width_px) || value.width_px < 1 || !Number.isSafeInteger(value.height_px) || value.height_px < 1 || !Number.isSafeInteger(value.sample?.sequence) || value.sample.sequence < 0 || typeof value.sample.frame_id !== 'string' || !value.sample.frame_id || value.sample.frame_id.length > 128 || !Number.isSafeInteger(value.sample.source_time_ns) || typeof value.sample.clock !== 'string') throw new Error('frame_invalid');
+  if (!Number.isSafeInteger(value.output_sequence) || value.output_sequence < 0 || value.encoding !== 'jpeg' || !Number.isSafeInteger(value.width_px) || value.width_px < 1 || !Number.isSafeInteger(value.height_px) || value.height_px < 1 || !Number.isSafeInteger(value.sample?.sequence) || value.sample.sequence < 0 || typeof value.sample.frame_id !== 'string' || !value.sample.frame_id || value.sample.frame_id.length > 128 || (!Number.isInteger(value.sample.source_time_ns) || value.sample.source_time_ns < 0) || typeof value.sample.clock !== 'string') throw new Error('frame_invalid');
   const jpeg = bytes.subarray(4 + headerLength);
   // The authenticated server enforces the admitted source limit. Retain only
   // the producer packet's u32 framing bound here, with no arbitrary media cap.

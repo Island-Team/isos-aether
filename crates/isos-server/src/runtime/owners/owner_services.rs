@@ -1,9 +1,6 @@
 //! Idle owner setup services. Runtime workers remain behind the admitted Run path.
 
-use crate::{
-  app::config::{self, Paths},
-  runtime::{logs::LogStore, process::core_bins},
-};
+use crate::{app::config::Paths, runtime::process::core_bins};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{
@@ -15,10 +12,7 @@ use std::{
   },
   path::{Path, PathBuf},
   process::{Child, Command, Stdio},
-  sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-  },
+  sync::{Arc},
   thread::JoinHandle,
   time::{Duration, Instant},
 };
@@ -554,102 +548,6 @@ pub(crate) fn log_page(paths: &Paths, core: &str, after: u64) -> Result<Value> {
     "owner log page exceeds record bound"
   );
   Ok(page)
-}
-
-pub(crate) struct OwnerLogPump {
-  stop: Arc<AtomicBool>,
-  task: Option<JoinHandle<()>>,
-}
-
-impl OwnerLogPump {
-  pub(crate) fn start(paths: &Paths, deployment: &str) -> Result<Self> {
-    let store = LogStore::new(paths, deployment)?;
-    let paths = paths.clone();
-    let stop = Arc::new(AtomicBool::new(false));
-    let signal = stop.clone();
-    let deployment = deployment.to_owned();
-    let task = std::thread::spawn(move || {
-      let mut cursors = std::collections::BTreeMap::<String, u64>::new();
-      while !signal.load(Ordering::Relaxed) {
-        let selected = selected_keys(&paths, &deployment);
-        for batch in selected.chunks(8) {
-          let pages = std::thread::scope(|scope| {
-            let requests = batch
-              .iter()
-              .map(|core| {
-                let cursor_file = store
-                  .state_root()
-                  .join("owner-pool")
-                  .join(format!("{core}.cursor"));
-                let cursor = *cursors.entry(core.clone()).or_insert_with(|| {
-                  fs::read_to_string(&cursor_file)
-                    .ok()
-                    .and_then(|raw| raw.trim().parse().ok())
-                    .unwrap_or(0)
-                });
-                let paths = &paths;
-                let page = scope.spawn(move || log_page(paths, core, cursor));
-                (core, cursor, cursor_file, page)
-              })
-              .collect::<Vec<_>>();
-            requests
-              .into_iter()
-              .filter_map(|(core, cursor, cursor_file, task)| {
-                Some((core, cursor, cursor_file, task.join().ok()?.ok()?))
-              })
-              .collect::<Vec<_>>()
-          });
-          for (core, cursor, cursor_file, page) in pages {
-            let Some(next) = page["next_cursor"].as_u64() else {
-              continue;
-            };
-            let Some(entries) = page["entries"].as_array() else {
-              continue;
-            };
-            let selected: Vec<Value> = entries
-              .iter()
-              .filter_map(|entry| {
-                let mut entry = entry.clone();
-                let level = entry["level"].as_str()?;
-                entry["level"] = match level {
-                  "warning" => json!("warn"),
-                  "critical" => json!("error"),
-                  "info" | "warn" | "error" => json!(level),
-                  _ => return None,
-                };
-                Some(entry)
-              })
-              .collect();
-            if store
-              .append_owner_pool(protocol_core(core).unwrap_or("eos"), &selected)
-              .is_err()
-            {
-              continue;
-            }
-            if next != cursor
-              && config::atomic_write(&cursor_file, next.to_string().as_bytes()).is_ok()
-            {
-              cursors.insert(core.clone(), next);
-            }
-          }
-        }
-        std::thread::sleep(Duration::from_millis(250));
-      }
-    });
-    Ok(Self {
-      stop,
-      task: Some(task),
-    })
-  }
-}
-
-impl Drop for OwnerLogPump {
-  fn drop(&mut self) {
-    self.stop.store(true, Ordering::Relaxed);
-    if let Some(task) = self.task.take() {
-      let _ = task.join();
-    }
-  }
 }
 
 /// Bind a runtime HTTP request to the exact active owner from the durable run receipt.

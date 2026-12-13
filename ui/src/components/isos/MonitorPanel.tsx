@@ -34,11 +34,11 @@ function fit(geometry: Geometry, canvas: Size): Geometry {
 }
 
 /** Presentation geometry is scoped to the robot and never changes graph bytes. */
-export function MonitorPanel({ id, storageKey, title, lang, children, onClose }: { id: string; storageKey: string; title: string; lang: Language; children: React.ReactNode; onClose: () => void }): React.ReactElement {
+export function MonitorPanel({ id, storageKey, title, lang, children, onClose }: { id: string; storageKey: string; title: string; lang: Language; children: React.ReactNode; onClose?: () => void }): React.ReactElement {
   return <FloatingPanel key={`${storageKey}:panel:${id}`} storageKey={`${storageKey}:panel:${id}`} defaults={{ x: id === 'logs' ? 24 : 460, y: 64, width: id === 'logs' ? 560 : 440, height: 440 }} title={title} lang={lang} onClose={onClose}>{children}</FloatingPanel>;
 }
 
-function FloatingPanel({ storageKey, defaults, title, lang, children, onClose }: { storageKey: string; defaults: Geometry; title: string; lang: Language; children: React.ReactNode; onClose: () => void }): React.ReactElement {
+function FloatingPanel({ storageKey, defaults, title, lang, children, onClose }: { storageKey: string; defaults: Geometry; title: string; lang: Language; children: React.ReactNode; onClose?: () => void }): React.ReactElement {
   const panel = useRef<HTMLElement>(null);
   const gesture = useRef<{ startX: number; startY: number; origin: Geometry; latest: Geometry } | null>(null);
   const [preferred, setPreferred] = useState(() => readGeometry(storageKey, defaults));
@@ -107,7 +107,7 @@ function FloatingPanel({ storageKey, defaults, title, lang, children, onClose }:
   return <section ref={panel} className="monitor-panel" aria-label={title} style={{ left: geometry.x, top: geometry.y, width: geometry.width, height: geometry.height }}>
     <header>
       <button type="button" className="monitor-panel__drag" aria-label={lang === 'cn' ? `移动${title}` : `Move ${title}`} {...controls(false)}>⠿ {title}</button>
-      <button type="button" aria-label={lang === 'cn' ? `关闭${title}` : `Close ${title}`} onClick={onClose}>×</button>
+      {onClose && <button type="button" aria-label={lang === 'cn' ? `关闭${title}` : `Close ${title}`} onClick={onClose}>×</button>}
     </header>
     <div className="monitor-panel__content">{children}</div>
     <button type="button" className="monitor-panel__resize" aria-label={lang === 'cn' ? `调整${title}大小` : `Resize ${title}`} {...controls(true)}>◢</button>

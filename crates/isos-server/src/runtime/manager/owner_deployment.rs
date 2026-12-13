@@ -1240,6 +1240,7 @@ pub(crate) fn run(
   verify_run_graph(paths, name, &graph_path, &revision)?;
   run_stage(paths, name, "launch_selection", selection_started, true);
   progress.finish(true);
+  crate::runtime::logs::LogStore::replace_runtime_logs(paths, name)?;
   // An admitted run supersedes any previous deployment Stop evidence.
   match fs::remove_file(last_stop_path(paths, name)) {
     Ok(()) => {}

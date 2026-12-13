@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defaultPreferences } from '@/components/isos/preferences';
 import type { NodeGraph, ProcessStatus } from '@/services/isos/node-graph';
 import { GraphVision } from '@/components/isos/GraphVision';
+vi.mock('@/components/isos/IsosLogsPanel', () => ({ IsosLogsPanel: ({ visible }: { visible: boolean }) => <div role="log" data-visible={visible} /> }));
 const revision = 'a'.repeat(64);
 const binding = { monitor_path: 'isos/ui/monitor/front', transfer_path: 'eos/interface/egress/front', source_path: 'eos/hardware/camera/front', label: 'Front', interval_ms: 200 };
 const monitorProps = { preferences: defaultPreferences(), onChange: () => undefined };
@@ -116,4 +117,37 @@ it('rejects a malformed repeated frame before retaining the image', async () => 
   expect(container.querySelector('img')).toBeNull();
   expect(container.textContent).toContain('jpeg_invalid');
   expect(container.textContent).not.toContain('Received frame');
+});
+
+it('retains a completed single-frame subscription during a data-admitted degraded run', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      schema_version: '0.1.0', ok: true, error: null,
+      data: { run_id: 'run-1', revision, bindings: [{ ...binding, single_frame: true }] },
+    }),
+  })));
+  const degraded: ProcessStatus = { ...status, state: 'degraded', data_admission_open: true };
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={degraded} visible />));
+  const socket = Socket.all[0];
+  const frame = { sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'front-1' }, width_px: 640, height_px: 480, encoding: 'jpeg', data: btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xd9)) };
+  await act(async () => socket.onmessage?.({ data: packet(frame, 0) }));
+  await act(async () => socket.onclose?.());
+  expect(container.querySelector('img')?.getAttribute('src')).toBe('blob:front');
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(Socket.all).toHaveLength(1);
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={{ ...degraded, data_admission_open: false }} visible />));
+  expect(container.querySelector('img')).toBeNull();
+});
+
+it('keeps logs live with no camera graph or while camera subscriptions are fenced', async () => {
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={null} revision="" status={null} visible={false} />));
+  expect(container.querySelector('[role="log"]')?.getAttribute('data-visible')).toBe('true');
+  expect(container.querySelector('button[aria-label="Close Logs"]')).toBeNull();
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={'b'.repeat(64)} status={status} visible />));
+  expect(container.querySelector('[role="log"]')?.getAttribute('data-visible')).toBe('true');
+  expect(container.textContent).toContain('Waiting for the selected graph to run');
+  expect(Socket.all).toHaveLength(0);
 });

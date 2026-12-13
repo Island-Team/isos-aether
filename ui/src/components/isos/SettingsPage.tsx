@@ -23,7 +23,7 @@ const COPY = {
     startPages: { graph: 'Node graph (2D)', monitor: 'Monitor', home: 'Home' },
     remember: 'Remember the last page',
     rememberHint: 'A first launch opens the default page; later launches restore the page you used last.',
-    monitor: 'Monitor', logs: 'Logs', model: 'Model status', opacity: 'Panel opacity', reset: 'Reset panel layout',
+    monitor: 'Monitor', model: 'Model status', opacity: 'Panel opacity', reset: 'Reset panel layout',
     terminal: 'Terminal client',
     tuiTitle: 'TUI',
     tuiDescription: 'Start the terminal workbench from here.',
@@ -49,7 +49,7 @@ const COPY = {
     startPages: { graph: '节点图（2D）', monitor: '监控', home: '首页' },
     remember: '记住上次打开的页面',
     rememberHint: '首次启动打开默认页面；之后启动恢复上次使用的页面。',
-    monitor: '监控', logs: '日志', model: '模型状态', opacity: '面板不透明度', reset: '重置面板布局',
+    monitor: '监控', model: '模型状态', opacity: '面板不透明度', reset: '重置面板布局',
     terminal: '终端客户端',
     tuiTitle: 'TUI',
     tuiDescription: '从这里启动终端工作台。',
@@ -119,10 +119,6 @@ export function SettingsPage({ lang, robotId, preferences, onChange, onLanguage 
       </section>
       <section className="isos-settings__section" aria-labelledby="isos-settings-monitor">
         <h2 id="isos-settings-monitor">{copy.monitor}</h2>
-        <label className="isos-settings__check">
-          <input type="checkbox" checked={preferences.monitorLogs} onChange={(event) => onChange({ monitorLogs: event.target.checked })} />
-          {copy.logs}
-        </label>
         <label className="isos-settings__check">
           <input type="checkbox" checked={preferences.monitorModel} onChange={(event) => onChange({ monitorModel: event.target.checked })} />
           {copy.model}

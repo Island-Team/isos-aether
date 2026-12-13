@@ -12,7 +12,7 @@ function memoryStorage(initial: Record<string, string> = {}): PreferenceStorage 
 
 describe('app preferences', () => {
   it('defaults a first launch to the 2D node graph with the system theme', () => {
-    expect(defaultPreferences()).toEqual({ version: 1, theme: 'system', accent: 'teal', language: null, startPage: 'graph', rememberLastPage: true, lastPage: null, monitorLogs: false, monitorModel: true, monitorOpacity: 80 });
+    expect(defaultPreferences()).toEqual({ version: 1, theme: 'system', accent: 'teal', language: null, startPage: 'graph', rememberLastPage: true, lastPage: null, monitorModel: true, monitorOpacity: 80 });
   });
 
   it('reads defaults when nothing is stored', () => {

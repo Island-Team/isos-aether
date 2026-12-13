@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import ReactFlow, { Background, Handle, MiniMap, Position, ReactFlowProvider, SelectionMode, useUpdateNodeInternals, type Connection, type Edge, type Node, type NodeChange, type NodeProps, type ReactFlowInstance } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { catalogTypeKey, combineNodeTypeCatalogs, type NodeOptions, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNodeTypes, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, getGraphLayout, putGraphLayout, getNodeGraph, getInstalledPackages, getProcessStatus, getSystemHealth, getCoreReadiness, getCoreSetupIdentity, type CoreSetupIdentity, getNodeOptions, graphCatalogReadOnlyReason, graphPackageSlots, installedPackageKey, installedPackageLabel, installedPackageMatches, isUuidInstalledPackage, nodeGraphHasEditableShape, nodeGraphReadOnlyReason, validateConnection, validateNodeGraph, type EosPoolDefinition, type CoreReadiness, type CoreReadinessEntry, type DataTypeDefinition, type GraphPoolEntry, type InstalledPackage, type NodeGraph, type NodeGraphDiagnostic, type NodeInstance, type NodeTypeCatalog, type NodeTypeDefinition, type ProcessStatus, type SystemHealth, type ValidatedEdge } from '@/services/isos/node-graph';
+import { catalogTypeKey, combineNodeTypeCatalogs, type NodeOptions, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNodeTypes, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, getGraphLayout, putGraphLayout, getNodeGraph, getInstalledPackages, getProcessStatus, getSystemHealth, getCoreReadiness, getCoreSetupIdentity, type CoreSetupIdentity, getNodeOptions, graphCatalogReadOnlyReason, graphPackageSlots, installedPackageKey, installedPackageLabel, installedPackageSelectionCandidate, isUuidInstalledPackage, nodeGraphHasEditableShape, nodeGraphReadOnlyReason, validateConnection, validateNodeGraph, type EosPoolDefinition, type CoreReadiness, type CoreReadinessEntry, type DataTypeDefinition, type GraphPoolEntry, type InstalledPackage, type NodeGraph, type NodeGraphDiagnostic, type NodeInstance, type NodeTypeCatalog, type NodeTypeDefinition, type ProcessStatus, type SystemHealth, type ValidatedEdge } from '@/services/isos/node-graph';
 import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import type { Language } from '@/types';
 import { hasActiveDeployment } from './deployment-phase';
@@ -20,7 +20,6 @@ import { browserLog } from '@/services/isos/browser-logs';
 import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
 import { newEventId } from '@/services/isos/event-identity';
 import { getButtonActivationResult, sendButtonActivation, type ButtonActivationResult } from '@/services/isos/node-events';
-import { IsosApiError } from '@/services/isos/api-client';
 import { draftValidationStamp, validationDisplayIsCurrent, validationResponseIsCurrent, type DraftValidationStamp } from './draft-validation';
 import { CatalogSelector, settingOptionGroup, unavailableSelections } from './CatalogSelector';
 import { CatalogBrowser, packageAccent, packagePin } from './CatalogBrowser';
@@ -36,9 +35,10 @@ import { pickCardFields } from './card-settings';
 import { RobotCommand } from './RobotCommand';
 import { robotSessionTarget } from './robot-session';
 import { PartBindingEditor } from './PartBindingEditor';
+import { IsosApiError } from '@/services/isos/transport';
 import './node-graph-manager.scss';
 
-interface Props { lang: Language; visible?: boolean; onDirtyChange?: (dirty: boolean) => void; onNoticesChange?: (notices: { text: string; level: UiMessageLevel }[]) => void; onOpenPanel?: (name: 'logs') => void; onOpenPage?: (name: 'ei' | 'eos') => void; onStopIntent?: (runId: string | null) => void; onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void }
+interface Props { lang: Language; visible?: boolean; onDirtyChange?: (dirty: boolean) => void; onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void; onNoticesChange?: (notices: { text: string; level: UiMessageLevel }[]) => void; onOpenPanel?: (name: 'logs') => void; onOpenPage?: (name: 'ei' | 'eos') => void; onStopIntent?: (runId: string | null) => void; onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void }
 type InspectorTarget = 'none' | 'package' | 'type' | 'node' | 'edge' | 'multi';
 interface FlowData { pools?: Record<string, EosPoolDefinition>; poolBudget?: number; onPool?: (id: string, limits?: WriterPoolLimits) => void; entry: GraphNode; entries?: GraphNode[]; readOnly?: boolean; onPart?: (binding: PartBinding) => void; onSettings?: (settings: Record<string, unknown>) => void; options?: NodeOptions | null; optionsCurrent?: boolean; error: boolean; mirrored: boolean; lane?: 'forward' | 'return'; lang: Language; dataTypes: DataTypeDefinition[]; currentRun?: boolean; runId?: string | null; activeRevision?: string | null; monitorReading?: ArmMonitorReading; onSelect?: (path: string) => void }
 const COPY = {
@@ -617,7 +617,7 @@ function NodeInspector({ entry, graph, onGraphChange, entries, dataTypes, lang, 
   </section>;
 }
 
-export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNoticesChange, onOpenPanel, onOpenPage, onStopIntent, onStopOutcome }: Props): React.ReactElement {
+export function NodeGraphManager({ lang, visible = true, onDirtyChange, onMonitorGraphChange, onNoticesChange, onOpenPanel, onOpenPage, onStopIntent, onStopOutcome }: Props): React.ReactElement {
   const copy = COPY[lang];
   const [graph, setGraph] = useState<NodeGraph | null>(null);
   const [rawGraph, setRawGraph] = useState<unknown>(null);
@@ -661,6 +661,12 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [frontNode, setFrontNode] = useState<string | null>(null);
   const setMessage = (text: string, error = false): void => { publishUiMessage(text, error ? 'error' : 'info'); };
+  const showApplyError = (error: unknown): void => {
+    const recorded = error instanceof IsosApiError
+      && error.code === 'generated_missing_input' && !!error.correlationId
+      && error.correlationId !== 'correlation_unavailable';
+    publishUiMessage(error instanceof Error ? error.message : String(error), 'error', !recorded);
+  };
   const [optionSnapshot, setOptionSnapshot] = useState<OptionSnapshot | null>(null);
   const [optionErrorDraft, setOptionErrorDraft] = useState('');
   const [optionErrorReason, setOptionErrorReason] = useState('');
@@ -751,6 +757,9 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
   const [viewOpen, setViewOpen] = useState(false);
   useEffect(() => { const resize = (): void => setViewportWidth(window.innerWidth); window.addEventListener('resize', resize); return () => window.removeEventListener('resize', resize); }, []);
   const dirty = Boolean(graph && JSON.stringify(graph) !== saved);
+  useEffect(() => {
+    onMonitorGraphChange?.(graph ? { graph, revision: dirty ? '' : revision } : null);
+  }, [graph, dirty, revision, onMonitorGraphChange]);
   const layoutDirty = Boolean(savedLayout && savedLayout !== JSON.stringify({ positions, mirrors }));
   const currentGraphFormat = graph?.version === '0.2.1' && !!graph.robots && !!graph.eos_instances;
   const readOnly = !currentGraphFormat;
@@ -867,7 +876,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
   const selectedPackage = installedPackages.find((entry) => installedPackageKey(entry) === selectedPackagePin);
   const packageSlots = graph ? graphPackageSlots(graph) : [];
   const packageCheckSelection = selectedPackage && graph && !dirty && poolName && poolFileExists && poolRevision
-    && packageSlots.some((slot) => installedPackageMatches(selectedPackage, slot))
+    && packageSlots.some((slot) => installedPackageSelectionCandidate(selectedPackage, slot))
     ? { graph: poolName, revision: poolRevision }
     : undefined;
   const selectedLibraryType = availableTypes.find((type) => catalogTypeKey(type) === typeId);
@@ -1323,7 +1332,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
     setMessage(newerDraft ? (lang === 'cn' ? '已保存先前版本，新的修改仍未保存。' : 'Earlier draft saved; newer edits remain unsaved.') : copy.saved);
     return newerDraft ? null : document.revision;
   };
-  const apply = async (): Promise<void> => { if (!graph || readOnly || busy || edgeInputInvalid) return; setBusy(true); try { await saveSnapshot(graph); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } finally { setBusy(false); } };
+  const apply = async (): Promise<void> => { if (!graph || readOnly || busy || edgeInputInvalid) return; setBusy(true); try { await saveSnapshot(graph); } catch (error) { showApplyError(error); } finally { setBusy(false); } };
   const running = hasActiveDeployment(processStatus);
   const primaryLabel = lang === 'cn' ? (dirty || layoutDirty ? (running ? '保存并重启' : '保存并运行') : (running ? '重启' : '保存并运行')) : (dirty || layoutDirty ? (running ? 'Save and Restart' : 'Save and Run') : (running ? 'Restart' : 'Save and Run'));
   const runPrimary = async (): Promise<void> => {
@@ -1348,7 +1357,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
       if (stopAtStart !== deploymentStopEpoch()) return;
       setProcessStatus(status);
       setMessage(processRunFeedback(status, operation, lang));
-    } catch (error) { if (stopAtStart === deploymentStopEpoch()) setMessage(error instanceof Error ? error.message : String(error), true); }
+    } catch (error) { if (stopAtStart === deploymentStopEpoch()) showApplyError(error); }
     finally { setRunPending(null); setBusy(false); }
   };
   const stop = async (): Promise<void> => {
@@ -1459,7 +1468,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
         <button type="button" disabled={readOnly || !nodeIdPattern.test(newRobotId) || !!graph.robots?.[newRobotId]} onClick={() => { edit((current) => ({ ...current, robots: { ...current.robots, [newRobotId]: { name: newRobotId } } })); setNewRobotId(''); }}>{lang === 'cn' ? '添加机器人' : 'Add robot'}</button>
         <h2>{lang === 'cn' ? 'EOS 实例' : 'EOS instances'}</h2>
         <label>{lang === 'cn' ? '节点目标实例' : 'Node destination instance'}<select value={eosInstance || ''} onChange={(event) => setEosInstanceSelection(event.target.value)}>{Object.entries(graph.eos_instances || {}).map(([id, instance]) => <option key={id} value={id}>{id} · {instance.robot_id}</option>)}</select></label>
-        {Object.entries(graph.eos_instances || {}).map(([id, instance]) => <label key={id}>{id} · {copy.robot}<select value={instance.robot_id} onChange={(event) => edit((current) => ({ ...current, eos_instances: { ...current.eos_instances, [id]: { robot_id: event.target.value } } }))}>{Object.keys(graph.robots || {}).map((robotId) => <option key={robotId} value={robotId}>{robotId}</option>)}</select></label>)}
+        {Object.entries(graph.eos_instances || {}).map(([id, instance]) => <label key={id}>{id} · {copy.robot}<select value={instance.robot_id} onChange={(event) => edit((current) => ({ ...current, eos_instances: { ...current.eos_instances, [id]: { ...current.eos_instances?.[id], robot_id: event.target.value } } }))}>{Object.keys(graph.robots || {}).map((robotId) => <option key={robotId} value={robotId}>{robotId}</option>)}</select></label>)}
         <label>{lang === 'cn' ? '新 EOS 实例 ID' : 'New EOS instance ID'}<input value={newEosInstanceId} onChange={(event) => setNewEosInstanceId(event.target.value.toLowerCase())} /></label>
         <button type="button" disabled={readOnly || !nodeIdPattern.test(newEosInstanceId) || !!graph.eos_instances?.[newEosInstanceId]} onClick={() => { edit((current) => ({ ...current, eos_instances: { ...current.eos_instances, [newEosInstanceId]: { robot_id: current.eos_instances?.[eosInstance || '']?.robot_id || Object.keys(current.robots || {})[0] } }, cores: { ...current.cores, [`eos/${newEosInstanceId}`]: { layers: {} } } })); setEosInstanceSelection(newEosInstanceId); setNewEosInstanceId(''); }}>{lang === 'cn' ? '添加 EOS 实例' : 'Add EOS instance'}</button>
       </> : <><h2>{copy.robot}</h2><label>{copy.id}<input value={graph.robot.id} onChange={(event) => edit((current) => ({ ...current, robot: { ...current.robot, id: event.target.value } }))} /></label><label>{copy.name}<input value={graph.robot.name} onChange={(event) => edit((current) => ({ ...current, robot: { ...current.robot, name: event.target.value } }))} /></label></>)}</aside>

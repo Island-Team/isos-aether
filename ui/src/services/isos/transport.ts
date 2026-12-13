@@ -30,6 +30,15 @@ export function isLoopbackOrigin(origin: string): boolean {
   } catch { return false; }
 }
 
+const API_PREFIX = '/api/isos/v1';
+
+export function isosSocketUrl(origin: string, path: string): URL {
+  if (!isLoopbackOrigin(origin)) throw new Error('IsOS API origin must be http://127.0.0.1:<port>.');
+  const url = new URL(API_PREFIX + path, origin);
+  url.protocol = 'ws:';
+  return url;
+}
+
 export function createIsosClient(origin: string): <T>(path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<T> {
   if (!isLoopbackOrigin(origin)) throw new Error('IsOS API origin must be http://127.0.0.1:<port>.');
   return async <T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> => {
@@ -42,7 +51,7 @@ export function createIsosClient(origin: string): <T>(path: string, method?: str
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         mode: 'cors', targetAddressSpace: 'loopback',
       };
-      response = await fetch(`${origin}/api/isos/v1${path}`, options);
+      response = await fetch(new URL(API_PREFIX + path, origin).href, options);
     } catch {
       throw new Error(`Cannot reach IsOS at ${origin}. Run isos serve and check the service address and port.`);
     }

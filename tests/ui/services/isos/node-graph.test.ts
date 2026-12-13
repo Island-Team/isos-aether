@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyNodeGraph, combineNodeTypeCatalogs, controlProcesses, stopProcesses, getCoreReadiness, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNewNodeGraph, getGraphLayout, putGraphLayout, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, graphCatalogReadOnlyReason, graphPackagePins, getPackageConfig, putPackageConfig, validatePackageConfig, previewBackendLink, previewPackageDownload, getInstalledPackages, installedPackageMatches, installedPackageKey, getCurrentLogPage, getNodeOptions, getNodeSets, installBackend, linkBackend, nodeGraphReadOnlyReason, previewNodeSet, validateNodeGraph, type NodeGraph, type NodeSetDefinition, type NodeTypeDefinition } from '@/services/isos/node-graph';
+import { applyNodeGraph, combineNodeTypeCatalogs, controlProcesses, stopProcesses, getCoreReadiness, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNewNodeGraph, getGraphLayout, putGraphLayout, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, graphCatalogReadOnlyReason, graphPackagePins, getPackageConfig, putPackageConfig, validatePackageConfig, previewBackendLink, previewPackageDownload, getInstalledPackages, installedPackageMatches, installedPackageSelectionCandidate, installedPackageKey, getCurrentLogPage, getNodeOptions, getNodeSets, installBackend, linkBackend, nodeGraphReadOnlyReason, previewNodeSet, validateNodeGraph, type NodeGraph, type NodeSetDefinition, type NodeTypeDefinition } from '@/services/isos/node-graph';
 import { request } from '@/services/isos/api-client';
 import demoGraph from '../../../../config/graph-pool/demo.nodes.json';
 
@@ -368,6 +368,9 @@ describe('generic package acquisition API', () => {
     expect(installedPackageKey(historical)).toBe(`${uuid}@${version}`);
     expect(installedPackageMatches(historical, { id, version })).toBe(false);
     expect(installedPackageMatches(historical, { id, version, binding })).toBe(true);
+    const oldBinding = { ...binding, center: { ...center, source: 'previous-center' } };
+    expect(installedPackageMatches(historical, { id, version, binding: oldBinding })).toBe(false);
+    expect(installedPackageSelectionCandidate(historical, { id, version, binding: oldBinding })).toBe(true);
     expect(installedPackageMatches(historical, {
       id, version, binding: { ...binding, payload_sha256: 'e'.repeat(64) },
     })).toBe(false);
