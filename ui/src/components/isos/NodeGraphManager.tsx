@@ -38,7 +38,7 @@ import { robotSessionTarget } from './robot-session';
 import { PartBindingEditor } from './PartBindingEditor';
 import './node-graph-manager.scss';
 
-interface Props { lang: Language; visible?: boolean; onDirtyChange?: (dirty: boolean) => void; onNoticesChange?: (notices: { text: string; level: UiMessageLevel }[]) => void; onOpenPanel?: (name: 'logs') => void; onOpenPage?: (name: 'ei' | 'eos') => void; onStopIntent?: (runId: string | null) => void; onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void }
+interface Props { lang: Language; visible?: boolean; onDirtyChange?: (dirty: boolean) => void; onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void; onNoticesChange?: (notices: { text: string; level: UiMessageLevel }[]) => void; onOpenPanel?: (name: 'logs') => void; onOpenPage?: (name: 'ei' | 'eos') => void; onStopIntent?: (runId: string | null) => void; onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void }
 type InspectorTarget = 'none' | 'package' | 'type' | 'node' | 'edge' | 'multi';
 interface FlowData { pools?: Record<string, EosPoolDefinition>; poolBudget?: number; onPool?: (id: string, limits?: WriterPoolLimits) => void; entry: GraphNode; entries?: GraphNode[]; readOnly?: boolean; onPart?: (binding: PartBinding) => void; onSettings?: (settings: Record<string, unknown>) => void; options?: NodeOptions | null; optionsCurrent?: boolean; error: boolean; mirrored: boolean; lane?: 'forward' | 'return'; lang: Language; dataTypes: DataTypeDefinition[]; currentRun?: boolean; runId?: string | null; activeRevision?: string | null; monitorReading?: ArmMonitorReading; onSelect?: (path: string) => void }
 const COPY = {
@@ -617,7 +617,7 @@ function NodeInspector({ entry, graph, onGraphChange, entries, dataTypes, lang, 
   </section>;
 }
 
-export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNoticesChange, onOpenPanel, onOpenPage, onStopIntent, onStopOutcome }: Props): React.ReactElement {
+export function NodeGraphManager({ lang, visible = true, onDirtyChange, onMonitorGraphChange, onNoticesChange, onOpenPanel, onOpenPage, onStopIntent, onStopOutcome }: Props): React.ReactElement {
   const copy = COPY[lang];
   const [graph, setGraph] = useState<NodeGraph | null>(null);
   const [rawGraph, setRawGraph] = useState<unknown>(null);
@@ -751,6 +751,9 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
   const [viewOpen, setViewOpen] = useState(false);
   useEffect(() => { const resize = (): void => setViewportWidth(window.innerWidth); window.addEventListener('resize', resize); return () => window.removeEventListener('resize', resize); }, []);
   const dirty = Boolean(graph && JSON.stringify(graph) !== saved);
+  useEffect(() => {
+    onMonitorGraphChange?.(graph ? { graph, revision: dirty ? '' : revision } : null);
+  }, [graph, dirty, revision, onMonitorGraphChange]);
   const layoutDirty = Boolean(savedLayout && savedLayout !== JSON.stringify({ positions, mirrors }));
   const currentGraphFormat = graph?.version === '0.2.1' && !!graph.robots && !!graph.eos_instances;
   const readOnly = !currentGraphFormat;

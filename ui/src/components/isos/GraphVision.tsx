@@ -28,9 +28,9 @@ function hasMonitorFence(status: ProcessStatus | null, revision: string): boolea
     && revision === status.saved_revision && revision === status.active_revision;
 }
 
-type Phase = 'stopped' | 'stale' | 'connecting' | 'waiting' | 'receiving' | 'unavailable' | 'disconnected';
+type Phase = 'stopped' | 'inactive' | 'connecting' | 'waiting' | 'receiving' | 'unavailable' | 'disconnected';
 function VisionNodeView({ lang, monitor, revision, status, visible }: { lang: Language; monitor: VisionMonitor; revision: string; status: ProcessStatus | null; visible: boolean }): React.ReactElement {
-  const copy = lang === 'cn' ? { stopped: '已停止', stale: '运行图已过期', connecting: '正在连接', waiting: '等待画面', receiving: '正在接收画面', unavailable: '画面不可用', disconnected: '连接已断开', retry: '重试', received: '收到的画面', source: '相机来源', format: '格式', fps: '接收帧率', monitor: '监视节点', transfer: '传输节点', interval: '传输间隔', unbounded: '未设置', frame: '帧 ID', sequence: '捕获输出序号', sourceSequence: '源采样序号', clock: '源时钟', gap: '跳过的捕获输出', sampleInterval: '源采样间隔' } : { stopped: 'Stopped', stale: 'Running graph is stale', connecting: 'Connecting', waiting: 'Waiting for frame', receiving: 'Receiving frames', unavailable: 'Frame unavailable', disconnected: 'Disconnected', retry: 'Retry', received: 'Received frame', source: 'Camera source', format: 'Format', fps: 'Delivered FPS', monitor: 'Monitor node', transfer: 'Transfer node', interval: 'Transfer interval', unbounded: 'Unset', frame: 'Frame ID', sequence: 'Capture output sequence', sourceSequence: 'Source sample sequence', clock: 'Source clock', gap: 'Skipped capture outputs', sampleInterval: 'Source sample interval' };
+  const copy = lang === 'cn' ? { stopped: '已停止', inactive: '等待所选图启动', connecting: '正在连接', waiting: '等待画面', receiving: '正在接收画面', unavailable: '画面不可用', disconnected: '连接已断开', retry: '重试', received: '收到的画面', source: '相机来源', format: '格式', fps: '接收帧率', monitor: '监视节点', transfer: '传输节点', interval: '传输间隔', unbounded: '未设置', frame: '帧 ID', sequence: '捕获输出序号', sourceSequence: '源采样序号', clock: '源时钟', gap: '跳过的捕获输出', sampleInterval: '源采样间隔' } : { stopped: 'Stopped', inactive: 'Waiting for the selected graph to run', connecting: 'Connecting', waiting: 'Waiting for frame', receiving: 'Receiving frames', unavailable: 'Frame unavailable', disconnected: 'Disconnected', retry: 'Retry', received: 'Received frame', source: 'Camera source', format: 'Format', fps: 'Delivered FPS', monitor: 'Monitor node', transfer: 'Transfer node', interval: 'Transfer interval', unbounded: 'Unset', frame: 'Frame ID', sequence: 'Capture output sequence', sourceSequence: 'Source sample sequence', clock: 'Source clock', gap: 'Skipped capture outputs', sampleInterval: 'Source sample interval' };
   const [phase, setPhase] = useState<Phase>('stopped');
   const [error, setError] = useState('');
   const [image, setImage] = useState('');
@@ -58,7 +58,7 @@ function VisionNodeView({ lang, monitor, revision, status, visible }: { lang: La
       retryTimer = window.setTimeout(() => { retryTimer = null; if (!disposed && document.visibilityState === 'visible') setAttempt((value) => value + 1); }, delay);
     };
     clearImage(); setBinding(null); setError('');
-    if (!current || !status?.run_id) { retryCount.current = 0; setPhase(!visible || status?.state === 'stopped' ? 'stopped' : 'stale'); return () => { disposed = true; }; }
+    if (!current || !status?.run_id) { retryCount.current = 0; setPhase(!visible || status?.state === 'stopped' ? 'stopped' : 'inactive'); return () => { disposed = true; }; }
     const runId = status.run_id;
     setPhase('connecting');
     void (async () => {
@@ -121,7 +121,7 @@ function VisionNodeView({ lang, monitor, revision, status, visible }: { lang: La
 
 export function GraphVision({ lang, graph, revision, status, visible, preferences, onChange, onStop }: {
   lang: Language; graph: NodeGraph | null; revision: string; status: ProcessStatus | null; visible: boolean;
-  preferences: AppPreferences; onChange: (patch: Partial<Pick<AppPreferences, 'monitorLogs' | 'monitorModel'>>) => void;
+  preferences: AppPreferences; onChange: (patch: Partial<Pick<AppPreferences, 'monitorModel'>>) => void;
   onStop?: () => Promise<void>;
 }): React.ReactElement {
   const [tabVisible, setTabVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible');
@@ -140,7 +140,7 @@ export function GraphVision({ lang, graph, revision, status, visible, preference
   const hasModel = all.some((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');
   const storageKey = monitorStorageKey(graph?.robot.id);
   const overlays = <div className="monitor-overlays" style={{ '--monitor-opacity': `${preferences.monitorOpacity}%` } as React.CSSProperties}>
-    {preferences.monitorLogs && <MonitorPanel lang={lang} id="logs" storageKey={storageKey} title={lang === 'cn' ? '日志' : 'Logs'} onClose={() => onChange({ monitorLogs: false })}><IsosLogsPanel lang={lang} visible={observing} /></MonitorPanel>}
+    <MonitorPanel lang={lang} id="logs" storageKey={storageKey} title={lang === 'cn' ? '日志' : 'Logs'}><IsosLogsPanel lang={lang} visible={tabVisible} /></MonitorPanel>
     {hasModel && preferences.monitorModel && <MonitorPanel lang={lang} id="model" storageKey={storageKey} title={lang === 'cn' ? '模型状态' : 'Model status'} onClose={() => onChange({ monitorModel: false })}><ModelMonitor lang={lang} runId={status?.run_id} revision={revision} visible={current} /></MonitorPanel>}
   </div>;
   return <VisionCanvas onStop={onStop} overlays={overlays} lang={lang} storageKey={`isos-vision-v1:${graph?.robot.id || 'unknown'}:${monitors.map((item) => item.path).join(',')}`} views={monitors.map((monitor) => ({ ...monitor, content: <VisionNodeView lang={lang} monitor={monitor} revision={revision} status={status} visible={observing} /> }))}>

@@ -65,8 +65,10 @@ function App(): React.ReactElement {
   const [graphDirty, setGraphDirty] = useState(false);
   const [graphNotices, setGraphNotices] = useState<{ text: string; level: UiMessageLevel }[]>([]);
   const [status, setStatus] = useState<ProcessStatus | null>(null);
-  const [visionGraph, setVisionGraph] = useState<{ revision: string; graph: NodeGraph } | null>(null);
-  useEffect(() => subscribeSavedGraph(setVisionGraph), []);
+  const [savedGraph, setSavedGraph] = useState<{ revision: string; graph: NodeGraph } | null>(null);
+  useEffect(() => subscribeSavedGraph(setSavedGraph), []);
+  const [editorGraph, setEditorGraph] = useState<{ revision: string; graph: NodeGraph } | null>(null);
+  const visionGraph = editorGraph ?? savedGraph;
   const [connectionError, setConnectionError] = useState('');
   useEffect(() => { if (connectionError) publishUiMessage(connectionError, 'error'); }, [connectionError]);
   const [stopFeedback, setStopFeedback] = useState('');
@@ -105,9 +107,6 @@ function App(): React.ReactElement {
     return () => { disposed = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [stopFenceEpoch, onStatus]);
   const stopDeployment = async (): Promise<void> => { const before = status; onStopIntent(before?.run_id || null); try { const reply = await stopDeploymentConverged(); const after = await getProcessStatus().catch(() => null); const feedback = stopReplyFeedback(reply, before, lang, after); publishUiMessage(feedback.text, feedback.alert ? 'error' : 'info'); onStopOutcome(feedback, reply.terminal?.run_id || null); onStatus(after); } catch (error) { const feedback = stopFailureFeedback(error, lang); publishUiMessage(feedback.text, 'error'); onStopOutcome(feedback); } };
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('logs') === '1') updatePreferenceState({ monitorLogs: true });
-  }, [updatePreferenceState]);
   const [page, setPage] = useState<Page>(() => pageFromQuery() ?? resolveStartPage(initialPreferences));
   const openPage = (next: Page): void => {
     window.history.pushState({ page: next }, '', `/${lang}/isos${next === 'graph' ? '' : `?page=${next}`}`);
@@ -126,12 +125,12 @@ function App(): React.ReactElement {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   const labels = lang === 'cn' ? { home: '首页', graph: '节点图', eos: 'EOS', ei: 'EI', settings: '设置', language: '语言', stop: '停止部署', logs: '日志', monitor: '监控', vision: '视觉', control: '控制', connection: '连接', revision: '运行中修订', stale: '保存修订与运行中修订不同', unknownRun: '运行身份未知', draft: '有未应用的节点图修改' } : { home: 'Home', graph: 'Graph', eos: 'EOS', ei: 'EI', settings: 'Settings', language: 'Language', stop: 'Stop deployment', logs: 'Logs', monitor: 'Monitor', vision: 'Vision', control: 'Control', connection: 'Connection', revision: 'Active revision', stale: 'Saved and active revisions differ', unknownRun: 'Run identity unknown', draft: 'Unapplied graph edits' };
-  const showLogs = (): void => { openPage('monitor'); updatePreferenceState({ monitorLogs: true }); };
+  const showLogs = (): void => openPage('monitor');
   const visibleGraphNotices = page === 'graph' ? graphNotices.filter((notice) => !connectionError || !notice.text.includes(connectionError)) : [];
   return <div className="isos-workbench"><nav className="isos-workbench__nav" aria-label="IsOS"><a className="isos-workbench__brand" href="https://www.os-island.com" aria-label="Island website">ISOS<span> / Aether</span></a><div role="group" aria-label="Pages">{(['graph', 'monitor'] as Page[]).map((name) => <button type="button" key={name} className={page === name ? 'active' : ''} aria-current={page === name ? 'page' : undefined} onClick={() => openPage(name)}>{labels[name]}</button>)}</div><button type="button" className={page === 'settings' ? 'active' : ''} aria-current={page === 'settings' ? 'page' : undefined} onClick={() => openPage('settings')}>{labels.settings}</button><button type="button" className="isos-workbench__stop" onClick={() => void stopDeployment()}>{labels.stop}</button><button type="button" onClick={() => changeLanguage(lang === 'en' ? 'cn' : 'en')} aria-label={labels.language}>{lang === 'en' ? '中文' : 'EN'}</button></nav>
 
     {page === 'home' && <Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载首页…' : 'Loading Home…'}</p>}><IsosHome lang={lang} onOpenGraph={() => openPage('graph')} onOpenLogs={showLogs} onStopIntent={onStopIntent} onStopOutcome={onStopOutcome} graphDirty={graphDirty} /></Suspense>}
-    <div className="isos-workbench__graph-view" hidden={page !== 'graph'}><GraphErrorBoundary lang={lang} onOpenLogs={showLogs}><Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载节点图…' : 'Loading node graph…'}</p>}><NodeGraphManager lang={lang} visible={page === 'graph'} onDirtyChange={setGraphDirty} onNoticesChange={setGraphNotices} onOpenPanel={showLogs} onOpenPage={() => openPage('monitor')} onStopIntent={onStopIntent} onStopOutcome={onStopOutcome} /></Suspense></GraphErrorBoundary></div>
+    <div className="isos-workbench__graph-view" hidden={page !== 'graph'}><GraphErrorBoundary lang={lang} onOpenLogs={showLogs}><Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载节点图…' : 'Loading node graph…'}</p>}><NodeGraphManager lang={lang} visible={page === 'graph'} onDirtyChange={setGraphDirty} onMonitorGraphChange={setEditorGraph} onNoticesChange={setGraphNotices} onOpenPanel={showLogs} onOpenPage={() => openPage('monitor')} onStopIntent={onStopIntent} onStopOutcome={onStopOutcome} /></Suspense></GraphErrorBoundary></div>
     <Suspense fallback={null}><EosWorkbench lang={lang} onOpenGraph={() => openPage('graph')} pageVisible={false} graphDirty={graphDirty} onStatus={onStatus} onConnectionError={onConnectionError} /></Suspense>
     {page === 'monitor' && <GraphVision lang={lang} graph={visionGraph?.graph || null} revision={visionGraph?.revision || ''} status={status} visible={!isRunStopFenced(status?.run_id || null) && !graphDirty} preferences={preferences} onChange={updatePreferenceState} onStop={stopDeployment} />}
     {page === 'settings' && <SettingsPage lang={lang} robotId={visionGraph?.graph.robot.id} preferences={preferences} onChange={updatePreferenceState} onLanguage={changeLanguage} />}

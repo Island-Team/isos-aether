@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defaultPreferences } from '@/components/isos/preferences';
 import type { NodeGraph, ProcessStatus } from '@/services/isos/node-graph';
 import { GraphVision } from '@/components/isos/GraphVision';
+vi.mock('@/components/isos/IsosLogsPanel', () => ({ IsosLogsPanel: ({ visible }: { visible: boolean }) => <div role="log" data-visible={visible} /> }));
 const revision = 'a'.repeat(64);
 const binding = { monitor_path: 'isos/ui/monitor/front', transfer_path: 'eos/interface/egress/front', source_path: 'eos/hardware/camera/front', label: 'Front', interval_ms: 200 };
 const monitorProps = { preferences: defaultPreferences(), onChange: () => undefined };
@@ -139,4 +140,14 @@ it('retains a completed single-frame subscription during a data-admitted degrade
   expect(Socket.all).toHaveLength(1);
   await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={{ ...degraded, data_admission_open: false }} visible />));
   expect(container.querySelector('img')).toBeNull();
+});
+
+it('keeps logs live with no camera graph or while camera subscriptions are fenced', async () => {
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={null} revision="" status={null} visible={false} />));
+  expect(container.querySelector('[role="log"]')?.getAttribute('data-visible')).toBe('true');
+  expect(container.querySelector('button[aria-label="Close Logs"]')).toBeNull();
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={'b'.repeat(64)} status={status} visible />));
+  expect(container.querySelector('[role="log"]')?.getAttribute('data-visible')).toBe('true');
+  expect(container.textContent).toContain('Waiting for the selected graph to run');
+  expect(Socket.all).toHaveLength(0);
 });

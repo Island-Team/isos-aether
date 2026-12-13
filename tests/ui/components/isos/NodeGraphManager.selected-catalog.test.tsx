@@ -87,7 +87,7 @@ it('starts the applied Vision graph even if the catalog refresh fails', async ()
   await act(async () => root.unmount());
 });
 
-async function mount(onOpenPanel?: (name: 'logs') => void) {
+async function mount(onOpenPanel?: (name: 'logs') => void, onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   vi.stubGlobal('requestAnimationFrame', () => 1);
@@ -96,9 +96,26 @@ async function mount(onOpenPanel?: (name: 'logs') => void) {
   mocks.types.mockResolvedValue({ types: [], data_types: [] });
   const { NodeGraphManager } = await import('@/components/isos/NodeGraphManager');
   const container = document.createElement('div'); document.body.appendChild(container); const root = createRoot(container);
-  await act(async () => root.render(<NodeGraphManager lang="en" onOpenPanel={onOpenPanel} />));
+  await act(async () => root.render(<NodeGraphManager lang="en" onOpenPanel={onOpenPanel} onMonitorGraphChange={onMonitorGraphChange} />));
   return { container, root };
 }
+
+it('passes the editor-selected graph to Monitor before Apply or Run', async () => {
+  const camera = { id: 'front', node_type: 'isos.ui.monitor.camera@v0.2' };
+  const selected = { ...graph, cores: { ...graph.cores, isos: { layers: { ui: { groups: { monitor: { nodes: { front: camera } } } } } } } };
+  const revision = 'b'.repeat(64);
+  localStorage.setItem('isosui-graph-pool-last-name', 'camera-graph');
+  mocks.pool.mockResolvedValue({ graphs: [{ name: 'camera-graph', revision, version: '0.2.1' }] });
+  mocks.poolEntry.mockResolvedValue({ name: 'camera-graph', revision, graph: selected });
+  mocks.snapshot.mockResolvedValue(snapshot(status.saved_revision!));
+  mocks.status.mockResolvedValue(status);
+  const monitor = vi.fn();
+  const { root } = await mount(undefined, monitor);
+  expect(monitor).toHaveBeenLastCalledWith({ graph: selected, revision });
+  expect(mocks.apply).not.toHaveBeenCalled();
+  expect(mocks.control).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+});
 
 it('shows idle owner status without manual launch controls', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
