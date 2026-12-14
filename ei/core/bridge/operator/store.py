@@ -1,20 +1,8 @@
-"""Latest-snapshot exchanges for standalone resources.
+"""Replaceable snapshots for explicit operator projections.
 
-Each northbound replaceable-snapshot WebSocket (``/base``, ``/gimbal``, ...,
-``/context``) streams state produced elsewhere in the pipeline. These stores
-are the shared handoff: a producer publishes a validated snapshot and the
-WebSocket handler blocks for the next version, then serializes it.
-:class:`PartStore` mirrors ``SceneStore`` but is generic over any part
-snapshot that carries a monotonic ``sequence`` field; :class:`ContextStore`
-is keyed by an opaque version counter because prompt snapshots carry no
-sequence.
-
-The stores own no domain logic and validate nothing — producers must hand
-them already-validated models (contracts from ``ei.core.bridge.perception`` for
-parts, ``ei.core.cognition.context_types.ContextSnapshot`` for context,
-``ei.core.cognition.prompts.PromptsSnapshot`` for the assembled system prompt). Like the
-rest of ``ei.core.bridge.operator`` they project state other modules own; the producers live in
-``core/perception`` and ``core/context``.
+Producers publish validated models. Readers wait for newer snapshots by
+source sequence or store version. Part snapshots retain their source
+sequence, while context and prompt snapshots use store-owned versions.
 """
 
 from __future__ import annotations

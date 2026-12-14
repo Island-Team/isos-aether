@@ -217,12 +217,7 @@ export function catalogReloadGraph(
   return savedRevision === currentRevision ? currentGraph || savedGraph : null;
 }
 
-export function catalogSelectionBlocks(
-  graphVersion: string | undefined,
-  entries: GraphNode[],
-  options: NodeOptions | null,
-): boolean {
-  if (graphVersion !== '0.2.2') return false;
+export function catalogSelectionBlocks(entries: GraphNode[], options: NodeOptions | null): boolean {
   if (
     entries.some((entry) => {
       if (!entry.definition) return false;
@@ -236,12 +231,11 @@ export function catalogSelectionBlocks(
       .map((field) => ({ entry, field })),
   );
   if (selectors.some(({ field }) => field.selector?.provider === 'ui')) return true;
-  const remote = selectors.filter(({ field }) => field.selector?.provider !== 'ui');
   const adapters = entries.filter((entry) => entry.definition?.lifecycle === 'adapter');
-  if (!remote.length && !adapters.length) return !!unavailableSelections(options).length;
+  if (!selectors.length && !adapters.length) return !!unavailableSelections(options).length;
   if (!options || unavailableSelections(options).length) return true;
   return (
-    remote.some(({ entry, field }) => {
+    selectors.some(({ entry, field }) => {
       const group = settingOptionGroup(options, entry.path, field.name);
       const effective = entry.node.settings?.[field.name] ?? field.default;
       if (!group) return true;

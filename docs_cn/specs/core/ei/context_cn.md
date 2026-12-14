@@ -85,7 +85,7 @@ Link ingestion 会校验并保留完整的类型化 EOS 契约；context 不会�
 
 **机器人状态。** robot status：保留 mode、estop、电机/自主使能状态和 faults；省略持续变化的数值电量遥测。
 
-这只是面向模型的投影，不是有损 ingestion。全精度源快照仍提供给northbound part stream 和其他类型化消费者。当模型缺少可靠解释数值所需的参考坐标系、容差或策略时，这些字段不会进入语言上下文；这样可以减少 token 和高频 KV-cache 抖动。未来若定义了坐标系和阈值，语义 renderer 可以输出 `near_dock=true` 或 `arm_retracted=false` 等派生事实，而不是暴露缺乏解释的坐标。
+这只是面向模型的投影，不是有损 ingestion。类型化消费者仍可读取全精度源快照。当模型缺少可靠解释数值所需的参考坐标系、容差或策略时，这些字段不会进入语言上下文；这样可以减少 token 和高频 KV-cache 抖动。未来若定义了坐标系和阈值，语义 renderer 可以输出 `near_dock=true` 或 `arm_retracted=false` 等派生事实，而不是暴露缺乏解释的坐标。
 
 为了便于阅读，处理后的 link 数据在线性渲染前等价于以下 JSON。被省略的数值字段不会设置为 `null`，而是完全不存在；时间戳和标识符仅作说明。
 

@@ -336,7 +336,6 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
     group: 'base',
     kind: 'base',
     lifecycle: 'adapter' as const,
-    interaction_roles: ['publisher', 'service', 'action'] as const,
     capabilities: [],
     settings: [],
     inputs: [{ name: 'command', data_type: 'normalized_axes_command@v0.2', required: true }],
@@ -351,9 +350,8 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
       { name: 'observation', data_type: 'pose_state@v0.2', required: false },
     ],
   };
-  const global = { ...base, interaction_roles: [...base.interaction_roles] };
   const selected = {
-    ...global,
+    ...base,
     endpoints: [
       { name: 'command', role: 'service' as const, input: 'command', output: 'receipt' },
       {
@@ -365,7 +363,7 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
       },
     ],
   };
-  const catalog = combineNodeTypeCatalogs({ types: [selected] }, { types: [global] });
+  const catalog = combineNodeTypeCatalogs({ types: [selected] }, { types: [base] });
   const entry = {
     path: 'eos/primary/hardware/base/mobile-base',
     node: {
@@ -407,10 +405,9 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   expect(details.textContent).toContain('Feedback observation · pose_state@v0.2');
   expect(details.textContent).toContain('Debug enabled in graph · subject to owner admission');
   expect(details.textContent).toContain('Debug disabled in graph');
-  const legacy = { ...global, interaction_roles: undefined };
   await act(async () =>
     root.render(
-      <FlowNode {...props} data={{ ...props.data, entry: { ...entry, definition: legacy } }} />,
+      <FlowNode {...props} data={{ ...props.data, entry: { ...entry, definition: base } }} />,
     ),
   );
   expect(card.querySelector('[data-port-types="sub"]')).not.toBeNull();

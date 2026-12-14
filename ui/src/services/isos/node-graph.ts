@@ -452,10 +452,6 @@ export function graphPackageSlots(graph: NodeGraph): GraphPackageSlot[] {
 export async function getNodeGraph(): Promise<NodeGraphDocument> {
   return fromWireDocument(await request<GraphWireDocument>('/graph'));
 }
-/** Read the configured starter draft and its replacement fence. */
-export async function getNewNodeGraph(): Promise<NodeGraphDocument> {
-  return fromWireDocument(await request<GraphWireDocument>('/graph/new'));
-}
 export function getGraphPool(): Promise<{ graphs: GraphPoolEntry[] }> {
   return request('/graph-pool');
 }

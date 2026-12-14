@@ -195,35 +195,6 @@ fn clear_logs(root: &Path) -> Result<()> {
   Ok(())
 }
 
-pub(super) fn clear_legacy_pool(state: &Path) -> Result<()> {
-  let pool = state.join("owner-pool");
-  if !pool.try_exists()? {
-    return Ok(());
-  }
-  inspect_directory(&pool)?;
-  clear_logs(&pool)?;
-  for entry in fs::read_dir(&pool)? {
-    let entry = entry?;
-    let name = entry.file_name();
-    if !name.to_str().is_some_and(|name| {
-      name.strip_suffix(".cursor").is_some_and(valid_source)
-        || name.strip_suffix(".lock").is_some_and(log_file)
-    }) {
-      continue;
-    }
-    let meta = fs::symlink_metadata(entry.path())?;
-    ensure!(
-      meta.is_file() && meta.nlink() == 1 && meta.uid() == unsafe { libc::geteuid() },
-      "unsafe legacy log state"
-    );
-    fs::remove_file(entry.path())?;
-  }
-  if fs::read_dir(&pool)?.next().is_none() {
-    fs::remove_dir(pool)?;
-  }
-  Ok(())
-}
-
 /// Stop fences retired workers before maintenance. Preserve setup records in
 /// each producer pair and use the producer's locks to exclude idle-owner writes.
 pub(super) fn replace_runtime(

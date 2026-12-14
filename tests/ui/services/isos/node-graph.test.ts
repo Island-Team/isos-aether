@@ -4,7 +4,6 @@ import {
   combineNodeTypeCatalogs,
   getGraphCatalogSnapshot,
   getNodeDebugCapabilities,
-  getNewNodeGraph,
   getGraphLayout,
   putGraphLayout,
   getGraphPool,
@@ -287,15 +286,11 @@ describe('current graph reader', () => {
         outputs: [],
       };
     });
-    const blank = { ...demoGraph, nodes: {} };
     vi.mocked(request)
       .mockClear()
-      .mockResolvedValueOnce({ revision: 'old', graph: blank })
       .mockResolvedValueOnce({ graphs: [] })
       .mockResolvedValueOnce({ name: 'demo', revision: 'saved', graph: demoGraph })
       .mockResolvedValueOnce({ name: 'demo', revision: 'new', graph: demoGraph });
-    const draft = await getNewNodeGraph();
-    expect(nodeGraphReadOnlyReason(draft, [])).toBeNull();
     await getGraphPool();
     const entry = await getGraphPoolEntry('demo');
     expect(
@@ -303,7 +298,6 @@ describe('current graph reader', () => {
     ).toBeNull();
     await putGraphPoolEntry('demo', entry.revision, entry.graph);
     expect(vi.mocked(request).mock.calls).toEqual([
-      ['/graph/new'],
       ['/graph-pool'],
       ['/graph-pool/demo'],
       ['/graph-pool/demo', 'PUT', { schema_version: '0.1.0', revision: 'saved', graph: demoGraph }],

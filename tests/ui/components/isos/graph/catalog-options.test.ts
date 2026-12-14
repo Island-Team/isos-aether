@@ -90,7 +90,7 @@ it('offers the exact verified package adapter while its new hardware node is inc
     },
   ]);
   expect(
-    catalogSelectionBlocks(graph.version, graphNodes(graph, catalog.types), {
+    catalogSelectionBlocks(graphNodes(graph, catalog.types), {
       ...draftAdapterOptions(graph, catalog),
       setting_options: groups,
     }),

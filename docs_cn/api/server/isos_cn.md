@@ -49,7 +49,7 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 对于软件包相机，node-options 还从该准确版本且经过验证的软件包相机节点集配置提供 `adapter.settings.service_instance` 和 `adapter.settings.device_id` 选项。只有所选部署的服务配置和本机前提条件通过验证时，服务选项才可用；这不代表进程实时健康。不可用选项区分 `package_service_config_invalid`、`package_service_requirement_missing`、`package_service_requirement_invalid` 和 `package_service_undeclared`。原因指出声明的配置字段，不暴露私有路径或值。选择服务会清除原设备选择；选择设备会应用其声明的坐标系与适配器配置，并保留所选软件包锁定（包括 `source`）。新添加的相机没有隐式设备。已选值若不在经过验证的软件包中，仍显示为不可用；Apply 和 Run 会拒绝未声明的相机来源。
 
-归属方选择项分组保留 `node_path`、`setting`、草稿的 `selected` 值，以及带可用性和原因字段的有界 `options`。目录 sidecar 选择在每次请求中对每个精确软件包版本锁定只验证一次；当 EOS 或 EI 在草稿中不提供选择器时，跳过该归属方的选项预览。必要的归属方预览仍验证当前草稿。IsOS 在返回前检查归属范围和分组身份。工作台把响应绑定到当前草稿；归属方请求失败时，选择器保持不可用。草稿类型目录与选项使用同一批本地选定的 EOS/EI setup 适配器，即使持久化归属方仍运行较旧的已准入世代。预览可能过期，因此 Apply 会重新验证。存在持久化归属服务的套接字时使用该服务。EOS 实例尚无套接字时，使用已配置的设置适配器。被拒绝的 Apply 无法启动该草稿。
+设置选项组保留 `node_path`、`setting`、草稿的 `selected` 值，以及带可用性和原因字段的有界 `options`。IsOS 根据所选目录、草稿和已验证的软件包声明生成选项。工作台把响应绑定到当前草稿。响应仍包括空的 `primitive_bindings` 和 `targets` 数组。预览可能过期，Apply 会重新验证所选配置。
 
 图 `0.2.2` 的适配器节点会收到 `adapter.type` 选项组，按精确软件包版本与设备类别过滤。内置已编译族与已验证可加载族均可选择；不可用实现保留可见并附原因。软件包相机的服务／设备选项仍要求有效服务配置及本机依赖。同一请求内的相机节点复用软件包验证与服务依赖检查；下一请求重新检查。
 

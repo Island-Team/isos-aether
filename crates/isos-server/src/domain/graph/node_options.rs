@@ -34,24 +34,10 @@ fn all_instances(graph: &Value) -> Vec<(String, String, &Value)> {
   result
 }
 
-fn device_kind<'a>(catalog: &'a Value, node_type: &str) -> Option<&'a str> {
-  catalog["types"].as_array()?.iter().find(|entry| {
-    entry["id"] == node_type && entry["core"] == "isos" && entry["layer"] == "eos_hardware"
-  })?["kind"]
-    .as_str()
-}
-
-pub fn compose(graph: &Value, catalog: &Value) -> Result<Value> {
-  ensure!(
-    graph["version"] == "0.2.1" || graph["version"] == "0.3.1",
-    "node graph must be version 0.2.1 or 0.3.1"
-  );
+fn adapter_families(catalog: &Value) -> Result<Vec<Value>> {
   let families = catalog["adapter_families"]
     .as_array()
     .context("catalog lacks adapter_families")?;
-  let specs = catalog["primitive_specs"]
-    .as_array()
-    .context("catalog lacks primitive_specs")?;
   let mut adapter_families = Vec::new();
   for family in families {
     let compiled = family["compiled"].as_bool().unwrap_or(false);
@@ -69,96 +55,7 @@ pub fn compose(graph: &Value, catalog: &Value) -> Result<Value> {
             "supported_primitives":family.get("supported_primitives"),"available":available,"reason":reason
         }));
   }
-  let mut primitive_bindings = Vec::new();
-  for (kind, node_type) in [
-    ("base", "isos.eos_dispatcher.primitive_base@v0.2"),
-    (
-      "manipulator",
-      "isos.eos_dispatcher.primitive_manipulator@v0.2",
-    ),
-  ] {
-    if graph["version"] == "0.3.1" {
-      continue;
-    }
-    let primitives: Vec<_> = specs.iter().filter(|spec| spec["device_class"] == kind).map(|spec| json!({
-            "name":spec["name"],"version":spec["version"],"movement_type":spec["movement_type"],"description":spec["description"]
-        })).collect();
-    let available = catalog["types"]
-      .as_array()
-      .is_some_and(|types| types.iter().any(|entry| entry["id"] == node_type))
-      && !primitives.is_empty();
-    let movement_types: Vec<_> = primitives
-      .iter()
-      .map(|p| p["movement_type"].clone())
-      .collect();
-    primitive_bindings.push(json!({
-            "node_type":node_type,"device_kind":kind,"movement_types":movement_types,
-            "available":available,"reason":if available {Value::Null} else {json!("binding type or primitive implementation is unavailable")},"primitives":primitives
-        }));
-  }
-  let mut targets = Vec::new();
-  if let Some(cores) = graph["cores"].as_object() {
-    for (core_id, core) in cores {
-      if let Some(layers) = core["layers"].as_object() {
-        for (layer_id, layer) in layers {
-          if let Some(groups) = layer["groups"].as_object() {
-            for (group_id, group) in groups {
-              if let Some(nodes) = group["nodes"].as_object() {
-                for (node_id, node) in nodes {
-                  let Some(kind) = node["node_type"]
-                    .as_str()
-                    .and_then(|id| device_kind(catalog, id))
-                  else {
-                    continue;
-                  };
-                  let adapter_type = node["adapter"]["type"].as_str().unwrap_or("");
-                  let family = adapter_families
-                    .iter()
-                    .find(|family| family["id"] == adapter_type);
-                  let available = family.is_some_and(|family| {
-                    family["available"] == true
-                      && family["device_kinds"]
-                        .as_array()
-                        .is_some_and(|kinds| kinds.iter().any(|entry| entry == kind))
-                  });
-                  let movement_types: Vec<_> = specs
-                    .iter()
-                    .filter(|spec| {
-                      if spec["device_class"] != kind {
-                        return false;
-                      }
-                      family.is_none_or(|family| {
-                        family["supported_primitives"]
-                          .as_array()
-                          .is_none_or(|supported| {
-                            let identity = format!(
-                              "{}@{}",
-                              spec["name"].as_str().unwrap_or(""),
-                              spec["version"].as_str().unwrap_or("")
-                            );
-                            supported.iter().any(|entry| entry == &identity)
-                          })
-                      })
-                    })
-                    .map(|spec| spec["movement_type"].clone())
-                    .collect();
-                  targets.push(json!({
-                                        "path":format!("{core_id}/{layer_id}/{group_id}/{node_id}"),
-                                        "node_type":node["node_type"],"device_kind":kind,"adapter_type":adapter_type,
-                                        "movement_types":movement_types,"available":available,
-                                        "reason":if available {Value::Null} else {json!("selected adapter is unavailable or incompatible with device kind")}
-                                    }));
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  Ok(
-    json!({"adapter_families":adapter_families,"primitive_bindings":primitive_bindings,"targets":targets}),
-  )
+  Ok(adapter_families)
 }
 
 fn pointer_segment(segment: &str) -> String {
@@ -375,47 +272,6 @@ fn graph_selector_rows(graph: &Value, catalog: &Value, filter: &Value) -> Vec<Va
   rows
 }
 
-/// Project selectors from the current exact draft and exact verified package pins.
-fn needs_owner_options(graph: &Value, catalog: &Value, role: &str) -> bool {
-  let prefix = if role == "eos" { "eos_" } else { "ei_" };
-  graph["cores"]
-    .as_object()
-    .into_iter()
-    .flat_map(|cores| cores.iter())
-    .any(|(core_id, core)| {
-      core["layers"]
-        .as_object()
-        .into_iter()
-        .flat_map(|layers| layers.iter())
-        .any(|(layer_id, layer)| {
-          if core_id != role && !(core_id == "isos" && layer_id.starts_with(prefix)) {
-            return false;
-          }
-          layer["groups"]
-            .as_object()
-            .into_iter()
-            .flat_map(|groups| groups.values())
-            .any(|group| {
-              group["nodes"]
-                .as_object()
-                .into_iter()
-                .flat_map(|nodes| nodes.values())
-                .any(|node| {
-                  let Some(definition) = graph_contract::type_for_node(catalog, node) else {
-                    return false;
-                  };
-                  (role == "eos" && definition["lifecycle"] == "adapter")
-                    || definition["settings"].as_array().is_some_and(|settings| {
-                      settings
-                        .iter()
-                        .any(|field| field["selector"]["provider"] == "owner")
-                    })
-                })
-            })
-        })
-    })
-}
-
 fn selected_device_profile(profile: &Value, id: &str, version: &str) -> Value {
   let mut selected = profile.clone();
   for pointer in ["/package", "/adapter/package"] {
@@ -557,240 +413,103 @@ pub fn compose_with_paths(
   catalog: &Value,
 ) -> Result<Value> {
   process::validate_deployment_name(deployment)?;
-  let diagnostic = if graph["version"] == "0.3.1" {
-    graph_contract::to_internal(graph).err()
-  } else {
-    graph_contract::admission_diagnostic(graph, Some(catalog))
-  };
-  if let Some(diagnostic) = diagnostic {
-    anyhow::bail!(diagnostic);
-  }
-  let mut data = compose(graph, catalog)?;
+  ensure!(
+    graph["version"] == super::multi_eos::MULTI_VERSION,
+    "node options require the current saved graph projection"
+  );
+  graph_contract::to_internal(graph)?;
+  let adapter_families = adapter_families(catalog)?;
   let mut groups: BTreeMap<(String, String), Value> = BTreeMap::new();
-  if graph["version"] == "0.2.1" || graph["version"] == "0.3.1" {
-    let nodes = all_instances(graph);
-    // The process type is package-contributed. A damaged exact pin still
-    // produces a repairable unavailable selected row.
-    for (short, pointer, node) in nodes {
-      if let Some(definition) = graph_contract::type_for_node(catalog, node) {
-        check_selectors(definition, node, &pointer)?;
-        if graph["version"] == "0.3.1" && definition["lifecycle"] == "adapter" {
-          let options = data["adapter_families"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|family| {
-              family.get("package").filter(|pin| !pin.is_null()) == node.get("package")
-                && family["device_kinds"]
-                  .as_array()
-                  .is_some_and(|kinds| kinds.contains(&definition["kind"]))
-            })
-            .map(|family| json!({
-              "value":family["id"],"label":family["id"],
-              "description":family["description"],"available":family["available"],
-              "reason_code":if family["available"] == true {Value::Null} else {json!("adapter_unavailable")},
-              "reason":family["reason"]
-            }))
-            .collect();
-          groups.insert(
-            (short.clone(), "adapter.type".into()),
-            group(
-              &short,
-              "adapter.type",
-              node["adapter"]["type"].as_str().map(str::to_owned),
-              options,
-              "adapter_unavailable",
-            ),
-          );
+  let nodes = all_instances(graph);
+  // The process type is package-contributed. A damaged exact pin still
+  // produces a repairable unavailable selected row.
+  for (short, pointer, node) in nodes {
+    if let Some(definition) = graph_contract::type_for_node(catalog, node) {
+      check_selectors(definition, node, &pointer)?;
+      if definition["lifecycle"] == "adapter" {
+        let options = adapter_families
+          .iter()
+          .filter(|family| {
+            family.get("package").filter(|pin| !pin.is_null()) == node.get("package")
+              && family["device_kinds"]
+                .as_array()
+                .is_some_and(|kinds| kinds.contains(&definition["kind"]))
+          })
+          .map(|family| json!({
+            "value":family["id"],"label":family["id"],
+            "description":family["description"],"available":family["available"],
+            "reason_code":if family["available"] == true {Value::Null} else {json!("adapter_unavailable")},
+            "reason":family["reason"]
+          }))
+          .collect();
+        groups.insert(
+          (short.clone(), "adapter.type".into()),
+          group(
+            &short,
+            "adapter.type",
+            node["adapter"]["type"].as_str().map(str::to_owned),
+            options,
+            "adapter_unavailable",
+          ),
+        );
+      }
+      for setting in definition["settings"].as_array().into_iter().flatten() {
+        let selector = &setting["selector"];
+        if selector["provider"] != "graph" {
+          continue;
         }
-        for setting in definition["settings"].as_array().into_iter().flatten() {
-          let selector = &setting["selector"];
-          if selector["provider"] != "graph" {
-            continue;
+        let name = setting["name"].as_str().unwrap_or("");
+        let selected = node["settings"][name].as_str().map(str::to_owned);
+        groups.insert(
+          (short.clone(), name.to_owned()),
+          group(
+            &short,
+            name,
+            selected,
+            graph_selector_rows(graph, catalog, &selector["filter"]),
+            "graph_node_unavailable",
+          ),
+        );
+      }
+    }
+    if let (Some(node_type), Some(id), Some(version)) = (
+      node["node_type"].as_str(),
+      node["package"]["id"].as_str(),
+      node["package"]["version"].as_str(),
+    ) && let Ok(verified) = super::requirements::verify_graph_pin(paths, graph, id, version)
+      && let Some(process) = declared_process(&verified, node_type)
+    {
+      let resources = resource_rows(&verified, process)?;
+      for declaration in &process.resources {
+        let setting = declaration.setting.as_str();
+        let selected_value = node["settings"].get(setting);
+        let selected_id = match selected_value {
+          None => None,
+          Some(Value::String(value)) if stable_id(value) => Some(value.clone()),
+          Some(_) => {
+            return Err(option_error(
+              "node_option_invalid_id",
+              format!("{pointer}/settings/{}", pointer_segment(setting)),
+              node,
+            ));
           }
-          let name = setting["name"].as_str().unwrap_or("");
-          let selected = node["settings"][name].as_str().map(str::to_owned);
-          groups.insert(
-            (short.clone(), name.to_owned()),
-            group(
-              &short,
-              name,
-              selected,
-              graph_selector_rows(graph, catalog, &selector["filter"]),
-              "graph_node_unavailable",
-            ),
-          );
-        }
-      }
-      if let (Some(node_type), Some(id), Some(version)) = (
-        node["node_type"].as_str(),
-        node["package"]["id"].as_str(),
-        node["package"]["version"].as_str(),
-      ) && let Ok(verified) = super::requirements::verify_graph_pin(paths, graph, id, version)
-        && let Some(process) = declared_process(&verified, node_type)
-      {
-        let resources = resource_rows(&verified, process)?;
-        for declaration in &process.resources {
-          let setting = declaration.setting.as_str();
-          let selected_value = node["settings"].get(setting);
-          let selected_id = match selected_value {
-            None => None,
-            Some(Value::String(value)) if stable_id(value) => Some(value.clone()),
-            Some(_) => {
-              return Err(option_error(
-                "node_option_invalid_id",
-                format!("{pointer}/settings/{}", pointer_segment(setting)),
-                node,
-              ));
-            }
-          };
-          let unavailable = host_input_unavailable(process, node);
-          let rows = resources.iter().filter(|entry| entry["kind"] == declaration.kind).map(|entry| {
-                            json!({"value":entry["id"],"label":entry["label"],"description":entry["description"],
-                                "available":unavailable.is_none(),"reason_code":unavailable,"reason":unavailable.map(reason)})
-                        }).collect();
-          groups.insert(
-            (short.clone(), setting.to_owned()),
-            group(
-              &short,
-              setting,
-              selected_id,
-              rows,
-              "package_resource_unavailable",
-            ),
-          );
-        }
-        continue;
-      }
-    }
-  }
-  for role in ["eos", "ei"] {
-    if graph["version"] == "0.3.1" {
-      continue;
-    }
-    let prefix = if role == "eos" { "eos_" } else { "ei_" };
-    let legacy_selected = graph["cores"]["isos"]["layers"]
-      .as_object()
-      .is_some_and(|layers| layers.keys().any(|name| name.starts_with(prefix)));
-    let selected = legacy_selected
-      || graph["cores"][role]["layers"]
-        .as_object()
-        .is_some_and(|layers| !layers.is_empty());
-    if !selected || !needs_owner_options(graph, catalog, role) {
-      continue;
-    }
-    let revision = graph_contract::revision(&serde_json::to_vec(graph)?);
-    let owner_started = Instant::now();
-    let reply = crate::runtime::owners::core_setup::preview_options(
-      paths, deployment, role, graph, &revision,
-    );
-    tracing::debug!(
-      event_code = "node_options_stage",
-      stage = "owner_preview",
-      owner = role,
-      success = reply.is_ok(),
-      elapsed_ms = owner_started.elapsed().as_millis() as u64
-    );
-    let reply = reply?;
-    ensure!(
-      reply["ok"] == true,
-      "{role} owner options rejected the draft"
-    );
-    let rows = reply["catalog"]["setting_options"]
-      .as_array()
-      .with_context(|| format!("{role} owner options lack setting_options"))?;
-    ensure!(
-      rows.len() <= 512,
-      "{role} owner returned too many setting option groups"
-    );
-    for row in rows {
-      let path = row["node_path"]
-        .as_str()
-        .context("owner option node_path is missing")?;
-      let setting = row["setting"]
-        .as_str()
-        .context("owner option setting is missing")?;
-      ensure!(
-        path.len() <= 256 && setting.len() <= 128,
-        "owner option identity is too long"
-      );
-      let parts: Vec<_> = path.split('/').collect();
-      ensure!(
-        parts.len() == 4
-          && ((parts[0] == "isos" && parts[1].starts_with(prefix)) || parts[0] == role),
-        "owner option path is outside its projection"
-      );
-      let node = graph
-        .pointer(&format!(
-          "/cores/{}/layers/{}/groups/{}/nodes/{}",
-          parts[0], parts[1], parts[2], parts[3]
-        ))
-        .context("owner option node is absent from draft")?;
-      let selected = if setting == "adapter.type" || setting == "adapter.settings.device_id" {
-        ensure!(
-          role == "eos"
-            && ((parts[0] == "isos" && parts[1] == "eos_hardware")
-              || (parts[0] == "eos" && parts[1] == "hardware")),
-          "owner adapter selector is outside EOS hardware"
-        );
-        match setting {
-          "adapter.type" => node["adapter"]["type"].as_str(),
-          "adapter.settings.device_id" => node["adapter"]["settings"]["device_id"].as_str(),
-          _ => unreachable!("only adapter type and device ID are special-cased"),
-        }
-      } else {
-        let definition = graph_contract::type_for_node(catalog, node)
-          .context("owner selector type is not registered")?;
-        ensure!(
-          definition["settings"]
-            .as_array()
-            .is_some_and(|settings| settings
-              .iter()
-              .any(|field| field["name"] == setting && field["selector"]["provider"] == "owner")),
-          "owner option setting is not declared by the type"
-        );
-        node["settings"][setting].as_str()
-      };
-      ensure!(
-        row["selected"].as_str() == selected || (row["selected"].is_null() && selected.is_none()),
-        "owner option selected value differs from draft"
-      );
-      let options = row["options"]
-        .as_array()
-        .context("owner option choices are missing")?;
-      ensure!(options.len() <= 512, "owner returned too many choices");
-      let mut seen = std::collections::BTreeSet::new();
-      for option in options {
-        let value = option["value"]
-          .as_str()
-          .context("owner choice value is missing")?;
-        ensure!(
-          !value.is_empty() && value.len() <= 128 && seen.insert(value),
-          "owner choice value is invalid or duplicated"
-        );
-        ensure!(
-          option["label"]
-            .as_str()
-            .is_some_and(|text| text.len() <= 256)
-            && option["description"]
-              .as_str()
-              .is_some_and(|text| text.len() <= 1024)
-            && option["available"].is_boolean()
-            && option.get("reason_code").is_none_or(
-              |value| value.is_null() || value.as_str().is_some_and(|text| text.len() <= 128)
-            )
-            && option.get("reason").is_none_or(
-              |value| value.is_null() || value.as_str().is_some_and(|text| text.len() <= 1024)
-            ),
-          "owner choice metadata is invalid"
+        };
+        let unavailable = host_input_unavailable(process, node);
+        let rows = resources.iter().filter(|entry| entry["kind"] == declaration.kind).map(|entry| {
+                          json!({"value":entry["id"],"label":entry["label"],"description":entry["description"],
+                              "available":unavailable.is_none(),"reason_code":unavailable,"reason":unavailable.map(reason)})
+                      }).collect();
+        groups.insert(
+          (short.clone(), setting.to_owned()),
+          group(
+            &short,
+            setting,
+            selected_id,
+            rows,
+            "package_resource_unavailable",
+          ),
         );
       }
-      ensure!(
-        groups
-          .insert((path.to_owned(), setting.to_owned()), row.clone())
-          .is_none(),
-        "owner option group duplicates a selector"
-      );
     }
   }
   // Verified package node sets are the package's camera inventory. Keep the
@@ -897,8 +616,12 @@ pub fn compose_with_paths(
       );
     }
   }
-  data["setting_options"] = json!(groups.into_values().collect::<Vec<_>>());
-  Ok(data)
+  Ok(json!({
+    "adapter_families": adapter_families,
+    "primitive_bindings": [],
+    "targets": [],
+    "setting_options": groups.into_values().collect::<Vec<_>>()
+  }))
 }
 
 pub fn for_graph(paths: &Paths, deployment: &str, graph: &Value) -> Result<Value> {
@@ -1033,7 +756,7 @@ mod tests {
   }
 
   #[test]
-  fn multi_eos_starter_exposes_editable_options_without_legacy_bindings() {
+  fn current_starter_exposes_editable_options() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
       config: temp.path().join("config"),
@@ -1045,6 +768,7 @@ mod tests {
     let catalog = json!({"adapter_families":[],"primitive_specs":[],"types":[]});
     let options = compose_with_paths(&paths, "demo", &graph, &catalog).unwrap();
     assert_eq!(options["primitive_bindings"], json!([]));
+    assert_eq!(options["targets"], json!([]));
     assert!(options["setting_options"].is_array());
   }
 
@@ -1098,44 +822,6 @@ mod tests {
       "/cores/ei/layers/mission/groups/queue/nodes/builder",
     )
     .unwrap();
-  }
-
-  #[test]
-  fn owner_preview_is_skipped_without_an_owner_selector() {
-    let graph = json!({"version":"0.2.1","cores":{"ei":{"layers":{"cognition":{"groups":{"planner":{"nodes":{"main":{"node_type":"ei.cognition.planner.main@v0.2"}}}}}}},"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"node_type":"eos.hardware.camera.device@v0.2"}}}}}}}}});
-    let catalog = json!({"types":[
-      {"id":"ei.cognition.planner.main@v0.2","core":"ei","layer":"cognition","lifecycle":"internal","settings":[]},
-      {"id":"eos.hardware.camera.device@v0.2","core":"eos","layer":"hardware","lifecycle":"internal","settings":[]}
-    ]});
-    assert!(!needs_owner_options(&graph, &catalog, "ei"));
-    assert!(!needs_owner_options(&graph, &catalog, "eos"));
-  }
-
-  #[test]
-  fn owner_preview_runs_for_adapter_or_declared_owner_selector() {
-    let graph = json!({"version":"0.2.1","cores":{"ei":{"layers":{"cognition":{"groups":{"planner":{"nodes":{"main":{"node_type":"ei.cognition.planner.main@v0.2"}}}}}}},"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"node_type":"eos.hardware.camera.device@v0.2"}}}}}}}}});
-    let catalog = json!({"types":[
-      {"id":"ei.cognition.planner.main@v0.2","core":"ei","layer":"cognition","lifecycle":"internal","settings":[{"name":"model","selector":{"provider":"owner"}}]},
-      {"id":"eos.hardware.camera.device@v0.2","core":"eos","layer":"hardware","lifecycle":"adapter","settings":[]}
-    ]});
-    assert!(needs_owner_options(&graph, &catalog, "ei"));
-    assert!(needs_owner_options(&graph, &catalog, "eos"));
-  }
-
-  #[test]
-  fn selector_uses_short_paths_and_availability() {
-    let graph = json!({"version":"0.2.1","cores":{"isos":{"layers":{"eos_hardware":{"groups":{"base":{"nodes":{"drive":{"node_type":"isos.eos_hardware.base@v0.2","adapter":{"type":"vendor-v1"}}}}}}}}}});
-    let catalog = json!({"types":[{"id":"isos.eos_dispatcher.primitive_base@v0.2"},{"id":"isos.eos_hardware.base@v0.2","core":"isos","layer":"eos_hardware","kind":"base"}],"adapter_families":[{"id":"vendor-v1","device_kinds":["base"],"transport":"unix_socket","description":"sim","compiled":true}],"primitive_specs":[{"name":"base.velocity","version":"1.0.0","device_class":"base","movement_type":"body_velocity","description":"velocity"}]});
-    let options = compose(&graph, &catalog).unwrap();
-    assert_eq!(
-      options["targets"][0]["path"],
-      "isos/eos_hardware/base/drive"
-    );
-    assert_eq!(options["targets"][0]["available"], true);
-    assert_eq!(
-      options["primitive_bindings"][0]["primitives"][0]["name"],
-      "base.velocity"
-    );
   }
 
   #[test]

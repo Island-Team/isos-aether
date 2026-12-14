@@ -175,36 +175,6 @@ impl StopBudget {
   }
 }
 
-#[cfg(test)]
-pub fn stop_budget() -> Result<StopBudget> {
-  let path = runtime_config_path(std::env::var_os("ISOS_CONFIG").as_deref())?;
-  let source = merged_config_source(&path, std::env::var_os("ISOS_CONFIG").is_some())?;
-  let mut config: RuntimeConfig = toml::from_str(&source)?;
-  apply_stop_budget_env(&mut config.deployment)?;
-  StopBudget::from_deployment(&config.deployment)
-}
-
-#[cfg(test)]
-fn apply_stop_budget_env(config: &mut DeploymentConfig) -> Result<()> {
-  if let Some(value) = std::env::var_os("ISOS_STOP_TIMEOUT_MS") {
-    config.stop_timeout_ms = Some(
-      value
-        .to_string_lossy()
-        .parse()
-        .context("ISOS_STOP_TIMEOUT_MS must be an integer")?,
-    );
-  }
-  if let Some(value) = std::env::var_os("ISOS_EOS_STOP_GRACE_MS") {
-    config.eos_stop_grace_ms = Some(
-      value
-        .to_string_lossy()
-        .parse()
-        .context("ISOS_EOS_STOP_GRACE_MS must be an integer")?,
-    );
-  }
-  Ok(())
-}
-
 #[derive(Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct LoggingConfig {

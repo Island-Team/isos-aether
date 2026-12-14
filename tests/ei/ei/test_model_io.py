@@ -1,9 +1,8 @@
-"""Model I/O exchange: store, /model_io endpoint, planner publishing."""
+"""Model I/O exchange storage and planner publishing."""
 
 from __future__ import annotations
 
 import asyncio
-import json
 from datetime import UTC, datetime
 
 import pytest
@@ -110,66 +109,6 @@ async def test_store_wait_next() -> None:
   store.publish(_exchange(0))
   frame = await asyncio.wait_for(waiter, 1.0)
   assert frame.total == 1
-
-
-@pytest.mark.asyncio
-async def test_model_io_ws_stream() -> None:
-  import websockets
-  from ei.core.bridge.observations.admission import Admission
-  from ei.core.bridge.operator.northbound import MODEL_IO_PATH, NorthboundServer
-  from ei.core.bridge.operator.state import ServerState
-  from ei.core.bridge.status import HealthState
-
-  state = ServerState("test")
-  state.status = HealthState.READY
-  store = ModelIOStore()
-  store.publish(_exchange(0, reply="step reply", thinking="considering the route"))
-  server = NorthboundServer(
-    state,
-    Admission(4),
-    host="127.0.0.1",
-    port=0,
-    model_io_store=store,
-  )
-  await server.start()
-  try:
-    _, port = server.address
-    async with websockets.connect(f"ws://127.0.0.1:{port}{MODEL_IO_PATH}") as ws:
-      frame = json.loads(await asyncio.wait_for(ws.recv(), 2.0))
-      assert frame["total"] == 1
-      assert frame["exchange"]["reply"] == "step reply"
-      assert frame["exchange"]["thinking"] == "considering the route"
-      assert frame["exchange"]["messages"][0]["role"] == "user"
-      assert frame["agents"][0]["agent_id"] == "planner"
-      assert frame["agents"][0]["thinking"] is False
-      assert frame["agents"][0]["status"] == "idle"
-  finally:
-    await server.stop()
-
-
-@pytest.mark.asyncio
-async def test_model_io_ws_gated_before_ready() -> None:
-  import websockets
-  from ei.core.bridge.observations.admission import Admission
-  from ei.core.bridge.operator.northbound import MODEL_IO_PATH, NorthboundServer
-  from ei.core.bridge.operator.state import ServerState
-
-  state = ServerState("test")
-  server = NorthboundServer(
-    state,
-    Admission(4),
-    host="127.0.0.1",
-    port=0,
-    model_io_store=ModelIOStore(),
-  )
-  await server.start()
-  try:
-    _, port = server.address
-    async with websockets.connect(f"ws://127.0.0.1:{port}{MODEL_IO_PATH}") as ws:
-      frame = json.loads(await asyncio.wait_for(ws.recv(), 2.0))
-      assert frame == {"error": "unavailable"}
-  finally:
-    await server.stop()
 
 
 def test_planner_publishes_exchanges() -> None:

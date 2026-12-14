@@ -241,13 +241,13 @@ describe('P03 catalog options', () => {
       },
     };
     expect(
-      catalogSelectionBlocks('0.2.2', [entry], {
+      catalogSelectionBlocks([entry], {
         ...options,
         setting_options: [{ ...group, selected: null }],
       }),
     ).toBe(true);
     entry.node.settings.scene = 'pick-place';
-    expect(catalogSelectionBlocks('0.2.2', [entry], options)).toBe(true);
+    expect(catalogSelectionBlocks([entry], options)).toBe(true);
   });
 
   it('checks only owner-declared adapter choices', () => {
@@ -274,7 +274,7 @@ describe('P03 catalog options', () => {
         adapter: { type: 'vendor-socket', settings: {} },
       },
     };
-    expect(catalogSelectionBlocks('0.2.2', [entry], null)).toBe(true);
+    expect(catalogSelectionBlocks([entry], null)).toBe(true);
     const selected = {
       ...entry,
       node: { ...entry.node, adapter: { type: 'vendor-socket', settings: { device_id: 'base' } } },
@@ -312,16 +312,16 @@ describe('P03 catalog options', () => {
       },
     ];
     expect(
-      catalogSelectionBlocks('0.2.2', [selected], {
+      catalogSelectionBlocks([selected], {
         ...options,
         setting_options: ownerGroups.slice(0, 1),
       }),
     ).toBe(false);
+    expect(catalogSelectionBlocks([selected], { ...options, setting_options: ownerGroups })).toBe(
+      false,
+    );
     expect(
-      catalogSelectionBlocks('0.2.2', [selected], { ...options, setting_options: ownerGroups }),
-    ).toBe(false);
-    expect(
-      catalogSelectionBlocks('0.2.2', [selected], {
+      catalogSelectionBlocks([selected], {
         ...options,
         setting_options: ownerGroups.map((group) =>
           group.setting === 'adapter.settings.device_id'
@@ -360,10 +360,10 @@ describe('P03 catalog options', () => {
       definition: type,
       node: { id: 'one', node_type: type.id, label: 'One', description: '', settings: {} },
     };
-    expect(catalogSelectionBlocks('0.2.2', [entry], null)).toBe(true);
-    expect(catalogSelectionBlocks('0.2.2', [entry], options)).toBe(true);
+    expect(catalogSelectionBlocks([entry], null)).toBe(true);
+    expect(catalogSelectionBlocks([entry], options)).toBe(true);
     expect(
-      catalogSelectionBlocks('0.2.2', [entry], {
+      catalogSelectionBlocks([entry], {
         ...options,
         setting_options: [{ node_path: entry.path, setting: 'mode', selected: null, options: [] }],
       }),
@@ -411,11 +411,11 @@ describe('P03 catalog options', () => {
         },
       ],
     };
+    expect(catalogSelectionBlocks([entry], { ...options, setting_options: [ownerGroup] })).toBe(
+      true,
+    );
     expect(
-      catalogSelectionBlocks('0.2.2', [entry], { ...options, setting_options: [ownerGroup] }),
-    ).toBe(true);
-    expect(
-      catalogSelectionBlocks('0.2.2', [entry], {
+      catalogSelectionBlocks([entry], {
         ...options,
         setting_options: [
           { ...ownerGroup, options: [{ ...ownerGroup.options[0], available: true }] },
@@ -424,7 +424,7 @@ describe('P03 catalog options', () => {
     ).toBe(false);
   });
 
-  it('blocks legacy browser key selectors from the health-only graph', () => {
+  it('rejects browser-local selectors in Workbench', () => {
     const type: NodeTypeDefinition = {
       id: 'isos.ui.key@v0.2',
       core: 'isos',
@@ -455,10 +455,9 @@ describe('P03 catalog options', () => {
         settings: { key: 'KeyW' },
       },
     };
-    expect(catalogSelectionBlocks('0.2.2', [entry], null)).toBe(true);
+    expect(catalogSelectionBlocks([entry], null)).toBe(true);
     expect(
       catalogSelectionBlocks(
-        '0.2.2',
         [{ ...entry, node: { ...entry.node, settings: { key: 'Unidentified' } } }],
         null,
       ),
@@ -520,7 +519,6 @@ describe('catalog hierarchy', () => {
     );
     expect(html).toContain('one/robot@0.2.1');
     expect(html).toContain('two/robot@0.2.1');
-    expect(html).not.toContain('Show legacy package process nodes');
   });
 });
 

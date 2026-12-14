@@ -14,7 +14,6 @@ import {
 } from '@/services/isos/node-graph';
 import { type Language } from '@/types';
 import {
-  bindPrimitiveTarget,
   claimedHardware,
   disconnectInput,
   poolWriterType,
@@ -574,11 +573,6 @@ export function GraphInspector({
   const copy = COPY[lang];
   const [id, setId] = useState(entry.node.id);
   const extensionSupport = entry.definition ? nodeExtensionSupport(entry.definition) : null;
-  const bindingTarget =
-    entries.find((target) => {
-      const value = target.node.inputs?.command;
-      return value && inputSources(value).some((source) => source.node === entry.path);
-    })?.path || '';
   useEffect(() => setId(entry.node.id), [entry.path, entry.node.id]);
   const write = (update: (current: NodeGraph) => NodeGraph): void => {
     try {
@@ -695,56 +689,6 @@ export function GraphInspector({
             ))}
           </div>
         </CollapsibleFieldset>
-        {/^(?:eos\.dispatcher|isos\.eos_dispatcher)\.primitive_/.test(entry.node.node_type) && (
-          <section className="node-graph-binding">
-            <h3>{lang === 'cn' ? '原语绑定' : 'Primitive binding'}</h3>
-            <p className="node-graph-card__command-route">
-              {lang === 'cn'
-                ? 'UI → EOS · 直接类型化命令，经 EOS Dispatcher 准入；此控制端点不是图端口。'
-                : 'UI → EOS · direct typed command through EOS Dispatcher admission; this control endpoint is not a graph port.'}
-            </p>
-            <p>
-              {options?.primitive_bindings.find(
-                (option) => option.node_type === entry.node.node_type,
-              )?.reason || ''}
-            </p>
-            <label>
-              {lang === 'cn' ? '目标硬件' : 'Target hardware'}
-              <select
-                value={bindingTarget}
-                onChange={(event) =>
-                  write((current) =>
-                    bindPrimitiveTarget(current, types, entry.path, event.target.value),
-                  )
-                }
-              >
-                <option value="">—</option>
-                {bindingTarget &&
-                  !options?.targets.some((target) => target.path === bindingTarget) && (
-                    <option value={bindingTarget}>{bindingTarget}</option>
-                  )}
-                {options?.targets
-                  .filter(
-                    (target) =>
-                      target.device_kind ===
-                      (entry.node.node_type.includes('_base') ? 'base' : 'manipulator'),
-                  )
-                  .map((target) => (
-                    <option key={target.path} value={target.path} disabled={!target.available}>
-                      {target.path}
-                      {target.available ? '' : ` — ${target.reason || 'unavailable'}`}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            {!options && (
-              <p role="status">
-                {lang === 'cn' ? '节点选项服务不可用' : 'Node options service unavailable'}
-              </p>
-            )}
-          </section>
-        )}
-
         {!!entry.definition?.settings.length && (
           <section
             className="node-graph-settings-fields"

@@ -196,3 +196,46 @@ def test_atomic_rediscovery_replaces_targets_for_the_same_robot() -> None:
 
   assert registry.resolve("base.velocity", "robot-a", "base-old") is None
   assert registry.resolve("base.velocity", "robot-a", "base-new") is not None
+
+
+def test_catalog_projection_preserves_binding_metadata() -> None:
+  from ei.core.bridge.eos.primitives import Primitive, PrimitiveRegistry
+  from ei.core.bridge.eos_types import NumericRange
+  from ei.core.bridge.operator.catalog import primitives_snapshot
+
+  registry = PrimitiveRegistry(
+    [
+      Primitive(
+        kind=None,
+        name="custom.inspect",
+        uri="custom.inspect",
+        backend="robot-a",
+        device_id="camera-0",
+        eos_robot_id="01a077f7-b5b8-7b4e-8057-ca688b8ff48f",
+        version="3.1.4",
+        description="Inspect a target",
+        device_description="wrist camera",
+        scope="device",
+        binding_kind="direct",
+        health="ready",
+        references=("relative",),
+        absolute_frame="map",
+        dependencies=(("localization", "ready"),),
+        accepts=("image/jpeg",),
+        limits={"distance_m": NumericRange(minimum=0.1, maximum=2.0)},
+      )
+    ]
+  )
+  descriptor = primitives_snapshot(registry).primitives[0]
+  assert descriptor.version == "3.1.4"
+  assert descriptor.scope == "device"
+  assert descriptor.binding_kind == "direct"
+  assert descriptor.health == "ready"
+  assert descriptor.references == ["relative"]
+  assert descriptor.absolute_frame == "map"
+  assert descriptor.dependencies[0].model_dump() == {
+    "name": "localization",
+    "health": "ready",
+  }
+  assert descriptor.accepted_media_types == ["image/jpeg"]
+  assert descriptor.limits["distance_m"].maximum == 2.0

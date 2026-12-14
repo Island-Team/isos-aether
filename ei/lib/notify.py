@@ -13,9 +13,8 @@ class WaitSet:
   ``asyncio.Condition`` is unsafe for snapshot exchanges: a waiter cancelled
   inside ``Condition.wait`` can leave the lock held, deadlocking the next
   publisher. This class keeps a set of waiter futures instead — notify
-  resolves them all, cancelled waiters simply drop out. Owners live in
-  ``ei.core.bridge.operator`` (``PartStore``, ``ContextStore``) and ``core/perception``
-  (``SceneStore``), which is why it sits in the leaf ``lib`` layer.
+  resolves them all, cancelled waiters simply drop out. This module provides the
+  notification mechanism shared by the snapshot stores.
   """
 
   def __init__(self) -> None:

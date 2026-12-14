@@ -27,9 +27,9 @@ describe('file-style libraries', () => {
     const first = definition('eos', { id: 'vendor/driver', version: '0.2.1' });
     const second = definition('eos', { id: 'other/driver', version: '0.2.1' });
     const ei = definition('ei', { id: 'vendor/driver', version: '0.2.1' }, 'sensor');
-    const legacy = { ...first, id: 'eos.process.driver.simulator@v0.2', layer: 'process', implementation: { kind: 'managed_process' as const } };
+    const managedProcess = { ...first, id: 'eos.process.driver.simulator@v0.2', layer: 'process', implementation: { kind: 'managed_process' as const } };
     let selected = '';
-    const view = mount(<CatalogBrowser types={[builtIn, first, second, ei, legacy]} value="" lang="en" onChange={(key) => { selected = key; }} />);
+    const view = mount(<CatalogBrowser types={[builtIn, first, second, ei, managedProcess]} value="" lang="en" onChange={(key) => { selected = key; }} />);
     const folders = [...view.host.querySelectorAll('.node-library-folder > summary')].map((item) => item.textContent);
     expect(folders).toContain('eos'); expect(folders).toContain('hardware'); expect(folders).toContain('camera');
     expect(folders).toContain('vendor/driver@0.2.1'); expect(folders).toContain('other/driver@0.2.1');

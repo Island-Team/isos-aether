@@ -31,7 +31,7 @@ flowchart LR
   rs -->|"top-1 plan duration"| pr["Proposer"]
 ```
 
-`consolidate.py` hosts `memory_consolidation_entry`, which wakes on perception changes. The planner checkpoints each executed step, saves the episodic plan at every mission end, then drops its working row. The northbound review route reads episodic plans. `RecallService` uses the optional `RecallIndex` and the corpus from `load_docs_corpus`; its top match supplies the proposer’s `est_cost_s`.
+`consolidate.py` hosts `memory_consolidation_entry`, which wakes on perception changes. The planner checkpoints each executed step, saves the episodic plan at every mission end, then drops its working row. `RecallService` uses the optional `RecallIndex` and the corpus from `load_docs_corpus`; its top match supplies the proposer’s `est_cost_s`.
 
 Schemas (created with `CREATE TABLE IF NOT EXISTS` in each store module):
 

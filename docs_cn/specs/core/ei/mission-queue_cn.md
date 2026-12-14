@@ -26,7 +26,7 @@ flowchart LR
 
 `core/mission/queue/queue.py` 拥有 `MissionQueue`，`queue/__init__.py` 显式导出现有队列、存储、文档及变更接口。持久记录与计划继续作为 Core 中可复用的所有者／操作员服务。`core/mission/decision/decision.py` 拥有串行 `decision_entry` 循环，独立的优先级图节点仍位于 `node/mission/queue/`。
 
-有界 `MissionQueue` 按类别、优先级档、分数和年龄排列待执行任务。提议器的自主提交使用 `source=self.proposer`，并受 `self_pending_count` 限制。`wait_pending` 将首项交给串行 `decision_entry` 循环。规划器每次执行一个任务，并在各步骤边界检查抢占。操作员通过 `/missions/stream` WebSocket 发布快照。
+有界 `MissionQueue` 按类别、优先级档、分数和年龄排列待执行任务。提议器的自主提交使用 `source=self.proposer`，并受 `self_pending_count` 限制。`wait_pending` 将首项交给串行 `decision_entry` 循环。规划器每次执行一个任务，并在各步骤边界检查抢占。
 
 ## 内置调用边界
 
@@ -40,7 +40,7 @@ flowchart LR
 
 <a id="智能体提示中的任务状态"></a>
 
-**智能体提示中的任务状态。** 任务表有两种投影。`bridge/operator` 向 TUI 和北向 `/missions/stream` 发布完整结构化表；模型通道收到紧凑且确定性的 `MISSION_TABLE`，运行中任务在前，待执行任务按调度顺序排列。每行明确给出 `role`、短 ID、生命周期 `state`、来源、优先级档、队列位置和带引号的指令。活动规划器还收到权威的 `MISSION role=active` 行、`CURRENT_STEP` 及每个语义结果的一条 `STEP` 行。步骤行使用运行时状态与派生角色 `current`、`ready`、`future`、`verify` 或 `settled`；原语结果包括机器人／设备目标。每次任务修改都会重建共享表，因此准入、开始、完成和失败无需等待感知更新即可反映。规划器保持串行；表用于状态感知，不是第二条执行通道，只有活动任务可发出动作。
+**智能体提示中的任务状态。** 模型通道收到紧凑且确定性的 `MISSION_TABLE`，运行中任务在前，待执行任务按调度顺序排列。每行明确给出 `role`、短 ID、生命周期 `state`、来源、优先级档、队列位置和带引号的指令。活动规划器还收到权威的 `MISSION role=active` 行、`CURRENT_STEP` 及每个语义结果的一条 `STEP` 行。步骤行使用运行时状态与派生角色 `current`、`ready`、`future`、`verify` 或 `settled`；原语结果包括机器人／设备目标。每次任务修改都会重建共享表，因此准入、开始、完成和失败无需等待感知更新即可反映。规划器保持串行；表用于状态感知，不是第二条执行通道，只有活动任务可发出动作。
 
 <a id="任务表生命周期"></a>
 
@@ -101,7 +101,7 @@ $$ \mathrm{key}(r) = \big(\mathrm{class\_rank}(r),\ -\mathrm{band\_rank}(r),\ -\
 
 <a id="选择时重新计算分数"></a>
 
-**选择时重新计算分数。** 每次选择（`best_pending`、`wait_pending` 的 `_pop_best`）都重新排序待执行表，使用当前时钟重新计算年龄及分数，并写回 `record.priority`。`check_preemption` 对运行记录和刷新后的首项（`_entry`）都构建新的 `MissionPriority`，从不比较过时分数。客户端 `/missions/stream` 中的分数是上次表排序时的值，可能比实际选择顺序晚一次修改。等待任务积累的年龄在下次比较中有效；即使持续有略高分的新任务到达，等待者仍会持续增加年龄分，直到 `w_age` 饱和。年龄分也参与与较晚启动任务之间的 `preempt_margin` 比较。这种有界老化不能保证跨来源类别、优先级档或年龄项饱和后的无饥饿性。
+**选择时重新计算分数。** 每次选择（`best_pending`、`wait_pending` 的 `_pop_best`）都重新排序待执行表，使用当前时钟重新计算年龄及分数，并写回 `record.priority`。`check_preemption` 对运行记录和刷新后的首项（`_entry`）都构建新的 `MissionPriority`，从不比较过时分数。已记录的分数来自上次表排序，可能比实际选择顺序晚一次修改。等待任务积累的年龄在下次比较中有效；即使持续有略高分的新任务到达，等待者仍会持续增加年龄分，直到 `w_age` 饱和。年龄分也参与与较晚启动任务之间的 `preempt_margin` 比较。这种有界老化不能保证跨来源类别、优先级档或年龄项饱和后的无饥饿性。
 
 <a id="步骤边界抢占"></a>
 
@@ -117,7 +117,7 @@ $$ \mathrm{pending.score} - \mathrm{running.score} \ge \mathrm{preempt\_margin} 
 
 **串行执行、回压与历史。** 串行执行保持顺序：`decision_entry` 在单一循环中执行 `wait_pending -> mark_running -> planner.run`，两个指令不会交错调用同一机器人的原语。容量只限制待执行任务；满表拒绝新工作，不逐出等待者。
 
-`history()` 最多保留 100 个任务，淘汰最久未更新者。每个任务只有一条记录，每次生命周期更新覆盖状态、时间和详情，再移动到最新位置。`/missions/stream` 投影完整有界历史，包括当前文档修订、步骤和动作，以及表中最近 20 个已结束任务。`records()` 本身在会话内无界，随每次准入增长；只有历史被裁剪。
+`history()` 最多保留 100 个任务，淘汰最久未更新者。每个任务只有一条记录，每次生命周期更新覆盖状态、时间和详情，再移动到最新位置。`records()` 本身在会话内无界，随每次准入增长；只有历史被裁剪。
 
 全部操作在一个事件循环上运行，不加锁。`submit`、`resubmit` 与 `wait_pending` 的修改在检查与变更之间没有 `await`，因此在单次循环调度中原子完成，同步读取器不会看到半更新状态。`wait_pending` 使用单个 `asyncio.Event` 的先清除再等待模式，并与 `stop` 竞争。
 

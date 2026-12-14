@@ -126,7 +126,7 @@ it('blocks unsupported required interfaces and invalid effective defaults before
     node: { settings: {} },
     definition: descriptor,
   } as GraphNode;
-  expect(catalogSelectionBlocks('0.2.2', [entry], null)).toBe(true);
+  expect(catalogSelectionBlocks([entry], null)).toBe(true);
   expect(nodeExtensionError(descriptor)).toContain('Unsupported');
   const constrained = type([
     extension(
@@ -137,7 +137,7 @@ it('blocks unsupported required interfaces and invalid effective defaults before
   ]);
   constrained.settings[0].default = '😀';
   expect(nodeExtensionError(constrained)).toContain('prompt');
-  expect(catalogSelectionBlocks('0.2.2', [{ ...entry, definition: constrained }], null)).toBe(true);
+  expect(catalogSelectionBlocks([{ ...entry, definition: constrained }], null)).toBe(true);
 });
 
 it('keeps selectors and fixed choices authoritative over presentation', () => {
@@ -263,7 +263,7 @@ it('rejects reserved version downgrades and bounded declaration violations', () 
   expect(nodeExtensionSupport(descriptor).error).toBeDefined();
 });
 
-it('preserves legacy optional-string clearing while extensions retain explicit empty text', async () => {
+it('unsets an optional string without presentation or validation extensions', async () => {
   const change = vi.fn();
   const container = await mount(
     <SettingEditor

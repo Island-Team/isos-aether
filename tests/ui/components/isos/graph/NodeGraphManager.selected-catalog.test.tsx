@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   wire: vi.fn(),
   snapshot: vi.fn(),
   installed: vi.fn(),
-  newGraph: vi.fn(),
   types: vi.fn(),
   pool: vi.fn(),
   poolEntry: vi.fn(),
@@ -107,7 +106,6 @@ vi.mock('reactflow', () => ({
 vi.mock('@/services/isos/node-graph', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/isos/node-graph')>()),
   getGraphCatalogSnapshot: mocks.snapshot,
-  getNewNodeGraph: mocks.newGraph,
   getNodeTypes: mocks.types,
   getGraphLayout: mocks.layout,
   putGraphLayout: mocks.putLayout,
@@ -1077,7 +1075,6 @@ it('reports a missing disk demo without substituting a bundled draft', async () 
   await openGraphPlane(container, 'demo');
   expect(mocks.poolEntry).toHaveBeenCalledWith('demo');
   expect(container.textContent).toContain('Saved: bbbbbbbb');
-  expect(mocks.newGraph).not.toHaveBeenCalled();
   expect(mocks.putPool).not.toHaveBeenCalled();
   expect(mocks.apply).not.toHaveBeenCalled();
   expect(mocks.control).not.toHaveBeenCalled();
@@ -1095,7 +1092,6 @@ it('opens a named pool file and saves back to that file', async () => {
     cores: { isos: { layers: {} } },
   };
   mocks.snapshot.mockResolvedValue(snapshot(currentRevision));
-  mocks.newGraph.mockResolvedValue({ revision: currentRevision, graph });
   mocks.pool.mockResolvedValue({
     graphs: [{ name: 'sample', revision: poolRevision, version: '0.3.0' }],
   });
@@ -1874,20 +1870,15 @@ it('fences Graph Run when the workspace Stop arrives from another surface', asyn
 it('loads the disk demo and saves position changes against the layout revision', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('b'.repeat(64)));
   mocks.wire.mockResolvedValue({
-    revision: 'b'.repeat(64),
+    name: 'demo',
+    revision: 'd'.repeat(64),
     graph: demoGraph,
-    read_only: false,
-    diagnostics: [],
   });
   const actual = await vi.importActual<typeof import('@/services/isos/node-graph')>(
     '@/services/isos/node-graph',
   );
-  const document = await actual.getNewNodeGraph();
-  mocks.poolEntry.mockResolvedValue({
-    name: 'demo',
-    revision: 'd'.repeat(64),
-    graph: document.graph,
-  });
+  const document = await actual.getGraphPoolEntry('demo');
+  mocks.poolEntry.mockResolvedValue(document);
   const diskPosition = { x: 1729, y: -456 };
   mocks.layout.mockResolvedValue({
     revision: 'layout-disk',
@@ -1951,7 +1942,6 @@ it('loads the disk demo and saves position changes against the layout revision',
     'layout-disk',
     expect.objectContaining({ mirrors: { 'ei/cognition/context/environment': true } }),
   );
-  expect(mocks.newGraph).not.toHaveBeenCalled();
   expect(
     Object.entries(demoGraph.nodes).filter(
       ([, node]) => node.node_type === 'isos.ui.monitor.camera@v0.2',
@@ -1988,12 +1978,6 @@ it('loads the disk demo and saves position changes against the layout revision',
 
 it('creates a blank package draft even when the disk demo is conflicted', async () => {
   mocks.snapshot.mockRejectedValue(new Error('invalid demo graph: <<<<<<< HEAD'));
-  mocks.wire.mockResolvedValue({ revision: 'b'.repeat(64), graph: demoGraph });
-  const actual = await vi.importActual<typeof import('@/services/isos/node-graph')>(
-    '@/services/isos/node-graph',
-  );
-  await actual.getNewNodeGraph();
-  mocks.newGraph.mockRejectedValue(new Error('invalid demo graph: <<<<<<< HEAD'));
   mocks.status.mockResolvedValue({
     ...status,
     state: 'stopped',
@@ -2012,7 +1996,6 @@ it('creates a blank package draft even when the disk demo is conflicted', async 
       .click(),
   );
   const saved = mocks.putPool.mock.calls.at(-1)![2] as NodeGraph;
-  expect(mocks.newGraph).not.toHaveBeenCalled();
   expect(saved.version).toBe('0.2.2');
   expect(saved.eos_instances!.primary.pools).toBeUndefined();
   expect(Object.values(saved.cores).every((core) => Object.keys(core.layers).length === 0)).toBe(

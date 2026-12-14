@@ -60,31 +60,14 @@ export function sameEosInstance(left: string, right: string): boolean {
   const core = nodePathParts(left)?.[0];
   return !!core?.startsWith('eos/') && core === nodePathParts(right)?.[0];
 }
-/** Start a package draft without inheriting the built-in demo's execution chain. */
-export function packageGraphDraft(
-  starter: NodeGraph = {
+/** Start an empty package graph with an editable EOS instance. */
+export function packageGraphDraft(): NodeGraph {
+  return {
     version: '0.2.2',
     requirements: { isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', packages: {} },
     robot: { id: 'default', name: 'Robot' },
     eos_instances: { primary: {} },
     cores: { isos: { layers: {} }, ei: { layers: {} }, 'eos/primary': { layers: {} } },
-  },
-): NodeGraph {
-  return {
-    ...starter,
-    ...(starter.eos_instances
-      ? {
-          eos_instances: Object.fromEntries(
-            Object.entries(starter.eos_instances).map(([id, { pools: _pools, ...instance }]) => [
-              id,
-              instance,
-            ]),
-          ),
-        }
-      : {}),
-    cores: Object.fromEntries(
-      Object.entries(starter.cores).map(([core]) => [core, { layers: {} }]),
-    ),
   };
 }
 export function addableTypes(types: NodeTypeDefinition[]): NodeTypeDefinition[] {
@@ -560,13 +543,6 @@ export function renameNode(graph: NodeGraph, path: string, id: string): NodeGrap
       entry.node.settings.hardware_node === path
     )
       entry.node.settings = { ...entry.node.settings, hardware_node: newPath };
-    if (
-      entry.node.node_type === 'isos.eos_control.manual@v0.2' ||
-      entry.node.node_type === 'isos.eos_control.primitive@v0.2'
-    ) {
-      if (typeof entry.node.settings?.target === 'string' && entry.node.settings.target === path)
-        entry.node.settings = { ...entry.node.settings, target: newPath };
-    }
   }
   return next;
 }
@@ -700,27 +676,6 @@ export function disconnectInput(
     else delete slot.nodes[slot.id].inputs![input];
   } else delete slot.nodes[slot.id].inputs![input];
   return next;
-}
-
-/** A primitive binding commands one device; changing its target rewires only that binding. */
-export function bindPrimitiveTarget(
-  graph: NodeGraph,
-  types: NodeTypeDefinition[],
-  bindingPath: string,
-  targetPath: string,
-): NodeGraph {
-  const binding = graphNodes(graph, types).find((entry) => entry.path === bindingPath);
-  if (!binding || !binding.node.node_type.startsWith('isos.eos_dispatcher.primitive_'))
-    throw new Error('Choose a primitive binding.');
-  let next = graphCopy(graph);
-  for (const entry of graphNodes(next, types)) {
-    const value = entry.node.inputs?.command;
-    if (value && inputSources(value).some((source) => source.node === bindingPath))
-      next = disconnectInput(next, entry.path, 'command', bindingPath, 'command');
-  }
-  return targetPath
-    ? connectNodes(next, types, bindingPath, 'command', targetPath, 'command')
-    : next;
 }
 
 /** Pool destinations live exclusively in EOS resource declarations. */

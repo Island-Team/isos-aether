@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime
 
@@ -264,3 +265,33 @@ def test_empty_fallbacks_are_not_relabelled_as_budget_omissions() -> None:
 
   assert [section.omitted for section in snapshot.sections] == [False, False]
   assert snapshot.observation_ids == []
+
+
+@pytest.mark.asyncio
+async def test_context_entry_publishes_each_rebuild(etc_root) -> None:
+  from ei.core.bridge.operator import ContextStore
+  from ei.core.cognition.context import context_entry
+  from ei.lib.config import load_prompt_config
+
+  prompts = load_prompt_config(etc_root)
+  queue = Admission(4)
+  store = ContextStore()
+  ready, stop = asyncio.Event(), asyncio.Event()
+  task = asyncio.create_task(
+    context_entry(queue, prompts, ready, stop, publish=store.publish)
+  )
+  await asyncio.wait_for(ready.wait(), 1)
+  assert store.version == 1
+  assert store.latest() is not None
+
+  await queue.enqueue(kind="hearing", source="test", text="hi")
+  for _ in range(50):
+    if store.version >= 2:
+      break
+    await asyncio.sleep(0.05)
+  assert store.version == 2
+  latest = store.latest()
+  assert latest is not None
+  assert "hi" in latest.prompt  # type: ignore[union-attr]
+  stop.set()
+  await asyncio.wait_for(task, 1)

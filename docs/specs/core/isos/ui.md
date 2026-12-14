@@ -126,7 +126,7 @@ Paths in this table are relative to `ui/src/`. Each destination owns the listed 
 
 The shared styles own the canvas-card surface, focus rings, elevated panels, and scrollable content. Keep feature layout, sizing, port geometry, and interactive states in their owning stylesheet. Workbench and Settings share the shell stylesheet.
 
-Graph and package calls share the existing exact package identities. Graph reads and writes use the current flat graph format and canonical node paths. Layout saves retain the layout revision, and deployment controls retain their saved-revision and run fences. Remove retired UI format adapters when their callers move, keeping tests for rejected inputs and the current [IsOS server API][doc:interfaces.server.isos].
+Graph and package calls share the existing exact package identities. Graph reads and writes use the current flat graph format and canonical node paths. Layout saves retain the layout revision, and deployment controls retain their saved-revision and run fences. New package drafts start with the current empty graph. The editor rejects unsupported saved formats. Tests cover rejected inputs and the current [IsOS server API][doc:interfaces.server.isos].
 
 Mirror the feature folders in `tests/ui/components/isos/`, keep API tests under `tests/ui/services/isos/`, and keep terminal tests under `tests/ui/tui/`. Update imports directly when moving files.
 

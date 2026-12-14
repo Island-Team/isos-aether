@@ -48,7 +48,7 @@ ActionExecutor 解析精确的当前能力并验证参数，再由 Link 提交�
 
 每个可替换存储持有不可变快照及进程内递增版本。订阅先读当前值，再接收更新替换。空存储不虚构领域值；Stop 结束等待而不伪造最终帧。稳定机器人、设备键防止同名设备混合。目录确定性排序，保留来源归属，并区分空场景与尚未收到场景。
 
-外部类型化处理器与序列化位于 core/bridge/operator；领域记录留在 Cognition、Mission、Bridge。请求先验证再修改状态。监听绑定失败则启动失败。客户端断开取消流等待。有效 EOS 否定确认仍是操作结果；传输或无效确认是交换失败。队列饱和丢弃后续观测不能改变已返回的确认。
+快照存储与 schema 模型位于 `core/bridge/operator`。Cognition、Mission 和 Bridge 各自保留领域记录。[EI 服务端接口][doc:interfaces.server.ei]定义当前归属方传输。
 
 Ink TUI 使用 IsOS 的进程、就绪及日志投影，通过 IsOS 发出生命周期请求；不直接连接 EI 操作端流，也不监督 EI 子进程。客户端显示及协调恢复算法属于[工作台][doc:design.isos.ui.webui]。
 
@@ -79,5 +79,6 @@ EI 按 owner 路径及运行／修订缓存一条出站通道。首次并发发�
 [doc:design.ei.runtime.bridge:en]: <../../../../docs/specs/core/ei/bridge.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:design.isos.ui.webui]: <../isos/workbench_cn.md>
+[doc:interfaces.server.ei]: <../../../api/server/ei_cn.md>
 [doc:sdk.infra]: <../../../api/node/infra_cn.md>
 <!-- doc-links:end -->

@@ -4,7 +4,6 @@ import {
   addNode,
   addableTypes,
   admittedConnection,
-  bindPrimitiveTarget,
   connectNodes,
   disconnectInput,
   graphNodes,
@@ -294,14 +293,13 @@ it('automatically provisions an EOS instance on the first EOS node and preserves
 });
 
 describe('current node graph edits', () => {
-  it('starts a package graph without carrying over the mock-arm demo', () => {
-    const starter = addNode(empty(), camera, 'front');
-    const draft = packageGraphDraft(starter);
-    expect(draft.version).toBe(starter.version);
-    expect(draft.robot).toEqual(starter.robot);
-    expect(draft.cores.isos.layers).toEqual({});
+  it('starts an empty current-format package graph with an EOS instance', () => {
+    const draft = packageGraphDraft();
+    expect(draft.version).toBe('0.2.2');
+    expect(draft.robot).toEqual({ id: 'default', name: 'Robot' });
+    expect(draft.eos_instances).toEqual({ primary: {} });
+    expect(draft.requirements?.packages).toEqual({});
     expect(graphNodes(draft, [])).toEqual([]);
-    expect(graphNodes(starter, [])).toHaveLength(1);
   });
   it('detects a package preview that removes an existing node', () => {
     const graph = addNode(empty(), camera, 'front');
@@ -566,61 +564,5 @@ describe('current node graph edits', () => {
       graphNodes(graph, [serviceType]).find((entry) => entry.path === consumer)?.node
         .service_bindings,
     ).toEqual({});
-  });
-  it('supports multiple primitive bindings and rewires one target at a time', () => {
-    const binding: NodeTypeDefinition = {
-      ...dispatcher,
-      id: 'isos.eos_dispatcher.primitive_base@v0.2',
-      group: 'base',
-      outputs: [
-        {
-          name: 'command',
-          data_type: 'base_movement',
-          transport: 'in_process',
-          contract: movementContract,
-          required: false,
-        },
-      ],
-    };
-    const multiBase: NodeTypeDefinition = {
-      ...base,
-      inputs: [
-        {
-          name: 'command',
-          data_type: 'base_movement',
-          transport: 'in_process',
-          contract: movementContract,
-          required: true,
-          cardinality: 'many',
-        },
-      ],
-    };
-    let graph = addNode(
-      addNode(addNode(addNode(empty(), binding, 'first'), binding, 'second'), multiBase, 'drive'),
-      multiBase,
-      'other',
-    );
-    const first = nodePath(binding, 'first'),
-      second = nodePath(binding, 'second'),
-      drive = nodePath(base, 'drive'),
-      other = nodePath(base, 'other');
-    graph = bindPrimitiveTarget(graph, [binding, multiBase], first, drive);
-    graph = bindPrimitiveTarget(graph, [binding, multiBase], second, drive);
-    expect(
-      inputSources(
-        graphNodes(graph, []).find((entry) => entry.path === drive)!.node.inputs!.command,
-      ),
-    ).toHaveLength(2);
-    graph = bindPrimitiveTarget(graph, [binding, multiBase], first, other);
-    expect(
-      inputSources(
-        graphNodes(graph, []).find((entry) => entry.path === drive)!.node.inputs!.command,
-      ),
-    ).toEqual([{ node: second, output: 'command' }]);
-    expect(
-      inputSources(
-        graphNodes(graph, []).find((entry) => entry.path === other)!.node.inputs!.command,
-      ),
-    ).toEqual([{ node: first, output: 'command' }]);
   });
 });

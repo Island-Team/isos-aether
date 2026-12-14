@@ -18,7 +18,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:17000');
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  // These legacy cursor tests exercise the HTTP fallback when WebSocket is unavailable.
+  // These cursor tests exercise the HTTP fallback when WebSocket is unavailable.
   vi.stubGlobal('WebSocket', undefined);
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
   container = document.createElement('div');

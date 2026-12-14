@@ -7,7 +7,6 @@ import importlib.util
 from pathlib import Path
 
 import ei.core
-import ei.core.bridge.operator
 
 CORE_ROOT = Path(ei.core.__file__).parent
 OPERATOR_ROOT = CORE_ROOT / "bridge" / "operator"
@@ -35,13 +34,6 @@ def _imports_operator(names: set[str]) -> bool:
   )
 
 
-def test_operator_api_is_the_bridge_adapter() -> None:
-  assert (
-    ei.core.bridge.operator.NorthboundServer.__module__
-    == "ei.core.bridge.operator.northbound"
-  )
-
-
 def test_lower_core_never_imports_operator_api() -> None:
   offenders: list[str] = []
   for path in sorted(CORE_ROOT.rglob("*.py")):
@@ -66,6 +58,6 @@ def test_import_scan_catches_parent_and_relative_operator_imports() -> None:
   for source in (
     "from ei.core.bridge import operator",
     "from . import operator",
-    "from .operator import NorthboundServer",
+    "from .operator import ContextStore",
   ):
     assert _imports_operator(_imported_modules(ast.parse(source), "ei.core.bridge"))

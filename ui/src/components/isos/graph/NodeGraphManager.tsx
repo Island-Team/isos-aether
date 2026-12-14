@@ -599,11 +599,9 @@ export function NodeGraphManager({
     visible && entries.some((entry) => entry.node.node_type === 'eos.hardware.status.pool@v0.2'),
     DEFAULT_MONITOR_REFRESH_HZ,
   );
-  const selectorBlocked = catalogSelectionBlocks(
-    graph?.version,
-    entries,
-    optionErrorDraft === draftKey ? null : nodeOptions,
-  );
+  const selectorBlocked =
+    currentGraphFormat &&
+    catalogSelectionBlocks(entries, optionErrorDraft === draftKey ? null : nodeOptions);
   const stableCatalogError = catalogErrorIsStable(
     selectorBlocked && optionsNeedRetry,
     draftKey,
