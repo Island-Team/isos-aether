@@ -37,7 +37,6 @@ ui/
     │       ├── SettingsPage.tsx
     │       ├── WorkspaceLayers.tsx
     │       ├── preferences.ts
-    │       ├── settings-page.scss
     │       ├── workbench.scss
     │       ├── graph/
     │       │   ├── NodeGraphManager.tsx
@@ -87,10 +86,8 @@ ui/
     │       ├── api-client.ts
     │       ├── transport.ts
     │       ├── node-graph.ts
-    │       ├── node-path.ts
     │       ├── packages.ts
     │       ├── deployment.ts
-    │       ├── runtime-status-stream.ts
     │       ├── logs.ts
     │       ├── monitor.ts
     │       ├── node-events.ts
@@ -123,11 +120,11 @@ Paths in this table are relative to `ui/src/`. Each destination owns the listed 
 | `components/isos/deployment/deployment-control.ts` and `deployment-feedback.ts` | Merge Run and Stop fences into the shared command module. Keep phase detection and startup, Run, and Stop feedback in one presentation module. |
 | `components/isos/monitor/VisionCanvas.tsx` and `monitor-windows.scss` | Keep the camera input and session hook with the Vision canvas. Fold arm styles into the monitor styles. Keep the shell notification layout in `workbench.scss` so the monitor stylesheet can load with its feature. Keep the log panel styles with the log panel. |
 | `components/isos/packages/PackageDiscovery.tsx` and `PackageLibrary.tsx` | Keep release details with discovery and installed-package update views with the library. Retain separate source management and configuration workflows. |
-| `services/isos/node-graph.ts`, `packages.ts`, and `deployment.ts` | Limit graph requests to graph documents, layouts, catalogs, validation, and Apply. Move package discovery, configuration, acquisition, and removal requests to `packages.ts`. Move Run, Stop, readiness, health, and version requests to `deployment.ts`. Keep saved-revision subscriptions with graph requests. |
+| `services/isos/node-graph.ts`, `packages.ts`, and `deployment.ts` | Limit graph requests to graph documents, layouts, catalogs, validation, and Apply. Move package discovery, configuration, acquisition, and removal requests to `packages.ts`. Move Run, Stop, readiness, health, and version requests to `deployment.ts`. Keep canonical path parsing and saved-revision subscriptions with graph requests. Keep live runtime status subscriptions with the deployment client. |
 | `services/isos/transport.ts`, `logs.ts`, `monitor.ts`, `node-events.ts`, and `vision.ts` | Put envelope decoding with transport, log requests and formatting with logs, and arm/model observation requests with monitor. Keep event identity and input requests with node events. Keep camera requests and binary frame decoding with Vision. |
 | `styles/_canvas-card.scss` | Move the card styles shared between the graph and monitor to the common styles directory. |
 
-The shared styles own the canvas-card surface, focus rings, elevated panels, and scrollable content. Keep feature layout, sizing, port geometry, and interactive states in their owning stylesheet.
+The shared styles own the canvas-card surface, focus rings, elevated panels, and scrollable content. Keep feature layout, sizing, port geometry, and interactive states in their owning stylesheet. Workbench and Settings share the shell stylesheet.
 
 Graph and package calls share the existing exact package identities. Graph reads and writes use the current flat graph format and canonical node paths. Layout saves retain the layout revision, and deployment controls retain their saved-revision and run fences. Remove retired UI format adapters when their callers move, keeping tests for rejected inputs and the current [IsOS server API][doc:interfaces.server.isos].
 
@@ -137,7 +134,9 @@ Mirror the feature folders in `tests/ui/components/isos/`, keep API tests under 
 
 From `ui/`, run `npm run typecheck`, `npm test`, and `npm run build`. The build verifies the local and hosted browser bundles and builds the TUI.
 
-**Layout verification (2026-12-15).** The implementation matches the directory tree and reduces `ui/src/` from 100 to 77 files. All 420 UI tests passed, including the selected-edge priority workflow. The production build passed for both browser targets and the TUI. Comparing compiled CSS before and after consolidation matched the declarations and their per-selector order across 487 selectors and media scopes.
+**Layout verification (2026-12-15).** The first layout refactor reduced `ui/src/` from 100 to 77 files. All 420 UI tests passed, including the selected-edge priority workflow. The production build passed for both browser targets and the TUI. Comparing compiled CSS before and after consolidation matched the declarations and their per-selector order across 487 selectors and media scopes.
+
+The reuse pass reduced `ui/src/` from 77 to 74 files and removed 283 net source lines. It kept Workbench and Settings styling in one stylesheet and consolidated graph and deployment helpers in their service modules.
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.source:zh]: <../../../../docs_cn/specs/core/isos/ui_cn.md>

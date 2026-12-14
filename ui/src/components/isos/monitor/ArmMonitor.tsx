@@ -17,23 +17,20 @@ export interface ArmMonitorReading {
   errorCode?: string;
 }
 
+const emptyReading: ArmMonitorReading = { snapshot: null, receivedAt: null, error: '' };
+
 /** One visible monitor stream, at most five snapshots per second. */
 export function useArmMonitor(
   enabled: boolean,
   refreshHz = DEFAULT_MONITOR_REFRESH_HZ,
 ): ArmMonitorReading {
-  const [reading, setReading] = useState<ArmMonitorReading>({
-    snapshot: null,
-    receivedAt: null,
-    error: '',
-  });
+  const [reading, setReading] = useState(emptyReading);
   useEffect(() => {
     if (!enabled) {
-      setReading({ snapshot: null, receivedAt: null, error: '' });
+      setReading(emptyReading);
       return;
     }
     let active = true;
-    let busy = false;
     let lastStartedAt = 0;
     let controller: AbortController | null = null;
     let socket: WebSocket | null = null;
@@ -42,33 +39,41 @@ export function useArmMonitor(
       ? Math.max(1, Math.min(5, refreshHz))
       : DEFAULT_MONITOR_REFRESH_HZ;
     const intervalMs = Math.ceil(1000 / rate);
+    const reportSnapshot = (snapshot: ArmMonitorSnapshot): void => {
+      if (active)
+        setReading({
+          snapshot,
+          receivedAt: snapshot.state === 'running' ? Date.now() : null,
+          error: '',
+        });
+    };
+    const reportError = (error: unknown, errorCode?: string): void => {
+      if (active)
+        setReading({
+          ...emptyReading,
+          error: error instanceof Error ? error.message : String(error),
+          errorCode,
+        });
+    };
     const refresh = async (): Promise<void> => {
-      if (!active || busy || document.visibilityState !== 'visible') return;
+      if (!active || controller || document.visibilityState !== 'visible') return;
       const now = Date.now();
       if (now - lastStartedAt < intervalMs) return;
       lastStartedAt = now;
-      busy = true;
       controller = new AbortController();
       try {
-        const snapshot = await getArmMonitor(controller.signal);
-        if (active)
-          setReading({
-            snapshot,
-            receivedAt: snapshot.state === 'running' ? Date.now() : null,
-            error: '',
-          });
+        reportSnapshot(await getArmMonitor(controller.signal));
       } catch (error) {
-        if (active)
-          setReading({
-            snapshot: null,
-            receivedAt: null,
-            error: error instanceof Error ? error.message : String(error),
-            errorCode: error instanceof IsosApiError ? error.code : undefined,
-          });
+        reportError(error, error instanceof IsosApiError ? error.code : undefined);
       } finally {
-        busy = false;
         controller = null;
       }
+    };
+    const reconnect = (): void => {
+      retry = window.setTimeout(() => {
+        retry = undefined;
+        void connect();
+      }, 1000);
     };
     const connect = async (): Promise<void> => {
       if (!active || document.visibilityState !== 'visible' || socket) return;
@@ -88,27 +93,12 @@ export function useArmMonitor(
               snapshot?: unknown;
               error?: { code?: string; message?: string };
             };
-            if (value.type === 'snapshot') {
-              const snapshot = decodeArmMonitor(value.snapshot);
-              setReading({
-                snapshot,
-                receivedAt: snapshot.state === 'running' ? Date.now() : null,
-                error: '',
-              });
-            } else if (value.type === 'error') {
-              setReading({
-                snapshot: null,
-                receivedAt: null,
-                error: value.error?.message || 'Arm monitor unavailable',
-                errorCode: value.error?.code,
-              });
-            } else throw new Error('Invalid arm monitor event');
+            if (value.type === 'snapshot') reportSnapshot(decodeArmMonitor(value.snapshot));
+            else if (value.type === 'error')
+              reportError(value.error?.message || 'Arm monitor unavailable', value.error?.code);
+            else throw new Error('Invalid arm monitor event');
           } catch (error) {
-            setReading({
-              snapshot: null,
-              receivedAt: null,
-              error: error instanceof Error ? error.message : String(error),
-            });
+            reportError(error);
             next.close();
           }
         };
@@ -116,23 +106,11 @@ export function useArmMonitor(
         next.onclose = () => {
           if (socket !== next) return;
           socket = null;
-          if (active && document.visibilityState === 'visible')
-            retry = window.setTimeout(() => {
-              retry = undefined;
-              void connect();
-            }, 1000);
+          if (active && document.visibilityState === 'visible') reconnect();
         };
       } catch (error) {
-        setReading({
-          snapshot: null,
-          receivedAt: null,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        if (active)
-          retry = window.setTimeout(() => {
-            retry = undefined;
-            void connect();
-          }, 1000);
+        reportError(error);
+        if (active) reconnect();
       }
     };
     const onVisible = (): void => {
@@ -141,8 +119,7 @@ export function useArmMonitor(
         else void connect();
       } else socket?.close();
     };
-    if (typeof WebSocket === 'undefined') void refresh();
-    else void connect();
+    onVisible();
     const timer =
       typeof WebSocket === 'undefined'
         ? window.setInterval(() => void refresh(), intervalMs)

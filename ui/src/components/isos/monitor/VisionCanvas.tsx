@@ -75,18 +75,29 @@ export function CameraControl({
     let pose: Pose = { position: [0, 0, 0], yaw_deg: 0, pitch_deg: 0 };
     let session = '';
     const keys = new Set<string>();
-    const post = (operation: 'acquire' | 'pose' | 'release', value?: Pose): Promise<ControlReply> =>
+    const identity = {
+      run_id: runId,
+      revision,
+      ui_path: uiPath,
+      control_node: capability?.control_node || '',
+      source_path: sourcePath,
+    };
+    const post = (operation: 'acquire' | 'pose', value?: Pose): Promise<ControlReply> =>
       controlCamera({
-        run_id: runId,
-        revision,
-        ui_path: uiPath,
-        control_node: capability?.control_node || '',
-        source_path: sourcePath,
+        ...identity,
         operation,
         session_id: session,
         sequence: sequence++,
         ...value,
       });
+    const releaseSession = (id: string, lastSequence: number): void => {
+      void controlCamera({
+        ...identity,
+        operation: 'release',
+        session_id: id,
+        sequence: lastSequence,
+      }).catch(() => undefined);
+    };
     const stop = (): void => {
       epoch++;
       controlling = false;
@@ -99,17 +110,7 @@ export function CameraControl({
       setDragLook(false);
       const releasedSession = session;
       session = '';
-      if (releasedSession)
-        void controlCamera({
-          run_id: runId,
-          revision,
-          ui_path: uiPath,
-          control_node: capability?.control_node || '',
-          source_path: sourcePath,
-          operation: 'release',
-          session_id: releasedSession,
-          sequence: sequence++,
-        }).catch(() => undefined);
+      if (releasedSession) releaseSession(releasedSession, sequence++);
       if (surface.current && document.pointerLockElement === surface.current)
         document.exitPointerLock();
     };
@@ -210,16 +211,7 @@ export function CameraControl({
       void post('acquire')
         .then((reply) => {
           if (disposed || acquiredEpoch !== epoch) {
-            void controlCamera({
-              run_id: runId,
-              revision,
-              ui_path: uiPath,
-              control_node: capability?.control_node || '',
-              source_path: sourcePath,
-              operation: 'release',
-              session_id: acquiringSession,
-              sequence: 1,
-            }).catch(() => undefined);
+            releaseSession(acquiringSession, 1);
             return;
           }
           if (
@@ -251,7 +243,6 @@ export function CameraControl({
     const captureError = (): void => {
       if (acquiring) captureFallback();
     };
-    const blur = (): void => stop();
     const focus = (event: FocusEvent): void => {
       if (
         controlling &&
@@ -302,25 +293,20 @@ export function CameraControl({
         );
       }
     };
-    document.addEventListener('focusin', focus);
-    document.addEventListener('pointerlockchange', lock);
-    document.addEventListener('pointerlockerror', captureError);
-    window.addEventListener('blur', blur);
-    document.addEventListener('visibilitychange', visibility);
-    document.addEventListener('keydown', keyboard);
-    document.addEventListener('keyup', keyboard);
-    document.addEventListener('mousemove', mouse);
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    document.addEventListener('focusin', focus, options);
+    document.addEventListener('pointerlockchange', lock, options);
+    document.addEventListener('pointerlockerror', captureError, options);
+    window.addEventListener('blur', stop, options);
+    document.addEventListener('visibilitychange', visibility, options);
+    document.addEventListener('keydown', keyboard, options);
+    document.addEventListener('keyup', keyboard, options);
+    document.addEventListener('mousemove', mouse, options);
     return () => {
       disposed = true;
       stop();
-      document.removeEventListener('focusin', focus);
-      document.removeEventListener('pointerlockchange', lock);
-      document.removeEventListener('pointerlockerror', captureError);
-      window.removeEventListener('blur', blur);
-      document.removeEventListener('visibilitychange', visibility);
-      document.removeEventListener('keydown', keyboard);
-      document.removeEventListener('keyup', keyboard);
-      document.removeEventListener('mousemove', mouse);
+      listeners.abort();
     };
   }, [capability, runId, revision, uiPath, sourcePath, lang]);
   return (

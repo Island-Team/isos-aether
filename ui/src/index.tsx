@@ -1,4 +1,3 @@
-import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import Network from 'lucide-react/icons/network';
 import Languages from 'lucide-react/icons/languages';
 import Settings from 'lucide-react/icons/settings';
@@ -17,7 +16,12 @@ import {
   writePreferences,
   type AppPreferences,
 } from '@/components/isos/preferences';
-import { getIsosVersion, getProcessStatus, type ProcessStatus } from '@/services/isos/deployment';
+import {
+  getIsosVersion,
+  getProcessStatus,
+  subscribeRuntimeStatus,
+  type ProcessStatus,
+} from '@/services/isos/deployment';
 import {
   subscribeSavedGraph,
   type NodeGraph,

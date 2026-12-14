@@ -1,4 +1,4 @@
-import { StructuredText } from '@/components/ui/StructuredValue';
+import { DescriptionFields, StructuredText } from '@/components/ui/StructuredValue';
 import React, { useEffect, useState } from 'react';
 import { getModelMonitorSnapshot } from '../../../services/isos/monitor';
 import type { Language } from '../../../types';
@@ -67,31 +67,33 @@ export function ModelMonitor({
           <details open>
             <summary>{lang === 'cn' ? '请求信息' : 'Request info'}</summary>
             <dl className="model-monitor__metrics">
-              <dt>{lang === 'cn' ? '请求' : 'Request'}</dt>
-              <dd>{monitor.info?.request_id || '—'}</dd>
-              <dt>{lang === 'cn' ? '状态' : 'Status'}</dt>
-              <dd>{monitor.info?.status || '—'}</dd>
-              <dt>{lang === 'cn' ? '模型' : 'Model'}</dt>
-              <dd>{monitor.info?.model || '—'}</dd>
-              <dt>{lang === 'cn' ? '耗时' : 'Elapsed'}</dt>
-              <dd>
-                {monitor.info?.elapsed_ms == null
-                  ? '—'
-                  : `${monitor.info.elapsed_ms.toFixed(1)} ms`}
-              </dd>
-              <dt>Tokens ({lang === 'cn' ? '输入 / 输出 / 总计' : 'input / output / total'})</dt>
-              <dd>
-                {monitor.info?.usage
-                  ? `${monitor.info.usage.prompt_tokens} / ${monitor.info.usage.completion_tokens} / ${monitor.info.usage.total_tokens}`
-                  : '—'}
-              </dd>
-              <dt>{lang === 'cn' ? '结束原因' : 'Finish reason'}</dt>
-              <dd>{monitor.info?.finish_reason || '—'}</dd>
-              <dt>{lang === 'cn' ? '错误' : 'Error'}</dt>
-              <dd>
-                {monitor.info?.error_code || '—'}
-                {monitor.info?.http_status ? ` (HTTP ${monitor.info.http_status})` : ''}
-              </dd>
+              <DescriptionFields
+                fields={[
+                  [lang === 'cn' ? '请求' : 'Request', monitor.info?.request_id || '—'],
+                  [lang === 'cn' ? '状态' : 'Status', monitor.info?.status || '—'],
+                  [lang === 'cn' ? '模型' : 'Model', monitor.info?.model || '—'],
+                  [
+                    lang === 'cn' ? '耗时' : 'Elapsed',
+                    monitor.info?.elapsed_ms == null
+                      ? '—'
+                      : `${monitor.info.elapsed_ms.toFixed(1)} ms`,
+                  ],
+                  [
+                    `Tokens (${lang === 'cn' ? '输入 / 输出 / 总计' : 'input / output / total'})`,
+                    monitor.info?.usage
+                      ? `${monitor.info.usage.prompt_tokens} / ${monitor.info.usage.completion_tokens} / ${monitor.info.usage.total_tokens}`
+                      : '—',
+                  ],
+                  [
+                    lang === 'cn' ? '结束原因' : 'Finish reason',
+                    monitor.info?.finish_reason || '—',
+                  ],
+                  [
+                    lang === 'cn' ? '错误' : 'Error',
+                    `${monitor.info?.error_code || '—'}${monitor.info?.http_status ? ` (HTTP ${monitor.info.http_status})` : ''}`,
+                  ],
+                ]}
+              />
             </dl>
           </details>
         </article>

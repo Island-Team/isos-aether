@@ -1,5 +1,22 @@
 import { Fragment } from 'react';
 
+export function DescriptionFields({
+  fields,
+}: {
+  fields: ReadonlyArray<readonly [string, React.ReactNode]>;
+}): React.ReactElement {
+  return (
+    <>
+      {fields.map(([label, value]) => (
+        <Fragment key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 /** Display records and arrays as named fields, including at nested paths. */
 export function StructuredValue({ value, formatText = String }: { value: unknown; formatText?: (text: string) => string }): React.ReactElement {
   if (value === null || value === undefined) return <span>—</span>;

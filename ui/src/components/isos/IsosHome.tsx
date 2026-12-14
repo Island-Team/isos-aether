@@ -8,6 +8,7 @@ import {
   type GraphPackageSlot,
 } from '@/services/isos/node-graph';
 import {
+  formatPackagePin,
   getInstalledPackages,
   installedPackageKey,
   installedPackageLabel,
@@ -27,6 +28,7 @@ import {
 } from '@/services/isos/packages';
 import {
   getProcessStatus,
+  subscribeRuntimeStatus,
   getSystemHealth,
   getSetupStatus,
   getCoreReadiness,
@@ -52,7 +54,6 @@ import {
 } from './deployment/deployment-feedback';
 import type { Language } from '@/types';
 import { publishUiMessage } from '@/services/isos/ui-messages';
-import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import './workbench.scss';
 
 const COPY = {
@@ -75,23 +76,15 @@ const COPY = {
     manifestPath: 'Release manifest path (optional)',
     preview: 'Check local bundle',
     previewReady: 'Bundle verified',
-    previewMissing: 'Enter an absolute bundle directory to check its manifest.',
     coreReadiness: 'Core build and launch readiness',
     notConfigured: 'Binary path not configured',
-    filesChanged: 'Configured files changed',
     configured: 'Configured path',
     compatible: 'Compatible',
     graphConfigured: 'Graph configured',
     running: 'Running',
-    noPackages: 'No package is installed or linked.',
     required: 'Required by graph',
     missing: 'This exact package version is missing. An older version does not satisfy the graph.',
     linked: 'The required version is available.',
-    sceneMismatch: 'The graph scene is not provided by this package.',
-    chooseScene: 'Choose package scene',
-    applyScene: 'Validate and apply scene',
-    sceneApplied: 'Scene saved to the graph. Restart to activate the new revision.',
-    sceneInvalid: 'Graph validation failed. Open Graph for diagnostics.',
     localBundle: 'Local bundle directory',
     link: 'Link local bundle',
     catalog: 'Install from catalog',
@@ -101,8 +94,6 @@ const COPY = {
     packageUuidDone:
       'Package installed. Bind the saved graph with pkg bind-lineage before applying it.',
     installByUuid: 'Install by UUID',
-    scenes: 'Scenes',
-    devices: 'Devices',
     ready: 'Ready',
     attention: 'Needs attention',
     setup: 'Setup checks',
@@ -143,23 +134,15 @@ const COPY = {
     manifestPath: '发布清单路径（可选）',
     preview: '检查本地软件包',
     previewReady: '软件包已验证',
-    previewMissing: '输入绝对路径以检查软件包清单。',
     coreReadiness: '核心构建与启动就绪状态',
     notConfigured: '未配置程序路径',
-    filesChanged: '已配置文件发生变化',
     configured: '已配置路径',
     compatible: '兼容',
     graphConfigured: '节点图配置已生成',
     running: '运行中',
-    noPackages: '尚未安装或链接软件包。',
     required: '节点图所需',
     missing: '缺少此精确版本。旧版本不能满足节点图要求。',
     linked: '所需版本已就绪。',
-    sceneMismatch: '节点图中的场景不属于此软件包。',
-    chooseScene: '选择软件包场景',
-    applyScene: '验证并应用场景',
-    sceneApplied: '场景已保存到节点图。重启后启用新修订。',
-    sceneInvalid: '节点图验证失败。请前往节点图页面查看诊断。',
     localBundle: '本地软件包目录',
     link: '链接本地软件包',
     catalog: '从目录安装',
@@ -168,8 +151,6 @@ const COPY = {
     packageDone: '软件包已添加。请打开节点图添加其节点。',
     packageUuidDone: '软件包已安装。请使用 pkg bind-lineage 将保存图绑定到 UUID，再应用图。',
     installByUuid: '按 UUID 安装',
-    scenes: '场景',
-    devices: '设备',
     ready: '就绪',
     attention: '需要处理',
     setup: '配置检查',
@@ -488,6 +469,22 @@ export function IsosHome({
       setOperation(null);
     }
   };
+  const performPackageOperation = async (
+    action: () => Promise<string | undefined>,
+  ): Promise<void> => {
+    setOperation('package');
+    try {
+      const message = await action();
+      if (message === undefined) return;
+      await refresh();
+      window.dispatchEvent(new Event('isosui:packages-changed'));
+      publishUiMessage(message);
+    } catch (error) {
+      publishUiMessage(error instanceof Error ? error.message : String(error), 'error');
+    } finally {
+      setOperation(null);
+    }
+  };
   const addPackage = async (source: 'link' | 'catalog', update?: UpdateToReview): Promise<void> => {
     const uuid = update?.row.uuid_store ? update.row.package_uuid : undefined;
     const id = update ? (uuid ?? update.candidate.id) : packageId.trim();
@@ -502,8 +499,7 @@ export function IsosHome({
     refreshRequest.current += 1;
     statusRequest.current += 1;
     healthRequest.current += 1;
-    setOperation('package');
-    try {
+    await performPackageOperation(async () => {
       if (source === 'link')
         await linkBackend(id, version, bundlePath.trim(), manifestPath.trim() || undefined);
       else {
@@ -524,18 +520,18 @@ export function IsosHome({
         );
         const prompt =
           lang === 'cn'
-            ? `确认下载以下软件包？\n${preview.id}@${preview.version}\n发布者：${preview.publisher}\n来源：${preview.source_url || '未提供'}\n地址：${preview.url}\n大小：${preview.size_bytes} 字节\nSHA-256：${preview.sha256}\n信任状态：${preview.trust}`
-            : `Approve download of this package?\n${preview.id}@${preview.version}\nPublisher: ${preview.publisher}\nSource: ${preview.source_url || 'unspecified'}\nURL: ${preview.url}\nSize: ${preview.size_bytes} bytes\nSHA-256: ${preview.sha256}\nTrust: ${preview.trust}`;
+            ? `确认下载以下软件包？\n${formatPackagePin(preview)}\n发布者：${preview.publisher}\n来源：${preview.source_url || '未提供'}\n地址：${preview.url}\n大小：${preview.size_bytes} 字节\nSHA-256：${preview.sha256}\n信任状态：${preview.trust}`
+            : `Approve download of this package?\n${formatPackagePin(preview)}\nPublisher: ${preview.publisher}\nSource: ${preview.source_url || 'unspecified'}\nURL: ${preview.url}\nSize: ${preview.size_bytes} bytes\nSHA-256: ${preview.sha256}\nTrust: ${preview.trust}`;
         const plan = preview.plan;
         const requirements = plan
           ? lang === 'cn'
-            ? `\n软件包：${plan.packages.map((item) => `${item.id}@${item.version}${item.installed ? '（已安装）' : ''}`).join(', ')}\n下载：${plan.download_bytes} 字节\n新增安装空间：${plan.installed_bytes ?? '未知'}\n峰值额外空间：${plan.peak_bytes ?? '未知'}`
-            : `\nPackages: ${plan.packages.map((item) => `${item.id}@${item.version}${item.installed ? ' (installed)' : ''}`).join(', ')}\nDownload: ${plan.download_bytes} bytes\nAdditional installed bytes: ${plan.installed_bytes ?? 'unknown'}\nPeak extra bytes: ${plan.peak_bytes ?? 'unknown'}`
+            ? `\n软件包：${plan.packages.map((item) => `${formatPackagePin(item)}${item.installed ? '（已安装）' : ''}`).join(', ')}\n下载：${plan.download_bytes} 字节\n新增安装空间：${plan.installed_bytes ?? '未知'}\n峰值额外空间：${plan.peak_bytes ?? '未知'}`
+            : `\nPackages: ${plan.packages.map((item) => `${formatPackagePin(item)}${item.installed ? ' (installed)' : ''}`).join(', ')}\nDownload: ${plan.download_bytes} bytes\nAdditional installed bytes: ${plan.installed_bytes ?? 'unknown'}\nPeak extra bytes: ${plan.peak_bytes ?? 'unknown'}`
           : '';
         const center = centerId ? `\n${copy.catalogCenter}: ${centerId}` : '';
         const packageUuid = preview.package_uuid ? `\nUUID: ${preview.package_uuid}` : '';
         const installedPin = update
-          ? `\n${lang === 'cn' ? '已安装' : 'Installed'}: ${update.row.id}@${update.row.version}`
+          ? `\n${lang === 'cn' ? '已安装' : 'Installed'}: ${formatPackagePin(update.row)}`
           : '';
         const profiles = update?.row.profiles.length
           ? `\n${lang === 'cn' ? '选择了当前版本的配置方案' : 'Profiles selecting the installed pin'}: ${update.row.profiles.join(', ')}`
@@ -543,7 +539,7 @@ export function IsosHome({
         const aliases =
           plan?.packages.flatMap((item) =>
             Object.entries(item.dependency_aliases ?? {}).map(
-              ([declared, resolved]) => `${declared} → ${resolved} (${item.id}@${item.version})`,
+              ([declared, resolved]) => `${declared} → ${resolved} (${formatPackagePin(item)})`,
             ),
           ) ?? [];
         const aliasSummary = aliases.length
@@ -557,31 +553,18 @@ export function IsosHome({
           return;
         await installBackend(id, version, preview.approval, centerId, uuidStore);
       }
-      await refresh();
-      window.dispatchEvent(new Event('isosui:packages-changed'));
-      publishUiMessage(uuidStore ? copy.packageUuidDone : copy.packageDone);
-    } catch (error) {
-      publishUiMessage(error instanceof Error ? error.message : String(error), 'error');
-    } finally {
-      setOperation(null);
-    }
+      return uuidStore ? copy.packageUuidDone : copy.packageDone;
+    });
   };
   const uninstallPackage = async (entry: InstalledPackage): Promise<void> => {
     if (busy || stopping) return;
-    setOperation('package');
-    try {
+    await performPackageOperation(async () => {
       const preview = await previewPackageUninstall(entry);
       const label = installedPackageLabel(entry);
       if (!window.confirm(`${packageCopy.confirmUninstall}\n${label}`)) return;
       await uninstallBackend(preview);
-      await refresh();
-      window.dispatchEvent(new Event('isosui:packages-changed'));
-      publishUiMessage(`${packageCopy.uninstalled} ${label}`);
-    } catch (error) {
-      publishUiMessage(error instanceof Error ? error.message : String(error), 'error');
-    } finally {
-      setOperation(null);
-    }
+      return `${packageCopy.uninstalled} ${label}`;
+    });
   };
   const startup = startupPhaseText(status, lang, operation === 'deployment');
   const savedRevision = status?.saved_revision || revision;
@@ -827,7 +810,7 @@ export function IsosHome({
               (packageSelectionVerified && installedPackageSelectionCandidate(entry, slot)),
           );
           return (
-            <div className="isos-home__package-required" key={`${slot.id}@${slot.version}`}>
+            <div className="isos-home__package-required" key={formatPackagePin(slot)}>
               <strong>
                 {copy.required}:{' '}
                 <code>

@@ -1,3 +1,4 @@
+import { DescriptionFields } from '@/components/ui/StructuredValue';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   addPackageCenterSource,
@@ -127,14 +128,13 @@ export function PackageCenterSources({
                       <details>
                         <summary>{copy.policy}</summary>
                         <dl>
-                          <dt>{copy.key}</dt>
-                          <dd>
-                            <code>{entry.public_key}</code>
-                          </dd>
-                          <dt>{copy.namespaces}</dt>
-                          <dd>{entry.namespaces.join(', ')}</dd>
-                          <dt>{copy.schema}</dt>
-                          <dd>{entry.index_schema}</dd>
+                          <DescriptionFields
+                            fields={[
+                              [copy.key, <code>{entry.public_key}</code>],
+                              [copy.namespaces, entry.namespaces.join(', ')],
+                              [copy.schema, entry.index_schema],
+                            ]}
+                          />
                         </dl>
                       </details>
                       {removing === entry.id ? (

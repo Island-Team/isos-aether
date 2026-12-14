@@ -1,5 +1,5 @@
-import { nodeInputPointers } from '@/services/isos/node-path';
 import {
+  nodeInputPointers,
   type DataTypeDefinition,
   type NodeGraphDiagnostic,
   type PortDefinition,

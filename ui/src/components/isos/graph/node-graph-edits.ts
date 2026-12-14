@@ -1,6 +1,6 @@
-import { nodePathParts } from '@/services/isos/node-path';
 import {
   catalogTypeKey,
+  nodePathParts,
   type ConnectionPreviewResult,
   type DesiredRate,
   type DataTypeDefinition,
@@ -11,7 +11,7 @@ import {
   type NodeInstance,
   type NodeSource,
   type NodeTypeDefinition,
-} from '../../../services/isos/node-graph';
+} from '@/services/isos/node-graph';
 
 export function isMultiDispatcher(type: string): boolean {
   return type === 'eos.dispatcher.parts.control_event@v0.2';
@@ -47,6 +47,14 @@ export function dispatcherBindings(entry: GraphNode): DispatcherPart[] {
   return isMultiDispatcher(entry.node.node_type) && Array.isArray(entry.node.settings?.parts)
     ? (entry.node.settings.parts as DispatcherPart[])
     : [];
+}
+export function claimedHardware(entries: GraphNode[], dispatcherPath: string): Set<string> {
+  return new Set(
+    entries
+      .filter((entry) => entry.path !== dispatcherPath)
+      .flatMap(dispatcherBindings)
+      .map((part) => part.hardware_node),
+  );
 }
 export function sameEosInstance(left: string, right: string): boolean {
   const core = nodePathParts(left)?.[0];
@@ -172,6 +180,7 @@ export function graphNodes(graph: NodeGraph, types: NodeTypeDefinition[]): Graph
       ),
     ),
   );
+  if (!types.length) return entries;
   const byPath = new Map(entries.map((entry) => [entry.path, entry]));
   const writerPort = (entry: GraphNode, seen = new Set<string>()): PortDefinition | undefined => {
     if (seen.has(entry.path)) return;
@@ -350,12 +359,7 @@ function applyDispatcherBindings(
       return input ? [[`${part.hardware_node}:${part.hardware_input}`, input] as const] : [];
     }),
   );
-  const claimed = new Set(
-    entries
-      .filter((entry) => entry.path !== dispatcherPath)
-      .flatMap(dispatcherBindings)
-      .map((part) => part.hardware_node),
-  );
+  const claimed = claimedHardware(entries, dispatcherPath);
   const used = new Set<string>();
   for (const part of parts) {
     if (selected.node.node_type !== partNodeType && ['request', 'receipt'].includes(part.port))

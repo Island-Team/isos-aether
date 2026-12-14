@@ -228,8 +228,7 @@ export function PackageConfigPanel({
     if (checkContext.current !== selectionKey) {
       checkContext.current = selectionKey;
       setCheckedDraft(null);
-      setMessage('');
-      setDiagnostics([]);
+      clearFeedback();
     }
   }, [selectionKey]);
   const [requestId, setRequestId] = useState(0);
@@ -282,8 +281,7 @@ export function PackageConfigPanel({
   useEffect(() => {
     let active = true;
     setDocument(null);
-    setMessage('');
-    setDiagnostics([]);
+    clearFeedback();
     void getPackageConfig(selector, version)
       .then((next) => {
         if (!active) return;
@@ -339,10 +337,10 @@ export function PackageConfigPanel({
   const formDirty =
     document !== null && JSON.stringify(values) !== JSON.stringify(document.values || {});
   const tomlDirty = document !== null && toml !== document.toml;
-  useEffect(() => {
-    onDirtyChange?.(mode === 'form' ? formDirty : tomlDirty);
-  }, [mode, formDirty, tomlDirty, onDirtyChange]);
   const dirty = mode === 'form' ? formDirty : tomlDirty;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   useEffect(() => {
     if (!document || pending || !dirty || checkedUpdate.current === update) return;
     let active = true;
@@ -360,22 +358,21 @@ export function PackageConfigPanel({
       window.clearTimeout(timer);
     };
   }, [document, pending, dirty, selector, version, requestId, update]);
-  const clearFeedback = (): void => {
+  function clearFeedback(): void {
     setMessage('');
     setDiagnostics([]);
-  };
+  }
   const editField = (section: string, field: PackageConfigField, value: string): void => {
     clearFeedback();
     setValues((old) => withField(old, section, field.name, parsedFieldValue(field, value)));
   };
   const changeMode = (next: 'form' | 'toml'): void => {
     if (next === mode || !document) return;
-    if ((mode === 'form' ? formDirty : tomlDirty) && !window.confirm(copy.discard)) return;
+    if (dirty && !window.confirm(copy.discard)) return;
     setValues(document.values || {});
     setToml(document.toml);
     setMode(next);
-    setDiagnostics([]);
-    setMessage('');
+    clearFeedback();
   };
   const reload = (): void => {
     if ((formDirty || tomlDirty) && !window.confirm(copy.discard)) return;
@@ -385,8 +382,7 @@ export function PackageConfigPanel({
     setChecking(true);
     setCheckedDraft(null);
     setPending(true);
-    setDiagnostics([]);
-    setMessage('');
+    clearFeedback();
     try {
       const result = await (selection
         ? checkPackageConfig(selector, version, update, selection)
@@ -431,8 +427,7 @@ export function PackageConfigPanel({
   };
   const save = async (): Promise<void> => {
     setPending(true);
-    setDiagnostics([]);
-    setMessage('');
+    clearFeedback();
     try {
       const result = await validatePackageConfig(selector, version, update);
       checkedUpdate.current = update;

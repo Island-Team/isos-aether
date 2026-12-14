@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { defaultPreferences } from '@/components/isos/preferences';
 import type { NodeGraph } from '@/services/isos/node-graph';
+import { graphNodes } from '@/components/isos/graph/node-graph-edits';
 import { GraphVision, graphVisionMonitors } from '@/components/isos/monitor/GraphVision';
 
 const monitorProps = { preferences: defaultPreferences(), onChange: () => undefined };
@@ -85,7 +86,7 @@ describe('graph-driven Vision page', () => {
   });
 
   it('shows one labeled view for each UI vision node and retains Monitor without camera nodes', () => {
-    expect(graphVisionMonitors(graph).map((item) => item.path)).toEqual([
+    expect(graphVisionMonitors(graphNodes(graph, [])).map((item) => item.path)).toEqual([
       'isos/ui/monitor/front',
       'isos/ui/monitor/rear',
     ]);

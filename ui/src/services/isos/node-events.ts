@@ -9,12 +9,11 @@ export type {
   ButtonResultQuery,
 } from '../../../../contract/isos/client/isos.v0.1.9';
 import { IsosApiError, request } from './api-client';
+import { isRecord } from './transport';
 import type { TextInput } from '../../../../contract/isos/client/text-input.v0.1';
 
-function decodeButtonResult(value: unknown, eventId: string): ButtonActivationResult {
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('IsOS returned an invalid button result.');
-  const result = value as Record<string, unknown>;
+function decodeButtonResult(result: unknown, eventId: string): ButtonActivationResult {
+  if (!isRecord(result)) throw new Error('IsOS returned an invalid button result.');
   if (
     result.event_id !== eventId ||
     typeof result.command_id !== 'string' ||
@@ -73,9 +72,7 @@ export async function sendTextInput(
     if (
       error instanceof IsosApiError &&
       error.code === 'text_input_rejected' &&
-      error.details &&
-      typeof error.details === 'object' &&
-      'reason' in error.details &&
+      isRecord(error.details) &&
       typeof error.details.reason === 'string'
     ) {
       throw new IsosApiError(

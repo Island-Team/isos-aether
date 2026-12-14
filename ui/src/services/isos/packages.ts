@@ -61,8 +61,12 @@ export function installedPackageKey(entry: InstalledPackage): string {
   return `${isUuidInstalledPackage(entry) ? entry.package_uuid : entry.id}@${entry.version}`;
 }
 
+export function formatPackagePin({ id, version }: CatalogPin): string {
+  return `${id}@${version}`;
+}
+
 export function installedPackageLabel(entry: InstalledPackage): string {
-  const pin = `${entry.id}@${entry.version}`;
+  const pin = formatPackagePin(entry);
   return isUuidInstalledPackage(entry)
     ? `${pin} · ${entry.center.source} · ${entry.package_uuid}`
     : pin;

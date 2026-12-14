@@ -50,6 +50,7 @@ import {
   type NodeTypeCatalog,
   type NodeTypeDefinition,
   type ValidatedEdge,
+  type WebUiGraphLayoutDocument,
 } from '@/services/isos/node-graph';
 import {
   getInstalledPackages,
@@ -61,6 +62,7 @@ import {
 } from '@/services/isos/packages';
 import {
   getProcessStatus,
+  subscribeRuntimeStatus,
   getSystemHealth,
   getCoreReadiness,
   getCoreSetupIdentity,
@@ -69,7 +71,6 @@ import {
   type ProcessStatus,
   type SystemHealth,
 } from '@/services/isos/deployment';
-import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import { type Language } from '@/types';
 import {
   hasActiveDeployment,
@@ -309,6 +310,11 @@ export function NodeGraphManager({
   const [types, setTypes] = useState<NodeTypeDefinition[]>([]);
   const [adapterCatalog, setAdapterCatalog] = useState<NodeTypeCatalog | null>(null);
   const [dataTypes, setDataTypes] = useState<DataTypeDefinition[]>([]);
+  const setCatalog = useCallback((catalog: NodeTypeCatalog | null) => {
+    setTypes(catalog?.types || []);
+    setDataTypes(catalog?.data_types || []);
+    setAdapterCatalog(catalog);
+  }, []);
   const [processStatus, setProcessStatus] = useState<ProcessStatus | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [inspectedNode, setInspectedNode] = useState('');
@@ -341,6 +347,12 @@ export function NodeGraphManager({
   const [warnings, setWarnings] = useState<NodeGraphDiagnostic[]>([]);
   const [validationStamp, setValidationStamp] = useState<DraftValidationStamp | null>(null);
   const [validatedEdges, setValidatedEdges] = useState<ValidatedEdge[]>([]);
+  const clearValidation = useCallback(() => {
+    setDiagnostics([]);
+    setWarnings([]);
+    setValidationStamp(null);
+    setValidatedEdges([]);
+  }, []);
   const [edgeInputInvalid, setEdgeInputInvalid] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [frontNode, setFrontNode] = useState<string | null>(null);
@@ -455,6 +467,23 @@ export function NodeGraphManager({
   const [positions, setPositions] = useState<NodePositions>({});
   const [nodeSizes, setNodeSizes] = useState<NodeSizes>({});
   const [mirrors, setMirrors] = useState<NodeMirrors>({});
+  const loadLayout = useCallback(
+    (name = '', document?: WebUiGraphLayoutDocument, destination: GraphPlane = 'main') => {
+      const { positions, mirrors } = document
+        ? restoredGraphLayout(document)
+        : { positions: {}, mirrors: {} };
+      const planes = document?.layout.planes ?? {};
+      const customPlanes = document?.layout.custom_planes ?? [];
+      setPositions(positions);
+      setMirrors(mirrors);
+      setPlanes(planes);
+      setCustomPlanes(customPlanes);
+      setPlane(planeIds(customPlanes).includes(destination) ? destination : 'main');
+      setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes }));
+      layoutFileRef.current = { name, revision: document?.revision ?? '' };
+    },
+    [],
+  );
   const dirty = Boolean(graph && JSON.stringify(graph) !== saved);
   useEffect(() => {
     onMonitorGraphChange?.(graph ? { graph, revision: dirty ? '' : revision } : null);
@@ -751,9 +780,7 @@ export function NodeGraphManager({
         matching || global ? catalog.types : null,
       );
     setGraphNotice(reason);
-    setTypes(catalog.types);
-    setDataTypes(catalog.data_types || []);
-    setAdapterCatalog(catalog);
+    setCatalog(catalog);
   };
   const loadPoolGraph = async (
     name: string,
@@ -805,32 +832,13 @@ export function NodeGraphManager({
         .finally(() => {
           if (openingCatalogRequest.current === requestId) openingCatalogRequest.current = null;
         });
-      setDiagnostics([]);
-      setWarnings([]);
-      setValidatedEdges([]);
-      setValidationStamp(null);
+      clearValidation();
       setSelected([]);
       setSelectedEdge('');
       setInspectorTarget('none');
       setUndoStack([]);
       setRedoStack([]);
-      const { positions: loadedPositions, mirrors: loadedMirrors } = restoredGraphLayout(layout);
-      setPositions(loadedPositions);
-      setMirrors(loadedMirrors);
-      const loadedPlanes = layout.layout.planes ?? {};
-      const loadedCustomPlanes = layout.layout.custom_planes ?? [];
-      setPlanes(loadedPlanes);
-      setCustomPlanes(loadedCustomPlanes);
-      setPlane(planeIds(loadedCustomPlanes).includes(destinationPlane) ? destinationPlane : 'main');
-      setSavedLayout(
-        JSON.stringify({
-          positions: loadedPositions,
-          mirrors: loadedMirrors,
-          planes: loadedPlanes,
-          customPlanes: loadedCustomPlanes,
-        }),
-      );
-      layoutFileRef.current = { name, revision: layout.revision };
+      loadLayout(name, layout, destinationPlane);
       setOptionSnapshot(null);
       setPoolRevision(entry.revision);
       setPoolName(entry.name);
@@ -855,6 +863,31 @@ export function NodeGraphManager({
     layoutFileRef.current = { name, revision: document.revision };
     setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes }));
   };
+  const selectSaveTarget = async () => {
+    const { graphs } = await getGraphPool();
+    setPoolEntries(graphs);
+    if (graphs.some((entry) => entry.name === poolName))
+      return { name: poolName, revision: poolRevision, bound: true };
+    const name = window
+      .prompt(
+        lang === 'cn'
+          ? '原文件不存在。请输入新文件名：'
+          : 'The original file is missing. Name a new graph file:',
+        poolName,
+      )
+      ?.trim();
+    if (!name) return null;
+    if (graphs.some((entry) => entry.name === name)) {
+      setMessage(
+        lang === 'cn'
+          ? '该文件名已存在。请选择其他名称。'
+          : 'That file name already exists. Choose another name.',
+        true,
+      );
+      return null;
+    }
+    return { name, revision: '', bound: false };
+  };
   const savePoolGraph = async (): Promise<void> => {
     if (!graph || busy || !currentGraphFormat || edgeInputInvalid) return;
     setBusy(true);
@@ -864,32 +897,12 @@ export function NodeGraphManager({
         setMessage(lang === 'cn' ? '已保存节点布局。' : 'Saved graph layout.');
         return;
       }
-      const latest = (await getGraphPool()).graphs;
-      setPoolEntries(latest);
-      const bound = latest.find((entry) => entry.name === poolName);
-      const name = bound
-        ? poolName
-        : window
-            .prompt(
-              lang === 'cn'
-                ? '原文件不存在。请输入新文件名：'
-                : 'The original file is missing. Name a new graph file:',
-              poolName || '',
-            )
-            ?.trim();
-      if (!name) return;
-      if (!bound && latest.some((entry) => entry.name === name)) {
-        setMessage(
-          lang === 'cn'
-            ? '该文件名已存在。请选择其他名称。'
-            : 'That file name already exists. Choose another name.',
-          true,
-        );
-        return;
-      }
+      const target = await selectSaveTarget();
+      if (!target) return;
+      const { name, bound } = target;
       let savedEntry;
       try {
-        savedEntry = await putGraphPoolEntry(name, bound ? poolRevision : '', graph);
+        savedEntry = await putGraphPoolEntry(name, target.revision, graph);
       } catch (error) {
         const afterFailure = (await getGraphPool()).graphs;
         setPoolEntries(afterFailure);
@@ -938,31 +951,17 @@ export function NodeGraphManager({
       setPoolName('');
       setPoolRevision('');
       setNewEmptyDraft(true);
-      setTypes(catalog.types);
-      setDataTypes(catalog.data_types || []);
-      setAdapterCatalog(catalog);
+      setCatalog(catalog);
       setGraphNotice(null);
       setGraphLoadError('');
-      setDiagnostics([]);
-      setWarnings([]);
-      setValidatedEdges([]);
-      setValidationStamp(null);
+      clearValidation();
       setSelected([]);
       setSelectedEdge('');
       setInspectorTarget('none');
       setUndoStack([]);
       setRedoStack([]);
-      const initialPositions = {};
-      setPositions(initialPositions);
-      setMirrors({});
+      loadLayout();
       setOptionSnapshot(null);
-      setPlanes({});
-      setCustomPlanes([]);
-      setPlane('main');
-      setSavedLayout(
-        JSON.stringify({ positions: initialPositions, mirrors: {}, planes: {}, customPlanes: [] }),
-      );
-      layoutFileRef.current = { name: '', revision: '' };
       setMessage(
         lang === 'cn'
           ? '已载入空白软件包图草稿。添加节点后保存到新的图库文件。'
@@ -983,11 +982,8 @@ export function NodeGraphManager({
       const statusRequestId = ++statusRequest.current;
       if (checkReadiness) void refreshReadiness();
       setBusy(true);
-      setValidationStamp(null);
-      setValidatedEdges([]);
+      clearValidation();
       setEdgeInputInvalid(false);
-      setDiagnostics([]);
-      setWarnings([]);
       try {
         const snapshot = await getGraphCatalogSnapshot();
         const { graph: document } = snapshot;
@@ -1014,34 +1010,9 @@ export function NodeGraphManager({
               geometryGeneration !== layoutGeneration.current
             )
               return;
-            const { positions: loadedPositions, mirrors: loadedMirrors } =
-              restoredGraphLayout(layout);
-            setPositions(loadedPositions);
-            setMirrors(loadedMirrors);
-            const loadedPlanes = layout.layout.planes ?? {};
-            const loadedCustomPlanes = layout.layout.custom_planes ?? [];
-            setPlanes(loadedPlanes);
-            setCustomPlanes(loadedCustomPlanes);
-            setPlane('main');
-            setSavedLayout(
-              JSON.stringify({
-                positions: loadedPositions,
-                mirrors: loadedMirrors,
-                planes: loadedPlanes,
-                customPlanes: loadedCustomPlanes,
-              }),
-            );
-            layoutFileRef.current = { name: document.pool_name, revision: layout.revision };
+            loadLayout(document.pool_name, layout);
           } else {
-            setPlanes({});
-            setCustomPlanes([]);
-            setPlane('main');
-            setPositions({});
-            setMirrors({});
-            setSavedLayout(
-              JSON.stringify({ positions: {}, mirrors: {}, planes: {}, customPlanes: [] }),
-            );
-            layoutFileRef.current = { name: '', revision: '' };
+            loadLayout();
             setPoolName('');
             setPoolRevision('');
           }
@@ -1055,9 +1026,7 @@ export function NodeGraphManager({
           setPoolName(document.pool_name);
           setPoolRevision(document.revision);
         }
-        setTypes(catalog?.types || []);
-        setDataTypes(catalog?.data_types || []);
-        setAdapterCatalog(catalog);
+        setCatalog(catalog);
         setOptionSnapshot(null);
         void getProcessStatus()
           .then((status) => {
@@ -1098,7 +1067,17 @@ export function NodeGraphManager({
         if (catalogRequestId === catalogReloadRequest.current) setBusy(false);
       }
     },
-    [dirty, layoutDirty, copy.discard, copy.disconnected, lang, refreshReadiness],
+    [
+      dirty,
+      layoutDirty,
+      copy.discard,
+      copy.disconnected,
+      lang,
+      refreshReadiness,
+      loadLayout,
+      clearValidation,
+      setCatalog,
+    ],
   );
   const refreshForCatalog = useRef(refresh);
   refreshForCatalog.current = refresh;
@@ -1254,9 +1233,7 @@ export function NodeGraphManager({
           }
           const { graph: document } = snapshot;
           const catalog = combineNodeTypeCatalogs(snapshot.selected, snapshot.global);
-          setTypes(catalog.types);
-          setDataTypes(catalog.data_types || []);
-          setAdapterCatalog(catalog);
+          setCatalog(catalog);
           const currentGraph = catalogReloadGraph(
             document.revision,
             revisionForCatalog.current,
@@ -1365,20 +1342,14 @@ export function NodeGraphManager({
     setUndoStack((stack) => [...stack.slice(-49), graph]);
     setRedoStack([]);
     setGraph(next);
-    setValidatedEdges([]);
-    setDiagnostics([]);
-    setWarnings([]);
-    setValidationStamp(null);
+    clearValidation();
   };
   const undo = (): void => {
     if (!graph || readOnly || !undoStack.length) return;
     editGeneration.current += 1;
     setRedoStack((stack) => [...stack, graph]);
     setGraph(undoStack[undoStack.length - 1]);
-    setDiagnostics([]);
-    setWarnings([]);
-    setValidationStamp(null);
-    setValidatedEdges([]);
+    clearValidation();
     setUndoStack(undoStack.slice(0, -1));
   };
   const redo = (): void => {
@@ -1386,10 +1357,7 @@ export function NodeGraphManager({
     editGeneration.current += 1;
     setUndoStack((stack) => [...stack, graph]);
     setGraph(redoStack[redoStack.length - 1]);
-    setDiagnostics([]);
-    setWarnings([]);
-    setValidationStamp(null);
-    setValidatedEdges([]);
+    clearValidation();
     setRedoStack(redoStack.slice(0, -1));
   };
   const assignPlane = (path: string, destination: GraphPlane): boolean => {
@@ -1582,34 +1550,9 @@ export function NodeGraphManager({
       return null;
     }
     const generation = editGeneration.current;
-    const latest = (await getGraphPool()).graphs;
-    setPoolEntries(latest);
-    const bound = latest.find((entry) => entry.name === poolName);
-    let name = poolName;
-    let fileRevision = poolRevision;
-    if (!bound) {
-      name =
-        window
-          .prompt(
-            lang === 'cn'
-              ? '原文件不存在。请输入新文件名：'
-              : 'The original file is missing. Name a new graph file:',
-            name,
-          )
-          ?.trim() || '';
-      if (!name) return null;
-      const existing = latest.find((entry) => entry.name === name);
-      if (existing) {
-        setMessage(
-          lang === 'cn'
-            ? '该文件名已存在。请选择其他名称。'
-            : 'That file name already exists. Choose another name.',
-          true,
-        );
-        return null;
-      }
-      fileRevision = '';
-    }
+    const target = await selectSaveTarget();
+    if (!target) return null;
+    let name = target.name;
     const applyChecked = (targetName: string, targetRevision: string) =>
       validatedApply(
         snapshot,
@@ -1625,11 +1568,11 @@ export function NodeGraphManager({
       );
     let result;
     try {
-      result = await applyChecked(name, fileRevision);
+      result = await applyChecked(name, target.revision);
     } catch (error) {
       const afterFailure = (await getGraphPool()).graphs;
       setPoolEntries(afterFailure);
-      if (!bound || afterFailure.some((entry) => entry.name === name)) {
+      if (!target.bound || afterFailure.some((entry) => entry.name === name)) {
         const savedFile = await getGraphPoolEntry(name).catch(() => null);
         if (savedFile && JSON.stringify(savedFile.graph) === JSON.stringify(snapshot)) {
           setPoolRevision(savedFile.revision);
@@ -1691,9 +1634,7 @@ export function NodeGraphManager({
         const reason = graphCatalogReadOnlyReason(selected);
         setGraphNotice(reason);
         const catalog = combineNodeTypeCatalogs(selected.selected, selected.global);
-        setTypes(catalog.types);
-        setDataTypes(catalog.data_types || []);
-        setAdapterCatalog(catalog);
+        setCatalog(catalog);
       })
       .catch(() => {
         if (catalogRequest === catalogReloadRequest.current) {

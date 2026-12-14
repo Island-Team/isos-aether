@@ -1,3 +1,4 @@
+import { isRecord } from './transport';
 import { request } from './api-client';
 import type {
   CurrentLogQuery,
@@ -15,10 +16,6 @@ export type {
   LogDiagnosticCode,
   LogDiagnostic,
 } from '../../../../contract/isos/client/isos.v0.1.9';
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 export async function getCurrentLogPage(
   query: CurrentLogQuery,
@@ -45,7 +42,7 @@ export async function getCurrentLogPage(
 }
 function isLogLine(value: unknown): value is LogLine {
   return (
-    isObject(value) &&
+    isRecord(value) &&
     typeof value.timestamp === 'string' &&
     typeof value.level === 'string' &&
     typeof value.source === 'string' &&
@@ -54,9 +51,9 @@ function isLogLine(value: unknown): value is LogLine {
 }
 export function isCurrentLogPage(page: unknown): page is CurrentLogPage {
   if (
-    !isObject(page) ||
-    !isObject(page.scope) ||
-    !isObject(page.anchor) ||
+    !isRecord(page) ||
+    !isRecord(page.scope) ||
+    !isRecord(page.anchor) ||
     !Array.isArray(page.lines) ||
     !Array.isArray(page.diagnostics)
   )
@@ -111,7 +108,7 @@ export function isCurrentLogPage(page: unknown): page is CurrentLogPage {
   ];
   return page.diagnostics.every(
     (item: unknown) =>
-      isObject(item) &&
+      isRecord(item) &&
       codes.includes(String(item.code)) &&
       (item.count === null || (Number.isSafeInteger(item.count) && Number(item.count) >= 0)),
   );

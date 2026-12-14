@@ -1,5 +1,5 @@
-import { subscribeRuntimeStatus } from './runtime-status-stream';
-import { nodePathParts } from './node-path';
+import { isPositiveFinite, isRecord } from './transport';
+import { subscribeRuntimeStatus } from './deployment';
 import type {
   WebUiGraphLayout,
   WebUiGraphLayoutDocument,
@@ -116,18 +116,43 @@ export function catalogTypeKey(
     type.package?.version ?? null,
   ]);
 }
-export const GRAPH_VERSION = '0.2.2';
-type GraphWire = FlatNodeGraph;
-type GraphDocumentWire = Omit<NodeGraphDocument, 'graph'> & { graph: GraphWire };
-type GraphPoolEntryWire = { name: string; revision: string; graph: GraphWire };
-type GraphPoolEntryDocument = Omit<GraphPoolEntryWire, 'graph'> & { graph: NodeGraph };
+/** Split a current graph path into its editor tree coordinates. */
+export function nodePathParts(path: string): [string, string, string, string] | undefined {
+  const [core, first, second, third, fourth, ...extra] = path.split('/');
+  if (!first || !second || !third || extra.length) return;
+  if (core === 'eos') {
+    if (fourth) return [`eos/${first}`, second, third, fourth];
+  } else if ((core === 'isos' || core === 'ei') && fourth === undefined) {
+    return [core, first, second, third];
+  }
+}
 
-function fromWireGraph(graph: GraphWire): NodeGraph {
+const escapePointer = (value: string): string => value.replace(/~/g, '~0').replace(/\//g, '~1');
+
+/** Graph validation can report paths in the saved graph or the owner projection. */
+export function nodeInputPointers(path: string, input: string): string[] {
+  const parts = nodePathParts(path);
+  if (!parts) return [];
+  const [core, layer, group, id] = parts.map(escapePointer);
+  const port = escapePointer(input);
+  return [
+    `/nodes/${escapePointer(path)}/inputs/${port}`,
+    `/cores/${core}/layers/${layer}/groups/${group}/nodes/${id}/inputs/${port}`,
+  ];
+}
+
+export const GRAPH_VERSION = '0.2.2';
+type GraphPoolEntryDocument = { name: string; revision: string; graph: NodeGraph };
+type GraphWireDocument<Document = NodeGraphDocument> = Omit<Document, 'graph'> & {
+  graph: FlatNodeGraph;
+};
+
+function fromWireGraph(graph: FlatNodeGraph): NodeGraph {
   if (
     graph.version !== GRAPH_VERSION ||
-    !isObject(graph.nodes) ||
-    !isObject(graph.robot) ||
-    !isObject(graph.eos_instances) ||
+    !isRecord(graph.nodes) ||
+    !isRecord(graph.robot) ||
+    !isRecord(graph.eos_instances) ||
     'robots' in graph
   )
     throw new Error('Unsupported saved graph format.');
@@ -135,7 +160,7 @@ function fromWireGraph(graph: GraphWire): NodeGraph {
   const result: NodeGraph = { ...rest, cores: { isos: { layers: {} }, ei: { layers: {} } } };
   for (const [path, value] of Object.entries(nodes)) {
     const parts = nodePathParts(path);
-    if (!parts || !isObject(value) || typeof value.node_type !== 'string' || 'id' in value)
+    if (!parts || !isRecord(value) || typeof value.node_type !== 'string' || 'id' in value)
       throw new Error('Invalid saved node path or declaration.');
     const [coreId, layerId, groupId, id] = parts;
     const core = (result.cores[coreId] ||= { layers: {} });
@@ -175,29 +200,25 @@ function toWireGraph(graph: NodeGraph): FlatNodeGraph {
     },
   };
 }
-function fromWireDocument(document: GraphDocumentWire): NodeGraphDocument {
+function fromWireDocument<Document extends { graph: FlatNodeGraph }>(
+  document: Document,
+): Omit<Document, 'graph'> & { graph: NodeGraph } {
   return { ...document, graph: fromWireGraph(document.graph) };
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 function isNodeSource(value: unknown): value is NodeSource {
-  return isObject(value) && typeof value.node === 'string' && typeof value.output === 'string';
+  return isRecord(value) && typeof value.node === 'string' && typeof value.output === 'string';
 }
 function isInputBinding(value: unknown): value is InputBinding {
-  if (isObject(value) && 'sources' in value) {
+  if (isRecord(value) && 'sources' in value) {
     const sources = value.sources;
     const rate = value.desired_rate_hz;
     return (
       (Array.isArray(sources) ? sources.every(isNodeSource) : isNodeSource(sources)) &&
       (rate === undefined ||
-        (isObject(rate) &&
-          (rate.min === undefined ||
-            (typeof rate.min === 'number' && Number.isFinite(rate.min) && rate.min > 0)) &&
-          (rate.max === undefined ||
-            (typeof rate.max === 'number' && Number.isFinite(rate.max) && rate.max > 0)) &&
+        (isRecord(rate) &&
+          (rate.min === undefined || isPositiveFinite(rate.min)) &&
+          (rate.max === undefined || isPositiveFinite(rate.max)) &&
           (rate.min === undefined || rate.max === undefined || rate.min <= rate.max)))
     );
   }
@@ -206,7 +227,7 @@ function isInputBinding(value: unknown): value is InputBinding {
 
 function isServiceBinding(value: unknown): value is ServiceBinding {
   return (
-    isObject(value) &&
+    isRecord(value) &&
     typeof value.owner === 'string' &&
     typeof value.service === 'string' &&
     typeof value.version === 'string' &&
@@ -221,16 +242,15 @@ function isStringArray(value: unknown): value is string[] {
 /** Validate the editable graph tree before presenting controls. */
 export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
   if (
-    !isObject(graph) ||
-    typeof graph.version !== 'string' ||
-    !isObject(graph.robot) ||
+    !isRecord(graph) ||
+    graph.version !== GRAPH_VERSION ||
+    !isRecord(graph.robot) ||
     typeof graph.robot.id !== 'string' ||
     typeof graph.robot.name !== 'string' ||
-    !isObject(graph.cores)
+    !isRecord(graph.cores)
   )
     return false;
   if (
-    graph.version !== GRAPH_VERSION ||
     'robots' in graph ||
     !/^[A-Za-z0-9_-]{1,48}$/.test(graph.robot.id) ||
     !graph.robot.name.trim()
@@ -238,13 +258,13 @@ export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
     return false;
   if (
     graph.eos_instances !== undefined &&
-    (!isObject(graph.eos_instances) ||
+    (!isRecord(graph.eos_instances) ||
       Object.entries(graph.eos_instances).some(
         ([id, instance]) =>
           !/^[A-Za-z0-9_-]{1,48}$/.test(id) ||
-          !isObject(instance) ||
+          !isRecord(instance) ||
           'robot_id' in instance ||
-          (instance.pools !== undefined && !isObject(instance.pools)) ||
+          (instance.pools !== undefined && !isRecord(instance.pools)) ||
           (instance.pool_budget_bytes !== undefined &&
             (typeof instance.pool_budget_bytes !== 'number' ||
               !Number.isSafeInteger(instance.pool_budget_bytes) ||
@@ -256,42 +276,42 @@ export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
     if (coreId !== 'isos' && coreId !== 'ei' && !coreId.startsWith('eos/')) return false;
     if (coreId.startsWith('eos/') && !(coreId.slice(4) in (graph.eos_instances || {})))
       return false;
-    if (!isObject(core) || !isObject(core.layers)) return false;
+    if (!isRecord(core) || !isRecord(core.layers)) return false;
     for (const layer of Object.values(core.layers)) {
-      if (!isObject(layer) || !isObject(layer.groups)) return false;
+      if (!isRecord(layer) || !isRecord(layer.groups)) return false;
       for (const group of Object.values(layer.groups)) {
-        if (!isObject(group) || !isObject(group.nodes)) return false;
+        if (!isRecord(group) || !isRecord(group.nodes)) return false;
         for (const node of Object.values(group.nodes)) {
-          if (!isObject(node) || typeof node.id !== 'string' || typeof node.node_type !== 'string')
+          if (!isRecord(node) || typeof node.id !== 'string' || typeof node.node_type !== 'string')
             return false;
           if (node.label !== undefined && typeof node.label !== 'string') return false;
           if (node.description !== undefined && typeof node.description !== 'string') return false;
           if (node.inputs !== undefined) {
-            if (!isObject(node.inputs)) return false;
+            if (!isRecord(node.inputs)) return false;
             for (const sources of Object.values(node.inputs)) {
               if (!isInputBinding(sources)) return false;
             }
           }
           if (
             node.service_bindings !== undefined &&
-            (!isObject(node.service_bindings) ||
+            (!isRecord(node.service_bindings) ||
               Object.values(node.service_bindings).some((binding) => !isServiceBinding(binding)))
           )
             return false;
           if (
             node.resources !== undefined &&
             (!coreId.startsWith('eos') ||
-              !isObject(node.resources) ||
+              !isRecord(node.resources) ||
               Object.values(node.resources).some(
                 (binding) =>
-                  !isObject(binding) || typeof binding.pool !== 'string' || !binding.pool,
+                  !isRecord(binding) || typeof binding.pool !== 'string' || !binding.pool,
               ))
           )
             return false;
-          if (node.settings !== undefined && !isObject(node.settings)) return false;
+          if (node.settings !== undefined && !isRecord(node.settings)) return false;
           if (
             node.package !== undefined &&
-            (!isObject(node.package) ||
+            (!isRecord(node.package) ||
               typeof node.package.id !== 'string' ||
               typeof node.package.version !== 'string')
           )
@@ -301,30 +321,30 @@ export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
           if (node.joint_names !== undefined && !isStringArray(node.joint_names)) return false;
           if (
             node.adapter !== undefined &&
-            (!isObject(node.adapter) ||
+            (!isRecord(node.adapter) ||
               typeof node.adapter.type !== 'string' ||
-              (node.adapter.settings !== undefined && !isObject(node.adapter.settings)))
+              (node.adapter.settings !== undefined && !isRecord(node.adapter.settings)))
           )
             return false;
           if (
             node.health_timing !== undefined &&
-            (!isObject(node.health_timing) ||
+            (!isRecord(node.health_timing) ||
               typeof node.health_timing.poll_interval_ms !== 'number' ||
               typeof node.health_timing.stale_after_ms !== 'number')
           )
             return false;
           if (
             node.observation !== undefined &&
-            (!isObject(node.observation) ||
+            (!isRecord(node.observation) ||
               typeof node.observation.max_rate_hz !== 'number' ||
               typeof node.observation.max_payload_bytes !== 'number')
           )
             return false;
           if (
             node.movement !== undefined &&
-            (!isObject(node.movement) ||
+            (!isRecord(node.movement) ||
               !isStringArray(node.movement.modes) ||
-              !isObject(node.movement.limits) ||
+              !isRecord(node.movement.limits) ||
               Object.values(node.movement.limits).some(
                 (limit) => typeof limit !== 'number' || !Number.isFinite(limit),
               ))
@@ -430,25 +450,27 @@ export function graphPackageSlots(graph: NodeGraph): GraphPackageSlot[] {
 }
 
 export async function getNodeGraph(): Promise<NodeGraphDocument> {
-  return fromWireDocument(await request('/graph'));
+  return fromWireDocument(await request<GraphWireDocument>('/graph'));
 }
 /** Read the configured starter draft and its replacement fence. */
 export async function getNewNodeGraph(): Promise<NodeGraphDocument> {
-  return fromWireDocument(await request('/graph/new'));
+  return fromWireDocument(await request<GraphWireDocument>('/graph/new'));
 }
 export function getGraphPool(): Promise<{ graphs: GraphPoolEntry[] }> {
   return request('/graph-pool');
 }
 export async function getGraphPoolEntry(name: string): Promise<GraphPoolEntryDocument> {
-  const entry = await request<GraphPoolEntryWire>(`/graph-pool/${encodeURIComponent(name)}`);
-  return { ...entry, graph: fromWireGraph(entry.graph) };
+  const entry = await request<GraphWireDocument<GraphPoolEntryDocument>>(
+    `/graph-pool/${encodeURIComponent(name)}`,
+  );
+  return fromWireDocument(entry);
 }
 export async function putGraphPoolEntry(
   name: string,
   revision: string,
   graph: NodeGraph,
 ): Promise<GraphPoolEntryDocument> {
-  const entry = await request<GraphPoolEntryWire>(
+  const entry = await request<GraphWireDocument<GraphPoolEntryDocument>>(
     `/graph-pool/${encodeURIComponent(name)}`,
     'PUT',
     {
@@ -457,7 +479,7 @@ export async function putGraphPoolEntry(
       graph: toWireGraph(graph),
     },
   );
-  return { ...entry, graph: fromWireGraph(entry.graph) };
+  return fromWireDocument(entry);
 }
 export function graphCatalogReadOnlyReason(snapshot: GraphCatalogSnapshot): string | null {
   if (snapshot.graph.read_only)
@@ -590,7 +612,11 @@ export async function applyNodeGraph(
   revision: string,
 ): Promise<NodeGraphDocument> {
   return fromWireDocument(
-    await request('/graph', 'PUT', { schema_version: '0.1.0', pool_name: poolName, revision }),
+    await request<GraphWireDocument>('/graph', 'PUT', {
+      schema_version: '0.1.0',
+      pool_name: poolName,
+      revision,
+    }),
   );
 }
 

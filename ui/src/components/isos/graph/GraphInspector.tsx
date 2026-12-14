@@ -14,6 +14,7 @@ import {
 import { type Language } from '@/types';
 import {
   bindPrimitiveTarget,
+  claimedHardware,
   disconnectInput,
   poolWriterType,
   setDispatcherParts,
@@ -383,6 +384,19 @@ function PortRateEditor({
   );
 }
 
+function commandInputs(node?: GraphNode) {
+  return node?.definition?.inputs.filter((port) => port.data_class === 'command') ?? [];
+}
+
+function dispatcherHardware(path: string, entries: GraphNode[]): GraphNode[] {
+  return entries.filter(
+    (entry) =>
+      sameEosInstance(path, entry.path) &&
+      entry.path.split('/')[2] === 'hardware' &&
+      commandInputs(entry).length > 0,
+  );
+}
+
 function DispatcherPartsEditor({
   entry,
   entries,
@@ -395,30 +409,17 @@ function DispatcherPartsEditor({
   onParts: (parts: DispatcherPart[]) => void;
 }): React.ReactElement {
   const [nextHardware, setNextHardware] = useState('');
-  const selected = Array.isArray(entry.node.settings?.parts)
-    ? (entry.node.settings.parts as DispatcherPart[])
-    : [];
+  const selected = dispatcherBindings(entry);
   const partsSetting = entry.definition?.settings.find((setting) => setting.name === 'parts');
   const minimum = partsSetting?.min_items;
   const maximum = partsSetting?.max_items;
   const atCapacity = maximum !== undefined && selected.length >= maximum;
-  const instance = entry.path.split('/')[1];
-  const hardware = entries.filter(
-    (candidate) =>
-      candidate.path.startsWith(`eos/${instance}/hardware/`) &&
-      candidate.definition?.inputs.some((port) => port.data_class === 'command'),
-  );
-  const claimedElsewhere = new Set(
-    entries
-      .filter(
-        (candidate) => candidate.path !== entry.path && dispatcherBindings(candidate).length > 0,
-      )
-      .flatMap((candidate) => dispatcherBindings(candidate).map((part) => part.hardware_node)),
-  );
+  const hardware = dispatcherHardware(entry.path, entries);
+  const claimed = claimedHardware(entries, entry.path);
   const available = hardware.filter(
     (candidate) =>
       !selected.some((part) => part.hardware_node === candidate.path) &&
-      !claimedElsewhere.has(candidate.path),
+      !claimed.has(candidate.path),
   );
   const change = (index: number, update: Partial<DispatcherPart>): void =>
     onParts(selected.map((part, position) => (position === index ? { ...part, ...update } : part)));
@@ -437,8 +438,7 @@ function DispatcherPartsEditor({
       )}
       {selected.map((part, index) => {
         const candidate = hardware.find((item) => item.path === part.hardware_node);
-        const commands =
-          candidate?.definition?.inputs.filter((port) => port.data_class === 'command') || [];
+        const commands = commandInputs(candidate);
         return (
           <fieldset key={`${index}:${part.hardware_node}`}>
             <legend>{part.port || `${index + 1}`}</legend>
@@ -455,20 +455,10 @@ function DispatcherPartsEditor({
                 value={part.hardware_node}
                 onChange={(event) => {
                   const chosen = hardware.find((item) => item.path === event.target.value);
-                  onParts(
-                    selected.map((item, position) =>
-                      position === index
-                        ? {
-                            ...item,
-                            hardware_node: event.target.value,
-                            hardware_input:
-                              chosen?.definition?.inputs.find(
-                                (port) => port.data_class === 'command',
-                              )?.name || '',
-                          }
-                        : item,
-                    ),
-                  );
+                  change(index, {
+                    hardware_node: event.target.value,
+                    hardware_input: commandInputs(chosen)[0]?.name ?? '',
+                  });
                 }}
               >
                 <option value="">—</option>
@@ -477,7 +467,7 @@ function DispatcherPartsEditor({
                     (item) =>
                       item.path === part.hardware_node ||
                       (!selected.some((other) => other.hardware_node === item.path) &&
-                        !claimedElsewhere.has(item.path)),
+                        !claimed.has(item.path)),
                   )
                   .map((item) => (
                     <option key={item.path} value={item.path}>
@@ -527,7 +517,7 @@ function DispatcherPartsEditor({
         disabled={atCapacity || !available.some((item) => item.path === nextHardware)}
         onClick={() => {
           const target = available.find((item) => item.path === nextHardware);
-          const input = target?.definition?.inputs.find((port) => port.data_class === 'command');
+          const input = commandInputs(target)[0];
           if (!target || !input) return;
           const base = target.node.id.replace(/[^a-z0-9_-]/g, '_');
           let port = base;
@@ -987,20 +977,10 @@ export function PartBindingEditor({
   onLayout?: () => void;
 }): React.ReactElement {
   const binding = dispatcherBindings(entry)[0];
-  const claimed = new Set(
-    entries
-      .filter((item) => item.path !== entry.path)
-      .flatMap(dispatcherBindings)
-      .map((part) => part.hardware_node),
-  );
-  const hardware = entries.filter(
-    (item) =>
-      sameEosInstance(entry.path, item.path) &&
-      item.path.includes('/hardware/') &&
-      item.definition?.inputs.some((port) => port.data_class === 'command'),
-  );
+  const claimed = claimedHardware(entries, entry.path);
+  const hardware = dispatcherHardware(entry.path, entries);
   const target = hardware.find((item) => item.path === binding.hardware_node);
-  const commands = target?.definition?.inputs.filter((port) => port.data_class === 'command') || [];
+  const commands = commandInputs(target);
   const convertible =
     target?.node.node_type === 'eos.hardware.mock.arm@v0.2' &&
     !target.node.package &&
@@ -1029,9 +1009,7 @@ export function PartBindingEditor({
             const chosen = hardware.find((item) => item.path === event.target.value);
             update({
               hardware_node: event.target.value,
-              hardware_input:
-                chosen?.definition?.inputs.find((port) => port.data_class === 'command')?.name ||
-                '',
+              hardware_input: commandInputs(chosen)[0]?.name ?? '',
               input_mode: 'direct',
               directions: {},
             });
@@ -1255,13 +1233,20 @@ function PoolSizing({
   onChange: (limits: WriterPoolLimits) => void;
 }): React.ReactElement {
   const mib = 1024 * 1024;
-  const [sample, setSample] = useState(String(pool.max_sample_bytes / mib));
-  const [capacity, setCapacity] = useState(String(pool.capacity_bytes / mib));
-  const [total, setTotal] = useState(String(budget / mib));
+  const [draft, setDraft] = useState({
+    max_sample_bytes: String(pool.max_sample_bytes / mib),
+    capacity_bytes: String(pool.capacity_bytes / mib),
+    pool_budget_bytes: String(budget / mib),
+  });
+  const fields = [
+    { key: 'max_sample_bytes', en: 'Max sample (MiB)', cn: '最大样本 (MiB)' },
+    { key: 'capacity_bytes', en: 'Pool capacity (MiB)', cn: '池容量 (MiB)' },
+    { key: 'pool_budget_bytes', en: 'EOS total budget (MiB)', cn: 'EOS 总预算 (MiB)' },
+  ] as const;
   const values = {
-    max_sample_bytes: Number(sample) * mib,
-    capacity_bytes: Number(capacity) * mib,
-    pool_budget_bytes: Number(total) * mib,
+    max_sample_bytes: Number(draft.max_sample_bytes) * mib,
+    capacity_bytes: Number(draft.capacity_bytes) * mib,
+    pool_budget_bytes: Number(draft.pool_budget_bytes) * mib,
   };
   const valid =
     Object.values(values).every((value) => Number.isSafeInteger(value) && value > 0) &&
@@ -1270,39 +1255,19 @@ function PoolSizing({
   return (
     <details>
       <summary>{lang === 'cn' ? '样本与内存预算' : 'Sample and memory limits'}</summary>
-      <label>
-        {lang === 'cn' ? '最大样本 (MiB)' : 'Max sample (MiB)'}
-        <ControlInput
-          aria-label="Max sample (MiB)"
-          type="number"
-          min="0"
-          step="any"
-          value={sample}
-          onChange={(event) => setSample(event.target.value)}
-        />
-      </label>
-      <label>
-        {lang === 'cn' ? '池容量 (MiB)' : 'Pool capacity (MiB)'}
-        <ControlInput
-          aria-label="Pool capacity (MiB)"
-          type="number"
-          min="0"
-          step="any"
-          value={capacity}
-          onChange={(event) => setCapacity(event.target.value)}
-        />
-      </label>
-      <label>
-        {lang === 'cn' ? 'EOS 总预算 (MiB)' : 'EOS total budget (MiB)'}
-        <ControlInput
-          aria-label="EOS total budget (MiB)"
-          type="number"
-          min="0"
-          step="any"
-          value={total}
-          onChange={(event) => setTotal(event.target.value)}
-        />
-      </label>
+      {fields.map(({ key, en, cn }) => (
+        <label key={key}>
+          {lang === 'cn' ? cn : en}
+          <ControlInput
+            aria-label={en}
+            type="number"
+            min="0"
+            step="any"
+            value={draft[key]}
+            onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
+          />
+        </label>
+      ))}
       {pool.type_id === 'image_frame@v0.2' && (
         <small>
           {lang === 'cn'

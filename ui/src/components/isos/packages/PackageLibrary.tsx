@@ -2,11 +2,11 @@ import Package from 'lucide-react/icons/package';
 import React, { useEffect, useState } from 'react';
 import type { Language } from '@/types';
 import {
+  formatPackagePin,
   getSignedPackageUpdates,
   installedPackageKey,
   installedPackageLabel,
   isUuidInstalledPackage,
-  type CatalogPin,
   type InstalledPackage,
   type SignedPackageUpdate,
   type SignedPackageUpdateCandidate,
@@ -159,8 +159,6 @@ const UPDATES_COPY = {
   },
 } as const;
 
-const pinLabel = ({ id, version }: CatalogPin): string => `${id}@${version}`;
-
 export function PackageUpdates({
   lang,
   busy,
@@ -220,12 +218,12 @@ export function PackageUpdates({
                 <code>{row.source}</code>
                 {row.uuid_store && row.package_uuid && <code>{row.package_uuid}</code>}
                 <span>
-                  {copy.installed} · {pinLabel(row)}
+                  {copy.installed} · {formatPackagePin(row)}
                 </span>
                 <span>{copy.status[row.status]}</span>
                 {candidate && (
                   <span>
-                    {copy.candidate} · {pinLabel(candidate)}
+                    {copy.candidate} · {formatPackagePin(candidate)}
                   </span>
                 )}
                 {row.profiles.length > 0 && (

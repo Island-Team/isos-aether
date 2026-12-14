@@ -9,7 +9,7 @@ import type {
   FreeCameraCapability,
 } from '../../../../contract/isos/client/monitor.v0.2.0';
 import { IsosApiError, request, resolveIsosApiOrigin } from './api-client';
-import { isosSocketUrl } from './transport';
+import { isosSocketUrl, isPositiveFinite } from './transport';
 
 export interface VisionBinding extends BaseVisionBinding {
   single_frame?: boolean;
@@ -36,18 +36,13 @@ export function validVisionBinding(value: unknown): value is VisionBinding {
       !/^eos\/[A-Za-z0-9_.-]+\/interface\/ingress\/[A-Za-z0-9_.-]+$/.test(control.ingress_path) ||
       control.mode !== 'free_fly' ||
       ![
-        'position_limit',
-        'pitch_limit_deg',
-        'default_speed',
-        'max_speed',
-        'max_rate_hz',
-        'lease_ms',
-      ].every(
-        (name) =>
-          typeof control[name as keyof typeof control] === 'number' &&
-          Number.isFinite(control[name as keyof typeof control]) &&
-          Number(control[name as keyof typeof control]) > 0,
-      ) ||
+        control.position_limit,
+        control.pitch_limit_deg,
+        control.default_speed,
+        control.max_speed,
+        control.max_rate_hz,
+        control.lease_ms,
+      ].every(isPositiveFinite) ||
       control.pitch_limit_deg > 89 ||
       control.default_speed > control.max_speed ||
       control.max_rate_hz > 30

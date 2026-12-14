@@ -1,15 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { FlatNodeGraph } from '../../../../contract/isos/client/isos.v0.1.9';
-import type {
-  RuntimeStatusListener,
-  RuntimeStatusSnapshot,
-} from '@/services/isos/runtime-status-stream';
+import type { RuntimeStatusListener, RuntimeStatusSnapshot } from '@/services/isos/deployment';
 import { subscribeSavedGraph } from '@/services/isos/node-graph';
 
 const mocks = vi.hoisted(() => ({ graph: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() }));
 vi.mock('@/services/isos/api-client', () => ({ request: mocks.graph }));
-vi.mock('@/services/isos/runtime-status-stream', () => ({
+vi.mock('@/services/isos/deployment', () => ({
   subscribeRuntimeStatus: mocks.subscribe,
 }));
 

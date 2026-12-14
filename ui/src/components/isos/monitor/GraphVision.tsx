@@ -1,3 +1,4 @@
+import { DescriptionFields } from '@/components/ui/StructuredValue';
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useEffect, useRef, useState } from 'react';
 import type { NodeGraph, NodeGraphDiagnostic } from '../../../services/isos/node-graph';
@@ -10,32 +11,25 @@ import {
 } from '../../../services/isos/vision';
 import type { Language } from '../../../types';
 import './monitor-windows.scss';
-import { VisionCanvas } from './VisionCanvas';
+import { CameraControl, VisionCanvas } from './VisionCanvas';
 import { ChatMonitor, chatBindings } from './ChatMonitor';
 import { IsosLogsPanel } from './IsosLogsPanel';
 import type { AppPreferences } from '../preferences';
 import { MonitorPanel, monitorStorageKey } from './MonitorPanel';
-import { CameraControl } from './VisionCanvas';
+import { graphNodes, type GraphNode } from '../graph/node-graph-edits';
 import { ModelMonitor } from './ModelMonitor';
 
 export interface VisionMonitor {
   path: string;
   label: string;
 }
-export function graphVisionMonitors(graph: NodeGraph | null): VisionMonitor[] {
-  if (!graph) return [];
-  const result: VisionMonitor[] = [];
-  for (const [coreId, core] of Object.entries(graph.cores))
-    for (const [layerId, layer] of Object.entries(core.layers))
-      for (const [groupId, group] of Object.entries(layer.groups))
-        for (const [nodeId, node] of Object.entries(group.nodes)) {
-          if (node.node_type === 'isos.ui.monitor.camera@v0.2')
-            result.push({
-              path: `${coreId}/${layerId}/${groupId}/${nodeId}`,
-              label: node.label || nodeId,
-            });
-        }
-  return result;
+export function graphVisionMonitors(entries: GraphNode[]): VisionMonitor[] {
+  return entries
+    .filter(({ node }) => node.node_type === 'isos.ui.monitor.camera@v0.2')
+    .map(({ path, node }) => ({
+      path,
+      label: node.label || path.slice(path.lastIndexOf('/') + 1),
+    }));
 }
 
 function hasMonitorFence(status: ProcessStatus | null, revision: string): boolean {
@@ -316,50 +310,36 @@ function VisionNodeView({
           <summary>{lang === 'cn' ? '详情' : 'Details'}</summary>
           <dl className="eos-vision__details">
             {binding && (
-              <>
-                <dt>{copy.source}</dt>
-                <dd>
-                  <code>{binding.source_path}</code>
-                </dd>
-                <dt>{copy.transfer}</dt>
-                <dd>
-                  <code>{binding.transfer_path}</code>
-                </dd>
-                <dt>{copy.interval}</dt>
-                <dd>
-                  {binding.interval_ms === null ? copy.unbounded : `${binding.interval_ms} ms`}
-                </dd>
-              </>
+              <DescriptionFields
+                fields={[
+                  [copy.source, <code>{binding.source_path}</code>],
+                  [copy.transfer, <code>{binding.transfer_path}</code>],
+                  [
+                    copy.interval,
+                    binding.interval_ms === null ? copy.unbounded : `${binding.interval_ms} ms`,
+                  ],
+                ]}
+              />
             )}
             {details && (
-              <>
-                <dt>{copy.received}</dt>
-                <dd>
-                  {details.width} × {details.height} px
-                </dd>
-                <dt>{copy.format}</dt>
-                <dd>{details.encoding}</dd>
-                <dt>{copy.fps}</dt>
-                <dd>{details.fps.toFixed(1)} Hz</dd>
-                <dt>{copy.frame}</dt>
-                <dd>
-                  <code>{details.frameId}</code>
-                </dd>
-                <dt>{copy.sequence}</dt>
-                <dd>{details.outputSequence}</dd>
-                <dt>{copy.sourceSequence}</dt>
-                <dd>{details.sourceSequence}</dd>
-                <dt>{copy.clock}</dt>
-                <dd>{details.clock}</dd>
-                <dt>{copy.gap}</dt>
-                <dd>{details.skipped}</dd>
-                <dt>{copy.sampleInterval}</dt>
-                <dd>
-                  {details.sampleIntervalMs === null
-                    ? '—'
-                    : `${details.sampleIntervalMs.toFixed(1)} ms`}
-                </dd>
-              </>
+              <DescriptionFields
+                fields={[
+                  [copy.received, `${details.width} × ${details.height} px`],
+                  [copy.format, details.encoding],
+                  [copy.fps, `${details.fps.toFixed(1)} Hz`],
+                  [copy.frame, <code>{details.frameId}</code>],
+                  [copy.sequence, details.outputSequence],
+                  [copy.sourceSequence, details.sourceSequence],
+                  [copy.clock, details.clock],
+                  [copy.gap, details.skipped],
+                  [
+                    copy.sampleInterval,
+                    details.sampleIntervalMs === null
+                      ? '—'
+                      : `${details.sampleIntervalMs.toFixed(1)} ms`,
+                  ],
+                ]}
+              />
             )}
           </dl>
         </details>
@@ -403,18 +383,8 @@ export function GraphVision({
     return () => document.removeEventListener('visibilitychange', updateVisibility);
   }, []);
   const observing = visible && tabVisible;
-  const monitors = graphVisionMonitors(graph);
-
-  const all = Object.entries(graph?.cores || {}).flatMap(([core, value]) =>
-    Object.entries(value.layers).flatMap(([layer, value]) =>
-      Object.entries(value.groups).flatMap(([group, value]) =>
-        Object.entries(value.nodes).map(([id, node]) => ({
-          path: `${core}/${layer}/${group}/${id}`,
-          node,
-        })),
-      ),
-    ),
-  );
+  const all = graph ? graphNodes(graph, []) : [];
+  const monitors = graphVisionMonitors(all);
   const selectedRun = hasMonitorFence(status, revision);
   const current = observing && selectedRun;
   const hasModel = all.some((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');

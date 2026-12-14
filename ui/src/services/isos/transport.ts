@@ -12,11 +12,17 @@ type Envelope<T> =
   | { schema_version: typeof HTTP_SCHEMA_VERSION; ok: true; data: T | null; error: null }
   | { schema_version: typeof HTTP_SCHEMA_VERSION; ok: false; data: null; error: ApiFailure };
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function isPositiveFinite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
 function hasKeys(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
+    isRecord(value) &&
     Object.keys(value).length === keys.length &&
     keys.every((key) => Object.prototype.hasOwnProperty.call(value, key))
   );
@@ -55,41 +61,16 @@ export class IsosApiError extends Error {
   }
 }
 
-function diagnosticSummary(details: unknown): string | undefined {
-  if (
-    !details ||
-    typeof details !== 'object' ||
-    !('diagnostics' in details) ||
-    !Array.isArray(details.diagnostics)
-  )
-    return undefined;
+function firstDiagnostic(details: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(details) || !Array.isArray(details.diagnostics)) return;
   const diagnostic: unknown = details.diagnostics[0];
-  if (
-    !diagnostic ||
-    typeof diagnostic !== 'object' ||
-    !('message' in diagnostic) ||
-    typeof diagnostic.message !== 'string'
-  )
-    return undefined;
-  const path =
-    'path' in diagnostic && typeof diagnostic.path === 'string' && diagnostic.path
-      ? `${diagnostic.path}: `
-      : '';
-  return `${path}${diagnostic.message}`;
+  return isRecord(diagnostic) ? diagnostic : undefined;
 }
 
-function diagnosticCode(data: unknown): string | undefined {
-  if (
-    !data ||
-    typeof data !== 'object' ||
-    !('diagnostics' in data) ||
-    !Array.isArray(data.diagnostics)
-  )
-    return undefined;
-  const first: unknown = data.diagnostics[0];
-  return first && typeof first === 'object' && 'code' in first && typeof first.code === 'string'
-    ? first.code
-    : undefined;
+function diagnosticSummary(diagnostic: Record<string, unknown> | undefined): string | undefined {
+  if (typeof diagnostic?.message !== 'string') return;
+  const path = typeof diagnostic.path === 'string' && diagnostic.path ? `${diagnostic.path}: ` : '';
+  return `${path}${diagnostic.message}`;
 }
 
 export function isLoopbackOrigin(origin: string): boolean {
@@ -111,6 +92,13 @@ export function isLoopbackOrigin(origin: string): boolean {
 }
 
 const API_PREFIX = '/api/isos/v1';
+const CONFLICT_MESSAGES = new Map([
+  [
+    'graph_fence_stale',
+    'The active run uses an older graph. Stop or recover it, then run the saved graph.',
+  ],
+  ['revision_conflict', 'This graph changed in another editor. Refresh before applying.'],
+]);
 
 export function isosSocketUrl(origin: string, path: string): URL {
   if (!isLoopbackOrigin(origin))
@@ -175,24 +163,12 @@ export function createIsosClient(
       );
     if (!response.ok || !envelope?.ok || envelope.data === null) {
       const failure = envelope?.error;
-      const code = diagnosticCode(failure?.details) || failure?.code;
-      if (response.status === 409 && code === 'graph_fence_stale')
-        throw new IsosApiError(
-          'The active run uses an older graph. Stop or recover it, then run the saved graph.',
-          409,
-          code,
-          failure?.correlation_id,
-          failure?.details,
-        );
-      if (response.status === 409 && code === 'revision_conflict')
-        throw new IsosApiError(
-          'This graph changed in another editor. Refresh before applying.',
-          409,
-          code,
-          failure?.correlation_id,
-          failure?.details,
-        );
-      const summary = diagnosticSummary(failure?.details);
+      const diagnostic = firstDiagnostic(failure?.details);
+      const code = (typeof diagnostic?.code === 'string' && diagnostic.code) || failure?.code;
+      const conflict = response.status === 409 && code && CONFLICT_MESSAGES.get(code);
+      if (conflict)
+        throw new IsosApiError(conflict, 409, code, failure?.correlation_id, failure?.details);
+      const summary = diagnosticSummary(diagnostic);
       const base = failure?.message || `IsOS request failed (${response.status}).`;
       const described = summary && !base.includes(summary) ? `${base}: ${summary}` : base;
       const message = failure?.correlation_id

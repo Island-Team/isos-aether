@@ -1,3 +1,4 @@
+import { isRecord } from './transport';
 import type { ArmMonitorSnapshot } from '../../../../contract/isos/client/isos.v0.1.9';
 export type {
   ArmMonitorObservation,
@@ -14,8 +15,6 @@ export function getTextMonitorSnapshot(signal: AbortSignal): Promise<TextMonitor
   return request<TextMonitorSnapshot>('/monitor/text', 'GET', undefined, signal);
 }
 
-const record = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const sixNames = (value: unknown): value is string[] =>
   Array.isArray(value) &&
   value.length === 6 &&
@@ -27,7 +26,7 @@ const sixPositions = (value: unknown): value is number[] =>
 export const DEFAULT_MONITOR_REFRESH_HZ = 5;
 
 export function decodeArmMonitor(value: unknown): ArmMonitorSnapshot {
-  if (!record(value) || value.data_type !== 'arm_monitor_state@v0.2')
+  if (!isRecord(value) || value.data_type !== 'arm_monitor_state@v0.2')
     throw new Error('Invalid arm monitor response.');
   if (
     value.state === 'stopped' &&
@@ -42,7 +41,7 @@ export function decodeArmMonitor(value: unknown): ArmMonitorSnapshot {
     !value.run_id ||
     typeof value.active_revision !== 'string' ||
     !/^[0-9a-f]{64}$/.test(value.active_revision) ||
-    !record(value.observation)
+    !isRecord(value.observation)
   )
     throw new Error('Invalid arm monitor fence.');
   const observation = value.observation;

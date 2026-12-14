@@ -10,7 +10,8 @@ vi.mock('@/services/isos/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/isos/api-client')>()),
   request: mock.request,
 }));
-vi.mock('@/services/isos/runtime-status-stream', () => ({
+vi.mock('@/services/isos/deployment', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/isos/deployment')>()),
   subscribeRuntimeStatus: () => () => {},
 }));
 vi.mock('@/services/isos/ui-messages', () => ({ publishUiMessage: mock.publishUiMessage }));

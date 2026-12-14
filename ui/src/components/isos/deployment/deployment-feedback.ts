@@ -1,6 +1,6 @@
 import type { Language } from '@/types';
 import type { ProcessStatus, StopControlReply, StopTerminal } from '@/services/isos/deployment';
-import { IsosApiError } from '@/services/isos/api-client';
+import { isRecord, IsosApiError } from '@/services/isos/transport';
 
 export function hasActiveDeployment(status: ProcessStatus | null): boolean {
   return (
@@ -64,22 +64,21 @@ const runId = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
 const processId = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(value);
-const object = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 const reason = (value: unknown): value is string => typeof value === 'string' && reasons.has(value);
 
+function validStopOutcome(value: Record<string, unknown>): boolean {
+  return (
+    (value.outcome === 'confirmed' && value.reason_code === null) ||
+    (value.outcome === 'unknown' && reason(value.reason_code))
+  );
+}
+
 function validTerminal(value: unknown): value is StopTerminal {
-  if (!object(value) || !runId(value.run_id) || !Array.isArray(value.processes)) return false;
-  if (value.outcome === 'confirmed' && value.reason_code !== null) return false;
-  if (value.outcome === 'unknown' && !reason(value.reason_code)) return false;
-  if (value.outcome !== 'confirmed' && value.outcome !== 'unknown') return false;
+  if (!isRecord(value) || !runId(value.run_id) || !Array.isArray(value.processes)) return false;
+  if (!validStopOutcome(value)) return false;
   if (
     !value.processes.every(
-      (item: unknown) =>
-        object(item) &&
-        processId(item.id) &&
-        ((item.outcome === 'confirmed' && item.reason_code === null) ||
-          (item.outcome === 'unknown' && reason(item.reason_code))),
+      (item: unknown) => isRecord(item) && processId(item.id) && validStopOutcome(item),
     )
   )
     return false;
@@ -119,7 +118,7 @@ export function stopReplyFeedback(
           noRun: 'No managed run to stop',
         };
   if (
-    !object(reply) ||
+    !isRecord(reply) ||
     !Array.isArray(reply.stopped) ||
     !reply.stopped.every(processId) ||
     new Set(reply.stopped).size !== reply.stopped.length

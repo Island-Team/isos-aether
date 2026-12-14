@@ -130,8 +130,6 @@ vi.mock('@/services/isos/deployment', async (importOriginal) => ({
   getSystemHealth: mocks.health,
   stopProcesses: mocks.stop,
   controlProcesses: mocks.control,
-}));
-vi.mock('@/services/isos/runtime-status-stream', () => ({
   subscribeRuntimeStatus: () => () => undefined,
 }));
 

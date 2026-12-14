@@ -1,6 +1,5 @@
-import { nodePathParts } from '@/services/isos/node-path';
 import { describe, expect, it } from 'vitest';
-import type { NodeGraph } from '@/services/isos/node-graph';
+import { nodePathParts, type NodeGraph } from '@/services/isos/node-graph';
 import {
   applyNodeDimensions,
   applyNodeSelection,

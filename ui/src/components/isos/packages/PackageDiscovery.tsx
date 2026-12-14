@@ -1,6 +1,7 @@
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
+  formatPackagePin,
   getCatalogIndexRelease,
   getCatalogRelease,
   getPackageCatalogSources,
@@ -445,7 +446,7 @@ export function PackageDiscovery({
                 const versions = installedVersions(installed, source, entry.id);
                 const availability = packageAvailabilityLabel(lang, entry.availability);
                 return (
-                  <li key={`${entry.id}@${entry.version}`}>
+                  <li key={formatPackagePin(entry)}>
                     <strong>{entry.id}</strong>
                     <code>{entry.version}</code>
                     {entry.publisher && (
@@ -625,10 +626,6 @@ function labels<T>(
   ];
 }
 
-function pinLabel(pin: CatalogPin): string {
-  return `${pin.id}@${pin.version}`;
-}
-
 function PackageReleaseDetails({
   details,
   lang,
@@ -664,7 +661,7 @@ function PackageReleaseDetails({
   const dependencies = labels(release.dependencies, (dependency) => {
     if (typeof dependency?.id !== 'string' || typeof dependency.version !== 'string')
       return undefined;
-    const pin = pinLabel(dependency);
+    const pin = formatPackagePin(dependency);
     return typeof dependency.uuid === 'string' ? `${pin} (${dependency.uuid})` : pin;
   });
   const capabilities = labels(release.compatibility?.required_owner_capabilities, (capability) =>
@@ -681,15 +678,22 @@ function PackageReleaseDetails({
   });
   const repository = center ? githubLink(release.source_url, false) : undefined;
   const notes = center ? githubLink(release.release_url, true) : undefined;
-  const current = pinLabel(release);
+  const current = formatPackagePin(release);
   const history = new Map<string, CatalogPin>();
   if (Array.isArray(versions)) {
     for (const pin of versions) {
       if (typeof pin?.id === 'string' && typeof pin.version === 'string')
-        history.set(pinLabel(pin), pin);
+        history.set(formatPackagePin(pin), pin);
     }
   }
   history.set(current, release);
+
+  const properties: [string, string[]][] = [
+    [copy.platforms, assets],
+    [copy.dependencies, dependencies],
+  ];
+  if (center)
+    properties.push([copy.capabilities, capabilities], [copy.nodes, nodes], [copy.types, types]);
 
   return (
     <div className="isos-home__link-preview">
@@ -708,30 +712,12 @@ function PackageReleaseDetails({
         </p>
       )}
       {availability && <p>{availability}</p>}
-      {assets.length > 0 && (
-        <p>
-          {copy.platforms} · {assets.join(', ')}
-        </p>
-      )}
-      {dependencies.length > 0 && (
-        <p>
-          {copy.dependencies} · {dependencies.join(', ')}
-        </p>
-      )}
-      {center && capabilities.length > 0 && (
-        <p>
-          {copy.capabilities} · {capabilities.join(', ')}
-        </p>
-      )}
-      {center && nodes.length > 0 && (
-        <p>
-          {copy.nodes} · {nodes.join(', ')}
-        </p>
-      )}
-      {center && types.length > 0 && (
-        <p>
-          {copy.types} · {types.join(', ')}
-        </p>
+      {properties.map(([label, values]) =>
+        values.length > 0 ? (
+          <p key={label}>
+            {label} · {values.join(', ')}
+          </p>
+        ) : null,
       )}
       {history.size > 1 && (
         <p className="isos-discovery__history">
