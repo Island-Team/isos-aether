@@ -1086,10 +1086,10 @@ mod tests {
 
   #[test]
   fn edge_diagnostic_keeps_structured_cli_and_http_context() {
-    let graph = json!({"version":"0.2.1","cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"id":"front","node_type":"eos.hardware.camera.device@v0.2"}}}}},"interface":{"groups":{"egress":{"nodes":{"preview":{"id":"preview","node_type":"eos.interface.egress.camera_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}}}});
+    let graph = json!({"version":"0.2.1","cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"id":"front","node_type":"eos.hardware.camera.device@v0.2"}}}}},"interface":{"groups":{"egress":{"nodes":{"preview":{"id":"preview","node_type":"eos.interface.egress.standard_vision_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}}}});
     let catalog = json!({"types":[
       {"id":"eos.hardware.camera.device@v0.2","core":"eos","layer":"hardware","group":"camera","outputs":[{"name":"frame","data_type":"observation_ref","transport":"in_process"}],"inputs":[]},
-      {"id":"eos.interface.egress.camera_flow@v0.2","core":"eos","layer":"interface","group":"egress","inputs":[{"name":"frame","data_type":"camera_frame","transport":"in_process"}],"outputs":[]}
+      {"id":"eos.interface.egress.standard_vision_flow@v0.2","core":"eos","layer":"interface","group":"egress","inputs":[{"name":"frame","data_type":"camera_frame","transport":"in_process"}],"outputs":[]}
     ],"data_types":[{"id":"observation_ref","version":"1.0","purpose":"Reference","media_type":"application/json","codec":"json_v1","schema":{"type":"object"},"max_payload_bytes":1024},{"id":"camera_frame","version":"1.0","purpose":"Frame","media_type":"application/json","codec":"json_v1","schema":{"type":"object"},"max_payload_bytes":1024}]});
     let error = edge_admission::admit(&graph, &catalog).unwrap_err();
     let diagnostic = edge_diagnostic(*error);

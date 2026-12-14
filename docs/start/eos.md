@@ -90,7 +90,7 @@ For pooled observations, use the publication origin to follow the same data acro
 2. Validate and Apply the graph, then start the deployment to check camera health and frame delivery.
 3. Inspect `route_status` for this run before stopping, then check Stop status through IsOS.
 
-IsOS owns graph admission and Apply. EOS admits the declared camera frame → `eos.interface.egress.camera_flow@v0.2` route. The owner socket exposes `route_status` for the current runtime generation.
+IsOS owns graph admission and Apply. EOS admits the declared camera frame → `eos.interface.egress.standard_vision_flow@v0.2` route. The owner socket exposes `route_status` for the current runtime generation.
 
 The camera output may declare an official `frequency_hz`; the Vision input may declare `desired_rate_hz.max` as its delivery cap. Native Vision capture uses the declared `settings.capture_frequency_hz` value or registered default when the node exposes it; node types without that setting use legacy `node.adapter.settings.frequency_hz` within `(0, 1000]` Hz. The registered output frequency alone does not schedule capture. See the [capture setting precedence][doc:nodes.eos.interface]. Authored edge `frequency_hz` is rejected. A successful Apply admits the declaration; camera health and frame delivery are checked at Run.
 

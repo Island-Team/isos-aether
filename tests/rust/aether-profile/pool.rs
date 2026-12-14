@@ -156,7 +156,7 @@ fn export_catalog_advertises_real_typed_routes_and_point_cloud_payload() {
     .iter()
     .any(
       |route| route["source_type"] == "eos.pool.vision.export@v0.2"
-        && route["target_type"] == "eos.interface.egress.camera_flow@v0.2"
+        && route["target_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
     ));
   let cloud = json!({"frame_id":"camera","clock":"simulation","source_time_ns":1,"sequence":1,"points":[[1.0,2.0,3.0]]});
   assert!(registry
@@ -234,7 +234,7 @@ fn apply_reserves_implicit_outputs_host_copies_and_bounded_metadata() {
 fn typed_pool_vision_export_is_accepted_as_vision_transfer_source() {
   let (registry, mut graph) = fixture();
   graph["cores"]["eos"]["layers"]["pool"] = json!({"groups":{"vision":{"nodes":{"export":{"id":"export","node_type":"eos.pool.vision.export@v0.2","label":"Export","resources":{"data":binding("camera")}}}}}});
-  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"vision":{"id":"vision","node_type":"eos.interface.egress.camera_flow@v0.2","label":"Vision","inputs":{"frame":{"node":"eos/pool/vision/export","output":"data"}}}}}}});
+  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"vision":{"id":"vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2","label":"Vision","inputs":{"frame":{"node":"eos/pool/vision/export","output":"data"}}}}}}});
   let profile = parse(&graph, &registry).unwrap();
   assert!(profile
     .eos_edge_contract(&registry)
@@ -479,7 +479,7 @@ fn large_output_reply_plan_reserves_memory_and_rejects_overflow() {
 fn writer_vision_transfer_requires_typed_pool_export() {
   let (registry, mut graph) = fixture();
   with_writer(&mut graph);
-  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"vision":{"id":"vision","node_type":"eos.interface.egress.camera_flow@v0.2","label":"Vision","inputs":{"frame":{"node":"eos/pool/ingest/writer","output":"data"}}}}}}});
+  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"vision":{"id":"vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2","label":"Vision","inputs":{"frame":{"node":"eos/pool/ingest/writer","output":"data"}}}}}}});
   assert!(parse(&graph, &registry)
     .unwrap_err()
     .to_string()

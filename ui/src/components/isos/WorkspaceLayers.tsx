@@ -555,7 +555,7 @@ export function WorkspaceLayers({
         }
       }}
     >
-      <span className="node-graph-layer-hint">
+      <span className="canvas-hint">
         <kbd>Tab</kbd> {lang === 'cn' ? '切换图与控制' : 'switch Graph / Control'} · <kbd>H</kbd>{' '}
         {lang === 'cn' ? '显示或隐藏监控' : 'toggle Monitor windows'}
       </span>

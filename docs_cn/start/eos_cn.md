@@ -90,7 +90,7 @@ isos status --json
 2. 验证并 Apply 图，然后启动部署以检查相机健康与帧交付。
 3. 在停止前检查当前运行的 `route_status`，随后通过 IsOS 查看 Stop 状态。
 
-IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interface.egress.camera_flow@v0.2` 路线。仅限所有者的套接字提供当前运行时代的 `route_status`。
+IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interface.egress.standard_vision_flow@v0.2` 路线。仅限所有者的套接字提供当前运行时代的 `route_status`。
 
 相机输出可声明官方 `frequency_hz`；Vision 输入可用 `desired_rate_hz.max` 声明交付上限。原生 Vision 采集优先使用节点声明的 `settings.capture_frequency_hz` 值或注册默认值；没有此设置声明的节点类型使用旧的 `node.adapter.settings.frequency_hz`，范围为 `(0, 1000]` Hz。软件包输出端口的官方频率本身不会调度采集。优先级详见[采集设置][doc:nodes.eos.interface]。图作者设置的边 `frequency_hz` 会被拒绝。Apply 成功表示声明已准入；Run 时再检查相机健康和帧交付。
 

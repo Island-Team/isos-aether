@@ -816,7 +816,7 @@ impl NodeTypeRegistry {
         })
     }) {
       routes.push(serde_json::json!({"source_type":camera.id,"output":"frame",
-        "target_type":"eos.interface.egress.camera_flow@v0.2","input":"frame",
+        "target_type":"eos.interface.egress.standard_vision_flow@v0.2","input":"frame",
         "transport":"in_process","delivery_mode":"event","data_type":"image_frame@v0.2",
         "contract":{"owner":"eos","id":"image_frame@v0.2","version":"0.2"}}));
       for definition in

@@ -30,7 +30,7 @@ pub struct Camera;
 impl Node for Camera {
   type Settings = Config;
   fn metadata() -> Value {
-    json!({"id":TYPE,"description":"Displays a run-fenced camera flow",
+    json!({"id":TYPE,"description":"Displays a run-fenced EOS Vision flow",
       "core":"isos","layer":"ui","group":"monitor","kind":"software",
       "lifecycle":"internal","implementation":crate::workbench_implementation(),
       "capabilities":["bridge"],"interaction_roles":["subscriber"]})
@@ -51,7 +51,7 @@ impl Node for Camera {
       },
     )?;
     setup.input_delivery("frame", DeliveryMode::Stream)?;
-    setup.input_description("frame", "Frame from the declared EOS camera transfer")
+    setup.input_description("frame", "Frame from the declared EOS Vision flow")
   }
   fn create(_: Config, _: Runtime) -> Result<Self> {
     Ok(Self)
@@ -67,7 +67,7 @@ pub fn compiled() -> Result<CompiledNode> {
 
 pub fn routes() -> Vec<Value> {
   vec![
-    json!({"source_type":"eos.interface.egress.camera_flow@v0.2","output":"frame",
+    json!({"source_type":"eos.interface.egress.standard_vision_flow@v0.2","output":"frame",
     "target_type":TYPE,"input":"frame","transport":"unix_socket","delivery_mode":"stream",
     "data_type":"image_frame@v0.2","contract":{"owner":"eos","id":"camera-flow-to-isos","version":"1"}}),
   ]

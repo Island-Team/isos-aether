@@ -113,7 +113,7 @@ mod tests {
     let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{
       "isos":{"layers":{"ui":{"groups":{"monitor":{"nodes":{"view":{"id":"view","node_type":"isos.ui.monitor.camera@v0.2","settings":{"note":"keep this"},"inputs":{"frame":{"node":"eos/interface/egress/out","output":"frame"}}}}}}}}},
       "ei":{"layers":{"bridge":{"groups":{"input":{"nodes":{"first":{"id":"first","node_type":"ei.bridge.input.arm_status@v0.2","settings":{"forward_rate_hz":37},"inputs":{"observation":{"node":"eos/interface/egress/arm","output":"observation"}}}}}}}}},
-      "eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"id":"front","node_type":"eos.hardware.camera.device@v0.2","settings":{"width_px":1280,"height_px":720,"fps":60},"adapter":{"settings":{"frequency_hz":60,"device_id":"cam"}},"observation":{"max_rate_hz":60,"max_payload_bytes":12000000}}}}}},"interface":{"groups":{"egress":{"nodes":{"out":{"id":"out","node_type":"eos.interface.egress.camera_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}}
+      "eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"id":"front","node_type":"eos.hardware.camera.device@v0.2","settings":{"width_px":1280,"height_px":720,"fps":60},"adapter":{"settings":{"frequency_hz":60,"device_id":"cam"}},"observation":{"max_rate_hz":60,"max_payload_bytes":12000000}}}}}},"interface":{"groups":{"egress":{"nodes":{"out":{"id":"out","node_type":"eos.interface.egress.standard_vision_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}}
     }});
     for role in ["ei", "eos"] {
       let projected = owner_projection(&graph, role).unwrap();

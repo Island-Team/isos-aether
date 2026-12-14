@@ -319,24 +319,28 @@ export function CameraControl({
     >
       {children}
       {capability && (
-        <div className="camera-control__hint">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              if (active) release.current();
-              else take.current();
-            }}
-          >
-            {active
-              ? lang === 'cn'
-                ? `退出控制 (Esc)${dragLook ? ' · 拖动转向' : ''}`
-                : `Release control (Esc)${dragLook ? ' · Drag to look' : ''}`
-              : lang === 'cn'
-                ? '点击控制 · WASD · Shift 加速'
-                : 'Click to control · WASD · Shift boost'}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="canvas-hint camera-control__hint"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (active) release.current();
+            else take.current();
+          }}
+        >
+          {active ? (
+            <>
+              <kbd>Esc</kbd> {lang === 'cn' ? '退出控制' : 'Release control'}
+              {dragLook && (lang === 'cn' ? ' · 拖动转向' : ' · Drag to look')}
+            </>
+          ) : (
+            <>
+              {lang === 'cn' ? '点击控制' : 'Click to control'} · <kbd>WASD</kbd>{' '}
+              {lang === 'cn' ? '移动' : 'move'} · <kbd>Shift</kbd>{' '}
+              {lang === 'cn' ? '加速' : 'boost'}
+            </>
+          )}
+        </button>
       )}
       {error && (
         <p className="camera-control__error" role="alert">

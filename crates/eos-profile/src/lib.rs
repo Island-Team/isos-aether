@@ -1329,7 +1329,7 @@ impl Profile {
               node.path()
             )));
           }
-          if node.node_type == "eos.interface.egress.camera_flow@v0.2"
+          if node.node_type == "eos.interface.egress.standard_vision_flow@v0.2"
             && (input_name != "frame"
               || !((source_node.kind == NodeKind::Camera && source.output == "frame")
                 || (pool::is_export(&source_node.node_type, registry)

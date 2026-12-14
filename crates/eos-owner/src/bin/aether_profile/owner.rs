@@ -1937,7 +1937,7 @@ fn run_native(
 
   for transfer in profile
     .all_nodes()
-    .filter(|node| node.node_type == "eos.interface.egress.camera_flow@v0.2")
+    .filter(|node| node.node_type == "eos.interface.egress.standard_vision_flow@v0.2")
   {
     let Some(source) = transfer
       .inputs
@@ -2043,7 +2043,7 @@ fn run_native(
       vision_transfers.insert(node.path().to_owned(), node.path().to_owned());
       vision_ports.insert(node.path().to_owned(), "frame".into());
     }
-    if node.node_type == "eos.interface.egress.camera_flow@v0.2" {
+    if node.node_type == "eos.interface.egress.standard_vision_flow@v0.2" {
       let Some(source) = node
         .inputs
         .get("frame")

@@ -273,20 +273,32 @@ it('subscribes by monitor and clears matching frames on Stop', async () => {
   expect(container.querySelector('img')?.getAttribute('src')).toBe('blob:front');
   expect(container.textContent).toContain('Receiving frames');
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
-  now = 1100;
-  await act(async () =>
+  now = 1250;
+  let present: FrameRequestCallback | undefined;
+  const schedule = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    present = callback;
+    return 1;
+  });
+  schedule.mockClear();
+  await act(async () => {
+    socket.onmessage?.({ data: packet(frame, 2) });
     socket.onmessage?.({
-      data: packet({ ...frame, sample: { ...frame.sample, sequence: 100 } }, 2),
-    }),
-  );
-  expect(container.textContent).toContain('Delivered FPS10.0 Hz');
-  expect(container.textContent).toContain('Capture output sequence2');
+      data: packet({ ...frame, sample: { ...frame.sample, sequence: 100 } }, 3),
+    });
+  });
+  expect(schedule).toHaveBeenCalledTimes(1);
+  expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+  await act(async () => present?.(now));
+  expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+  expect(container.textContent).toContain('Delivered FPS8.0 Hz');
+  expect(container.textContent).toContain('Capture output sequence3');
   expect(container.textContent).toContain('Source sample sequence100');
   expect(container.textContent).toContain('Skipped capture outputs1');
   await act(async () => socket.onmessage?.({ data: packet(frame, 0) }));
   expect(container.querySelector('img')?.getAttribute('src')).toBe('blob:front');
   expect(container.textContent).toContain('Receiving frames');
-  expect(container.textContent).toContain('Delivered FPS10.0 Hz');
+  expect(container.textContent).toContain('Delivered FPS8.0 Hz');
+  await act(async () => socket.onmessage?.({ data: packet(frame, 4) }));
   await act(async () =>
     root.render(
       <GraphVision
@@ -306,6 +318,8 @@ it('subscribes by monitor and clears matching frames on Stop', async () => {
     ),
   );
   expect(socket.closed).toBe(true);
+  await act(async () => present?.(now));
+  expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
   expect(container.querySelector('img')).toBeNull();
   expect(container.textContent).not.toContain('Received frame');
 });

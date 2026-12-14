@@ -287,7 +287,7 @@ class RobotGraphTest(unittest.TestCase):
         flows = [
             node
             for node in graph["nodes"].values()
-            if node["node_type"] == "eos.interface.egress.camera_flow@v0.2"
+            if node["node_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
         ]
         self.assertIn("eos/primary/interface/egress/camera_0", graph["nodes"])
         self.assertIn("isos/ui/monitor/camera_0", graph["nodes"])
@@ -305,7 +305,7 @@ class RobotGraphTest(unittest.TestCase):
         )
         self.assertEqual(source, before)
 
-    def test_committed_demo_selects_only_migrated_camera_flow(self):
+    def test_committed_demo_selects_standard_vision_flow(self):
         nodes = json.loads(
             (
                 Path(__file__).resolve().parents[1]
@@ -315,7 +315,7 @@ class RobotGraphTest(unittest.TestCase):
         transfer = "eos/primary/interface/egress/camera_0"
         monitor = nodes["isos/ui/monitor/camera_0"]
         self.assertEqual(
-            nodes[transfer]["node_type"], "eos.interface.egress.camera_flow@v0.2"
+            nodes[transfer]["node_type"], "eos.interface.egress.standard_vision_flow@v0.2"
         )
         self.assertEqual(monitor["node_type"], "isos.ui.monitor.camera@v0.2")
         self.assertEqual(

@@ -1,4 +1,4 @@
-//! eos.interface.egress.camera_flow@v0.2 declaration.
+//! eos.interface.egress.standard_vision_flow@v0.2 declaration.
 
 /// Authoritative graph declaration consumed by the compiled registry.
 pub fn declaration() -> serde_json::Value {
@@ -14,9 +14,9 @@ pub fn declaration() -> serde_json::Value {
       "bridge"
     ],
     "core": "eos",
-    "description": "Transfers validated camera frames to IsOS Monitor",
+    "description": "Transfers standard image frames from an EOS camera or Vision Pool to Workbench",
     "group": "egress",
-    "id": "eos.interface.egress.camera_flow@v0.2",
+    "id": "eos.interface.egress.standard_vision_flow@v0.2",
     "inputs": [
       {
         "cardinality": "one",
@@ -28,7 +28,7 @@ pub fn declaration() -> serde_json::Value {
         "data_class": "image",
         "data_type": "image_frame@v0.2",
         "delivery_mode": "event",
-        "description": "image_frame@v0.2 delivery",
+        "description": "Standard Vision image frame",
         "name": "frame",
         "required": true,
         "transport": "in_process"
@@ -48,7 +48,7 @@ pub fn declaration() -> serde_json::Value {
         "data_class": "image",
         "data_type": "image_frame@v0.2",
         "delivery_mode": "stream",
-        "description": "image_frame@v0.2 delivery",
+        "description": "Standard Vision image frame",
         "name": "frame",
         "required": true,
         "transport": "unix_socket"

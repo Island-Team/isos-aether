@@ -76,7 +76,7 @@ pub(crate) mod tests {
       let transfer = format!("eos/{instance}/interface/egress/out");
       graph["nodes"][&camera] =
         json!({"node_type":"eos.hardware.camera.device@v0.2", "label":"Camera"});
-      graph["nodes"][&transfer] = json!({"node_type":"eos.interface.egress.camera_flow@v0.2", "label":"Transfer",
+      graph["nodes"][&transfer] = json!({"node_type":"eos.interface.egress.standard_vision_flow@v0.2", "label":"Transfer",
         "inputs":{"frame":{"node":camera,"output":"frame"}}});
       graph["nodes"][format!("isos/ui/monitor/{instance}")] = json!({"node_type":"isos.ui.monitor.camera@v0.2", "label":instance,
         "inputs":{"frame":{"sources":{"node":transfer,"output":"frame"},"desired_rate_hz":{"max":5}}}});
@@ -84,7 +84,7 @@ pub(crate) mod tests {
     let port = json!({"name":"frame","data_type":"image_frame@v0.2","transport":"in_process", "delivery_mode":"event",
       "contract":{"owner":"eos","id":"image_frame@v0.2","version":"0.2"}});
     let camera = "eos.hardware.camera.device@v0.2";
-    let transfer = "eos.interface.egress.camera_flow@v0.2";
+    let transfer = "eos.interface.egress.standard_vision_flow@v0.2";
     let monitor = "isos.ui.monitor.camera@v0.2";
     let catalog = json!({"types":[
     {"id":camera,"outputs":[port]},
@@ -155,7 +155,7 @@ pub(crate) mod tests {
   #[test]
   fn requires_complete_routed_camera_transfer_monitor_path() {
     let graph = json!({"cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"node_type":"eos.hardware.camera.device@v0.2"}}}}},
-      "interface":{"groups":{"egress":{"nodes":{"out":{"node_type":"eos.interface.egress.camera_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}},
+      "interface":{"groups":{"egress":{"nodes":{"out":{"node_type":"eos.interface.egress.standard_vision_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}},
       "isos":{"layers":{"ui":{"groups":{"monitor":{"nodes":{"view":{"node_type":"isos.ui.monitor.camera@v0.2","label":"Front","inputs":{"frame":{"node":"eos/interface/egress/out","output":"frame"}}}}}}}}}}});
     let edges = vec![
       edge("eos/hardware/camera/front", "eos/interface/egress/out"),

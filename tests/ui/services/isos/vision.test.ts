@@ -91,7 +91,7 @@ describe('binary graph Vision frames', () => {
     const decoded = decodeBinaryVisionFrame(packet(), binding, 'run-1', 'a'.repeat(64));
     expect(decoded.value.width_px).toBe(1280);
     expect(decoded.value.height_px).toBe(720);
-    expect(decoded.blob.size).toBe(4);
+    expect(decoded.jpeg.byteLength).toBe(4);
   });
   it('accepts nonnegative system-clock nanoseconds above the safe integer range', () => {
     const system = { ...sample, clock: 'system', source_time_ns: 1_800_000_000_000_000_000 };
@@ -115,8 +115,7 @@ describe('binary graph Vision frames', () => {
       'run-1',
       'a'.repeat(64),
     );
-    expect(decoded.blob.size).toBe(21 * 1024 * 1024);
-    expect(decoded.blob.type).toBe('image/jpeg');
+    expect(decoded.jpeg.byteLength).toBe(21 * 1024 * 1024);
   });
   it('rejects stale bindings and malformed frame lengths', () => {
     expect(() =>

@@ -2,13 +2,15 @@
 
 [中文][doc:node.eos-interface.egress:zh] | [Receive commands and export EOS observations][doc:nodes.eos.interface] > EOS egress nodes
 
-**Node declarations** [`camera_flow`](../../../../../crates/eos-builtin-nodes/interface/egress/camera_flow.rs), [`status_snapshot`](../../../../../crates/eos-builtin-nodes/interface/egress/status_snapshot.rs), [`image_snapshot`](../../../../../crates/eos-builtin-nodes/interface/egress/image_snapshot.rs)
+**Node declarations** [`standard_vision_flow`](../../../../../crates/eos-builtin-nodes/interface/egress/standard_vision_flow.rs), [`status_snapshot`](../../../../../crates/eos-builtin-nodes/interface/egress/status_snapshot.rs), [`image_snapshot`](../../../../../crates/eos-builtin-nodes/interface/egress/image_snapshot.rs)
 
-Egress nodes deliver the selected graph’s observations to declared consumers. Camera flow streams frames; the status and image snapshot nodes read retained samples from pools.
+Egress nodes deliver the selected graph’s observations to declared consumers. Vision flow streams frames; the status and image snapshot nodes read retained samples from pools.
 
 <a id="interface_egress"></a><a id="interface_egress--interfaceegress-group"></a><a id="interfaceegress-group"></a><a id="interface_egress--vision"></a><a id="vision"></a><a id="interface_egress--eos-v2-vision-interface"></a><a id="eos-v2-vision-interface"></a><a id="interface_egress--graph-vision-transfer-graph-021"></a><a id="graph-camera-transfer-graph-031"></a><a id="interface_egress--camera-flow"></a><a id="camera-flow"></a><a id="interface_egress--eosinterfaceegressvisionflowv02"></a><a id="eosinterfaceegresscamera_flowv02"></a><a id="interface_egress--node-behavior-1"></a><a id="interface_egress--owner-and-lifecycle-1"></a><a id="doc-nodes-eos-interface-eosinterfaceegresscameraflowv02"></a>
 
-## eos.interface.egress.camera_flow@v0.2
+## eos.interface.egress.standard_vision_flow@v0.2
+
+Use this type for new Vision flow nodes. In a saved graph that uses `eos.interface.egress.camera_flow@v0.2`, update the egress node type and keep its node path and `frame` wiring.
 
 | Direction / port | Type | Carrier / delivery | Required |
 | --- | --- | --- | --- |

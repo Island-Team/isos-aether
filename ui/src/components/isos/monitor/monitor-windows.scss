@@ -65,32 +65,19 @@
   top: 8px;
   z-index: 2;
   padding: 2px 6px;
-  color: #e5e7eb;
-  background: #080d14bb;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border-radius: 4px;
   max-width: calc(100% - 40px);
+  max-height: calc(100% - 44px);
+  overflow: auto;
+  box-sizing: border-box;
   font-size: 0.8rem;
 }
 .eos-vision__overlay [role='alert'] {
   display: block;
   color: var(--error);
 }
-.eos-vision__overlay details[open] {
-  max-height: 35vh;
-  overflow: auto;
-}
-.eos-vision__details {
-  margin: 0;
-  display: grid;
-  gap: 3px;
-}
-.eos-vision__details dt {
-  color: var(--text-secondary);
-}
-.eos-vision__details dd {
-  margin: 0 0 4px;
-  overflow-wrap: anywhere;
-}
-
 .monitor-overlays {
   position: absolute;
   inset: 0;
@@ -174,15 +161,10 @@
   inset: 0;
 }
 .camera-control__hint {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  opacity: 0;
-}
-.camera-control:hover .camera-control__hint,
-.camera-control:focus-within .camera-control__hint,
-.camera-control--active .camera-control__hint {
-  opacity: 1;
+  display: inline-block;
+  min-height: 0;
+  border: 0;
+  white-space: normal;
 }
 .camera-control--active {
   outline: 2px solid var(--primary);
@@ -196,15 +178,17 @@
   color: var(--text);
   padding: 8px;
 }
-.model-monitor__metrics {
+.monitor-details {
+  margin: 4px 0 0;
   display: grid;
-  grid-template-columns: minmax(90px, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   gap: 6px 12px;
 }
-.model-monitor__metrics dt {
-  opacity: 0.7;
+.monitor-details dt {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
-.model-monitor__metrics dd {
+.monitor-details dd {
   margin: 0;
   overflow-wrap: anywhere;
 }

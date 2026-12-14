@@ -2,13 +2,15 @@
 
 [English][doc:node.eos-interface.egress:en] | [接收命令并导出 EOS 观测][doc:nodes.eos.interface] > EOS 出口节点
 
-**节点声明** [`camera_flow`](../../../../../crates/eos-builtin-nodes/interface/egress/camera_flow.rs)、[`status_snapshot`](../../../../../crates/eos-builtin-nodes/interface/egress/status_snapshot.rs)、[`image_snapshot`](../../../../../crates/eos-builtin-nodes/interface/egress/image_snapshot.rs)
+**节点声明** [`standard_vision_flow`](../../../../../crates/eos-builtin-nodes/interface/egress/standard_vision_flow.rs)、[`status_snapshot`](../../../../../crates/eos-builtin-nodes/interface/egress/status_snapshot.rs)、[`image_snapshot`](../../../../../crates/eos-builtin-nodes/interface/egress/image_snapshot.rs)
 
 输出节点将选定图的观测送达声明的消费者。相机流连续传送帧，状态和图像快照节点从池中读取保留的样本。
 
 <a id="interface_egress_cn"></a><a id="interface_egress_cn--interfaceegress-分组"></a><a id="interfaceegress-分组"></a><a id="interface_egress_cn--vision"></a><a id="vision"></a><a id="interface_egress_cn--eos-v2-vision-接口"></a><a id="eos-v2-vision-接口"></a><a id="interface_egress_cn--图中的-vision-传输图-021"></a><a id="图中的-vision-传输图-031"></a><a id="interface_egress_cn--camera-flow"></a><a id="camera-flow"></a><a id="interface_egress_cn--eosinterfaceegressvisionflowv02"></a><a id="eosinterfaceegresscamera_flowv02"></a><a id="interface_egress_cn--节点作用-1"></a><a id="interface_egress_cn--所有者与生命周期-1"></a><a id="doc-nodes-eos-interface-eosinterfaceegresscameraflowv02"></a>
 
-## eos.interface.egress.camera_flow@v0.2
+## eos.interface.egress.standard_vision_flow@v0.2
+
+新建 Vision 流节点时使用此类型。若已保存的节点图使用 `eos.interface.egress.camera_flow@v0.2`，修改出口节点的类型，保留其节点路径和 `frame` 连线。
 
 | 方向／端口 | 类型 | 载体／交付 | 必需 |
 | --- | --- | --- | --- |

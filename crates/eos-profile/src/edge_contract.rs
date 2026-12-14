@@ -76,7 +76,7 @@ fn class_for(
   }
   if source.kind == NodeKind::Camera
     && output == "frame"
-    && target.node_type == "eos.interface.egress.camera_flow@v0.2"
+    && target.node_type == "eos.interface.egress.standard_vision_flow@v0.2"
     && input == "frame"
     && data_type == "image_frame@v0.2"
   {

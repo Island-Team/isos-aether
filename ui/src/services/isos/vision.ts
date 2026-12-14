@@ -84,7 +84,7 @@ export function decodeBinaryVisionFrame(
   binding: VisionBinding,
   runId: string,
   revision: string,
-): { value: BinaryVisionFrame; blob: Blob } {
+): { value: BinaryVisionFrame; jpeg: Uint8Array<ArrayBuffer> } {
   const bytes = new Uint8Array(packet);
   if (bytes.length < 8) throw new Error('frame_invalid');
   const headerLength = new DataView(packet).getUint32(0, false);
@@ -132,7 +132,7 @@ export function decodeBinaryVisionFrame(
     jpeg[jpeg.length - 1] !== 0xd9
   )
     throw new Error('jpeg_invalid');
-  return { value, blob: new Blob([jpeg], { type: 'image/jpeg' }) };
+  return { value, jpeg };
 }
 
 export async function controlCamera(body: CameraControlRequest): Promise<CameraControlReply> {

@@ -1039,7 +1039,7 @@ fn admit_with_mode(
                   | "arm_monitor_state@v0.2"
                   | "image_frame@v0.2"
               )))
-            || source.value["node_type"] == "eos.interface.egress.camera_flow@v0.2"
+            || source.value["node_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
               && target.value["node_type"] == "isos.ui.monitor.camera@v0.2"
               && output_name == "frame"
               && input_name == "frame"
@@ -1047,7 +1047,7 @@ fn admit_with_mode(
               && bridged
             || source.owner == "eos"
               && target.owner == "eos"
-              && (target.value["node_type"] == "eos.interface.egress.camera_flow@v0.2"
+              && (target.value["node_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
                 && output_name == "frame"
                 && input_name == "frame"
                 && output_type == "image_frame@v0.2"));

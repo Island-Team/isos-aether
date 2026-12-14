@@ -847,7 +847,7 @@ mod ei_stage_catalog_tests {
       "eos.inference.audio.asr@v0.2",
       "eos.inference.audio.vad@v0.2",
       "eos.inference.audio.tts@v0.2",
-      "eos.interface.egress.camera_flow@v0.2",
+      "eos.interface.egress.standard_vision_flow@v0.2",
       "eos.hardware.mock.camera@v0.2",
       "eos.perception.physical.features@v0.2",
       "eos.dispatcher.parts.control@v0.2",

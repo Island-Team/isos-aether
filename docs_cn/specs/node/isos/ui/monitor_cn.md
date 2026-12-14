@@ -14,7 +14,7 @@
 
 ## IsOS Monitor 相机
 
-`isos.ui.monitor.camera@v0.2` 是 `isos/ui/monitor/<id>` 路径下由 IsOS 拥有的相机监视节点。必需的 `frame` 输入类型为 `image_frame@v0.2`，经 `eos.interface.egress.camera_flow@v0.2` 连接兼容的 EOS 相机。相机负责来源选择；EOS 接口节点传输画面。Apply 和 Run 拒绝不完整或未声明路线的路径。
+`isos.ui.monitor.camera@v0.2` 是 `isos/ui/monitor/<id>` 路径下由 IsOS 拥有的相机监视节点。必需的 `frame` 输入类型为 `image_frame@v0.2`，经 `eos.interface.egress.standard_vision_flow@v0.2` 连接兼容的 EOS 相机或类型化 Vision 池导出。相机负责来源选择；EOS 接口节点传输画面。Apply 和 Run 拒绝不完整或未声明路线的路径。
 
 <a id="vision"></a><a id="vision--视觉分组接口"></a><a id="视觉分组接口"></a><a id="端口简要模式与默认值"></a>
 **端口与默认值：**

@@ -226,7 +226,7 @@
         }
       },
       "label": "Camera transfer",
-      "node_type": "eos.interface.egress.camera_flow@v0.2"
+      "node_type": "eos.interface.egress.standard_vision_flow@v0.2"
     },
     "isos/ui/monitor/camera_0": {
       "description": "",

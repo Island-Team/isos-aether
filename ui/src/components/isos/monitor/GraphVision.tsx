@@ -113,7 +113,6 @@ function VisionNodeView({
   const [details, setDetails] = useState<{
     width: number;
     height: number;
-    source: string;
     encoding: string;
     fps: number;
     frameId: string;
@@ -127,7 +126,6 @@ function VisionNodeView({
   const [attempt, setAttempt] = useState(0);
   const retryCount = useRef(0);
   const imageRef = useRef('');
-  const frameTimes = useRef<number[]>([]);
   const runId = run?.runId ?? '';
   const revision = run?.revision ?? '';
   const monitorPath = monitor.path;
@@ -140,10 +138,18 @@ function VisionNodeView({
     let lastSourceClock = '';
     let skipped = 0;
     let receivedSnapshot = false;
+    let presentation: number | null = null;
+    let presentLatest: (() => void) | null = null;
+    let lastDetailsAt = -Infinity;
+    const frameTimes: number[] = [];
     const clearImage = (): void => {
       if (imageRef.current) URL.revokeObjectURL(imageRef.current);
       imageRef.current = '';
-      frameTimes.current = [];
+      if (presentation !== null) window.cancelAnimationFrame(presentation);
+      presentation = null;
+      presentLatest = null;
+      frameTimes.length = 0;
+      lastDetailsAt = -Infinity;
       setImage('');
       setDetails(null);
     };
@@ -189,7 +195,7 @@ function VisionNodeView({
           if (disposed || socket !== ws) return;
           try {
             if (!(event.data instanceof ArrayBuffer)) throw new Error('frame_invalid');
-            const { value, blob } = decodeBinaryVisionFrame(event.data, binding, runId, revision);
+            const { value, jpeg } = decodeBinaryVisionFrame(event.data, binding, runId, revision);
             const sequence = value.output_sequence as number;
             if (sequence <= lastSequence) return;
             retryCount.current = 0;
@@ -208,32 +214,46 @@ function VisionNodeView({
             lastSourceTimeNs = Number.isSafeInteger(sourceTimeNs) ? sourceTimeNs : null;
             lastSourceClock = sourceClock;
             const now = performance.now();
-            frameTimes.current = [...frameTimes.current.filter((time) => now - time < 2000), now];
-            const times = frameTimes.current;
-            const fps =
-              times.length > 1 && now > times[0]
-                ? Math.round(((times.length - 1) * 10000) / (now - times[0])) / 10
-                : 0;
-            const url = URL.createObjectURL(blob);
-            if (imageRef.current) URL.revokeObjectURL(imageRef.current);
+            while (frameTimes.length && now - frameTimes[0] >= 2000) frameTimes.shift();
+            frameTimes.push(now);
             receivedSnapshot = binding.single_frame === true;
-            imageRef.current = url;
-            setImage(url);
-            setPhase('receiving');
-            setError('');
-            setDetails({
-              width: value.width_px,
-              height: value.height_px,
-              source: binding.source_path,
-              encoding: value.encoding.toUpperCase(),
-              fps,
-              frameId: value.sample.frame_id,
-              outputSequence: sequence,
-              sourceSequence: value.sample.sequence,
-              clock: sourceClock,
-              skipped,
-              sampleIntervalMs,
-            });
+            presentLatest = () => {
+              const url = URL.createObjectURL(new Blob([jpeg], { type: 'image/jpeg' }));
+              if (imageRef.current) URL.revokeObjectURL(imageRef.current);
+              imageRef.current = url;
+              setImage(url);
+              setPhase('receiving');
+              setError('');
+              if (now - lastDetailsAt < 250) return;
+              lastDetailsAt = now;
+              const fps =
+                frameTimes.length > 1 && now > frameTimes[0]
+                  ? ((frameTimes.length - 1) * 1000) / (now - frameTimes[0])
+                  : 0;
+              setDetails({
+                width: value.width_px,
+                height: value.height_px,
+                encoding: value.encoding.toUpperCase(),
+                fps,
+                frameId: value.sample.frame_id,
+                outputSequence: sequence,
+                sourceSequence: value.sample.sequence,
+                clock: sourceClock,
+                skipped,
+                sampleIntervalMs,
+              });
+            };
+            if (!imageRef.current) {
+              presentLatest();
+              presentLatest = null;
+            } else if (presentation === null) {
+              presentation = window.requestAnimationFrame(() => {
+                presentation = null;
+                const present = presentLatest;
+                presentLatest = null;
+                if (!disposed) present?.();
+              });
+            }
           } catch (caught) {
             if (!disposed) {
               clearImage();
@@ -301,7 +321,7 @@ function VisionNodeView({
         )}
         <details>
           <summary>{lang === 'cn' ? '详情' : 'Details'}</summary>
-          <dl className="eos-vision__details">
+          <dl className="monitor-details">
             {binding && (
               <DescriptionFields
                 fields={[

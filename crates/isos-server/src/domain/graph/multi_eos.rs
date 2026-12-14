@@ -1208,7 +1208,7 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
           }
         }
         if source["node_type"] == POOL_WRITER
-          && target["node_type"] == "eos.interface.egress.camera_flow@v0.2"
+          && target["node_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
         {
           return Err(problem(
             &pointer,
@@ -1490,13 +1490,13 @@ mod tests {
     let port = json!({"name":"frame","data_type":"image_frame@v0.2","data_class":"image","transport":"in_process","delivery_mode":"event","contract":{"owner":"isos","id":"image_frame@v0.2","version":"1.0"}});
     let mut catalog = json!({"types":[{"id":"eos.hardware.camera.fixture@v0.2","outputs":[port]},{"id":POOL_WRITER}],"data_types":[{"id":"image_frame@v0.2"}]});
     let mut with_vision = saved.clone();
-    with_vision["nodes"]["eos/left/interface/egress/vision"] = json!({"node_type":"eos.interface.egress.camera_flow@v0.2","inputs":{"frame":{"node":writer,"output":"data"}}});
+    with_vision["nodes"]["eos/left/interface/egress/vision"] = json!({"node_type":"eos.interface.egress.standard_vision_flow@v0.2","inputs":{"frame":{"node":writer,"output":"data"}}});
     let mut vision_catalog = catalog.clone();
     let vision_input = vision_catalog["types"][0]["outputs"][0].clone();
     vision_catalog["types"]
       .as_array_mut()
       .unwrap()
-      .push(json!({"id":"eos.interface.egress.camera_flow@v0.2","inputs":[vision_input]}));
+      .push(json!({"id":"eos.interface.egress.standard_vision_flow@v0.2","inputs":[vision_input]}));
     assert_eq!(
       admit_multi_edges(&with_vision, &vision_catalog)
         .unwrap_err()

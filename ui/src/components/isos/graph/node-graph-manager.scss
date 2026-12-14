@@ -296,21 +296,6 @@
   gap: 12px;
   padding-block: $space-4;
 }
-.node-graph-layer-hint {
-  position: absolute;
-  inset-block-end: 8px;
-  inset-inline-end: 12px;
-  z-index: 3;
-  pointer-events: none;
-  padding: 2px 5px;
-  border-radius: 4px;
-  color: var(--text-secondary);
-  background: var(--bg-elevated);
-  font-size: 0.72rem;
-}
-.node-graph-layer-hint kbd {
-  color: var(--text);
-}
 .workspace-layer:focus,
 .node-graph-canvas :is(.react-flow, .react-flow__pane, .react-flow__node):focus-visible {
   outline: none;

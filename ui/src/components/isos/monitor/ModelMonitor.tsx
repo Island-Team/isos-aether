@@ -66,7 +66,7 @@ export function ModelMonitor({
           </div>
           <details open>
             <summary>{lang === 'cn' ? '请求信息' : 'Request info'}</summary>
-            <dl className="model-monitor__metrics">
+            <dl className="monitor-details">
               <DescriptionFields
                 fields={[
                   [lang === 'cn' ? '请求' : 'Request', monitor.info?.request_id || '—'],

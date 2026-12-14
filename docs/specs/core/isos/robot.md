@@ -89,7 +89,7 @@ The event-based robot graph keeps each available agent camera in its own vision 
 
 ## Human viewing and later optimization
 
-The [Monitor design][doc:design.isos.ui.webui] owns the fixed canvas and camera interaction. Human viewing is independent from EI model image selection. The independent spectator supplies frames through `eos.interface.egress.camera_flow@v0.2` to `isos.ui.monitor.camera@v0.2`. Owner-confirmed virtual cameras support WASD, Shift, mouse look and Escape through the admitted UI → IsOS → EOS → package control route. The route fences run identity and the single-view lease, coalesces absolute poses and keeps camera motion independent of model sensors, physics and actuators. Q/E, Orbit and wider accessibility controls remain target extensions in the Monitor design.
+The [Monitor design][doc:design.isos.ui.webui] owns the fixed canvas and camera interaction. Human viewing is independent from EI model image selection. The independent spectator supplies frames through `eos.interface.egress.standard_vision_flow@v0.2` to `isos.ui.monitor.camera@v0.2`. Owner-confirmed virtual cameras support WASD, Shift, mouse look and Escape through the admitted UI → IsOS → EOS → package control route. The route fences run identity and the single-view lease, coalesces absolute poses and keeps camera motion independent of model sensors, physics and actuators. Q/E, Orbit and wider accessibility controls remain target extensions in the Monitor design.
 
 The [node-debug CLI][doc:isos.first-use.debug-graph-nodes] provides list/info, passive latest-output echo and explicitly admitted single-message pub through the owning server/runtime. Availability follows runtime capabilities; hardware and Dispatcher admission remain unchanged.
 
