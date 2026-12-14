@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import fixture from '../../../rust/isos-foundation/fixtures/identity.json';
-import { newEventId } from '@/services/isos/event-identity';
+import { newEventId } from '@/services/isos/node-events';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 

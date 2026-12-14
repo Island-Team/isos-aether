@@ -3,8 +3,6 @@
 //! The graph remains the authored source. This module admits only registered
 //! IsOS process nodes and keeps direct child handles in the manager process.
 
-#[cfg(test)]
-pub(crate) mod candidate_skill_preflight;
 pub(crate) mod core_bins;
 pub(crate) mod preflight;
 pub(crate) mod reader_features;
@@ -16,15 +14,8 @@ use crate::{
   domain::launch as package_process,
   domain::packages,
 };
-#[cfg(test)]
-use crate::{
-  runtime::owners::{control_grants, dependent_stop},
-  runtime::logs as log_store,
-};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
-#[cfg(test)]
-use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -35,19 +26,6 @@ use std::{
   path::{Path, PathBuf},
   process::Command,
 };
-#[cfg(test)]
-use std::{
-  net::TcpStream,
-  os::unix::process::CommandExt,
-  process::{Child, ExitStatus, Stdio},
-  sync::{
-    Arc, Mutex,
-    mpsc::{self, Receiver},
-  },
-  thread,
-  time::{Duration, Instant},
-};
-
 const MAX_GRAPH_BYTES: u64 = 1024 * 1024;
 const MAX_COMMAND_ARGS: usize = 64;
 const MAX_RESTARTS: u32 = 10;
@@ -87,22 +65,6 @@ fn canonical_node_path(path: &str) -> String {
   } else {
     path.to_owned()
   }
-}
-
-#[cfg(test)]
-fn verify_admitted_handoff_fingerprint(
-  executable: &Path,
-  handoff_digest: &str,
-  admitted_fingerprint: Option<&str>,
-) -> Result<()> {
-  let mut digest = Sha256::new();
-  digest.update(fs::read(executable)?);
-  digest.update(handoff_digest.as_bytes());
-  ensure!(
-    admitted_fingerprint == Some(hex::encode(digest.finalize()).as_str()),
-    "package handoff differs from admitted process launch"
-  );
-  Ok(())
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -321,70 +283,6 @@ pub fn project_with_packages(paths: &Paths, source: &str) -> Result<Vec<ProcessS
     );
   }
   Ok(specs)
-}
-
-#[cfg(test)]
-#[expect(dead_code, reason = "test-only generated profile projection")]
-pub fn use_generated_eos_profile(specs: &mut [ProcessSpec], path: &Path) -> Result<()> {
-  ensure!(
-    path.is_absolute() && path.is_file(),
-    "verified EOS generated profile is missing"
-  );
-  for id in ["eos", "bridge"] {
-    let spec = specs
-      .iter_mut()
-      .find(|spec| spec.id == id)
-      .with_context(|| format!("graph lacks {id} process"))?;
-    let mut matches = spec
-      .settings
-      .command
-      .iter()
-      .enumerate()
-      .filter(|(_, arg)| arg.as_str() == "--profile");
-    let index = matches
-      .next()
-      .map(|(index, _)| index)
-      .with_context(|| format!("{id} lacks --profile"))?;
-    ensure!(
-      matches.next().is_none() && index + 1 < spec.settings.command.len(),
-      "{id} has invalid --profile arguments"
-    );
-    spec.settings.command[index + 1] = path.to_string_lossy().into_owned();
-  }
-  Ok(())
-}
-
-#[cfg(test)]
-#[expect(dead_code, reason = "test-only generated EI configuration projection")]
-pub fn use_generated_ei_config(specs: &mut [ProcessSpec], root: &Path) -> Result<()> {
-  let Some(spec) = specs.iter_mut().find(|spec| spec.id == "ei") else {
-    return Ok(());
-  };
-  ensure!(
-    root.is_absolute() && root.is_dir(),
-    "selected EI configuration is missing"
-  );
-  let env_name = "EI_ETC";
-  ensure!(
-    !spec.settings.command.iter().any(|arg| arg == "--etc")
-      && !spec.settings.env.contains_key(env_name),
-    "EI configuration must use the selected generated root"
-  );
-  let path = root.to_string_lossy().into_owned();
-  spec.settings.command.extend(["--etc".into(), path.clone()]);
-  spec.settings.env.insert(env_name.into(), path);
-  for flag in ["--managed", "--no-tui"] {
-    if !spec.settings.command.iter().any(|arg| arg == flag) {
-      spec.settings.command.push(flag.into());
-    }
-  }
-  if !spec.settings.command.iter().any(|arg| arg == "--mode") {
-    spec
-      .settings
-      .command
-      .extend(["--mode".into(), "isos".into()]);
-  }
-  Ok(())
 }
 
 fn project_inner(paths: Option<&Paths>, source: &str) -> Result<Vec<ProcessSpec>> {
@@ -872,11 +770,6 @@ fn validate_with_program(paths: &Paths, path: &Path, program: &Path) -> Result<(
   );
   Ok(())
 }
-
-#[cfg(test)]
-mod supervisor;
-#[cfg(test)]
-pub use supervisor::Supervisor;
 
 #[cfg(test)]
 mod projection_tests {

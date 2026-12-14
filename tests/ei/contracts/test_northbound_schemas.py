@@ -10,7 +10,7 @@ from scripts.ei import check_northbound_schemas as northbound
 
 def test_locked_operator_models_and_generated_output_match(tmp_path, monkeypatch):
   documents = northbound.schemas()
-  assert len(documents) >= 50
+  assert documents.keys() == json.loads(northbound.LOCK.read_text()).keys()
   monkeypatch.setattr(
     "sys.argv", ["check_northbound_schemas.py", "--output", str(tmp_path)]
   )

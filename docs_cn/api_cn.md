@@ -270,7 +270,7 @@ flowchart LR
 | 服务器 | 客户端及传输 | 契约 |
 | --- | --- | --- |
 | [IsOS][doc:interfaces.server.isos] | Web／TUI／CLI 使用本地 HTTP／WebSocket，私有管理器 IPC | 图、目录、包、部署控制、所有者交接、状态、日志及监控 |
-| [EI][doc:interfaces.server.ei] | 私有所有者 Unix HTTP，北向 WebSocket | 配置、生命周期、节点交付、操作员输入、任务及快照 |
+| [EI][doc:interfaces.server.ei] | 私有归属方 Unix HTTP | 配置、生命周期和节点交付 |
 | [EOS][doc:interfaces.server.eos] | 私有所有者 HTTP、资源／服务交换及兼容传输 | 配置、命令准入、结果、观测及 Stop |
 
 <a id="identity-admission-and-failure"></a>

@@ -1,0 +1,30 @@
+.canvas-card {
+  --canvas-card-radius: 8px;
+  --canvas-card-surface: color-mix(
+    in srgb,
+    var(--canvas-card-accent, var(--primary)) 15%,
+    var(--bg-elevated)
+  );
+  border-radius: var(--canvas-card-radius);
+  color: var(--text);
+}
+
+.canvas-hint {
+  position: absolute;
+  inset-block-end: 8px;
+  inset-inline-end: 12px;
+  z-index: 3;
+  max-inline-size: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  font-size: 0.72rem;
+}
+span.canvas-hint {
+  pointer-events: none;
+}
+.canvas-hint kbd {
+  color: var(--text);
+}

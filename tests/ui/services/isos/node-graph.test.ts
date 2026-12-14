@@ -2,12 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   applyNodeGraph,
   combineNodeTypeCatalogs,
-  controlProcesses,
-  stopProcesses,
-  getCoreReadiness,
   getGraphCatalogSnapshot,
   getNodeDebugCapabilities,
-  getNewNodeGraph,
   getGraphLayout,
   putGraphLayout,
   getGraphPool,
@@ -15,6 +11,17 @@ import {
   putGraphPoolEntry,
   graphCatalogReadOnlyReason,
   graphPackagePins,
+  getNodeOptions,
+  getNodeSets,
+  nodeGraphReadOnlyReason,
+  previewNodeSet,
+  validateNodeGraph,
+  type NodeGraph,
+  type NodeSetDefinition,
+  type NodeTypeDefinition,
+} from '@/services/isos/node-graph';
+import { controlProcesses, stopProcesses, getCoreReadiness } from '@/services/isos/deployment';
+import {
   getPackageConfig,
   putPackageConfig,
   validatePackageConfig,
@@ -24,18 +31,10 @@ import {
   installedPackageMatches,
   installedPackageSelectionCandidate,
   installedPackageKey,
-  getCurrentLogPage,
-  getNodeOptions,
-  getNodeSets,
   installBackend,
   linkBackend,
-  nodeGraphReadOnlyReason,
-  previewNodeSet,
-  validateNodeGraph,
-  type NodeGraph,
-  type NodeSetDefinition,
-  type NodeTypeDefinition,
-} from '@/services/isos/node-graph';
+} from '@/services/isos/packages';
+import { getCurrentLogPage } from '@/services/isos/logs';
 import { request } from '@/services/isos/api-client';
 import demoGraph from '../../../../config/graph-pool/demo.nodes.json';
 
@@ -287,15 +286,11 @@ describe('current graph reader', () => {
         outputs: [],
       };
     });
-    const blank = { ...demoGraph, nodes: {} };
     vi.mocked(request)
       .mockClear()
-      .mockResolvedValueOnce({ revision: 'old', graph: blank })
       .mockResolvedValueOnce({ graphs: [] })
       .mockResolvedValueOnce({ name: 'demo', revision: 'saved', graph: demoGraph })
       .mockResolvedValueOnce({ name: 'demo', revision: 'new', graph: demoGraph });
-    const draft = await getNewNodeGraph();
-    expect(nodeGraphReadOnlyReason(draft, [])).toBeNull();
     await getGraphPool();
     const entry = await getGraphPoolEntry('demo');
     expect(
@@ -303,7 +298,6 @@ describe('current graph reader', () => {
     ).toBeNull();
     await putGraphPoolEntry('demo', entry.revision, entry.graph);
     expect(vi.mocked(request).mock.calls).toEqual([
-      ['/graph/new'],
       ['/graph-pool'],
       ['/graph-pool/demo'],
       ['/graph-pool/demo', 'PUT', { schema_version: '0.1.0', revision: 'saved', graph: demoGraph }],
@@ -550,10 +544,13 @@ describe('current graph reader', () => {
     };
     const global = { types: [knownType] };
     vi.mocked(request).mockImplementation(async (path) => {
-      if (path === '/graph') return { revision: 'saved', graph: wireFixture(selected) };
+      if (path === '/graph?include_catalog=true')
+        return {
+          revision: 'saved',
+          graph: wireFixture(selected),
+          selected_catalog: { types: [knownType, stageType] },
+        };
       if (path === '/catalog/node-types') return global;
-      if (path === '/catalog/node-types/selected')
-        return { graph_revision: 'saved', catalog: { types: [knownType, stageType] } };
       throw new Error(path);
     });
     const snapshot = await getGraphCatalogSnapshot();
@@ -580,35 +577,17 @@ describe('current graph reader', () => {
     expect(sparse).not.toHaveProperty('capabilities');
   });
 
-  it('retries a mismatched selected revision once then fails closed', async () => {
-    let graphReads = 0;
-    vi.mocked(request).mockImplementation(async (path) => {
-      if (path === '/catalog/node-types') return { types: [knownType] };
-      if (path === '/graph') {
-        graphReads += 1;
-        return { revision: graphReads === 1 ? 'old' : 'new', graph: wireFixture(graph) };
-      }
-      if (path === '/catalog/node-types/selected')
-        return { graph_revision: 'stale', catalog: { types: [knownType] } };
-      throw new Error(path);
-    });
-    const snapshot = await getGraphCatalogSnapshot();
-    expect(graphReads).toBe(2);
-    expect(snapshot.selected).toBeNull();
-    expect(snapshot.reason).toContain('does not match');
-  });
-
   it('preserves raw owner graph and fails closed when selected catalog is unavailable', async () => {
     vi.mocked(request).mockImplementation(async (path) => {
       if (path === '/catalog/node-types') return { types: [knownType] };
-      if (path === '/graph')
+      if (path === '/graph?include_catalog=true')
         return {
           revision: 'saved',
           graph: wireFixture(graph),
           read_only: true,
           diagnostics: [{ path: '/catalog', message: 'Owner unavailable.' }],
+          selected_catalog: null,
         };
-      if (path === '/catalog/node-types/selected') throw new Error('503');
       throw new Error(path);
     });
     const snapshot = await getGraphCatalogSnapshot();
@@ -618,12 +597,15 @@ describe('current graph reader', () => {
     expect(graphCatalogReadOnlyReason(snapshot)).toBe('Owner unavailable.');
   });
 
-  it('accepts the blank starter revision when selected catalog matches it', async () => {
+  it('accepts the selected catalog with a blank starter revision', async () => {
     vi.mocked(request).mockImplementation(async (path) => {
       if (path === '/catalog/node-types') return { types: [knownType] };
-      if (path === '/graph') return { revision: '', graph: wireFixture(graph) };
-      if (path === '/catalog/node-types/selected')
-        return { graph_revision: '', catalog: { types: [knownType] } };
+      if (path === '/graph?include_catalog=true')
+        return {
+          revision: '',
+          graph: wireFixture(graph),
+          selected_catalog: { types: [knownType] },
+        };
       throw new Error(path);
     });
     const snapshot = await getGraphCatalogSnapshot();
@@ -1042,24 +1024,26 @@ it('reads and saves layout with its own revision, outside the graph document', a
   ]);
 });
 
-it('starts graph and selected-catalog reads without waiting for global discovery', async () => {
+it('starts the graph snapshot read without waiting for global discovery', async () => {
   let releaseGlobal!: (value: unknown) => void;
   const global = new Promise((resolve) => {
     releaseGlobal = resolve;
   });
   vi.mocked(request).mockImplementation(async (path) => {
     if (path === '/catalog/node-types') return global;
-    if (path === '/graph') return { revision: 'saved', graph: { ...demoGraph, nodes: {} } };
-    if (path === '/catalog/node-types/selected')
-      return { graph_revision: 'saved', catalog: { types: [] } };
+    if (path === '/graph?include_catalog=true')
+      return {
+        revision: 'saved',
+        graph: { ...demoGraph, nodes: {} },
+        selected_catalog: { types: [] },
+      };
     throw new Error(path);
   });
   vi.mocked(request).mockClear();
   const pending = getGraphCatalogSnapshot();
   expect(vi.mocked(request).mock.calls.map(([path]) => path)).toEqual([
     '/catalog/node-types',
-    '/graph',
-    '/catalog/node-types/selected',
+    '/graph?include_catalog=true',
   ]);
   releaseGlobal({ types: [] });
   expect((await pending).reason).toBeNull();

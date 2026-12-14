@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { browserLog, flushBrowserLogs, getBrowserLogs, subscribeBrowserLogs } from '@/services/isos/browser-logs';
+import { browserLog, flushBrowserLogs, getBrowserLogs, subscribeBrowserLogs } from '@/services/isos/logs';
 
 vi.mock('@/services/isos/api-client', () => ({ request: vi.fn().mockResolvedValue({ accepted: 1 }) }));
 import { request } from '@/services/isos/api-client';

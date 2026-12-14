@@ -201,7 +201,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
   let revision = "a".repeat(64);
   let process_node = json!({"id":"sim","node_type":"eos.process.mock.service@v0.2","package":package,"label":"Mock service","description":"Mock child","capabilities":["process"],"observation":null,"movement":null});
   let camera_node = json!({"id":"front","node_type":"eos.hardware.camera.device@v0.2","package":package,"label":"Camera","description":"Mock camera","frame_id":"camera","capabilities":["rgb8"],"adapter":{"type":"mock-v1","package":package,"settings":{"socket_path":"${socket}","device_id":"cam-0"}},"health_timing":{"poll_interval_ms":100,"stale_after_ms":500},"observation":{"max_rate_hz":30,"max_payload_bytes":12000000},"movement":null});
-  let transfer_node = json!({"id":"front","node_type":"eos.interface.egress.camera_flow@v0.2","label":"Front vision","description":"Camera transfer",
+  let transfer_node = json!({"id":"front","node_type":"eos.interface.egress.standard_vision_flow@v0.2","label":"Front vision","description":"Camera transfer",
     "inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}});
   let mut graph = json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{"layers":{
     "process":{"groups":{"mock":{"nodes":{"sim":process_node}}}},
@@ -591,7 +591,7 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
   );
   let mut vision_graph = graph.clone();
   vision_graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"front":{
-    "id":"front","node_type":"eos.interface.egress.camera_flow@v0.2","label":"Front vision",
+    "id":"front","node_type":"eos.interface.egress.standard_vision_flow@v0.2","label":"Front vision",
     "description":"Camera transfer","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}
   }}}}});
   eos_profile::Profile::from_json_with_registry(&vision_graph.to_string(), &registry).unwrap();

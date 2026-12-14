@@ -270,7 +270,7 @@ During initialization, package authoring interfaces define Build inputs and outp
 | Server | Clients and transport | Contract |
 | --- | --- | --- |
 | [IsOS][doc:interfaces.server.isos] | Web/TUI/CLI over local HTTP/WebSocket; private manager IPC | Graphs, catalogs, packages, deployment control, owner handoffs, status, logs and monitoring |
-| [EI][doc:interfaces.server.ei] | Private owner Unix HTTP; northbound WebSockets | Setup, lifecycle, node delivery, operator input, missions and snapshots |
+| [EI][doc:interfaces.server.ei] | Private owner Unix HTTP | Setup, lifecycle, and node delivery |
 | [EOS][doc:interfaces.server.eos] | Private owner HTTP, resource/service exchange and compatibility transports | Setup, command admission, results, observations and Stop |
 
 <a id="identity-admission-and-failure"></a>

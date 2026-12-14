@@ -1,14 +1,15 @@
 import { ToggleButton } from '@/components/ui/ToggleButton';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getGraphCatalogSnapshot,
   graphPackageSlots,
-  getInstalledPackages,
-  getProcessStatus,
-  getSystemHealth,
-  getSetupStatus,
-  getCoreReadiness,
   graphCatalogReadOnlyReason,
+  nodeGraphHasEditableShape,
+  type GraphPackageSlot,
+} from '@/services/isos/node-graph';
+import {
+  formatPackagePin,
+  getInstalledPackages,
   installedPackageKey,
   installedPackageLabel,
   installedPackageMatches,
@@ -20,28 +21,39 @@ import {
   installBackend,
   linkBackend,
   uninstallBackend,
-  nodeGraphHasEditableShape,
   type SignedPackageUpdateCandidate,
   type SignedPackageUpdate,
-  type GraphPackageSlot,
   type InstalledPackage,
-  type ProcessStatus,
-  type SystemHealth,
+  type LinkPreview,
+} from '@/services/isos/packages';
+import {
+  getProcessStatus,
+  getSetupStatus,
+  getCoreReadiness,
   type SetupStatus,
   type CoreReadiness,
-  type LinkPreview,
-} from '@/services/isos/node-graph';
-import { IsosLogsPanel } from './IsosLogsPanel';
-import { PackageConfigPanel } from './PackageConfigPanel';
-import { PackageDiscovery } from './PackageDiscovery';
-import { PackageUpdates } from './PackageUpdates';
-import { deploymentStopEpoch, runDeployment, stopDeploymentConverged } from './deployment-control';
+} from '@/services/isos/deployment';
+import { NoticeItems, type WorkbenchNotice } from './monitor/UiMessages';
+import { IsosLogsPanel } from './monitor/IsosLogsPanel';
+import { PackageConfigPanel } from './packages/PackageConfigPanel';
+import { PackageDiscovery } from './packages/PackageDiscovery';
+import { PackageUpdates } from './packages/PackageLibrary';
+import {
+  deploymentStopEpoch,
+  refreshWorkbenchStatus,
+  setWorkbenchProcessStatus,
+  useWorkbenchStatus,
+  runDeployment,
+  stopDeploymentConverged,
+} from './deployment/deployment-control';
 import { IsosApiError } from '@/services/isos/api-client';
-import { stopReplyFeedback, stopFailureFeedback } from './stop-feedback';
+import {
+  startupPhaseText,
+  stopReplyFeedback,
+  stopFailureFeedback,
+} from './deployment/deployment-feedback';
 import type { Language } from '@/types';
 import { publishUiMessage } from '@/services/isos/ui-messages';
-import { startupPhaseText } from './startup-phase';
-import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import './workbench.scss';
 
 const COPY = {
@@ -64,23 +76,15 @@ const COPY = {
     manifestPath: 'Release manifest path (optional)',
     preview: 'Check local bundle',
     previewReady: 'Bundle verified',
-    previewMissing: 'Enter an absolute bundle directory to check its manifest.',
     coreReadiness: 'Core build and launch readiness',
     notConfigured: 'Binary path not configured',
-    filesChanged: 'Configured files changed',
     configured: 'Configured path',
     compatible: 'Compatible',
     graphConfigured: 'Graph configured',
     running: 'Running',
-    noPackages: 'No package is installed or linked.',
     required: 'Required by graph',
     missing: 'This exact package version is missing. An older version does not satisfy the graph.',
     linked: 'The required version is available.',
-    sceneMismatch: 'The graph scene is not provided by this package.',
-    chooseScene: 'Choose package scene',
-    applyScene: 'Validate and apply scene',
-    sceneApplied: 'Scene saved to the graph. Restart to activate the new revision.',
-    sceneInvalid: 'Graph validation failed. Open Graph for diagnostics.',
     localBundle: 'Local bundle directory',
     link: 'Link local bundle',
     catalog: 'Install from catalog',
@@ -90,8 +94,6 @@ const COPY = {
     packageUuidDone:
       'Package installed. Bind the saved graph with pkg bind-lineage before applying it.',
     installByUuid: 'Install by UUID',
-    scenes: 'Scenes',
-    devices: 'Devices',
     ready: 'Ready',
     attention: 'Needs attention',
     setup: 'Setup checks',
@@ -105,7 +107,6 @@ const COPY = {
     saved: 'Saved revision',
     active: 'Active revision',
     state: 'State',
-    lastError: 'Last error',
     graph: 'Edit graph',
     pending: 'A saved revision differs from the active deployment. Restart to activate it.',
     unsaved: 'Graph edits are not applied. Apply them on the Graph page before running.',
@@ -132,23 +133,15 @@ const COPY = {
     manifestPath: '发布清单路径（可选）',
     preview: '检查本地软件包',
     previewReady: '软件包已验证',
-    previewMissing: '输入绝对路径以检查软件包清单。',
     coreReadiness: '核心构建与启动就绪状态',
     notConfigured: '未配置程序路径',
-    filesChanged: '已配置文件发生变化',
     configured: '已配置路径',
     compatible: '兼容',
     graphConfigured: '节点图配置已生成',
     running: '运行中',
-    noPackages: '尚未安装或链接软件包。',
     required: '节点图所需',
     missing: '缺少此精确版本。旧版本不能满足节点图要求。',
     linked: '所需版本已就绪。',
-    sceneMismatch: '节点图中的场景不属于此软件包。',
-    chooseScene: '选择软件包场景',
-    applyScene: '验证并应用场景',
-    sceneApplied: '场景已保存到节点图。重启后启用新修订。',
-    sceneInvalid: '节点图验证失败。请前往节点图页面查看诊断。',
     localBundle: '本地软件包目录',
     link: '链接本地软件包',
     catalog: '从目录安装',
@@ -157,8 +150,6 @@ const COPY = {
     packageDone: '软件包已添加。请打开节点图添加其节点。',
     packageUuidDone: '软件包已安装。请使用 pkg bind-lineage 将保存图绑定到 UUID，再应用图。',
     installByUuid: '按 UUID 安装',
-    scenes: '场景',
-    devices: '设备',
     ready: '就绪',
     attention: '需要处理',
     setup: '配置检查',
@@ -172,7 +163,6 @@ const COPY = {
     saved: '已保存修订',
     active: '运行中修订',
     state: '状态',
-    lastError: '最近错误',
     graph: '编辑节点图',
     pending: '已保存修订与运行中修订不同。重启后生效。',
     unsaved: '节点图有未应用的修改。请先在节点图页面应用，再运行。',
@@ -213,6 +203,7 @@ interface Props {
   lang: Language;
   onOpenGraph: () => void;
   graphDirty: boolean;
+  onNoticesChange?: (notices: WorkbenchNotice[]) => void;
   onOpenLogs?: () => void;
   onStopIntent?: (runId: string | null) => void;
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
@@ -221,6 +212,7 @@ export function IsosHome({
   lang,
   onOpenGraph,
   graphDirty,
+  onNoticesChange,
   onOpenLogs,
   onStopIntent,
   onStopOutcome,
@@ -228,9 +220,7 @@ export function IsosHome({
   const copy = COPY[lang];
   const packageCopy = PACKAGE_VIEW_COPY[lang];
   const [revision, setRevision] = useState('');
-  const [status, setStatus] = useState<ProcessStatus | null>(null);
-  const [health, setHealth] = useState<SystemHealth | null>(null);
-  const [healthUnavailable, setHealthUnavailable] = useState(false);
+  const { process: status, health, healthStale: healthUnavailable } = useWorkbenchStatus();
   const [installed, setInstalled] = useState<InstalledPackage[]>([]);
   const [packageView, setPackageView] = useState<(typeof PACKAGE_VIEWS)[number]>('discover');
   const [selectedConfig, setSelectedConfig] = useState('');
@@ -254,49 +244,8 @@ export function IsosHome({
   const busy = operation !== null;
   const [stopping, setStopping] = useState(false);
   const refreshRequest = useRef(0);
-  const statusRequest = useRef(0);
-  const healthRequest = useRef(0);
-  const statusPollInFlight = useRef(false);
-  const healthPollInFlight = useRef(false);
-  const streamLive = useRef(false);
   const refresh = useCallback(async (): Promise<void> => {
     const requestId = ++refreshRequest.current;
-    const processRequestId = ++statusRequest.current;
-    const ownerRequestId = ++healthRequest.current;
-    void getSystemHealth()
-      .then((next) => {
-        if (
-          !streamLive.current &&
-          requestId === refreshRequest.current &&
-          ownerRequestId === healthRequest.current
-        ) {
-          setHealth(next);
-          setHealthUnavailable(false);
-        }
-      })
-      .catch(() => {
-        if (
-          !streamLive.current &&
-          requestId === refreshRequest.current &&
-          ownerRequestId === healthRequest.current
-        ) {
-          setHealth(null);
-          setHealthUnavailable(true);
-        }
-      });
-    void getProcessStatus()
-      .then((process) => {
-        if (
-          !streamLive.current &&
-          requestId === refreshRequest.current &&
-          processRequestId === statusRequest.current
-        )
-          setStatus(process);
-      })
-      .catch((error: unknown) => {
-        if (requestId === refreshRequest.current)
-          publishUiMessage(error instanceof Error ? error.message : copy.unavailable, 'error');
-      });
     void getInstalledPackages(true)
       .then((receipts) => {
         if (requestId !== refreshRequest.current) return;
@@ -372,63 +321,8 @@ export function IsosHome({
 
   useEffect(() => {
     void refresh();
-    let active = true;
-    const unsubscribe = subscribeRuntimeStatus((snapshot) => {
-      if (!active) return;
-      streamLive.current = snapshot !== null;
-      if (snapshot) {
-        ++statusRequest.current;
-        ++healthRequest.current;
-        setStatus(snapshot.process_status);
-        setHealth(snapshot.system_health);
-        setHealthUnavailable(false);
-      }
-    });
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible' || streamLive.current) return;
-      if (!statusPollInFlight.current) {
-        statusPollInFlight.current = true;
-        const requestId = ++statusRequest.current;
-        void getProcessStatus()
-          .then((next) => {
-            if (active && requestId === statusRequest.current) setStatus(next);
-          })
-          .catch(() => {
-            if (active && requestId === statusRequest.current) setStatus(null);
-          })
-          .finally(() => {
-            statusPollInFlight.current = false;
-          });
-      }
-      if (!healthPollInFlight.current) {
-        healthPollInFlight.current = true;
-        const ownerRequestId = ++healthRequest.current;
-        void getSystemHealth()
-          .then((next) => {
-            if (active && ownerRequestId === healthRequest.current) {
-              setHealth(next);
-              setHealthUnavailable(false);
-            }
-          })
-          .catch(() => {
-            if (active && ownerRequestId === healthRequest.current) {
-              setHealth(null);
-              setHealthUnavailable(true);
-            }
-          })
-          .finally(() => {
-            healthPollInFlight.current = false;
-          });
-      }
-    }, 1500);
     return () => {
-      active = false;
-      streamLive.current = false;
-      unsubscribe();
       ++refreshRequest.current;
-      ++statusRequest.current;
-      ++healthRequest.current;
-      window.clearInterval(timer);
     };
   }, [refresh]);
   const control = async (operation: 'run' | 'stop' | 'restart'): Promise<void> => {
@@ -436,8 +330,6 @@ export function IsosHome({
     if (operation !== 'stop' && (busy || stopping)) return;
     if (operation === 'stop') onStopIntent?.(status?.run_id || null);
     refreshRequest.current += 1;
-    statusRequest.current += 1;
-    healthRequest.current += 1;
     const stopAtStart = deploymentStopEpoch();
     if (operation === 'stop') {
       setStopping(true);
@@ -449,7 +341,7 @@ export function IsosHome({
         const feedback = stopReplyFeedback(reply, before, lang, after);
         publishUiMessage(feedback.text, feedback.alert ? 'error' : 'info');
         onStopOutcome?.(feedback, reply.terminal?.run_id || null);
-        if (after) setStatus(after);
+        if (after) setWorkbenchProcessStatus(after);
       } catch (error) {
         const feedback = stopFailureFeedback(error, lang);
         publishUiMessage(feedback.text, feedback.alert ? 'error' : 'info');
@@ -477,6 +369,22 @@ export function IsosHome({
       setOperation(null);
     }
   };
+  const performPackageOperation = async (
+    action: () => Promise<string | undefined>,
+  ): Promise<void> => {
+    setOperation('package');
+    try {
+      const message = await action();
+      if (message === undefined) return;
+      await refresh();
+      window.dispatchEvent(new Event('isosui:packages-changed'));
+      publishUiMessage(message);
+    } catch (error) {
+      publishUiMessage(error instanceof Error ? error.message : String(error), 'error');
+    } finally {
+      setOperation(null);
+    }
+  };
   const addPackage = async (source: 'link' | 'catalog', update?: UpdateToReview): Promise<void> => {
     const uuid = update?.row.uuid_store ? update.row.package_uuid : undefined;
     const id = update ? (uuid ?? update.candidate.id) : packageId.trim();
@@ -489,10 +397,7 @@ export function IsosHome({
     const uuidStore =
       source === 'catalog' && Boolean(centerId) && (update?.row.uuid_store ?? installByUuid);
     refreshRequest.current += 1;
-    statusRequest.current += 1;
-    healthRequest.current += 1;
-    setOperation('package');
-    try {
+    await performPackageOperation(async () => {
       if (source === 'link')
         await linkBackend(id, version, bundlePath.trim(), manifestPath.trim() || undefined);
       else {
@@ -513,18 +418,18 @@ export function IsosHome({
         );
         const prompt =
           lang === 'cn'
-            ? `确认下载以下软件包？\n${preview.id}@${preview.version}\n发布者：${preview.publisher}\n来源：${preview.source_url || '未提供'}\n地址：${preview.url}\n大小：${preview.size_bytes} 字节\nSHA-256：${preview.sha256}\n信任状态：${preview.trust}`
-            : `Approve download of this package?\n${preview.id}@${preview.version}\nPublisher: ${preview.publisher}\nSource: ${preview.source_url || 'unspecified'}\nURL: ${preview.url}\nSize: ${preview.size_bytes} bytes\nSHA-256: ${preview.sha256}\nTrust: ${preview.trust}`;
+            ? `确认下载以下软件包？\n${formatPackagePin(preview)}\n发布者：${preview.publisher}\n来源：${preview.source_url || '未提供'}\n地址：${preview.url}\n大小：${preview.size_bytes} 字节\nSHA-256：${preview.sha256}\n信任状态：${preview.trust}`
+            : `Approve download of this package?\n${formatPackagePin(preview)}\nPublisher: ${preview.publisher}\nSource: ${preview.source_url || 'unspecified'}\nURL: ${preview.url}\nSize: ${preview.size_bytes} bytes\nSHA-256: ${preview.sha256}\nTrust: ${preview.trust}`;
         const plan = preview.plan;
         const requirements = plan
           ? lang === 'cn'
-            ? `\n软件包：${plan.packages.map((item) => `${item.id}@${item.version}${item.installed ? '（已安装）' : ''}`).join(', ')}\n下载：${plan.download_bytes} 字节\n新增安装空间：${plan.installed_bytes ?? '未知'}\n峰值额外空间：${plan.peak_bytes ?? '未知'}`
-            : `\nPackages: ${plan.packages.map((item) => `${item.id}@${item.version}${item.installed ? ' (installed)' : ''}`).join(', ')}\nDownload: ${plan.download_bytes} bytes\nAdditional installed bytes: ${plan.installed_bytes ?? 'unknown'}\nPeak extra bytes: ${plan.peak_bytes ?? 'unknown'}`
+            ? `\n软件包：${plan.packages.map((item) => `${formatPackagePin(item)}${item.installed ? '（已安装）' : ''}`).join(', ')}\n下载：${plan.download_bytes} 字节\n新增安装空间：${plan.installed_bytes ?? '未知'}\n峰值额外空间：${plan.peak_bytes ?? '未知'}`
+            : `\nPackages: ${plan.packages.map((item) => `${formatPackagePin(item)}${item.installed ? ' (installed)' : ''}`).join(', ')}\nDownload: ${plan.download_bytes} bytes\nAdditional installed bytes: ${plan.installed_bytes ?? 'unknown'}\nPeak extra bytes: ${plan.peak_bytes ?? 'unknown'}`
           : '';
         const center = centerId ? `\n${copy.catalogCenter}: ${centerId}` : '';
         const packageUuid = preview.package_uuid ? `\nUUID: ${preview.package_uuid}` : '';
         const installedPin = update
-          ? `\n${lang === 'cn' ? '已安装' : 'Installed'}: ${update.row.id}@${update.row.version}`
+          ? `\n${lang === 'cn' ? '已安装' : 'Installed'}: ${formatPackagePin(update.row)}`
           : '';
         const profiles = update?.row.profiles.length
           ? `\n${lang === 'cn' ? '选择了当前版本的配置方案' : 'Profiles selecting the installed pin'}: ${update.row.profiles.join(', ')}`
@@ -532,7 +437,7 @@ export function IsosHome({
         const aliases =
           plan?.packages.flatMap((item) =>
             Object.entries(item.dependency_aliases ?? {}).map(
-              ([declared, resolved]) => `${declared} → ${resolved} (${item.id}@${item.version})`,
+              ([declared, resolved]) => `${declared} → ${resolved} (${formatPackagePin(item)})`,
             ),
           ) ?? [];
         const aliasSummary = aliases.length
@@ -546,34 +451,45 @@ export function IsosHome({
           return;
         await installBackend(id, version, preview.approval, centerId, uuidStore);
       }
-      await refresh();
-      window.dispatchEvent(new Event('isosui:packages-changed'));
-      publishUiMessage(uuidStore ? copy.packageUuidDone : copy.packageDone);
-    } catch (error) {
-      publishUiMessage(error instanceof Error ? error.message : String(error), 'error');
-    } finally {
-      setOperation(null);
-    }
+      return uuidStore ? copy.packageUuidDone : copy.packageDone;
+    });
   };
   const uninstallPackage = async (entry: InstalledPackage): Promise<void> => {
     if (busy || stopping) return;
-    setOperation('package');
-    try {
+    await performPackageOperation(async () => {
       const preview = await previewPackageUninstall(entry);
       const label = installedPackageLabel(entry);
       if (!window.confirm(`${packageCopy.confirmUninstall}\n${label}`)) return;
       await uninstallBackend(preview);
-      await refresh();
-      window.dispatchEvent(new Event('isosui:packages-changed'));
-      publishUiMessage(`${packageCopy.uninstalled} ${label}`);
-    } catch (error) {
-      publishUiMessage(error instanceof Error ? error.message : String(error), 'error');
-    } finally {
-      setOperation(null);
-    }
+      return `${packageCopy.uninstalled} ${label}`;
+    });
   };
   const startup = startupPhaseText(status, lang, operation === 'deployment');
   const savedRevision = status?.saved_revision || revision;
+  const notices = useMemo(() => {
+    const items: WorkbenchNotice[] = [];
+    for (const text of graphNotice?.split('\n') ?? [])
+      items.push({
+        text: `${lang === 'cn' ? '节点图提示：' : 'Graph notice: '}${text}`,
+        level: 'warn',
+      });
+    if (startup) items.push({ text: startup, level: 'info', logsLabel: copy.logs });
+    if (!onNoticesChange && status?.active_revision && status.active_revision !== savedRevision)
+      items.push({ text: copy.pending, level: 'warn' });
+    if (!onNoticesChange && graphDirty) items.push({ text: copy.unsaved, level: 'warn' });
+    return items;
+  }, [
+    graphNotice,
+    lang,
+    startup,
+    copy,
+    onNoticesChange,
+    status?.active_revision,
+    savedRevision,
+    graphDirty,
+  ]);
+  useEffect(() => onNoticesChange?.(notices), [notices, onNoticesChange]);
+  useEffect(() => () => onNoticesChange?.([]), [onNoticesChange]);
   const configurablePackages = installed.filter((entry) => entry.configurable);
   const configEntry = configurablePackages.find(
     (entry) => installedPackageKey(entry) === selectedConfig,
@@ -584,12 +500,6 @@ export function IsosHome({
         <h1>{copy.title}</h1>
         <p>{copy.subtitle}</p>
       </header>
-      {graphNotice && (
-        <p role="alert" className="isos-home__notice">
-          {lang === 'cn' ? '节点图提示：' : 'Graph notice: '}
-          {graphNotice}
-        </p>
-      )}
       <dl className="isos-home__overview" aria-label={copy.state}>
         <div>
           <dt>{copy.state}</dt>
@@ -612,24 +522,6 @@ export function IsosHome({
           </dd>
         </div>
       </dl>
-      {startup && (
-        <p role="status" className="isos-home__notice">
-          {startup} ·{' '}
-          <button type="button" onClick={() => (onOpenLogs ? onOpenLogs() : setLogsOpen(true))}>
-            {copy.logs}
-          </button>
-        </p>
-      )}
-      {status?.active_revision && status.active_revision !== savedRevision && (
-        <p role="status" className="isos-home__notice">
-          {copy.pending}
-        </p>
-      )}
-      {graphDirty && (
-        <p role="status" className="isos-home__notice">
-          {copy.unsaved}
-        </p>
-      )}
       <section className="workbench-article__actions" aria-label={copy.processes}>
         <button
           type="button"
@@ -650,7 +542,14 @@ export function IsosHome({
         </button>
       </section>
       <div className="workbench-article__actions">
-        <button type="button" onClick={() => void refresh()} disabled={busy}>
+        <button
+          type="button"
+          onClick={() => {
+            refreshWorkbenchStatus();
+            void refresh();
+          }}
+          disabled={busy}
+        >
           {copy.refresh}
         </button>
         <button type="button" onClick={onOpenGraph}>
@@ -671,7 +570,9 @@ export function IsosHome({
         <h2>{lang === 'cn' ? '归属方服务' : 'Owner services'}</h2>
         <div>
           {(['eos', 'ei'] as const).map((core) => {
-            const owner = health?.owners.find((entry) => entry.core === core);
+            const owner = healthUnavailable
+              ? undefined
+              : health?.owners.find((entry) => entry.core === core);
             const mismatch =
               !!owner?.run_id &&
               !!status &&
@@ -753,11 +654,6 @@ export function IsosHome({
         ) : (
           <p>{setup ? copy.noIssues : '—'}</p>
         )}
-        {status?.last_error && (
-          <p role="alert">
-            {copy.lastError}: {status.last_error}
-          </p>
-        )}
       </section>
       <section className="workbench-article__section" aria-label={copy.packages}>
         <h2>{copy.packages}</h2>
@@ -816,7 +712,7 @@ export function IsosHome({
               (packageSelectionVerified && installedPackageSelectionCandidate(entry, slot)),
           );
           return (
-            <div className="isos-home__package-required" key={`${slot.id}@${slot.version}`}>
+            <div className="isos-home__package-required" key={formatPackagePin(slot)}>
               <strong>
                 {copy.required}:{' '}
                 <code>
@@ -1038,6 +934,9 @@ export function IsosHome({
             onClose={() => setLogsOpen(false)}
           />
         </div>
+      )}
+      {!onNoticesChange && (
+        <NoticeItems notices={notices} onOpenLogs={onOpenLogs ?? (() => setLogsOpen(true))} />
       )}
     </main>
   );

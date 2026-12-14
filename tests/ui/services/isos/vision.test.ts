@@ -7,8 +7,8 @@ import {
 
 const binding: VisionBinding = {
   monitor_path: 'isos/ui/monitor/front',
-  transfer_path: 'eos/interface/egress/front',
-  source_path: 'eos/hardware/camera/front',
+  transfer_path: 'eos/primary/interface/egress/front',
+  source_path: 'eos/primary/hardware/camera/front',
   label: 'Front',
   interval_ms: 200,
 };
@@ -16,7 +16,7 @@ const sample = { source_time_ns: 1, clock: 'simulation', sequence: 2, frame_id: 
 const revision = 'a'.repeat(64);
 
 describe('graph Vision frame admission', () => {
-  it('accepts canonical multi-EOS and legacy bindings with the correct monitor scope', () => {
+  it('accepts instance-scoped bindings with the correct monitor scope', () => {
     expect(validVisionBinding(binding)).toBe(true);
     const current = {
       ...binding,
@@ -26,6 +26,8 @@ describe('graph Vision frame admission', () => {
     expect(validVisionBinding({ ...current, single_frame: true })).toBe(true);
     for (const invalid of [
       { ...current, single_frame: 'true' },
+      { ...current, transfer_path: 'eos/interface/egress/front' },
+      { ...current, source_path: 'eos/pool/vision/export' },
       { ...current, monitor_path: 'eos/primary/ui/vision/front' },
       { ...current, monitor_path: 'isos/extra/ui/vision/front' },
       { ...current, transfer_path: 'eos/primary/hardware/camera/front' },
@@ -51,6 +53,7 @@ describe('graph Vision frame admission', () => {
     for (const invalid of [
       null,
       { ...control, max_rate_hz: 0 },
+      { ...control, ingress_path: 'eos/interface/ingress/free_camera' },
       { ...control, pitch_limit_deg: 180 },
       { ...control, position_limit: Infinity },
       { ...control, default_speed: 20 },
@@ -88,7 +91,7 @@ describe('binary graph Vision frames', () => {
     const decoded = decodeBinaryVisionFrame(packet(), binding, 'run-1', 'a'.repeat(64));
     expect(decoded.value.width_px).toBe(1280);
     expect(decoded.value.height_px).toBe(720);
-    expect(decoded.blob.size).toBe(4);
+    expect(decoded.jpeg.byteLength).toBe(4);
   });
   it('accepts nonnegative system-clock nanoseconds above the safe integer range', () => {
     const system = { ...sample, clock: 'system', source_time_ns: 1_800_000_000_000_000_000 };
@@ -112,13 +115,12 @@ describe('binary graph Vision frames', () => {
       'run-1',
       'a'.repeat(64),
     );
-    expect(decoded.blob.size).toBe(21 * 1024 * 1024);
-    expect(decoded.blob.type).toBe('image/jpeg');
+    expect(decoded.jpeg.byteLength).toBe(21 * 1024 * 1024);
   });
   it('rejects stale bindings and malformed frame lengths', () => {
     expect(() =>
       decodeBinaryVisionFrame(
-        packet({ source_path: 'eos/hardware/camera/other' }),
+        packet({ source_path: 'eos/primary/hardware/camera/other' }),
         binding,
         'run-1',
         'a'.repeat(64),

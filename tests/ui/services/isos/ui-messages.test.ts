@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getBrowserLogs } from '@/services/isos/browser-logs';
+import { getBrowserLogs } from '@/services/isos/logs';
 import { dismissUiMessage, getUiMessages, publishUiMessage } from '@/services/isos/ui-messages';
 
 afterEach(() => {

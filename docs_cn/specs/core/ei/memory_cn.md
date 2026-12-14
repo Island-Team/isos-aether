@@ -31,7 +31,7 @@ flowchart LR
   rs -->|"首个计划时长"| pr["提议器"]
 ```
 
-`consolidate.py` 中的 `memory_consolidation_entry` 由感知变化唤醒。规划器为每个已执行步骤建立检查点，每次任务结束时保存情景计划并删除工作行。北向审阅路径读取情景计划。`RecallService` 使用可选的 `RecallIndex` 和 `load_docs_corpus` 提供的语料，将首个匹配计划的时长提供给提议器作为 `est_cost_s`。
+`consolidate.py` 中的 `memory_consolidation_entry` 由感知变化唤醒。规划器为每个已执行步骤建立检查点，每次任务结束时保存情景计划并删除工作行。`RecallService` 使用可选的 `RecallIndex` 和 `load_docs_corpus` 提供的语料，将首个匹配计划的时长提供给提议器作为 `est_cost_s`。
 
 各存储模块使用 `CREATE TABLE IF NOT EXISTS` 建立以下内部表：
 

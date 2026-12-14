@@ -3,7 +3,14 @@ import type {
   BinaryVisionFrame,
 } from '../../../../contract/isos/client/isos.v0.1.9';
 export type { BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.9';
-import type { FreeCameraCapability } from '../../../../contract/isos/client/monitor.v0.2.0';
+import type {
+  CameraControlReply,
+  CameraControlRequest,
+  FreeCameraCapability,
+} from '../../../../contract/isos/client/monitor.v0.2.0';
+import { IsosApiError, request, resolveIsosApiOrigin } from './api-client';
+import { isosSocketUrl, isPositiveFinite } from './transport';
+
 export interface VisionBinding extends BaseVisionBinding {
   single_frame?: boolean;
   control?: FreeCameraCapability;
@@ -13,13 +20,10 @@ export interface VisionBindings {
   revision: string;
   bindings: VisionBinding[];
 }
-import { request, resolveIsosApiOrigin } from './api-client';
-import { isosSocketUrl } from './transport';
 
 const MONITOR_PATH = /^isos\/ui\/monitor\/[A-Za-z0-9_.-]+$/;
-const TRANSFER_PATH = /^eos\/(?:[A-Za-z0-9_.-]+\/)?interface\/egress\/[A-Za-z0-9_.-]+$/;
-const SOURCE_PATH =
-  /^eos\/(?:[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const TRANSFER_PATH = /^eos\/[A-Za-z0-9_.-]+\/interface\/egress\/[A-Za-z0-9_.-]+$/;
+const SOURCE_PATH = /^eos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 export function validVisionBinding(value: unknown): value is VisionBinding {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<VisionBinding>;
@@ -29,23 +33,16 @@ export function validVisionBinding(value: unknown): value is VisionBinding {
     if (
       !control ||
       !/^isos\/ui\/control\/[A-Za-z0-9_.-]+$/.test(control.control_node) ||
-      !/^eos\/(?:[A-Za-z0-9_.-]+\/)?interface\/ingress\/[A-Za-z0-9_.-]+$/.test(
-        control.ingress_path,
-      ) ||
+      !/^eos\/[A-Za-z0-9_.-]+\/interface\/ingress\/[A-Za-z0-9_.-]+$/.test(control.ingress_path) ||
       control.mode !== 'free_fly' ||
       ![
-        'position_limit',
-        'pitch_limit_deg',
-        'default_speed',
-        'max_speed',
-        'max_rate_hz',
-        'lease_ms',
-      ].every(
-        (name) =>
-          typeof control[name as keyof typeof control] === 'number' &&
-          Number.isFinite(control[name as keyof typeof control]) &&
-          Number(control[name as keyof typeof control]) > 0,
-      ) ||
+        control.position_limit,
+        control.pitch_limit_deg,
+        control.default_speed,
+        control.max_speed,
+        control.max_rate_hz,
+        control.lease_ms,
+      ].every(isPositiveFinite) ||
       control.pitch_limit_deg > 89 ||
       control.default_speed > control.max_speed ||
       control.max_rate_hz > 30
@@ -87,7 +84,7 @@ export function decodeBinaryVisionFrame(
   binding: VisionBinding,
   runId: string,
   revision: string,
-): { value: BinaryVisionFrame; blob: Blob } {
+): { value: BinaryVisionFrame; jpeg: Uint8Array<ArrayBuffer> } {
   const bytes = new Uint8Array(packet);
   if (bytes.length < 8) throw new Error('frame_invalid');
   const headerLength = new DataView(packet).getUint32(0, false);
@@ -135,5 +132,21 @@ export function decodeBinaryVisionFrame(
     jpeg[jpeg.length - 1] !== 0xd9
   )
     throw new Error('jpeg_invalid');
-  return { value, blob: new Blob([jpeg], { type: 'image/jpeg' }) };
+  return { value, jpeg };
+}
+
+export async function controlCamera(body: CameraControlRequest): Promise<CameraControlReply> {
+  return request<CameraControlReply>('/vision/control', 'POST', body);
+}
+
+/** A rejected pose is replaced by the next local pose, never replayed as a delta. */
+export function cameraRateLimited(error: unknown): boolean {
+  return (
+    error instanceof IsosApiError &&
+    error.status === 409 &&
+    !!error.details &&
+    typeof error.details === 'object' &&
+    'error' in error.details &&
+    error.details.error === 'camera_rate_limited'
+  );
 }

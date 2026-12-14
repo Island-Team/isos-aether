@@ -93,7 +93,7 @@ fn binary_exports_reject_history_but_legacy_json_history_remains_admitted() {
 fn v3_sources_reject_ordinary_graph_targets() {
   let (registry, mut graph) = fixture();
   graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"camera_flow":{
-    "id":"camera_flow","label":"Vision","node_type":"eos.interface.egress.camera_flow@v0.2",
+    "id":"camera_flow","label":"Vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2",
     "inputs":{"frame":{"node":"eos/vision/media/source","output":"frame"}}
   }}}}});
   assert!(

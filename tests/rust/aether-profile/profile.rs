@@ -145,7 +145,7 @@ fn stale_types_and_wrong_placement_are_rejected() {
       "eos.inference.vision.humans@v0.2",
       "eos.inference.vision.objects@v0.2",
       "eos.inference.vision.pose@v0.2",
-      "eos.interface.egress.camera_flow@v0.2",
+      "eos.interface.egress.standard_vision_flow@v0.2",
       "eos.interface.egress.image_snapshot@v0.2",
       "eos.interface.egress.status_snapshot@v0.2",
       "eos.interface.ingress.camera_control@v0.2",
@@ -302,7 +302,7 @@ fn package_adapter_family_requires_its_exact_pin() {
   );
   assert_eq!(
     registry
-      .get("eos.interface.egress.camera_flow@v0.2")
+      .get("eos.interface.egress.standard_vision_flow@v0.2")
       .unwrap()
       .outputs[0]
       .frequency_hz,
@@ -326,14 +326,14 @@ fn package_adapter_family_requires_its_exact_pin() {
   let mut valid = graph.clone();
   valid["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"]["adapter"]
     ["package"] = json!({"id":"vendor/driver","version":"1.0.0"});
-  valid["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["vision"] = json!({"id":"vision","node_type":"eos.interface.egress.camera_flow@v0.2",
+  valid["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["vision"] = json!({"id":"vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2",
       "label":"Vision","description":"Camera transfer","observation":null,"movement":null,
       "inputs":{"frame":{"sources":{"node":"eos/hardware/camera/front","output":"frame"},
         "desired_rate_hz":{"max":24.0}}}});
   let profile = Profile::from_json_with_registry(&valid.to_string(), &registry).unwrap();
   assert_eq!(
     registry
-      .get("eos.interface.egress.camera_flow@v0.2")
+      .get("eos.interface.egress.standard_vision_flow@v0.2")
       .unwrap()
       .inputs[0]
       .data_class,
@@ -341,7 +341,7 @@ fn package_adapter_family_requires_its_exact_pin() {
   );
   assert!(registry.catalog_port_routes().iter().any(|route| {
     route["source_type"] == "eos.hardware.camera.device@v0.2"
-      && route["target_type"] == "eos.interface.egress.camera_flow@v0.2"
+      && route["target_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
   }));
   let route = profile.eos_edge_contract(&registry).unwrap();
   assert_eq!(route.len(), 1);
@@ -588,7 +588,7 @@ fn independent_part_has_typed_delta_ingress_and_exact_hardware_output() {
 fn camera_transfer_has_one_canonical_type_and_carrier() {
   let registry = NodeTypeRegistry::builtin();
   let transfer = registry
-    .get("eos.interface.egress.camera_flow@v0.2")
+    .get("eos.interface.egress.standard_vision_flow@v0.2")
     .unwrap();
   assert_eq!(transfer.outputs[0].name, "frame");
   assert_eq!(

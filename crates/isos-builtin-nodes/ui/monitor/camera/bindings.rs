@@ -110,7 +110,7 @@ pub fn bindings(graph: &Value, catalog: &Value, edges: &[Edge]) -> Result<Vec<Bi
       .ok_or_else(|| format!("{monitor_path}: camera monitor requires a transfer frame input"))?;
     let transfer = node(graph, transfer_path)
       .ok_or_else(|| format!("{monitor_path}: transfer node is missing"))?;
-    if transfer["node_type"] != "eos.interface.egress.camera_flow@v0.2"
+    if transfer["node_type"] != "eos.interface.egress.standard_vision_flow@v0.2"
       || monitor_input["output"] != "frame"
       || !edges.iter().any(|edge| {
         edge.source == transfer_path

@@ -1,20 +1,25 @@
 #!/usr/bin/env node
 import type { TextMonitorSnapshot } from '../../../contract/isos/client/text-monitor.v0.2.0';
-import { logLevelColor, readableLogParts, visible } from '../services/isos/log-format';
+import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.9';
+import {
+  logLevelColor,
+  readableLogParts,
+  visible,
+  type CurrentLogPage,
+} from '../services/isos/logs';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { render, Box, Text, useApp, useInput } from 'ink';
 import WebSocket from 'ws';
 import { createIsosClient, isLoopbackOrigin, isosSocketUrl } from '../services/isos/transport';
-import type {
-  CoreReadiness,
-  CurrentLogPage,
-  ProcessStatus,
-  SetupStatus,
-} from '../services/isos/node-graph';
+import {
+  graphRunForRevision,
+  type CoreReadiness,
+  type ProcessStatus,
+  type SetupStatus,
+} from '../services/isos/deployment';
 
 type Locale = 'en' | 'cn';
 type View = 'home' | 'eos' | 'ei' | 'logs' | 'speech';
-import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.9';
 const words = {
   en: {
     title: 'IsOS',
@@ -131,7 +136,7 @@ function App({
         if (config.locale === 'en' || config.locale === 'cn') setLocale(config.locale);
       })
       .catch(() => {
-        /* Older IsOS releases can still display the TUI. */
+        /* Keep the startup locale if the preference read fails. */
       });
     void refresh();
   }, [client, refresh]);
@@ -237,16 +242,11 @@ function App({
     };
   }, [origin]);
 
-  const runId = status?.run_id;
-  const revision = status?.active_revision;
-  const showSpeech =
-    view === 'speech' &&
-    !!runId &&
-    !!revision &&
-    revision === status?.saved_revision &&
-    status?.run_id_state === 'known' &&
-    (status?.state === 'running' ||
-      (status?.state === 'degraded' && status.data_admission_open === true));
+  const run =
+    view === 'speech' ? graphRunForRevision(status, status?.saved_revision, 'monitor') : null;
+  const runId = run?.runId;
+  const revision = run?.revision;
+  const showSpeech = run !== null;
   useEffect(() => {
     setSpeech(null);
     if (!showSpeech) return;

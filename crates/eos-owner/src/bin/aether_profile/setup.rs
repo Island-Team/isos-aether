@@ -726,7 +726,7 @@ mod tests {
         "health_timing":{"poll_interval_ms":100,"stale_after_ms":500},
         "observation":{"max_rate_hz":30,"max_payload_bytes":12000000},"movement":null}
     }});
-    graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["vision"] = json!({"id":"vision","node_type":"eos.interface.egress.camera_flow@v0.2",
+    graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["vision"] = json!({"id":"vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2",
         "label":"Vision","description":"Test bridge",
         "inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}});
     let profile = Profile::from_json_with_registry(&graph.to_string(), &registry)

@@ -675,6 +675,7 @@ pub(crate) fn call_with_verified_packages(
 /// Preview draft selector options against the selected adapter binary. A
 /// persistent owner may still be running an older admitted generation; draft
 /// editing does not alter that owner. Apply revalidates with the owner.
+#[cfg(test)]
 pub fn preview_options(
   paths: &Paths,
   name: &str,
@@ -1401,14 +1402,7 @@ mod tests {
     let paths = paths(temp.path());
     paths.prepare().unwrap();
     fs::write(paths.socket(), b"stale manager socket placeholder").unwrap();
-    let graph: Value = serde_json::from_slice(
-      &fs::read(
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-          .join("../../tests/fixtures/graph/demo-only.nodes.json"),
-      )
-      .unwrap(),
-    )
-    .unwrap();
+    let graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
     let options = crate::domain::graph::node_options::for_graph(&paths, "default", &graph).unwrap();
     assert!(options["setting_options"].is_array());
   }

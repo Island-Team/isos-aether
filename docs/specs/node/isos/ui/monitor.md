@@ -14,7 +14,7 @@ For text alone, use [text monitor mode][doc:node.isos-ui.text].
 
 ## IsOS Monitor camera
 
-`isos.ui.monitor.camera@v0.2` is an IsOS-owned camera monitor at `isos/ui/monitor/<id>`. Its required `frame` input has type `image_frame@v0.2` and connects through `eos.interface.egress.camera_flow@v0.2` to a compatible EOS camera. The camera owns source selection; the EOS interface node transfers the frame. Apply and Run reject an incomplete or unrouted path.
+`isos.ui.monitor.camera@v0.2` is an IsOS-owned camera monitor at `isos/ui/monitor/<id>`. Its required `frame` input has type `image_frame@v0.2` and connects through `eos.interface.egress.standard_vision_flow@v0.2` to a compatible EOS camera or typed Vision Pool export. The camera owns source selection; the EOS interface node transfers the frame. Apply and Run reject an incomplete or unrouted path.
 
 <a id="vision"></a><a id="vision--vision-group-interface"></a><a id="camera-monitor-interface"></a><a id="ports-brief-schema-and-defaults"></a>
 **Ports, brief schema and defaults:**

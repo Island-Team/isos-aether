@@ -6,7 +6,7 @@
 
 Bridge validates observations before Cognition and Mission can use them. It also discovers the EOS endpoint, exchanges operations, maintains operator-facing views, and tracks backend health. System composes these services. The shared contracts and server and SDK references define the wire formats.
 
-**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+**Runtime scope.** This page describes reusable domain mechanisms. The [runtime supervision guide][doc:design.ei.runtime.runtime] describes how the graph owner composes these services.
 
 <a id="link"></a><a id="fleet"></a><a id="registry"></a><a id="doc-design-ei-runtime-bridge-discovery-and-registry"></a>
 
@@ -48,7 +48,7 @@ Lost replies or watches trigger lookup of the original identity. Failed reconcil
 
 Each replaceable store owns an immutable snapshot and increasing in-process version. A subscriber receives its current value, then only newer replacements. Empty stores publish no invented domain value; Stop ends waits without a final fabricated frame. Stable robot/device keys prevent similarly named devices from merging. Catalogs sort deterministically, preserve source attribution and distinguish an empty scene from no scene received.
 
-Typed external handlers and serialization live under core/bridge/operator; domain records remain with Cognition, Mission and Bridge. Request validation precedes mutation. The server listener failing to bind fails startup. Client disconnect cancels stream waits. A valid negative EOS acknowledgement remains a result; transport or malformed acknowledgement remains an exchange failure. Dropping a follow-up observation under queue saturation cannot alter the acknowledgement already returned.
+Snapshot stores and schema models live under `core/bridge/operator`. Cognition, Mission and Bridge retain their domain records. The [EI server interface][doc:interfaces.server.ei] defines the current owner transport.
 
 The Ink TUI consumes IsOS process/readiness/log projections and sends lifecycle requests through IsOS. It does not connect directly to EI operator streams or supervise EI children. Client presentation and reconciliation algorithms belong to the [workbench][doc:design.isos.ui.webui].
 
@@ -79,5 +79,6 @@ Received mappings release before domain dispatch/acknowledgement. Connection and
 [doc:design.ei.runtime.bridge:zh]: <../../../../docs_cn/specs/core/ei/bridge_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:design.isos.ui.webui]: <../isos/workbench.md>
+[doc:interfaces.server.ei]: <../../../api/server/ei.md>
 [doc:sdk.infra]: <../../../api/node/infra.md>
 <!-- doc-links:end -->

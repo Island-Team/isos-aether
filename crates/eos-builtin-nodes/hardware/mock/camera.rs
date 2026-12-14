@@ -63,7 +63,7 @@ pub(crate) fn process(
   let image = json!({"sample":{"source_time_ns":source_time_ns,"clock":"monotonic",
           "sequence":payload["sequence"],"frame_id":frame_id},"width_px":2,"height_px":2,
           "encoding":"rgb8","data":"AAECAwQFBgcICQoL"});
-  crate::interface::egress::camera_flow::validate_frame_encoding(&image)
+  crate::interface::egress::standard_vision_flow::validate_frame_encoding(&image)
     .map_err(|error| DirectError(format!("mock frame invalid: {error}")))?;
   Ok(TypedOutput {
     port: "frame",

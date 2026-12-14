@@ -89,7 +89,7 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 
 ## 人类观察与后续优化
 
-[Monitor 设计][doc:design.isos.ui.webui]拥有固定画布与相机交互。人类画面独立于 EI 模型图像选择。独立旁观相机经 `eos.interface.egress.camera_flow@v0.2` 向 `isos.ui.monitor.camera@v0.2` 提供画面。归属方确认的虚拟相机通过已准入 UI → IsOS → EOS → 包控制路线支持 WASD、Shift、鼠标转向和 Escape。该路线限定运行身份及单视角租约，合并绝对姿态，并保持相机移动独立于模型传感器、物理和执行器。Q/E、Orbit 与更多无障碍控件仍是 Monitor 设计中的目标扩展。
+[Monitor 设计][doc:design.isos.ui.webui]拥有固定画布与相机交互。人类画面独立于 EI 模型图像选择。独立旁观相机经 `eos.interface.egress.standard_vision_flow@v0.2` 向 `isos.ui.monitor.camera@v0.2` 提供画面。归属方确认的虚拟相机通过已准入 UI → IsOS → EOS → 包控制路线支持 WASD、Shift、鼠标转向和 Escape。该路线限定运行身份及单视角租约，合并绝对姿态，并保持相机移动独立于模型传感器、物理和执行器。Q/E、Orbit 与更多无障碍控件仍是 Monitor 设计中的目标扩展。
 
 [节点调试 CLI][doc:isos.first-use.debug-graph-nodes]通过归属方服务器/运行时提供 list/info、被动最新输出 echo 及显式准入的单消息 pub。可用性取决于运行时能力；硬件和 Dispatcher 准入保持不变。
 

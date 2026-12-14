@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { logLevelColor, readableLogLine } from '@/services/isos/log-format';
+import { logLevelColor, readableLogLine } from '@/services/isos/logs';
 
 it('renders the compact operational header and keeps structured details out of the message', () => {
   const line = { timestamp: '2026-11-22T07:30:00.123Z', level: 'info', source: 'isos.ui.browser@aether-v0.2.2', event_code: 'ui_connected', message: 'Workbench\nconnected', correlation_id: 'op1', fields: { count: 10 } };

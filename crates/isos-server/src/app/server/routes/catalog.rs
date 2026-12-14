@@ -1,7 +1,7 @@
 //! Catalog API handlers.
 use super::*;
 
-fn public_catalog(mut catalog: Value, graph_version: &str) -> Value {
+pub(super) fn public_catalog(mut catalog: Value, graph_version: &str) -> Value {
   if graph_version == "0.3.1" {
     if let Some(types) = catalog["types"].as_array_mut() {
       types.retain(|entry| {

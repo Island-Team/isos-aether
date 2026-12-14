@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { acceptCurrentLogPage, emptyCurrentLogState } from '@/components/isos/log-cursor-state';
+import { acceptCurrentLogPage, emptyCurrentLogState } from '@/components/isos/monitor/log-cursor-state';
 
 const envelope = (data: unknown, status = 200, error: string | null = null) => ({
   ok: status < 400, status,
@@ -22,7 +22,7 @@ describe('P07 stub IsOS API', () => {
   it('requests the opt-in view with bounded detail filters and no bearer token', async () => {
     const fetchMock = vi.fn().mockResolvedValue(envelope(page('r7', 'eos_ready')));
     vi.stubGlobal('fetch', fetchMock);
-    const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/node-graph');
+    const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/logs');
     const result = await getCurrentLogPage({ source: 'ei', level: 'warn', node_path: '/cores/isos/layers/ei_agent/groups/runtime/nodes/a', correlation_id: 'op_7', cursor: 'lc1.old', limit: 500 });
     expect(isCurrentLogPage(result)).toBe(true);
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -47,7 +47,8 @@ describe('P07 stub IsOS API', () => {
       .mockResolvedValueOnce(envelope(rotated))
       .mockResolvedValueOnce(envelope(next));
     vi.stubGlobal('fetch', fetchMock);
-    const { getCurrentLogPage, getProcessStatus, isCurrentLogPage } = await import('@/services/isos/node-graph');
+    const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/logs');
+    const { getProcessStatus } = await import('@/services/isos/deployment');
     const status = await getProcessStatus();
     expect(status.state).toBe('stopped');
     let state = emptyCurrentLogState;
@@ -67,7 +68,8 @@ describe('P07 stub IsOS API', () => {
       .mockResolvedValueOnce(envelope({ diagnostics: [{ path: '/scope', code: 'log_scope_unavailable', message: 'Current log scope unavailable' }] }, 503, 'log scope unavailable'))
       .mockResolvedValueOnce(envelope({ diagnostics: [{ path: '/run_id', code: 'log_scope_publish_failed', message: 'Log scope publication failed' }] }, 500, 'log scope publication failed'));
     vi.stubGlobal('fetch', fetchMock);
-    const { getCurrentLogPage, controlProcesses } = await import('@/services/isos/node-graph');
+    const { getCurrentLogPage } = await import('@/services/isos/logs');
+    const { controlProcesses } = await import('@/services/isos/deployment');
     await expect(getCurrentLogPage({ source: 'all', level: 'info' })).rejects.toMatchObject({ status: 503, code: 'log_scope_unavailable' });
     await expect(controlProcesses('run')).rejects.toMatchObject({ status: 500, code: 'log_scope_publish_failed' });
   });
@@ -84,7 +86,7 @@ describe('P07 stub IsOS API', () => {
       lines: retained,
     };
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(envelope(managerPage)));
-    const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/node-graph');
+    const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/logs');
     const response = await getCurrentLogPage({ source: 'all', level: 'info' });
     expect(acceptCurrentLogPage(emptyCurrentLogState, response).lines).toEqual(retained);
     expect(isCurrentLogPage(page('r9', 'eos_ready', retained))).toBe(false);
@@ -98,12 +100,12 @@ describe('P07 stub IsOS API', () => {
 
   it('rejects a page without scope and anchor', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(envelope({ lines: [event('unscoped')], next_cursor: 'old', rotated: false })));
-    const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/node-graph');
+    const { getCurrentLogPage, isCurrentLogPage } = await import('@/services/isos/logs');
     await expect(getCurrentLogPage({ source: 'all', level: 'info' })).rejects.toThrow('invalid current log page');
   });
 
   it('keeps manager and owner initialization visible on the first page of a new run', async () => {
-    const { isCurrentLogPage } = await import('@/services/isos/node-graph');
+    const { isCurrentLogPage } = await import('@/services/isos/logs');
     const init = { ...event('setup_started', 'm-current'), core: 'isos', source: 'isos.setup@aether-v0.2.2', fields: { log_scope: 'manager_initialization' } };
     const ownerInit = { ...init, core: 'eos', source: 'eos.owner@aether-v0.2.2', run_id: null };
     const current = { ...page('r9', 'eos_ready'), lines: [init, ownerInit, event('deployment_ready', 'r9')] };
@@ -124,7 +126,7 @@ describe('P07 stub IsOS API', () => {
       ...page('r7', 'eos_ready', [event('wrong_run', 'r8')]),
       next_cursor: 'invalid cursor with spaces',
     })));
-    const { getCurrentLogPage } = await import('@/services/isos/node-graph');
+    const { getCurrentLogPage } = await import('@/services/isos/logs');
     await expect(getCurrentLogPage({ source: 'all', level: 'info' })).rejects.toThrow('invalid current log page');
   });
 });

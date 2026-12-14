@@ -1,12 +1,11 @@
-import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import Network from 'lucide-react/icons/network';
 import Languages from 'lucide-react/icons/languages';
 import Settings from 'lucide-react/icons/settings';
 import Square from 'lucide-react/icons/square';
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { GraphErrorBoundary } from '@/components/isos/GraphErrorBoundary';
-import { UiMessages } from '@/components/isos/UiMessages';
+import { GraphErrorBoundary } from '@/components/isos/graph/GraphErrorBoundary';
+import { UiMessages, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
 import { SettingsPage } from '@/components/isos/SettingsPage';
 import {
   applyAppearance,
@@ -17,27 +16,30 @@ import {
   writePreferences,
   type AppPreferences,
 } from '@/components/isos/preferences';
+import { getIsosVersion, getProcessStatus } from '@/services/isos/deployment';
 import {
-  getIsosVersion,
-  getProcessStatus,
+  subscribeSavedGraph,
   type NodeGraph,
   type NodeGraphDiagnostic,
-  type ProcessStatus,
 } from '@/services/isos/node-graph';
-import { subscribeSavedGraph } from '@/services/isos/saved-graph';
-import { stopDeploymentConverged } from '@/components/isos/deployment-control';
-import { stopFailureFeedback, stopReplyFeedback } from '@/components/isos/stop-feedback';
+import {
+  stopFailureFeedback,
+  stopReplyFeedback,
+} from '@/components/isos/deployment/deployment-feedback';
 import {
   beginRunStopFence,
   observeRunStopFence,
   settleRunStopFence,
+  stopDeploymentConverged,
+  setWorkbenchProcessStatus,
+  useWorkbenchStatus,
   type RunStopFence,
-} from '@/components/isos/run-stop-fence';
+} from '@/components/isos/deployment/deployment-control';
 import '@/components/isos/workbench.scss';
-import '@/components/isos/canvas-card.scss';
+import '@/styles/_canvas-card.scss';
 import type { Language } from '@/types';
-import { installBrowserErrorLogging } from '@/services/isos/browser-logs';
-import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
+import { installBrowserErrorLogging } from '@/services/isos/logs';
+import { publishUiMessage } from '@/services/isos/ui-messages';
 import '@/styles/fonts.css';
 import '@/styles/global.scss';
 
@@ -48,10 +50,10 @@ void import('@fontsource/noto-serif-sc/400.css');
 void import('@fontsource/noto-serif-sc/700.css');
 
 const GraphVision = lazy(async () => ({
-  default: (await import('@/components/isos/GraphVision')).GraphVision,
+  default: (await import('@/components/isos/monitor/GraphVision')).GraphVision,
 }));
 const NodeGraphManager = lazy(async () => ({
-  default: (await import('@/components/isos/NodeGraphManager')).NodeGraphManager,
+  default: (await import('@/components/isos/graph/NodeGraphManager')).NodeGraphManager,
 }));
 const IsosHome = lazy(async () => ({
   default: (await import('@/components/isos/IsosHome')).IsosHome,
@@ -104,11 +106,12 @@ function App(): React.ReactElement {
     return () => systemTheme.removeEventListener('change', onChange);
   }, [preferences]);
   const [graphDirty, setGraphDirty] = useState(false);
-  const [graphNotices, setGraphNotices] = useState<{ text: string; level: UiMessageLevel }[]>([]);
+  const [graphNotices, setGraphNotices] = useState<WorkbenchNotice[]>([]);
+  const [homeNotices, setHomeNotices] = useState<WorkbenchNotice[]>([]);
   const [monitorDiagnostics, setMonitorDiagnostics] = useState<NodeGraphDiagnostic[]>([]);
   const [layerFocusRequest, setLayerFocusRequest] = useState(0);
   const [monitorWindows, setMonitorWindows] = useState<Record<string, boolean>>({});
-  const [status, setStatus] = useState<ProcessStatus | null>(null);
+  const { process: status, statusError } = useWorkbenchStatus();
   const [savedGraph, setSavedGraph] = useState<{ revision: string; graph: NodeGraph } | null>(null);
   useEffect(() => subscribeSavedGraph(setSavedGraph), []);
   const [editorGraph, setEditorGraph] = useState<{ revision: string; graph: NodeGraph } | null>(
@@ -127,58 +130,19 @@ function App(): React.ReactElement {
       active = false;
     };
   }, []);
-  const [connectionError, setConnectionError] = useState('');
+  const connectionError =
+    statusError === null
+      ? ''
+      : statusError || (lang === 'cn' ? 'IsOS 连接失败' : 'IsOS connection unavailable');
   useEffect(() => {
     if (connectionError) publishUiMessage(connectionError, 'error');
   }, [connectionError]);
   const [stopFeedback, setStopFeedback] = useState('');
   const [stopAlert, setStopAlert] = useState(false);
-  const statusRef = useRef<ProcessStatus | null>(null);
+  const statusRef = useRef(status);
+  statusRef.current = status;
   const stopFence = useRef<RunStopFence | null>(null);
   const [stopFenceEpoch, setStopFenceEpoch] = useState(0);
-  const onStatus = useCallback(
-    (next: ProcessStatus | null): void => {
-      statusRef.current = next;
-      setStatus(next);
-      setConnectionError(
-        next ? '' : lang === 'cn' ? 'IsOS 连接失败' : 'IsOS connection unavailable',
-      );
-    },
-    [lang],
-  );
-  useEffect(() => {
-    const controller = new AbortController();
-    let streamReady = false;
-    let pending = false;
-    const unsubscribe = subscribeRuntimeStatus((snapshot) => {
-      streamReady = snapshot !== null;
-      if (snapshot) onStatus(snapshot.process_status);
-    });
-    const refresh = async (): Promise<void> => {
-      if (streamReady || pending) return;
-      pending = true;
-      try {
-        const next = await getProcessStatus(controller.signal);
-        if (!controller.signal.aborted && !streamReady) onStatus(next);
-      } catch (error) {
-        if (!controller.signal.aborted && !streamReady) {
-          onStatus(null);
-          if (error instanceof Error) setConnectionError(error.message);
-        }
-      } finally {
-        pending = false;
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh();
-    }, 1500);
-    return () => {
-      controller.abort();
-      unsubscribe();
-      window.clearInterval(timer);
-    };
-  }, [onStatus]);
   const onStopIntent = useCallback(
     (runId: string | null): void => {
       stopFence.current = beginRunStopFence(runId, statusRef.current, stopFence.current);
@@ -225,7 +189,7 @@ function App(): React.ReactElement {
       try {
         const fresh = await getProcessStatus();
         if (disposed || stopFence.current !== fence) return;
-        onStatus(fresh);
+        setWorkbenchProcessStatus(fresh);
         const next = observeRunStopFence(fence, fresh);
         stopFence.current = next;
         if (!next) {
@@ -254,7 +218,7 @@ function App(): React.ReactElement {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [stopFenceEpoch, onStatus]);
+  }, [stopFenceEpoch]);
   const stopDeployment = async (): Promise<void> => {
     const before = status;
     onStopIntent(before?.run_id || null);
@@ -264,7 +228,7 @@ function App(): React.ReactElement {
       const feedback = stopReplyFeedback(reply, before, lang, after);
       publishUiMessage(feedback.text, feedback.alert ? 'error' : 'info');
       onStopOutcome(feedback, reply.terminal?.run_id || null);
-      onStatus(after);
+      if (after) setWorkbenchProcessStatus(after);
     } catch (error) {
       const feedback = stopFailureFeedback(error, lang);
       publishUiMessage(feedback.text, 'error');
@@ -324,10 +288,21 @@ function App(): React.ReactElement {
     openPage('graph');
   };
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
-  const visibleGraphNotices =
-    page !== 'home'
-      ? graphNotices.filter((notice) => !connectionError || !notice.text.includes(connectionError))
-      : [];
+  const notices: (WorkbenchNotice | null)[] = [
+    connectionError ? { text: connectionError, level: 'error' } : null,
+    status?.last_error ? { text: status.last_error, level: 'error' } : null,
+    status?.saved_revision &&
+    status.active_revision &&
+    status.saved_revision !== status.active_revision
+      ? { text: labels.stale, level: 'warn' }
+      : null,
+    status?.run_id_state === 'unavailable' ? { text: labels.unknownRun, level: 'warn' } : null,
+    graphDirty ? { text: labels.draft, level: 'warn' } : null,
+    stopFeedback ? { text: stopFeedback, level: stopAlert ? 'error' : 'info' } : null,
+    ...(page === 'home' ? homeNotices : graphNotices).filter(
+      (notice) => !connectionError || !notice.text.includes(connectionError),
+    ),
+  ];
   return (
     <div className="isos-workbench">
       <main className="isos-workbench__rotate-screen" aria-labelledby="isos-rotate-title">
@@ -418,6 +393,7 @@ function App(): React.ReactElement {
                 onStopIntent={onStopIntent}
                 onStopOutcome={onStopOutcome}
                 graphDirty={graphDirty}
+                onNoticesChange={setHomeNotices}
               />
             </Suspense>
           )}
@@ -487,49 +463,7 @@ function App(): React.ReactElement {
         tabIndex={0}
         aria-label={lang === 'cn' ? '工作台提示' : 'Workbench notices'}
       >
-        {connectionError && (
-          <span className="isos-workbench__notice" data-level="error" role="alert">
-            {connectionError}
-          </span>
-        )}
-        {status?.saved_revision &&
-          status.active_revision &&
-          status.saved_revision !== status.active_revision && (
-            <span className="isos-workbench__notice" data-level="warn" role="alert">
-              {labels.stale}
-            </span>
-          )}
-        {status?.run_id_state === 'unavailable' && (
-          <span className="isos-workbench__notice" data-level="warn" role="alert">
-            {labels.unknownRun}
-          </span>
-        )}
-        {graphDirty && (
-          <span className="isos-workbench__notice" data-level="warn" role="status">
-            {labels.draft}
-          </span>
-        )}
-        {stopFeedback && (
-          <span
-            className="isos-workbench__notice"
-            data-level={stopAlert ? 'error' : 'info'}
-            role={stopAlert ? 'alert' : 'status'}
-          >
-            {stopFeedback}
-          </span>
-        )}
-        {visibleGraphNotices.map((notice, index) => (
-          <span
-            key={`${notice.text}:${index}`}
-            className="isos-workbench__notice"
-            data-level={notice.level}
-            role={notice.level === 'error' ? 'alert' : 'status'}
-            title={notice.text}
-          >
-            {notice.text}
-          </span>
-        ))}
-        <UiMessages lang={lang} />
+        <UiMessages notices={notices.filter((notice) => notice !== null)} onOpenLogs={showLogs} />
       </footer>
     </div>
   );

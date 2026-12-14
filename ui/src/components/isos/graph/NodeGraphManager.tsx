@@ -1,0 +1,2732 @@
+import Scan from 'lucide-react/icons/scan';
+import Layers from 'lucide-react/icons/layers';
+import Upload from 'lucide-react/icons/upload';
+import Check from 'lucide-react/icons/check';
+import RefreshCw from 'lucide-react/icons/refresh-cw';
+import Save from 'lucide-react/icons/save';
+import FolderPlus from 'lucide-react/icons/folder-plus';
+import FilePlus from 'lucide-react/icons/file-plus';
+import Info from 'lucide-react/icons/info';
+import { WorkspaceLayers, type WorkspaceModule } from '../WorkspaceLayers';
+import Play from 'lucide-react/icons/play';
+import Square from 'lucide-react/icons/square';
+import Network from 'lucide-react/icons/network';
+import Package from 'lucide-react/icons/package';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import ReactFlow, {
+  MiniMap,
+  ReactFlowProvider,
+  SelectionMode,
+  type Connection,
+  type Edge,
+  type Node,
+  type NodeChange,
+  type OnConnectStartParams,
+  type ReactFlowInstance,
+} from 'reactflow';
+import {
+  GRAPH_VERSION,
+  catalogTypeKey,
+  combineNodeTypeCatalogs,
+  catalogSnapshotMatches,
+  getGraphCatalogSnapshot,
+  getNodeTypes,
+  getGraphPool,
+  getGraphPoolEntry,
+  putGraphPoolEntry,
+  getGraphLayout,
+  putGraphLayout,
+  getNodeOptions,
+  graphCatalogReadOnlyReason,
+  graphPackageSlots,
+  nodeGraphHasEditableShape,
+  nodeGraphReadOnlyReason,
+  validateConnection,
+  validateNodeGraph,
+  type DataTypeDefinition,
+  type GraphPoolEntry,
+  type NodeGraph,
+  type NodeGraphDiagnostic,
+  type NodeGraphValidation,
+  type NodeTypeCatalog,
+  type NodeTypeDefinition,
+  type ValidatedEdge,
+  type WebUiGraphLayoutDocument,
+} from '@/services/isos/node-graph';
+import {
+  getInstalledPackages,
+  installedPackageKey,
+  installedPackageLabel,
+  installedPackageSelectionCandidate,
+  isUuidInstalledPackage,
+  type InstalledPackage,
+} from '@/services/isos/packages';
+import {
+  getProcessStatus,
+  graphRunForRevision,
+  getCoreReadiness,
+  getCoreSetupIdentity,
+  type CoreSetupIdentity,
+  type CoreReadiness,
+} from '@/services/isos/deployment';
+import { type Language } from '@/types';
+import {
+  hasActiveDeployment,
+  processRunFeedback,
+  stopReplyFeedback,
+  stopFailureFeedback,
+} from '../deployment/deployment-feedback';
+import {
+  addNode,
+  eosNodeInstance,
+  addableTypes,
+  nodeIdPattern,
+  admittedConnection,
+  connectNodes,
+  connectionPorts,
+  disconnectInput,
+  graphNodes,
+  inputSources,
+  nextNodeId,
+  nodePath,
+  packageGraphDraft,
+  portInput,
+  removeNode,
+  renameNode,
+  updateNode,
+} from './node-graph-edits';
+import { GraphPoolExplorer } from './GraphPoolExplorer';
+import { CanvasGrid, GraphVia, planeLabel, projectGraphPlane } from './GraphPlanes';
+import { interfaceVisual, dataTypeColor, portGroups } from './node-visuals';
+import {
+  applyNodeDimensions,
+  applyNodeSelection,
+  GRAPH_GRID,
+  planeIds,
+  type GraphPlane,
+  type NodePlanes,
+  persistedGraphLayout,
+  restoredGraphLayout,
+  preserveNodePositions,
+  removeSelectedNodes,
+  type NodeMirrors,
+  type NodePositions,
+  type NodeSizes,
+} from './graph-canvas-state';
+import { edgeInputDiagnostics, updateEdgeQos, validatedSource } from './edge-editing';
+import {
+  requestRunStop,
+  deploymentStopEpoch,
+  setWorkbenchProcessStatus as setProcessStatus,
+  useWorkbenchStatus,
+  runDeployment,
+  stopDeploymentConverged,
+} from '../deployment/deployment-control';
+import { browserLog } from '@/services/isos/logs';
+import { publishUiMessage } from '@/services/isos/ui-messages';
+import {
+  draftValidationStamp,
+  graphApplyDiagnostics,
+  applyGraphPlan,
+  validationDisplayIsCurrent,
+  validationResponseIsCurrent,
+  type DraftValidationStamp,
+} from './graph-validation';
+import { CatalogBrowser, packageAccent, packagePin } from '../packages/CatalogBrowser';
+import { PackageLibrary } from '../packages/PackageLibrary';
+import { PackageConfigPanel } from '../packages/PackageConfigPanel';
+import { NoticeItems, type WorkbenchNotice } from '../monitor/UiMessages';
+import { ArmMonitorView, useArmMonitor } from '../monitor/ArmMonitor';
+import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/monitor';
+import {
+  catalogErrorIsStable,
+  catalogReloadGraph,
+  catalogReloadIsCurrent,
+  catalogSelectionBlocks,
+  displayNodeOptions,
+  draftAdapterOptions,
+  optionResponseIsCurrent,
+  unavailableSelections,
+  type OptionSnapshot,
+} from './CatalogSelector';
+import { nodeExtensionError } from './node-extensions';
+import { CollapsibleFieldset } from '@/components/ui/CollapsibleFieldset';
+import { IsosApiError } from '@/services/isos/transport';
+import './node-graph-manager.scss';
+import './graph-card.scss';
+import { FlowNode, type FlowData } from './FlowNode';
+import { CoreStatusBadge, type ReadinessCheck } from '../deployment/CoreStatusBadge';
+import { EdgeInspector } from './EdgeInspector';
+import { GraphInspector } from './GraphInspector';
+
+interface Props {
+  monitor?: React.ReactNode;
+  settings?: React.ReactNode;
+  showSettings?: boolean;
+  layerFocusRequest?: number;
+  lang: Language;
+  visible?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+  onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void;
+  onMonitorDiagnostics?: (items: NodeGraphDiagnostic[]) => void;
+  onNoticesChange?: (notices: WorkbenchNotice[]) => void;
+  onOpenPanel?: (name: 'logs') => void;
+  toolbarHost?: HTMLElement | null;
+  onStopIntent?: (runId: string | null) => void;
+  onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
+}
+type InspectorTarget = 'none' | 'package' | 'type' | 'node' | 'edge' | 'multi';
+const COPY = {
+  en: {
+    title: 'Node graph',
+    connect: 'Connect to local IsOS',
+    add: 'Add node',
+    refresh: 'Refresh',
+    validate: 'Check graph',
+    apply: 'Apply graph',
+    saved: 'Graph file applied and core configuration generated. Restart to use this revision.',
+    valid: 'Graph is valid.',
+    dirty: 'Unsaved changes',
+    clean: 'Saved',
+    catalog: 'Node library',
+    inspector: 'Node configuration',
+    diagnostics: 'Diagnostics',
+    noSelection: 'Select a node to edit it.',
+    selectedCount: 'nodes selected',
+    noNodes: 'Add a registered definition to start.',
+    id: 'Node ID',
+    label: 'Label',
+    description: 'Description',
+    settings: 'Settings',
+    gui: 'Show package service window when available',
+    remove: 'Remove node',
+    capabilities: 'Capabilities',
+    source: 'Source',
+    target: 'Target',
+    duplicate: 'Node ID already exists or is invalid.',
+    port: 'Connect matching typed ports by dragging from an output to an input.',
+    robot: 'Robot',
+    name: 'Name',
+    lifecycle: 'Lifecycle',
+    type: 'Type',
+    disconnected: 'IsOS node graph API is unavailable.',
+    stale: 'Graph changed on the server. Refresh and retry.',
+    discard: 'Discard unsaved changes?',
+    choose: 'Choose a definition',
+    undo: 'Undo',
+    redo: 'Redo',
+    disconnect: 'Disconnect line',
+    hint: 'Drag with the left button to select nodes. Drag with the middle button to pan while Graph has keyboard focus. Delete removes selected nodes.',
+    savedRevision: 'Saved',
+    activeRevision: 'Active',
+  },
+  cn: {
+    title: '节点图',
+    connect: '连接本机 IsOS',
+    add: '添加节点',
+    refresh: '刷新',
+    validate: '检查节点图',
+    apply: '应用节点图',
+    saved: '图库文件已应用，核心配置已生成。重启后使用此修订。',
+    valid: '节点图有效。',
+    dirty: '未保存更改',
+    clean: '已保存',
+    catalog: '节点库',
+    inspector: '节点配置',
+    diagnostics: '诊断',
+    noSelection: '选择节点后编辑配置。',
+    selectedCount: '个节点已选中',
+    noNodes: '添加已注册的定义以开始。',
+    id: '节点 ID',
+    label: '标签',
+    description: '描述',
+    settings: '设置',
+    gui: '可用时显示软件包服务窗口',
+    remove: '删除节点',
+    capabilities: '能力',
+    source: '来源',
+    target: '目标',
+    duplicate: '节点 ID 已存在或无效。',
+    port: '从输出端口拖到类型相同的输入端口以连接。',
+    robot: '机器人',
+    name: '名称',
+    lifecycle: '生命周期',
+    type: '类型',
+    disconnected: 'IsOS 节点图 API 不可用。',
+    stale: '服务器上的图已更改。刷新后重试。',
+    discard: '放弃未保存的更改？',
+    choose: '选择定义',
+    undo: '撤销',
+    redo: '重做',
+    disconnect: '断开连线',
+    hint: '左键拖动框选节点。图层拥有键盘焦点时，中键拖动可平移。Delete 删除选中节点。',
+    savedRevision: '已保存',
+    activeRevision: '运行中',
+  },
+} as const;
+
+function HistoryArrow({ redo = false }: { redo?: boolean }): React.ReactElement {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path
+        d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"
+        transform={redo ? 'translate(24 0) scale(-1 1)' : undefined}
+      />
+    </svg>
+  );
+}
+
+const nodeTypes = { profile: FlowNode, via: GraphVia };
+export function NodeGraphManager({
+  monitor,
+  settings,
+  showSettings = false,
+  layerFocusRequest,
+  lang,
+  visible = true,
+  onDirtyChange,
+  onMonitorGraphChange,
+  onMonitorDiagnostics,
+  onNoticesChange,
+  onOpenPanel,
+  toolbarHost,
+  onStopIntent,
+  onStopOutcome,
+}: Props): React.ReactElement {
+  const copy = COPY[lang];
+  const [connectionStart, setConnectionStart] = useState<OnConnectStartParams | null>(null);
+  const [graph, setGraph] = useState<NodeGraph | null>(null);
+  const [checkpoint, setCheckpoint] = useState({
+    saved: '',
+    revision: '',
+    poolName: '',
+    poolRevision: '',
+  });
+  const { saved, revision, poolName, poolRevision } = checkpoint;
+  const recordCheckpoint = useCallback(
+    ({ graph, revision }: { graph: NodeGraph; revision: string }, poolName = '') => {
+      setCheckpoint({
+        saved: JSON.stringify(graph),
+        revision,
+        poolName,
+        poolRevision: poolName ? revision : '',
+      });
+    },
+    [],
+  );
+  const [graphNotice, setGraphNotice] = useState<string | null>(null);
+  const [types, setTypes] = useState<NodeTypeDefinition[]>([]);
+  const [adapterCatalog, setAdapterCatalog] = useState<NodeTypeCatalog | null>(null);
+  const [dataTypes, setDataTypes] = useState<DataTypeDefinition[]>([]);
+  const setCatalog = useCallback((catalog: NodeTypeCatalog | null) => {
+    setTypes(catalog?.types || []);
+    setDataTypes(catalog?.data_types || []);
+    setAdapterCatalog(catalog);
+  }, []);
+  const {
+    process: processStatus,
+    health: ownerHealth,
+    healthStale: ownerHealthStale,
+  } = useWorkbenchStatus(visible);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [inspectedNode, setInspectedNode] = useState('');
+  const [inspectorTarget, setInspectorTarget] = useState<InspectorTarget>('none');
+  const [typeId, setTypeId] = useState('');
+  const [installedPackages, setInstalledPackages] = useState<InstalledPackage[]>([]);
+  const [selectedPackagePin, setSelectedPackagePin] = useState('');
+  const [packageConfigDirty, setPackageConfigDirty] = useState(false);
+  const [newId, setNewId] = useState('');
+  const [selectedEdge, setSelectedEdge] = useState<string>('');
+  const [showOverview, setShowOverview] = useState(false);
+  const [flowInstance, setFlowInstance] = useState<ReactFlowInstance | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const graphPicker = useRef<HTMLDetailsElement>(null);
+  const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
+  const back = front === 'canvas' ? 'details' : 'canvas';
+  const canvasFocused = front === 'canvas';
+  const [controlTab, setControlTab] = useState<'graph' | 'library' | 'wiring' | 'settings'>(
+    showSettings ? 'settings' : 'graph',
+  );
+  useEffect(() => {
+    setFront(showSettings ? 'details' : 'canvas');
+    if (showSettings) setControlTab('settings');
+  }, [showSettings, layerFocusRequest]);
+
+  const overviewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [undoStack, setUndoStack] = useState<NodeGraph[]>([]);
+  const [redoStack, setRedoStack] = useState<NodeGraph[]>([]);
+  const [diagnostics, setDiagnostics] = useState<NodeGraphDiagnostic[]>([]);
+  const [warnings, setWarnings] = useState<NodeGraphDiagnostic[]>([]);
+  const [validationStamp, setValidationStamp] = useState<
+    (DraftValidationStamp & { passed: boolean; catalogGeneration: number }) | null
+  >(null);
+  const [validatedEdges, setValidatedEdges] = useState<ValidatedEdge[]>([]);
+  const clearValidation = useCallback(() => {
+    setDiagnostics([]);
+    setWarnings([]);
+    setValidationStamp(null);
+    setValidatedEdges([]);
+  }, []);
+  const [edgeInputInvalid, setEdgeInputInvalid] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [frontNode, setFrontNode] = useState<string | null>(null);
+  const setMessage = (text: string, error = false): void => {
+    publishUiMessage(text, error ? 'error' : 'info');
+  };
+  const showApplyError = (error: unknown, generation: number): void => {
+    const diagnostics = graphApplyDiagnostics(error);
+    if (diagnostics.length && generation === editGeneration.current) {
+      clearValidation();
+      setDiagnostics(diagnostics);
+      setDiagnosticsOpen(true);
+    }
+    const recorded =
+      error instanceof IsosApiError &&
+      error.code === 'generated_missing_input' &&
+      !!error.correlationId &&
+      error.correlationId !== 'correlation_unavailable';
+    publishUiMessage(error instanceof Error ? error.message : String(error), 'error', !recorded);
+  };
+  const [optionSnapshot, setOptionSnapshot] = useState<OptionSnapshot | null>(null);
+  const [optionErrorDraft, setOptionErrorDraft] = useState('');
+  const [optionErrorReason, setOptionErrorReason] = useState('');
+  const optionRequest = useRef(0);
+  const optionPendingRequest = useRef<number | null>(null);
+  const catalogReloadRequest = useRef(0);
+  const readinessRequest = useRef(0);
+  const readinessRevision = useRef<string | null>(null);
+  const lastDeploymentFailure = useRef('');
+  const openedPoolFile = useRef(false);
+  const openingCatalogRequest = useRef<number | null>(null);
+  const graphForCatalog = useRef(graph);
+  const checkpointForCatalog = useRef(checkpoint);
+  const noticeForCatalog = useRef(graphNotice);
+  graphForCatalog.current = graph;
+  checkpointForCatalog.current = checkpoint;
+  noticeForCatalog.current = graphNotice;
+  const [packageGeneration, setPackageGeneration] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [runPending, setRunPending] = useState<'preparing' | 'requesting' | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const [readiness, setReadiness] = useState<CoreReadiness | null>(null);
+  const [readinessCheck, setReadinessCheck] = useState<ReadinessCheck>('checking');
+  const [setupIdentity, setSetupIdentity] = useState<
+    Partial<Record<'ei' | 'eos', CoreSetupIdentity>>
+  >({});
+  const refreshReadiness = useCallback(async (): Promise<void> => {
+    const requestId = ++readinessRequest.current;
+    setReadinessCheck('checking');
+    try {
+      const result = await getCoreReadiness();
+      if (requestId === readinessRequest.current) {
+        setReadiness(result);
+        setReadinessCheck(result ? 'complete' : 'unavailable');
+      }
+    } catch {
+      if (requestId === readinessRequest.current) setReadinessCheck('unavailable');
+    }
+  }, []);
+
+  useEffect(() => {
+    const packagesChanged = (): void => {
+      void refreshReadiness();
+    };
+    window.addEventListener('isosui:packages-changed', packagesChanged);
+    return () => window.removeEventListener('isosui:packages-changed', packagesChanged);
+  }, [refreshReadiness]);
+  const observedSavedRevision = processStatus?.saved_revision;
+  useEffect(() => {
+    if (!visible || !observedSavedRevision) return;
+    const previous = readinessRevision.current;
+    readinessRevision.current = observedSavedRevision;
+    if (previous && previous !== observedSavedRevision) void refreshReadiness();
+  }, [visible, observedSavedRevision, refreshReadiness]);
+
+  useEffect(() => {
+    const failedOwners =
+      processStatus?.state === 'degraded'
+        ? processStatus.processes
+            .filter((process) => !['running', 'ready'].includes(process.state || ''))
+            .map(
+              (process) =>
+                `${process.id}: ${process.error || process.last_error || process.health?.error || process.state || 'unavailable'}`,
+            )
+            .join('; ')
+        : '';
+    const failure =
+      [processStatus?.last_error, failedOwners].filter(Boolean).join(' — ') ||
+      (processStatus?.state === 'degraded'
+        ? 'Deployment is degraded; check owner process status.'
+        : '');
+    const key = failure ? `${processStatus?.run_id || 'unknown'}:${failure}` : '';
+    if (key && key !== lastDeploymentFailure.current)
+      browserLog('error', `Deployment ${processStatus?.run_id || 'unknown'}: ${failure}`);
+    lastDeploymentFailure.current = key;
+  }, [processStatus?.run_id, processStatus?.state, processStatus?.last_error]);
+  const [graphLoadError, setGraphLoadError] = useState('');
+  const [newEmptyDraft, setNewEmptyDraft] = useState(false);
+  const [poolEntries, setPoolEntries] = useState<GraphPoolEntry[]>([]);
+  const [fallbackNotice, setFallbackNotice] = useState('');
+  const poolFileExists = poolEntries.some((entry) => entry.name === poolName);
+  const [viewLost, setViewLost] = useState(false);
+  const initialFitDone = useRef(false);
+  const layoutFileRef = useRef({ name: '', revision: '' });
+  const [savedLayout, setSavedLayout] = useState('');
+  const [plane, setPlane] = useState<GraphPlane>('main');
+  const [planes, setPlanes] = useState<NodePlanes>({});
+  const [customPlanes, setCustomPlanes] = useState<GraphPlane[]>([]);
+  const editGeneration = useRef(0);
+  const layoutGeneration = useRef(0);
+  const activeGesture = useRef(false);
+  const [positions, setPositions] = useState<NodePositions>({});
+  const [nodeSizes, setNodeSizes] = useState<NodeSizes>({});
+  const [mirrors, setMirrors] = useState<NodeMirrors>({});
+  const loadLayout = useCallback(
+    (name = '', document?: WebUiGraphLayoutDocument, destination: GraphPlane = 'main') => {
+      const { positions, mirrors } = document
+        ? restoredGraphLayout(document)
+        : { positions: {}, mirrors: {} };
+      const planes = document?.layout.planes ?? {};
+      const customPlanes = document?.layout.custom_planes ?? [];
+      setPositions(positions);
+      setMirrors(mirrors);
+      setPlanes(planes);
+      setCustomPlanes(customPlanes);
+      setPlane(planeIds(customPlanes).includes(destination) ? destination : 'main');
+      setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes }));
+      layoutFileRef.current = { name, revision: document?.revision ?? '' };
+    },
+    [],
+  );
+  const draftKey = useMemo(() => (graph ? JSON.stringify(graph) : ''), [graph]);
+  const dirty = !!graph && draftKey !== saved;
+  useEffect(() => {
+    onMonitorGraphChange?.(graph ? { graph, revision: dirty ? '' : revision } : null);
+  }, [graph, dirty, revision, onMonitorGraphChange]);
+  const layoutDirty = Boolean(
+    savedLayout && savedLayout !== JSON.stringify({ positions, mirrors, planes, customPlanes }),
+  );
+  useEffect(
+    () => onMonitorDiagnostics?.([...diagnostics, ...warnings]),
+    [diagnostics, warnings, onMonitorDiagnostics],
+  );
+  const currentGraphFormat = graph?.version === GRAPH_VERSION;
+  const readOnly = !currentGraphFormat;
+  const layoutOnlySave = Boolean(poolName && !dirty && layoutDirty && currentGraphFormat);
+  const isCheckCurrent = () =>
+    validationStamp?.catalogGeneration === catalogReloadRequest.current &&
+    validationDisplayIsCurrent(validationStamp, draftKey, editGeneration.current);
+  const currentDraft = useRef(draftKey);
+  currentDraft.current = draftKey;
+  const nodeOptions = optionSnapshot?.draft === draftKey ? optionSnapshot.options : null;
+  const unavailableOptionGroups = unavailableSelections(nodeOptions);
+  const optionsNeedRetry =
+    !!draftKey && (optionErrorDraft === draftKey || unavailableOptionGroups.length > 0);
+  const previewOptions =
+    graph && adapterCatalog ? draftAdapterOptions(graph, adapterCatalog) : null;
+  const displayOptions = displayNodeOptions(
+    nodeOptions,
+    optionSnapshot?.options || null,
+    previewOptions,
+  );
+  const optionRefreshing = !!graph && !nodeOptions && optionErrorDraft !== draftKey;
+  useEffect(() => {
+    const requestId = ++optionRequest.current;
+    if (!graph || readOnly || !visible) return;
+    optionPendingRequest.current = requestId;
+    const draft = draftKey;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 35000);
+    const timer = window.setTimeout(() => {
+      void getNodeOptions(graph, controller.signal)
+        .then((options) => {
+          if (
+            optionResponseIsCurrent(requestId, optionRequest.current, draft, currentDraft.current)
+          ) {
+            setOptionSnapshot({ draft, options });
+            setOptionErrorDraft('');
+            setOptionErrorReason('');
+          }
+        })
+        .catch((error: unknown) => {
+          if (
+            !optionResponseIsCurrent(requestId, optionRequest.current, draft, currentDraft.current)
+          )
+            return;
+          if (adapterCatalog)
+            setOptionSnapshot({ draft, options: draftAdapterOptions(graph, adapterCatalog) });
+          setOptionErrorDraft(draft);
+          setOptionErrorReason(error instanceof Error ? error.message : String(error));
+        })
+        .finally(() => {
+          window.clearTimeout(timeout);
+          if (optionPendingRequest.current === requestId) optionPendingRequest.current = null;
+        });
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(timeout);
+      controller.abort();
+      if (optionPendingRequest.current === requestId) optionPendingRequest.current = null;
+      optionRequest.current += 1;
+    };
+  }, [graph, draftKey, readOnly, packageGeneration, adapterCatalog, visible]);
+  useEffect(() => {
+    if (!visible || !optionsNeedRetry) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && optionPendingRequest.current === null)
+        setPackageGeneration((value) => value + 1);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [visible, optionsNeedRetry, draftKey]);
+  useEffect(() => {
+    onDirtyChange?.(dirty || layoutDirty);
+  }, [dirty, layoutDirty, onDirtyChange]);
+  const entries = useMemo(() => (graph ? graphNodes(graph, types) : []), [graph, types]);
+  const graphPlanes = planeIds(customPlanes);
+
+  const monitorReading = useArmMonitor(
+    visible && entries.some((entry) => entry.node.node_type === 'eos.hardware.status.pool@v0.2'),
+    DEFAULT_MONITOR_REFRESH_HZ,
+  );
+  const selectorBlocked =
+    currentGraphFormat &&
+    catalogSelectionBlocks(entries, optionErrorDraft === draftKey ? null : nodeOptions);
+  const stableCatalogError = catalogErrorIsStable(
+    selectorBlocked && optionsNeedRetry,
+    draftKey,
+    optionSnapshot,
+    optionErrorDraft,
+  );
+  const extensionNotice = entries
+    .map((entry) =>
+      entry.definition ? nodeExtensionError(entry.definition, entry.node.settings) : undefined,
+    )
+    .find(Boolean);
+  const unavailableOption = unavailableOptionGroups[0];
+  const unavailableReason = unavailableOption?.options.find(
+    (option) => option.value === unavailableOption.selected,
+  )?.reason;
+  const optionRepairReason =
+    optionErrorDraft === draftKey
+      ? optionErrorReason
+      : unavailableOption
+        ? `${unavailableOption.node_path} · ${unavailableOption.setting} = ${unavailableOption.selected}: ${unavailableReason || (lang === 'cn' ? '所选值不可用。' : 'Selected value is unavailable.')}`
+        : '';
+  const catalogNotice = stableCatalogError
+    ? `${lang === 'cn' ? '当前草稿的目录选项不可用。可继续编辑和保存。正在自动重试。' : 'Catalog options for this draft are unavailable. You can still edit and save the draft. Retrying automatically.'}${optionRepairReason ? ` ${optionRepairReason}` : ''}`
+    : null;
+  const startupNotice =
+    processStatus?.state === 'stopping'
+      ? lang === 'cn'
+        ? '正在停止启动…'
+        : 'Stopping startup…'
+      : processStatus?.state === 'starting' || runPending === 'requesting'
+        ? lang === 'cn'
+          ? '正在启动部署'
+          : 'Starting deployment'
+        : runPending === 'preparing'
+          ? lang === 'cn'
+            ? '正在准备要启动的图'
+            : 'Preparing the graph for launch'
+          : null;
+
+  const notices = useMemo(() => {
+    const items: (WorkbenchNotice | null)[] = [
+      startupNotice
+        ? {
+            text: startupNotice,
+            level: 'info',
+            logsLabel: lang === 'cn' ? '查看日志' : 'View Logs',
+          }
+        : null,
+      extensionNotice ? { text: extensionNotice, level: 'warn' } : null,
+      catalogNotice ? { text: catalogNotice, level: 'warn' } : null,
+      fallbackNotice ? { text: fallbackNotice, level: 'warn' } : null,
+      ...(graphNotice?.split('\n').map((notice) => ({
+        text: `${lang === 'cn' ? '节点图提示：' : 'Graph notice: '}${notice}`,
+        level: 'warn' as const,
+      })) || []),
+      viewLost
+        ? {
+            text:
+              lang === 'cn'
+                ? '节点可能在视野之外。使用“显示全图”恢复。'
+                : 'Nodes may be outside the view. Use Fit graph to recover.',
+            level: 'warn',
+          }
+        : null,
+      ownerHealthStale
+        ? {
+            text:
+              lang === 'cn'
+                ? '暂时无法更新 EI 和 EOS 状态。'
+                : 'Waiting for an updated EI and EOS status.',
+            level: 'warn',
+          }
+        : null,
+      graphLoadError
+        ? {
+            text:
+              lang === 'cn'
+                ? '无法打开已保存的节点图。请在图库中选择图。'
+                : 'The saved graph cannot be opened. Choose a graph from the pool.',
+            level: 'error',
+          }
+        : null,
+      processStatus?.last_error ? { text: processStatus.last_error, level: 'error' } : null,
+    ];
+    return items.filter((notice) => notice !== null);
+  }, [
+    startupNotice,
+    extensionNotice,
+    catalogNotice,
+    fallbackNotice,
+    graphNotice,
+    viewLost,
+    ownerHealthStale,
+    graphLoadError,
+    processStatus?.last_error,
+    lang,
+  ]);
+  useEffect(() => onNoticesChange?.(notices), [notices, onNoticesChange]);
+  useEffect(() => () => onNoticesChange?.([]), [onNoticesChange]);
+  useEffect(() => {
+    if (graphNotice) {
+      for (const notice of graphNotice.split('\n'))
+        browserLog('warn', notice, 'graph_catalog_notice');
+    }
+  }, [graphNotice, revision]);
+  useEffect(() => {
+    for (const diagnostic of diagnostics)
+      browserLog('error', `${diagnostic.path}: ${diagnostic.message}`, 'graph_validation_error');
+    for (const warning of warnings)
+      browserLog('warn', `${warning.path}: ${warning.message}`, 'graph_validation_warning');
+  }, [diagnostics, warnings]);
+  useEffect(() => {
+    if (graph)
+      browserLog(
+        'debug',
+        `Graph revision ${revision.slice(0, 8) || 'unsaved'}: ${entries.length} nodes; visible=${visible}`,
+      );
+  }, [graph, revision, visible]);
+  useEffect(() => {
+    if (!visible || !flowInstance || !entries.length || initialFitDone.current) return;
+    let frame = 0;
+    let cancelled = false;
+    let attempts = 0;
+    const fitWhenReady = (): void => {
+      if (cancelled || initialFitDone.current) return;
+      if (activeGesture.current) {
+        initialFitDone.current = true;
+        return;
+      }
+      const canvas = canvasRef.current;
+      const measured = flowInstance.getNodes().some((node) => Boolean(node.width && node.height));
+      if (!canvas?.clientWidth || !canvas.clientHeight || !measured) {
+        if (++attempts < 120) frame = requestAnimationFrame(fitWhenReady);
+        else
+          browserLog(
+            'warn',
+            'Graph initial fit skipped because the canvas or nodes were not measured',
+          );
+        return;
+      }
+      initialFitDone.current = true;
+      void flowInstance.fitView({ padding: 0.15 });
+    };
+    frame = requestAnimationFrame(fitWhenReady);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [visible, flowInstance, entries.length]);
+  useEffect(() => {
+    if (!visible || !flowInstance || !entries.length) return;
+    const timer = window.setTimeout(() => {
+      const canvas = canvasRef.current;
+      if (!canvas || !canvas.clientWidth || !canvas.clientHeight) return;
+      const bounds = canvas.getBoundingClientRect();
+      const cards = canvas.querySelectorAll('.react-flow__node');
+      const onScreen = Array.from(cards).some((card) => {
+        const rect = card.getBoundingClientRect();
+        return (
+          rect.right > bounds.left &&
+          rect.left < bounds.right &&
+          rect.bottom > bounds.top &&
+          rect.top < bounds.bottom
+        );
+      });
+      if (cards.length && !onScreen) {
+        browserLog(
+          'warn',
+          `Graph nodes outside canvas; ${entries.length} graph nodes, ${cards.length} rendered nodes, viewport ${JSON.stringify(flowInstance.getViewport())}`,
+        );
+        setViewLost(true);
+      } else if (onScreen) {
+        setViewLost(false);
+      }
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [graph, visible, flowInstance, entries.length]);
+  const availableTypes = useMemo(() => addableTypes(types), [types]);
+  const selectedPackage = installedPackages.find(
+    (entry) => installedPackageKey(entry) === selectedPackagePin,
+  );
+  const packageSlots = graph ? graphPackageSlots(graph) : [];
+  const packageCheckSelection =
+    selectedPackage &&
+    graph &&
+    !dirty &&
+    poolName &&
+    poolFileExists &&
+    poolRevision &&
+    packageSlots.some((slot) => installedPackageSelectionCandidate(selectedPackage, slot))
+      ? { graph: poolName, revision: poolRevision }
+      : undefined;
+  const selectedLibraryType = availableTypes.find((type) => catalogTypeKey(type) === typeId);
+  const selectLibraryType = (key: string): void => {
+    setTypeId(key);
+    setSelected([]);
+    setSelectedEdge('');
+    setInspectorTarget(key ? 'type' : 'none');
+  };
+  useEffect(() => {
+    if (diagnostics.length) setDiagnosticsOpen(true);
+  }, [diagnostics]);
+  useEffect(
+    () => () => {
+      if (overviewTimer.current) clearTimeout(overviewTimer.current);
+    },
+    [],
+  );
+  const revealOverview = (): void => {
+    setShowOverview(true);
+    if (overviewTimer.current) clearTimeout(overviewTimer.current);
+    overviewTimer.current = setTimeout(() => setShowOverview(false), 1800);
+  };
+  const chosen = entries.find((entry) => entry.path === inspectedNode);
+  const refreshLibraries = (): void => {
+    window.dispatchEvent(new Event('isosui:packages-changed'));
+  };
+  const refreshPool = async (): Promise<void> => {
+    try {
+      setPoolEntries((await getGraphPool()).graphs);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error), true);
+    }
+  };
+  const updatePoolCatalog = (
+    name: string,
+    fileRevision: string,
+    fileGraph: NodeGraph,
+    snapshot: Awaited<ReturnType<typeof getGraphCatalogSnapshot>> | null,
+    global = snapshot?.global || null,
+  ): void => {
+    const matching =
+      snapshot && catalogSnapshotMatches(snapshot, name, fileRevision) ? snapshot : null;
+    const catalog = combineNodeTypeCatalogs(matching?.selected || null, global);
+    const reason =
+      (matching && graphCatalogReadOnlyReason(matching)) ||
+      nodeGraphReadOnlyReason(
+        { revision: fileRevision, graph: fileGraph },
+        matching || global ? catalog.types : null,
+      );
+    setGraphNotice(reason);
+    setCatalog(catalog);
+  };
+  const readPoolCatalog = async () => {
+    const global = getNodeTypes().catch(() => null);
+    const snapshot = await getGraphCatalogSnapshot(global).catch(() => null);
+    return { snapshot, global: snapshot ? snapshot.global : await global };
+  };
+  const loadPoolGraph = async (
+    name: string,
+    checkReadiness = false,
+    destinationPlane: GraphPlane = 'main',
+  ): Promise<boolean> => {
+    if (!name) return false;
+    const generation = editGeneration.current;
+    const geometryGeneration = layoutGeneration.current;
+    if ((dirty || layoutDirty) && !window.confirm(copy.discard)) return false;
+    if (checkReadiness) void refreshReadiness();
+    setBusy(true);
+    try {
+      const requestId = ++catalogReloadRequest.current;
+      const [entry, layout] = await Promise.all([getGraphPoolEntry(name), getGraphLayout(name)]);
+      if (requestId !== catalogReloadRequest.current) return false;
+      if (
+        generation !== editGeneration.current ||
+        geometryGeneration !== layoutGeneration.current
+      ) {
+        setMessage(
+          lang === 'cn'
+            ? '加载期间图或布局已更改，保留未保存的修改。'
+            : 'Graph or layout changed during loading; unsaved edits were preserved.',
+        );
+        return false;
+      }
+      if (!nodeGraphHasEditableShape(entry.graph))
+        throw new Error('Selected pool graph cannot be opened.');
+      editGeneration.current += 1;
+      openedPoolFile.current = true;
+      setGraph(entry.graph);
+      recordCheckpoint(entry, entry.name);
+      setNewEmptyDraft(false);
+      setGraphLoadError('');
+      updatePoolCatalog(entry.name, entry.revision, entry.graph, null);
+      openingCatalogRequest.current = requestId;
+      void readPoolCatalog()
+        .then(({ snapshot, global }) => {
+          if (requestId === catalogReloadRequest.current)
+            updatePoolCatalog(entry.name, entry.revision, entry.graph, snapshot, global);
+        })
+        .finally(() => {
+          if (openingCatalogRequest.current === requestId) openingCatalogRequest.current = null;
+        });
+      clearValidation();
+      setSelected([]);
+      setSelectedEdge('');
+      setInspectorTarget('none');
+      setUndoStack([]);
+      setRedoStack([]);
+      loadLayout(name, layout, destinationPlane);
+      setOptionSnapshot(null);
+      setFallbackNotice('');
+      localStorage.setItem('isosui-graph-pool-last-name', entry.name);
+      setMessage(
+        lang === 'cn' ? `已打开图库文件“${entry.name}”。` : `Opened graph file “${entry.name}”.`,
+      );
+      return true;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error), true);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveLayout = async (name: string, snapshot: NodeGraph): Promise<void> => {
+    const layout = persistedGraphLayout(snapshot, positions, mirrors, planes, customPlanes);
+    const prior =
+      layoutFileRef.current.name === name ? layoutFileRef.current : await getGraphLayout(name);
+    const document = await putGraphLayout(name, prior.revision, layout);
+    layoutFileRef.current = { name, revision: document.revision };
+    setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes }));
+  };
+  const listSaveTargets = async () => {
+    const { graphs } = await getGraphPool();
+    setPoolEntries(graphs);
+    return graphs;
+  };
+  const newSaveTarget = (
+    entries: GraphPoolEntry[],
+    suggestion: string,
+    deleted: boolean,
+  ): string | undefined => {
+    const name = window
+      .prompt(
+        deleted
+          ? lang === 'cn'
+            ? '原文件已删除。请输入新文件名：'
+            : 'The file was deleted. Name a new graph file:'
+          : lang === 'cn'
+            ? '原文件不存在。请输入新文件名：'
+            : 'The original file is missing. Name a new graph file:',
+        suggestion,
+      )
+      ?.trim();
+    if (!name) return;
+    if (entries.some((entry) => entry.name === name)) {
+      setMessage(
+        lang === 'cn'
+          ? '该文件名已存在。请选择其他名称。'
+          : 'That file name already exists. Choose another name.',
+        true,
+      );
+      return;
+    }
+    return name;
+  };
+  const writeDraft = async (snapshot: NodeGraph, current: () => boolean) => {
+    const entries = await listSaveTargets();
+    if (!current()) return null;
+    const bound = entries.some((entry) => entry.name === poolName);
+    const name = bound ? poolName : newSaveTarget(entries, poolName, false);
+    if (!name) return null;
+    let entry;
+    try {
+      entry = await putGraphPoolEntry(name, bound ? poolRevision : '', snapshot);
+    } catch (error) {
+      if (!bound || !current()) throw error;
+      const latest = await listSaveTargets();
+      if (!current() || latest.some((entry) => entry.name === name)) throw error;
+      const retry = newSaveTarget(latest, name, true);
+      if (!retry) return null;
+      entry = await putGraphPoolEntry(retry, '', snapshot);
+    }
+    // Record the saved revision even when the subsequent Apply fails or the draft changes.
+    recordCheckpoint(entry, entry.name);
+    localStorage.setItem('isosui-graph-pool-last-name', entry.name);
+    return entry;
+  };
+  const earlierDraftSaved =
+    lang === 'cn'
+      ? '已保存先前版本，新的修改仍未保存。'
+      : 'Earlier draft saved; newer edits remain unsaved.';
+  const savePoolGraph = async (): Promise<void> => {
+    if (!graph || busy || !currentGraphFormat || edgeInputInvalid) return;
+    const generation = editGeneration.current;
+    setBusy(true);
+    try {
+      if (layoutOnlySave) {
+        await saveLayout(poolName, graph);
+        setMessage(lang === 'cn' ? '已保存节点布局。' : 'Saved graph layout.');
+        return;
+      }
+      const entry = await writeDraft(graph, () => generation === editGeneration.current);
+      if (!entry) return;
+      await saveLayout(entry.name, graph);
+      await refreshPool();
+      setMessage(
+        generation !== editGeneration.current
+          ? earlierDraftSaved
+          : lang === 'cn'
+            ? `已保存图库文件“${entry.name}”。`
+            : `Saved graph file “${entry.name}”.`,
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const newPackageGraph = async (): Promise<void> => {
+    if (busy) return;
+    if ((dirty || layoutDirty) && !window.confirm(copy.discard)) return;
+    setBusy(true);
+    try {
+      const catalog = await getNodeTypes();
+      editGeneration.current += 1;
+      catalogReloadRequest.current += 1;
+      openedPoolFile.current = false;
+      setGraph(packageGraphDraft());
+      setCheckpoint({ saved: '', revision: '', poolName: '', poolRevision: '' });
+      setNewEmptyDraft(true);
+      setCatalog(catalog);
+      setGraphNotice(null);
+      setGraphLoadError('');
+      clearValidation();
+      setSelected([]);
+      setSelectedEdge('');
+      setInspectorTarget('none');
+      setUndoStack([]);
+      setRedoStack([]);
+      loadLayout();
+      setOptionSnapshot(null);
+      setMessage(
+        lang === 'cn'
+          ? '已载入空白软件包图草稿。添加节点后保存到新的图库文件。'
+          : 'Empty package graph loaded as a draft. Add nodes, then save it as a new graph file.',
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const refresh = useCallback(
+    async (confirm = false, checkReadiness = true): Promise<void> => {
+      if (confirm && (dirty || layoutDirty) && !window.confirm(copy.discard)) return;
+      const generation = editGeneration.current;
+      const geometryGeneration = layoutGeneration.current;
+      const catalogRequestId = ++catalogReloadRequest.current;
+      if (checkReadiness) void refreshReadiness();
+      setBusy(true);
+      clearValidation();
+      setEdgeInputInvalid(false);
+      try {
+        const snapshot = await getGraphCatalogSnapshot();
+        const { graph: document } = snapshot;
+        const catalog = combineNodeTypeCatalogs(snapshot.selected, snapshot.global);
+        if (catalogRequestId !== catalogReloadRequest.current) return;
+        if (
+          generation !== editGeneration.current ||
+          geometryGeneration !== layoutGeneration.current
+        ) {
+          setMessage(
+            lang === 'cn'
+              ? '刷新期间图或布局已更改，保留未保存的修改。'
+              : 'Graph or layout changed during refresh; unsaved edits were preserved.',
+          );
+          return;
+        }
+        const shaped = nodeGraphHasEditableShape(document.graph);
+        if (shaped) {
+          if (document.pool_name) {
+            const layout = await getGraphLayout(document.pool_name);
+            if (
+              catalogRequestId !== catalogReloadRequest.current ||
+              generation !== editGeneration.current ||
+              geometryGeneration !== layoutGeneration.current
+            )
+              return;
+            loadLayout(document.pool_name, layout);
+          } else loadLayout();
+        }
+        openedPoolFile.current = false;
+        setGraph(shaped ? document.graph : null);
+        setNewEmptyDraft(false);
+        recordCheckpoint(document, document.pool_name);
+        setCatalog(catalog);
+        setOptionSnapshot(null);
+        setTypeId('');
+        setSelected((current) =>
+          shaped
+            ? current.filter((path) =>
+                graphNodes(document.graph, []).some((entry) => entry.path === path),
+              )
+            : [],
+        );
+        setDiagnostics(document.diagnostics || []);
+        setWarnings(document.warnings || []);
+        setGraphNotice(graphCatalogReadOnlyReason(snapshot));
+        setGraphLoadError('');
+        setUndoStack([]);
+        setRedoStack([]);
+        setMessage('');
+      } catch (error) {
+        if (
+          catalogRequestId === catalogReloadRequest.current &&
+          generation === editGeneration.current
+        ) {
+          const reason = error instanceof Error ? error.message : copy.disconnected;
+          setGraphNotice(reason);
+          setGraphLoadError(reason);
+          setMessage(reason, true);
+        }
+      } finally {
+        if (catalogRequestId === catalogReloadRequest.current) setBusy(false);
+      }
+    },
+    [
+      dirty,
+      layoutDirty,
+      copy.discard,
+      copy.disconnected,
+      lang,
+      refreshReadiness,
+      loadLayout,
+      clearValidation,
+      setCatalog,
+      recordCheckpoint,
+    ],
+  );
+  const refreshForCatalog = useRef(refresh);
+  refreshForCatalog.current = refresh;
+  useEffect(() => {
+    void (async () => {
+      let checkReadiness = true;
+      try {
+        const pool = await getGraphPool();
+        setPoolEntries(pool.graphs);
+        const remembered = localStorage.getItem('isosui-graph-pool-last-name');
+        if (remembered && !pool.graphs.length) {
+          await refresh();
+          setCheckpoint((saved) => ({ ...saved, poolName: remembered, poolRevision: '' }));
+          return;
+        }
+        const name =
+          pool.graphs.find((entry) => entry.name === remembered)?.name ||
+          pool.graphs.find((entry) => entry.name === 'demo')?.name ||
+          pool.graphs.find((entry) => entry.name === 'demo-mujoco')?.name ||
+          pool.graphs[0]?.name;
+        if (name) {
+          checkReadiness = false;
+          if (await loadPoolGraph(name, true)) {
+            if (remembered && remembered !== name)
+              setFallbackNotice(
+                lang === 'cn'
+                  ? `上次使用的图库文件“${remembered}”不存在，已打开“${name}”。`
+                  : `The last graph file “${remembered}” is missing. Opened “${name}”.`,
+              );
+            return;
+          }
+        }
+      } catch {
+        /* Try the active graph if the pool cannot be listed. */
+      }
+      await refresh(false, checkReadiness);
+    })();
+  }, []);
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    let identityPending = false;
+    const identified = new Set<'ei' | 'eos'>();
+    const pollIdentity = (): void => {
+      if (!active || identityPending) return;
+      const cores = (['ei', 'eos'] as const).filter((core) => !identified.has(core));
+      if (!cores.length) return;
+      identityPending = true;
+      void Promise.all(
+        cores.map(async (core) => {
+          const identity = await getCoreSetupIdentity(core).catch((error: unknown) => ({
+            path: null,
+            version: null,
+            reason: error instanceof Error ? error.message : String(error),
+          }));
+          if (identity.version) identified.add(core);
+          if (active) setSetupIdentity((previous) => ({ ...previous, [core]: identity }));
+        }),
+      ).finally(() => {
+        identityPending = false;
+      });
+    };
+    pollIdentity();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') pollIdentity();
+    }, 1500);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [visible]);
+  useEffect(() => {
+    if (!visible) return;
+    let pending = 0;
+    const reloadCatalog = (): void => {
+      pending += 1;
+      setValidatedEdges([]);
+      const requestId = ++catalogReloadRequest.current;
+      optionRequest.current += 1;
+      setOptionSnapshot(null);
+      setAdapterCatalog(null);
+      setPackageGeneration((value) => value + 1);
+      const namedPool = openedPoolFile.current;
+      const read = namedPool
+        ? readPoolCatalog()
+        : getGraphCatalogSnapshot().then((snapshot) => ({ snapshot, global: snapshot.global }));
+      void read
+        .then(({ snapshot, global }) => {
+          if (!catalogReloadIsCurrent(requestId, catalogReloadRequest.current)) return;
+          if (namedPool && graphForCatalog.current) {
+            updatePoolCatalog(
+              checkpointForCatalog.current.poolName,
+              checkpointForCatalog.current.revision,
+              graphForCatalog.current,
+              snapshot,
+              global,
+            );
+            return;
+          }
+          if (!snapshot) return;
+          const { graph: document } = snapshot;
+          const catalog = combineNodeTypeCatalogs(snapshot.selected, snapshot.global);
+          setCatalog(catalog);
+          const currentGraph = catalogReloadGraph(
+            document.revision,
+            checkpointForCatalog.current.revision,
+            graphForCatalog.current,
+            document.graph,
+          );
+          const savedReason = graphCatalogReadOnlyReason(snapshot);
+          if (currentGraph && !savedReason && noticeForCatalog.current) {
+            setGraphLoadError('');
+            setDiagnostics(document.diagnostics || []);
+          }
+          setGraphNotice(
+            savedReason ||
+              (currentGraph
+                ? nodeGraphReadOnlyReason({ ...document, graph: currentGraph }, catalog.types)
+                : 'Saved graph revision changed. Reload before saving if the server reports a conflict.'),
+          );
+        })
+        .catch((error: unknown) => {
+          if (!catalogReloadIsCurrent(requestId, catalogReloadRequest.current)) return;
+          setGraphNotice('Graph catalog could not be checked.');
+          setMessage(error instanceof Error ? error.message : String(error));
+        })
+        .finally(() => {
+          pending -= 1;
+        });
+    };
+    const retryCatalog = (): void => {
+      if (
+        document.visibilityState !== 'visible' ||
+        pending ||
+        !noticeForCatalog.current ||
+        openingCatalogRequest.current === catalogReloadRequest.current
+      )
+        return;
+      if (graphForCatalog.current) reloadCatalog();
+      else {
+        pending += 1;
+        void refreshForCatalog.current(false, false).finally(() => {
+          pending -= 1;
+        });
+      }
+    };
+    const retryTimer = window.setInterval(retryCatalog, 5000);
+    window.addEventListener('isosui:packages-changed', reloadCatalog);
+    window.addEventListener('focus', retryCatalog);
+    document.addEventListener('visibilitychange', retryCatalog);
+    return () => {
+      window.clearInterval(retryTimer);
+      window.removeEventListener('isosui:packages-changed', reloadCatalog);
+      window.removeEventListener('focus', retryCatalog);
+      document.removeEventListener('visibilitychange', retryCatalog);
+      catalogReloadRequest.current += 1;
+    };
+  }, [visible]);
+  useEffect(() => {
+    let active = true;
+    const load = (): void => {
+      void getInstalledPackages(true)
+        .then((result) => {
+          if (active) setInstalledPackages(result.installed);
+        })
+        .catch((error: unknown) => {
+          if (active) setMessage(error instanceof Error ? error.message : String(error), true);
+        });
+    };
+    load();
+    window.addEventListener('isosui:packages-changed', load);
+    return () => {
+      active = false;
+      window.removeEventListener('isosui:packages-changed', load);
+    };
+  }, []);
+  useEffect(() => {
+    const beforeUnload = (event: BeforeUnloadEvent): void => {
+      if (dirty || layoutDirty) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => window.removeEventListener('beforeunload', beforeUnload);
+  }, [dirty, layoutDirty]);
+  const edit = (change: (current: NodeGraph) => NodeGraph): void => {
+    if (!graph || readOnly) return;
+    const next = change(graph);
+    if (next === graph || JSON.stringify(next) === JSON.stringify(graph)) return;
+    const oldPaths = graphNodes(graph, []).map((entry) => entry.path);
+    if (graphNodes(next, []).some((entry) => !oldPaths.includes(entry.path))) {
+      setPositions((current) => preserveNodePositions(oldPaths, current));
+    }
+    editGeneration.current += 1;
+    setUndoStack((stack) => [...stack.slice(-49), graph]);
+    setRedoStack([]);
+    setGraph(next);
+    clearValidation();
+  };
+  const undo = (): void => {
+    if (!graph || readOnly || !undoStack.length) return;
+    editGeneration.current += 1;
+    setRedoStack((stack) => [...stack, graph]);
+    setGraph(undoStack[undoStack.length - 1]);
+    clearValidation();
+    setUndoStack(undoStack.slice(0, -1));
+  };
+  const redo = (): void => {
+    if (!graph || readOnly || !redoStack.length) return;
+    editGeneration.current += 1;
+    setUndoStack((stack) => [...stack, graph]);
+    setGraph(redoStack[redoStack.length - 1]);
+    clearValidation();
+    setRedoStack(redoStack.slice(0, -1));
+  };
+  const assignPlane = (path: string, destination: GraphPlane): boolean => {
+    if ((planes[path] ?? 'main') === destination) return true;
+    layoutGeneration.current += 1;
+    setPlanes((current) => {
+      const next = { ...current };
+      if (destination === 'main') delete next[path];
+      else next[path] = destination;
+      return next;
+    });
+    return true;
+  };
+  const openPlane = (destination: GraphPlane): void => {
+    setConnectionStart(null);
+    setPlane(destination);
+    setSelected([]);
+    setSelectedEdge('');
+    setEdgeInputInvalid(false);
+    setInspectorTarget('none');
+  };
+  const newPlane = (): void => {
+    if (!graph) return;
+    const name = window
+      .prompt(lang === 'cn' ? '新平面 ID' : 'New plane ID')
+      ?.trim()
+      .toLowerCase();
+    if (!name) return;
+    if (!nodeIdPattern.test(name) || graphPlanes.includes(name) || graphPlanes.length >= 128) {
+      setMessage(
+        lang === 'cn'
+          ? '请选择唯一且有效的平面 ID。'
+          : 'Choose a unique, valid plane ID. A graph supports up to 128 planes.',
+        true,
+      );
+      return;
+    }
+    layoutGeneration.current += 1;
+    setCustomPlanes((current) => [...current, name]);
+    openPlane(name);
+  };
+  const add = (): void => {
+    if (!graph || readOnly || !selectedLibraryType) return;
+    const definition = selectedLibraryType;
+    try {
+      const id = newId.trim() || nextNodeId(graph, definition);
+      const instance = definition.core === 'eos' ? eosNodeInstance(graph) : undefined;
+      edit((current) => addNode(current, definition, id));
+      const path = nodePath(definition, id, instance);
+      assignPlane(path, plane);
+      inspectNode(path);
+      setNewId('');
+      setMessage('');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : copy.duplicate, true);
+    }
+  };
+  const inspectEdge = (event: React.MouseEvent, edge: Edge): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    setSelectedEdge(edge.id);
+    setSelected([]);
+    setInspectorTarget('edge');
+    setControlTab('graph');
+  };
+  const inspectNode = (path: string): void => {
+    setFrontNode(path);
+    setSelected([path]);
+    setSelectedEdge('');
+    setInspectedNode(path);
+    setInspectorTarget('node');
+    setControlTab('graph');
+    setEdgeInputInvalid(false);
+  };
+  const connect = async (connection: Connection): Promise<void> => {
+    if (!graph || readOnly || !connection.source || !connection.target) return;
+    const generation = editGeneration.current;
+    const output = connection.sourceHandle?.replace(/^out:/, '') || '';
+    const input = connection.targetHandle?.replace(/^in:/, '') || '';
+    try {
+      const candidate = connectNodes(
+        graph,
+        types,
+        connection.source,
+        output,
+        connection.target,
+        input,
+      );
+      const result = await validateConnection(
+        candidate,
+        connection.source,
+        output,
+        connection.target,
+        input,
+      );
+      if (generation !== editGeneration.current) return;
+      if (!admittedConnection(result, connection.source, output, connection.target, input))
+        throw new Error(
+          result.allowed
+            ? 'No owner-supported route delivers this connection.'
+            : result.diagnostic?.message || 'IsOS rejected this connection.',
+        );
+      edit(() => candidate);
+      setMessage('');
+    } catch (error) {
+      if (generation === editGeneration.current)
+        setMessage(error instanceof Error ? error.message : String(error), true);
+    }
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (!visible) return;
+      const focused = document.activeElement?.closest<HTMLElement>(
+        '.workspace-layer, [data-keyboard-module]',
+      );
+      const keyboardModule = focused?.dataset.module || focused?.dataset.keyboardModule || front;
+      if (keyboardModule !== 'canvas') return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('input, textarea, select, [contenteditable="true"]')
+      )
+        return;
+      if (event.key.toLowerCase() === 'r' && !event.ctrlKey && !event.metaKey && selected.length) {
+        event.preventDefault();
+        layoutGeneration.current += 1;
+        setMirrors((current) => {
+          const next = { ...current };
+          for (const path of selected) next[path] = !next[path];
+          return next;
+        });
+        return;
+      }
+      if (readOnly) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
+        event.preventDefault();
+        redo();
+      } else if ((event.key === 'Delete' || event.key === 'Backspace') && selected.length) {
+        event.preventDefault();
+        edit((current) => removeSelectedNodes(current, selected));
+        setPositions((current) =>
+          Object.fromEntries(Object.entries(current).filter(([path]) => !selected.includes(path))),
+        );
+        setSelected([]);
+        setInspectorTarget('none');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [graph, undoStack, redoStack, selected, visible, front, readOnly]);
+  const recordValidation = (
+    snapshot: NodeGraph,
+    generation: number,
+    catalogGeneration: number,
+    result: NodeGraphValidation,
+  ): void => {
+    setDiagnostics(result.diagnostics);
+    setWarnings(result.warnings || []);
+    setValidatedEdges(result.valid && Array.isArray(result.edges) ? result.edges : []);
+    setValidationStamp({
+      ...draftValidationStamp(snapshot, generation),
+      passed: result.valid,
+      catalogGeneration,
+    });
+  };
+  const validate = async (): Promise<boolean> => {
+    if (!graph || !currentGraphFormat) return false;
+    setControlTab('graph');
+    const generation = editGeneration.current;
+    const catalogGeneration = catalogReloadRequest.current;
+    setBusy(true);
+    try {
+      const result = await validateNodeGraph(graph);
+      if (!validationResponseIsCurrent(generation, editGeneration.current)) return false;
+      recordValidation(graph, generation, catalogGeneration, result);
+      setMessage(
+        result.valid
+          ? result.warnings?.length
+            ? lang === 'cn'
+              ? `节点图有效，存在 ${result.warnings.length} 条警告。`
+              : `Graph is valid with ${result.warnings.length} warning(s).`
+            : copy.valid
+          : `${result.diagnostics.length} ${copy.diagnostics.toLowerCase()}`,
+        !result.valid,
+      );
+      return result.valid;
+    } catch (error) {
+      if (validationResponseIsCurrent(generation, editGeneration.current)) {
+        setValidationStamp(null);
+        setWarnings([]);
+        setMessage(error instanceof Error ? error.message : String(error), true);
+      }
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const applyDraft = async (
+    snapshot: NodeGraph,
+    confirmCurrent = () => true,
+  ): Promise<string | null> => {
+    const generation = editGeneration.current;
+    const current = () =>
+      validationResponseIsCurrent(generation, editGeneration.current) && confirmCurrent();
+    const catalogGeneration = catalogReloadRequest.current;
+    const useSaved = !dirty && poolFileExists && !!poolRevision;
+    const checked = isCheckCurrent() && validationStamp?.passed;
+    const result = await applyGraphPlan(
+      useSaved
+        ? { saved: { name: poolName, revision: poolRevision } }
+        : { draft: snapshot, checked, save: () => writeDraft(snapshot, current) },
+      current,
+      (checked) => recordValidation(snapshot, generation, catalogGeneration, checked),
+    );
+    if (result.state === 'stale') return null;
+    if (result.state === 'rejected') {
+      setMessage(
+        result.validation.diagnostics.map((item) => item.message).join('; ') ||
+          (lang === 'cn' ? '图检查失败。' : 'Graph check failed.'),
+        true,
+      );
+      setDiagnosticsOpen(true);
+      return null;
+    }
+    const { document, name } = result;
+    readinessRevision.current = document.revision;
+    void refreshReadiness();
+    const catalogRequest = ++catalogReloadRequest.current;
+    recordCheckpoint(document, name);
+    setNewEmptyDraft(false);
+    void refreshPool();
+    if (editGeneration.current === generation) {
+      setGraph(document.graph);
+      setDiagnostics([]);
+      setWarnings(document.warnings || []);
+    }
+    if (!useSaved || layoutDirty) await saveLayout(name, snapshot);
+    void getGraphCatalogSnapshot()
+      .then((selected) => {
+        if (catalogRequest !== catalogReloadRequest.current) return;
+        if (!catalogSnapshotMatches(selected, name, document.revision)) return;
+        const reason = graphCatalogReadOnlyReason(selected);
+        setGraphNotice(reason);
+        const catalog = combineNodeTypeCatalogs(selected.selected, selected.global);
+        setCatalog(catalog);
+      })
+      .catch(() => {
+        if (catalogRequest === catalogReloadRequest.current) {
+          setGraphNotice(
+            lang === 'cn' ? '暂时无法刷新节点目录。' : 'Could not refresh the node catalog.',
+          );
+        }
+      });
+    const newerDraft = editGeneration.current !== generation;
+    setMessage(newerDraft ? earlierDraftSaved : copy.saved);
+    return newerDraft ? null : document.revision;
+  };
+  const apply = async (): Promise<void> => {
+    if (!graph || readOnly || busy || edgeInputInvalid) return;
+    const generation = editGeneration.current;
+    setBusy(true);
+    try {
+      await applyDraft(graph);
+    } catch (error) {
+      showApplyError(error, generation);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const running = hasActiveDeployment(processStatus);
+  const primaryLabel = !running
+    ? lang === 'cn'
+      ? '保存并运行'
+      : 'Save and Run'
+    : dirty || layoutDirty
+      ? lang === 'cn'
+        ? '保存并重启'
+        : 'Save and Restart'
+      : lang === 'cn'
+        ? '重启'
+        : 'Restart';
+  const runPrimary = async (): Promise<void> => {
+    if (!graph || readOnly || busy || stopping || edgeInputInvalid) return;
+    if (newEmptyDraft) {
+      await apply();
+      return;
+    }
+    setBusy(true);
+    setRunPending('preparing');
+    onOpenPanel?.('logs');
+    const generation = editGeneration.current;
+    const stopAtStart = deploymentStopEpoch();
+    const stopUnchanged = () => stopAtStart === deploymentStopEpoch();
+    const canLaunch = (): boolean => {
+      if (generation === editGeneration.current && stopUnchanged()) return true;
+      setMessage(
+        lang === 'cn'
+          ? '运行前节点图或停止状态已更改，请再次检查。'
+          : 'Graph or Stop state changed before run. Check again.',
+        true,
+      );
+      return false;
+    };
+    try {
+      const nextRevision = await applyDraft(graph, stopUnchanged);
+      if (!nextRevision || !canLaunch()) return;
+      const latestStatus = await getProcessStatus();
+      if (!canLaunch()) return;
+      const operation = hasActiveDeployment(latestStatus) ? 'restart' : 'run';
+      setRunPending('requesting');
+      await runDeployment(operation, nextRevision);
+      if (stopAtStart !== deploymentStopEpoch()) return;
+      const status = await getProcessStatus();
+      if (stopAtStart !== deploymentStopEpoch()) return;
+      setProcessStatus(status);
+      setMessage(processRunFeedback(status, operation, lang));
+    } catch (error) {
+      if (stopAtStart === deploymentStopEpoch()) showApplyError(error, generation);
+    } finally {
+      setRunPending(null);
+      setBusy(false);
+    }
+  };
+  const stop = async (): Promise<void> => {
+    if (stopping) return;
+    const before = processStatus;
+    const request = requestRunStop(before, onStopIntent, stopDeploymentConverged);
+    setStopping(true);
+    setMessage(lang === 'cn' ? '正在停止…' : 'Stopping…');
+    try {
+      const reply = await request;
+      const after = await getProcessStatus().catch(() => null);
+      const feedback = stopReplyFeedback(reply, before, lang, after);
+      setMessage(feedback.text, feedback.alert);
+      onStopOutcome?.(feedback, reply.terminal?.run_id || null);
+      if (after) setProcessStatus(after);
+    } catch (error) {
+      const feedback = stopFailureFeedback(error, lang);
+      setMessage(feedback.text, feedback.alert);
+      onStopOutcome?.(feedback);
+    } finally {
+      setStopping(false);
+    }
+  };
+  const validationCurrent = !!graph && isCheckCurrent();
+  const displayedPositions = useMemo(
+    () =>
+      preserveNodePositions(
+        entries.map((entry) => entry.path),
+        positions,
+      ),
+    [entries, positions],
+  );
+  // Endpoints own replies. Keep a source anchor only for separately authored dataflow.
+  const connectedOutputs = useMemo(() => {
+    const outputs = new Map<string, string[]>();
+    for (const entry of entries) {
+      for (const binding of Object.values(entry.node.inputs || {})) {
+        for (const source of inputSources(binding)) {
+          const path = source.node;
+          const names = outputs.get(path) || [];
+          if (!names.includes(source.output)) names.push(source.output);
+          outputs.set(path, names);
+        }
+      }
+    }
+    return outputs;
+  }, [entries]);
+  const compatibleHandles = useMemo(() => {
+    const matches = new Map<string, Set<string>>();
+    if (!connectionStart || readOnly) return matches;
+    const { nodeId, handleId, handleType } = connectionStart;
+    const origin = entries.find((entry) => entry.path === nodeId);
+    if (!origin || !handleId || !handleType) return matches;
+    const originPort = handleId.replace(/^(?:in|out):/, '');
+    const fromOutput = handleType === 'source';
+    for (const entry of entries) {
+      if (entry === origin || (planes[entry.path] ?? 'main') !== plane || !entry.definition)
+        continue;
+      const groups = portGroups(entry.definition, connectedOutputs.get(entry.path));
+      const ports = groups.flatMap((group) =>
+        fromOutput ? group.inputs : group.endpoints.length ? [] : group.outputs,
+      );
+      for (const port of ports) {
+        try {
+          if (fromOutput) connectionPorts(origin, originPort, entry, port.name);
+          else connectionPorts(entry, port.name, origin, originPort);
+        } catch {
+          continue;
+        }
+        const handles = matches.get(entry.path) ?? new Set<string>();
+        handles.add(`${fromOutput ? 'in' : 'out'}:${port.name}`);
+        matches.set(entry.path, handles);
+      }
+    }
+    return matches;
+  }, [connectionStart, connectedOutputs, entries, plane, planes, readOnly]);
+  const interactionRun = useMemo(
+    () =>
+      !dirty && currentGraphFormat
+        ? graphRunForRevision(processStatus, revision, 'interaction')
+        : null,
+    [dirty, currentGraphFormat, processStatus, revision],
+  );
+  const nodes = useMemo<Node<FlowData>[]>(
+    () =>
+      entries
+        .map((entry) => ({
+          id: entry.path,
+          type: 'profile',
+          position: displayedPositions[entry.path],
+          ...nodeSizes[entry.path],
+          zIndex: frontNode === entry.path ? 2000 : selected.includes(entry.path) ? 1 : 0,
+          data: {
+            entry,
+            compatibleHandles: compatibleHandles.get(entry.path),
+            error: diagnostics.some((item) => item.path.includes(entry.path)),
+            mirrored: mirrors[entry.path] ?? false,
+            lang,
+            dataTypes,
+            interactionRun,
+            onSelect: inspectNode,
+          },
+          selected: selected.includes(entry.path),
+        }))
+        .sort((a, b) => Number(a.id === frontNode) - Number(b.id === frontNode)),
+    [
+      graph,
+      entries,
+      connectedOutputs,
+      compatibleHandles,
+      displayedPositions,
+      nodeSizes,
+      selected,
+      frontNode,
+      diagnostics,
+      mirrors,
+      lang,
+      dataTypes,
+      readOnly,
+      interactionRun,
+      types,
+    ],
+  );
+  const edges = useMemo(
+    () =>
+      entries.flatMap((entry) =>
+        Object.entries(entry.node.inputs || {}).flatMap(([input, sources]) => {
+          const sourceList = inputSources(sources);
+          return sourceList.map((source, inputIndex) => {
+            const port = entries
+              .find((candidate) => candidate.path === source.node)
+              ?.definition?.outputs.find((item) => item.name === source.output);
+            const admitted = validationCurrent
+              ? validatedSource(validatedEdges, entry.path, input, source)
+              : undefined;
+            const visual = interfaceVisual(
+              port,
+              admitted ? admitted.frequency_hz : portInput(sources).desired_rate_hz?.max,
+              admitted ? admitted.priority : (source.priority ?? 0),
+            );
+            const id = `${entry.path}:${input}:${inputIndex}:${source.node}:${source.output}`;
+            const label = port?.data_type || source.output;
+            const edge = {
+              source: source.node,
+              sourceHandle: `out:${source.output}`,
+              target: entry.path,
+              targetHandle: `in:${input}`,
+              data: { inputIndex, inputCount: sourceList.length, source, admitted, input },
+            };
+            const destinationType = entry.definition?.inputs.find(
+              (item) => item.name === input,
+            )?.data_type;
+            const mismatch =
+              !!port?.data_type && !!destinationType && port.data_type !== destinationType;
+            const issue = validationCurrent
+              ? edgeInputDiagnostics(
+                  { ...edge, inputIndex, inputCount: edge.data.inputCount },
+                  diagnostics,
+                )[0]
+              : undefined;
+            const reason = mismatch
+              ? lang === 'cn'
+                ? '载荷类型不匹配'
+                : 'Payload type mismatch'
+              : issue?.message || '';
+            return {
+              id,
+              ...edge,
+              label: reason ? `${label} · ${reason}` : label,
+              ariaLabel: `${visual.label}${reason ? ` · ${reason}` : ''}`,
+              interactionWidth: 24,
+              focusable: true,
+              selected: selectedEdge === id,
+              className: `${visual.className}${reason ? ' node-graph-edge--invalid' : ''}`,
+              style: visual.style as React.CSSProperties,
+              animated: false,
+            };
+          });
+        }),
+      ),
+    [entries, selectedEdge, diagnostics, validatedEdges, validationCurrent, lang],
+  );
+  const canvas = useMemo(
+    () => projectGraphPlane(nodes, edges, planes, plane, lang),
+    [nodes, edges, planes, plane, lang],
+  );
+  const edgeDetail = selectedEdge ? edges.find((edge) => edge.id === selectedEdge) : undefined;
+  const visibleInspectorTarget: InspectorTarget =
+    (inspectorTarget === 'package' && !selectedPackage) ||
+    (inspectorTarget === 'type' && !selectedLibraryType) ||
+    (inspectorTarget === 'node' && !chosen) ||
+    (inspectorTarget === 'edge' && !edgeDetail) ||
+    (inspectorTarget === 'multi' &&
+      selected.filter((path) => entries.some((entry) => entry.path === path)).length < 2)
+      ? 'none'
+      : inspectorTarget;
+  useEffect(() => {
+    if (inspectorTarget !== 'none' && visibleInspectorTarget === 'none') setInspectorTarget('none');
+  }, [inspectorTarget, visibleInspectorTarget]);
+  const onNodesChange = (changes: NodeChange[]): void => {
+    const nodeChanges = changes.filter(
+      (change) => !('id' in change && change.id.startsWith('via:')),
+    );
+    if (nodeChanges.some((change) => change.type === 'dimensions'))
+      setNodeSizes((current) => applyNodeDimensions(current, nodeChanges));
+    if (nodeChanges.some((change) => change.type === 'select')) {
+      const next = applyNodeSelection(selected, nodeChanges);
+      setSelected(next);
+      if (next.length > 1) {
+        setInspectorTarget('multi');
+        setControlTab('graph');
+        setSelectedEdge('');
+      }
+    }
+    const moved = nodeChanges.filter(
+      (change): change is Extract<NodeChange, { type: 'position' }> =>
+        change.type === 'position' && Boolean(change.position),
+    );
+    if (
+      moved.some(
+        (change) =>
+          change.position &&
+          (positions[change.id]?.x !== change.position.x ||
+            positions[change.id]?.y !== change.position.y),
+      )
+    ) {
+      layoutGeneration.current += 1;
+      setPositions((current) => {
+        const next = { ...current };
+        for (const change of moved) if (change.position) next[change.id] = change.position;
+        return next;
+      });
+    }
+  };
+  const swapLayers = useCallback(
+    (): void => setFront((active) => (active === 'canvas' ? 'details' : 'canvas')),
+    [],
+  );
+  const startMiddlePan = (target: Element): ((dx: number, dy: number) => void) | undefined => {
+    if (
+      !flowInstance ||
+      !target.closest('.node-graph-canvas .react-flow') ||
+      target.closest('button, input, select, textarea, .react-flow__minimap')
+    )
+      return undefined;
+    const viewport = flowInstance.getViewport();
+    return (dx, dy) => {
+      void flowInstance.setViewport({
+        x: viewport.x + dx,
+        y: viewport.y + dy,
+        zoom: viewport.zoom,
+      });
+    };
+  };
+  const workspaceControls = (
+    <button
+      type="button"
+      className="icon-only"
+      aria-label={lang === 'cn' ? '控制层' : 'Control layer'}
+      title={lang === 'cn' ? '控制层' : 'Control layer'}
+      aria-pressed={front === 'details'}
+      onClick={swapLayers}
+    >
+      <Layers aria-hidden="true" />
+    </button>
+  );
+  const graphExplorer = (
+    <GraphPoolExplorer
+      names={poolEntries.map((entry) => entry.name)}
+      activeName={poolName}
+      hasGraph={!!graph}
+      activePlanes={graphPlanes}
+      plane={plane}
+      lang={lang}
+      busy={busy}
+      onOpen={(name, destination) => {
+        if (graphPicker.current) graphPicker.current.open = false;
+        if (graph && name === poolName) openPlane(destination);
+        else void loadPoolGraph(name, false, destination);
+      }}
+    />
+  );
+  const fileControls = (
+    <div
+      className="node-graph-file-bar"
+      role="toolbar"
+      aria-label={lang === 'cn' ? '图文件' : 'Graph files'}
+    >
+      <details className="node-graph-file-picker" ref={graphPicker}>
+        <summary>
+          <Network aria-hidden="true" />
+          <span>
+            {poolName || (lang === 'cn' ? '图库' : 'Graph pool')} / {planeLabel(plane, lang)}
+          </span>
+        </summary>
+        <div className="node-graph-file-menu">
+          {graphExplorer}
+          <small>
+            {poolName
+              ? lang === 'cn'
+                ? `当前编辑：${poolName}${poolFileExists ? '。保存将替换同名文件。' : '。原文件不存在；保存时需要新文件名。'}`
+                : `Editing: ${poolName}${poolFileExists ? '. Save will replace the same file.' : '. The file is missing; Save will ask for a new name.'}`
+              : lang === 'cn'
+                ? '尚未绑定图库文件；保存时需要文件名。'
+                : 'No graph file is bound; Save will ask for a name.'}
+          </small>
+        </div>
+      </details>
+      <button
+        type="button"
+        className="icon-only"
+        aria-label={lang === 'cn' ? '保存当前图' : 'Save current graph'}
+        title={lang === 'cn' ? '保存当前图' : 'Save current graph'}
+        disabled={busy || !currentGraphFormat || edgeInputInvalid}
+        onClick={() => void savePoolGraph()}
+      >
+        <Save aria-hidden="true" />
+        <span className="sr-only">{lang === 'cn' ? '保存文件' : 'Save file'}</span>
+      </button>
+      <button
+        type="button"
+        className="icon-only"
+        aria-label={lang === 'cn' ? '刷新当前图' : 'Refresh current graph'}
+        title={lang === 'cn' ? '刷新当前图' : 'Refresh current graph'}
+        disabled={busy}
+        onClick={() => void (poolName ? loadPoolGraph(poolName, true, plane) : refresh(true))}
+      >
+        <RefreshCw aria-hidden="true" />
+        <span className="sr-only">
+          {lang === 'cn' ? '重新载入当前文件' : 'Reload current file'}
+        </span>
+      </button>
+      <button
+        type="button"
+        className="icon-only"
+        aria-label={lang === 'cn' ? '新建平面' : 'New plane'}
+        title={lang === 'cn' ? '新建平面' : 'New plane'}
+        disabled={busy || !graph || !currentGraphFormat}
+        onClick={newPlane}
+      >
+        <FilePlus aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="icon-only"
+        aria-label={lang === 'cn' ? '新建图库图' : 'New graph in pool'}
+        title={lang === 'cn' ? '新建图库图' : 'New graph in pool'}
+        disabled={busy}
+        onClick={() => void newPackageGraph()}
+      >
+        <FolderPlus aria-hidden="true" />
+        <span className="sr-only">{lang === 'cn' ? '新建软件包图' : 'New package graph'}</span>
+      </button>
+      <button
+        type="button"
+        className="icon-only"
+        aria-label={copy.validate}
+        title={copy.validate}
+        disabled={busy || !currentGraphFormat}
+        onClick={() => void validate()}
+      >
+        <Check aria-hidden="true" />
+        <span className="sr-only">{copy.validate}</span>
+      </button>
+    </div>
+  );
+  const toolbar = (
+    <div className="node-graph-toolbar">
+      <div className="node-graph-actions" role="toolbar" aria-label={copy.title}>
+        <button
+          className="node-graph-icon-button icon-only"
+          type="button"
+          onClick={undo}
+          disabled={readOnly || !undoStack.length || busy}
+          title={`${copy.undo} (Ctrl+Z)`}
+          aria-label={copy.undo}
+        >
+          <HistoryArrow />
+        </button>
+        <button
+          className="node-graph-icon-button icon-only"
+          type="button"
+          onClick={redo}
+          disabled={readOnly || !redoStack.length || busy}
+          title={`${copy.redo} (Ctrl+Shift+Z)`}
+          aria-label={copy.redo}
+        >
+          <HistoryArrow redo />
+        </button>
+        <button
+          type="button"
+          className="icon-only"
+          title={lang === 'cn' ? '显示全图' : 'Fit graph'}
+          onClick={() => {
+            browserLog(
+              'info',
+              `Fit graph requested; ${entries.length} nodes; zoom ${flowInstance?.getViewport().zoom ?? 'unknown'}`,
+            );
+            setViewLost(false);
+            void flowInstance?.fitView({ padding: 0.15, duration: 200 });
+          }}
+        >
+          <Scan aria-hidden="true" />
+          <span className="sr-only">{lang === 'cn' ? '显示全图' : 'Fit graph'}</span>
+        </button>
+        <button
+          type="button"
+          className="node-graph-primary-action icon-only"
+          onClick={() => void runPrimary()}
+          disabled={readOnly || busy || !graph || edgeInputInvalid}
+          title={
+            lang === 'cn'
+              ? '保存更改（如有）并启动；运行中则重启'
+              : 'Save changes if needed, then start or restart the deployment'
+          }
+        >
+          <Play aria-hidden="true" />
+          <span className="sr-only">{newEmptyDraft ? copy.apply : primaryLabel}</span>
+        </button>
+        {(toolbarHost || running || busy) && (
+          <button
+            type="button"
+            className="isos-workbench__stop icon-only"
+            onClick={() => void stop()}
+            disabled={stopping}
+            aria-label={lang === 'cn' ? '停止部署' : 'Stop deployment'}
+            title={lang === 'cn' ? '停止部署' : 'Stop deployment'}
+          >
+            <Square aria-hidden="true" />
+            <span className="sr-only">{lang === 'cn' ? '停止' : 'Stop'}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className="icon-only"
+          title={copy.apply}
+          onClick={() => void apply()}
+          disabled={readOnly || busy || !graph || edgeInputInvalid}
+        >
+          <Upload aria-hidden="true" />
+          <span className="sr-only">{copy.apply}</span>
+        </button>
+        <div className="graph-hover-info">
+          <button
+            type="button"
+            className="icon-only"
+            aria-label={lang === 'cn' ? '图修订' : 'Graph revision'}
+          >
+            <Info aria-hidden="true" />
+          </button>
+          <span className="graph-hover-info__detail">
+            {dirty || layoutDirty ? copy.dirty : copy.clean} · {copy.savedRevision}:{' '}
+            {revision.slice(0, 8) || '—'} · {copy.activeRevision}:{' '}
+            {processStatus?.active_revision?.slice(0, 8) || '—'}
+          </span>
+        </div>
+      </div>
+      <div
+        className="node-graph-core-statuses"
+        aria-label={lang === 'cn' ? '归属方状态' : 'Owner status'}
+      >
+        <CoreStatusBadge
+          name="EI"
+          identity={setupIdentity.ei}
+          readinessCheck={readinessCheck}
+          health={ownerHealth}
+          core={readiness?.cores.find((core) => core.core === 'ei')}
+          lang={lang}
+        />
+        <CoreStatusBadge
+          name="EOS"
+          identity={setupIdentity.eos}
+          readinessCheck={readinessCheck}
+          health={ownerHealth}
+          core={readiness?.cores.find((core) => core.core === 'eos')}
+          lang={lang}
+        />
+      </div>
+      <nav
+        className="node-graph-workspace-controls"
+        aria-label={lang === 'cn' ? '工作台图层' : 'Workbench layers'}
+      >
+        {workspaceControls}
+      </nav>
+    </div>
+  );
+  return (
+    <ReactFlowProvider>
+      <main className="node-graph-manager">
+        {toolbarHost === undefined
+          ? toolbar
+          : toolbarHost && visible && createPortal(toolbar, toolbarHost)}
+        <WorkspaceLayers
+          lang={lang}
+          enabled={visible}
+          front={front}
+          back={back}
+          onSwap={swapLayers}
+          onMiddlePanStart={startMiddlePan}
+          modules={{
+            details: (
+              <div
+                id="node-graph-sidebar"
+                className="canvas-card node-graph-sidebar"
+                aria-label={lang === 'cn' ? '控制层' : 'Control layer'}
+              >
+                <header className="node-graph-library-context">{fileControls}</header>
+                <section id="node-graph-library" className="node-graph-library">
+                  <nav
+                    className="node-graph-control-tabs"
+                    aria-label={lang === 'cn' ? '控制面板' : 'Control panels'}
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={controlTab === 'graph'}
+                      aria-controls="node-graph-inspector"
+                      onClick={() => setControlTab('graph')}
+                    >
+                      {lang === 'cn' ? '图控制' : 'Graph controls'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={controlTab === 'library'}
+                      aria-controls="node-graph-library-panel"
+                      onClick={() => setControlTab('library')}
+                    >
+                      {copy.catalog}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={controlTab === 'wiring'}
+                      aria-controls="node-graph-wiring"
+                      onClick={() => setControlTab('wiring')}
+                    >
+                      {lang === 'cn' ? '布线指南' : 'Wiring guide'}
+                    </button>
+                    {settings && (
+                      <button
+                        type="button"
+                        aria-pressed={controlTab === 'settings'}
+                        aria-controls="node-graph-settings"
+                        onClick={() => setControlTab('settings')}
+                      >
+                        {lang === 'cn' ? '设置' : 'Settings'}
+                      </button>
+                    )}
+                  </nav>
+                </section>
+                <div className="node-graph-control-content">
+                  {settings && (
+                    <div
+                      id="node-graph-settings"
+                      className="node-graph-control-settings"
+                      hidden={controlTab !== 'settings'}
+                    >
+                      {settings}
+                    </div>
+                  )}
+                  <section
+                    id="node-graph-wiring"
+                    className="node-graph-guide workbench-article workbench-article--page"
+                    aria-label={lang === 'cn' ? '布线指南' : 'Wiring guide'}
+                    hidden={controlTab !== 'wiring'}
+                  >
+                    <header className="workbench-article__intro">
+                      <h1>{lang === 'cn' ? '布线指南' : 'Wiring guide'}</h1>
+                      <p>{copy.port}</p>
+                    </header>
+                    <p>{copy.hint}</p>
+                    <div
+                      className="node-graph-legend"
+                      aria-label={lang === 'cn' ? '端口颜色' : 'Port colors'}
+                    >
+                      <h3>
+                        {lang === 'cn' ? '端口颜色：准确数据类型' : 'Port color: exact data type'}
+                      </h3>
+                      {(dataTypes.length
+                        ? dataTypes.slice(0, 5).map((item) => item.id)
+                        : ['camera_frame', 'vision_frame', 'base_observation']
+                      ).map((id) => (
+                        <span
+                          key={id}
+                          style={{ '--port': dataTypeColor(id) } as React.CSSProperties}
+                        >
+                          <i aria-hidden="true" />
+                          {id}
+                        </span>
+                      ))}
+                    </div>
+                    <div
+                      className="node-graph-interface-legend"
+                      aria-label={lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}
+                    >
+                      <strong>{lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}</strong>
+                      <span>
+                        {lang === 'cn'
+                          ? '订阅端口内凹，发布端口外凸。服务和动作各用一个连接点。服务由两种形状组成，动作由三种形状组成。'
+                          : 'Sub ports have notches and Pub ports have tabs. Each service or action uses one connection point, with two shapes for a service and three for an action.'}
+                      </span>
+                      <span>
+                        {lang === 'cn'
+                          ? '连线图案表示连线上限：<1 Hz 稀疏点；1–<10 Hz 点线；10–<30 Hz 长划线；≥30 Hz 实线；无限制为长短交替线'
+                          : 'Line pattern shows edge cap: <1 Hz sparse dots; 1–<10 Hz dotted; 10–<30 Hz long dashes; ≥30 Hz solid; unlimited alternating dash'}
+                      </span>
+                      <span>
+                        {lang === 'cn'
+                          ? '连线颜色表示优先级：红色较高，蓝色较低；具体 nice 值见连线详情'
+                          : 'Line color shows priority: red is higher, blue is lower; inspect the line for its exact nice value'}
+                      </span>
+                    </div>
+                  </section>
+                  <section
+                    id="node-graph-inspector"
+                    className="node-graph-side workbench-article workbench-article--page"
+                    aria-label={copy.inspector}
+                    hidden={controlTab !== 'graph' && controlTab !== 'library'}
+                  >
+                    <section
+                      id="node-graph-library-panel"
+                      className="node-graph-library-panel workbench-article"
+                      aria-label={copy.catalog}
+                      hidden={controlTab !== 'library'}
+                    >
+                      <header className="workbench-article__intro">
+                        <h1>{copy.catalog}</h1>
+                        <p>
+                          {lang === 'cn'
+                            ? '在内置节点和已安装的软件包中选择要添加到当前平面的节点。'
+                            : 'Choose a built-in or package node to add to the current plane.'}
+                        </p>
+                      </header>
+                      <CatalogBrowser
+                        types={availableTypes.filter((type) => !type.package)}
+                        value={typeId}
+                        lang={lang}
+                        onChange={selectLibraryType}
+                      />
+                      <PackageLibrary
+                        installed={installedPackages}
+                        types={availableTypes}
+                        graphSlots={packageSlots}
+                        selectedPin={selectedPackagePin}
+                        selectedType={typeId}
+                        lang={lang}
+                        onSelectPackage={(pin) => {
+                          if (pin !== selectedPackagePin) {
+                            if (
+                              packageConfigDirty &&
+                              !window.confirm(
+                                lang === 'cn'
+                                  ? '软件包配置有未保存的修改。要切换软件包吗？'
+                                  : 'Package configuration has unsaved changes. Switch packages?',
+                              )
+                            )
+                              return false;
+                            setPackageConfigDirty(false);
+                            setSelectedPackagePin(pin);
+                          }
+                          setInspectorTarget('package');
+                          return true;
+                        }}
+                        onSelectType={selectLibraryType}
+                        onRefresh={() => void refreshLibraries()}
+                      />
+                      <input
+                        aria-label={copy.id}
+                        value={newId}
+                        placeholder={
+                          graph && selectedLibraryType
+                            ? nextNodeId(graph, selectedLibraryType)
+                            : copy.id
+                        }
+                        onChange={(event) => setNewId(event.target.value.toLowerCase())}
+                      />
+                      <button
+                        type="button"
+                        onClick={add}
+                        disabled={readOnly || !graph || !selectedLibraryType}
+                      >
+                        {copy.add}
+                      </button>
+                    </section>
+                    {selectedPackage && (
+                      <div hidden={visibleInspectorTarget !== 'package'}>
+                        {/* Keep the configuration draft mounted across inspector selections. */}
+                        <section
+                          className="node-package-details"
+                          style={
+                            {
+                              '--package-accent': packageAccent(selectedPackagePin),
+                            } as React.CSSProperties
+                          }
+                        >
+                          <h2>
+                            <Package className="explorer-folder-icon" aria-hidden="true" />
+                            {installedPackageLabel(selectedPackage)}
+                          </h2>
+                          <dl>
+                            <dt>{lang === 'cn' ? '来源' : 'Source'}</dt>
+                            <dd>
+                              {selectedPackage.source_kind === 'local_source'
+                                ? lang === 'cn'
+                                  ? '源码'
+                                  : 'source'
+                                : selectedPackage.local_link
+                                  ? lang === 'cn'
+                                    ? '本机链接'
+                                    : 'Local link'
+                                  : lang === 'cn'
+                                    ? '已安装归档'
+                                    : 'Installed archive'}
+                            </dd>
+                            <dt>{lang === 'cn' ? '源提交' : 'Source commit'}</dt>
+                            <dd>
+                              <code>{selectedPackage.source_commit || '—'}</code>
+                            </dd>
+                            <dt>SHA-256</dt>
+                            <dd>
+                              <code>{selectedPackage.asset_sha256 || '—'}</code>
+                            </dd>
+                          </dl>
+                          {selectedPackage.configurable ? (
+                            <PackageConfigPanel
+                              key={selectedPackagePin}
+                              id={selectedPackage.id}
+                              version={selectedPackage.version}
+                              packageUuid={
+                                isUuidInstalledPackage(selectedPackage)
+                                  ? selectedPackage.package_uuid
+                                  : undefined
+                              }
+                              lang={lang}
+                              selection={packageCheckSelection}
+                              onDirtyChange={setPackageConfigDirty}
+                              onSaved={() =>
+                                window.dispatchEvent(new Event('isosui:packages-changed'))
+                              }
+                            />
+                          ) : (
+                            <p>
+                              {lang === 'cn'
+                                ? '此软件包没有配置描述。'
+                                : 'This package has no configuration descriptor.'}
+                            </p>
+                          )}
+                        </section>
+                      </div>
+                    )}
+                    {controlTab === 'graph' && visibleInspectorTarget === 'edge' && edgeDetail ? (
+                      <>
+                        <EdgeInspector
+                          key={edgeDetail.id}
+                          edge={edgeDetail}
+                          entries={entries}
+                          dataTypes={dataTypes}
+                          diagnostics={diagnostics}
+                          validated={validationCurrent}
+                          processStatus={processStatus}
+                          lang={lang}
+                          qos={{
+                            source: edgeDetail.data.source,
+                            authority: edgeDetail.data.admitted,
+                            current: validationCurrent,
+                            readOnly,
+                            onInvalidChange: setEdgeInputInvalid,
+                            onChange: (change) =>
+                              edit((current) =>
+                                updateEdgeQos(
+                                  current,
+                                  edgeDetail.target,
+                                  edgeDetail.data.input,
+                                  edgeDetail.data.inputIndex,
+                                  change,
+                                ),
+                              ),
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={readOnly}
+                          onClick={() => {
+                            edit((current) =>
+                              disconnectInput(
+                                current,
+                                edgeDetail.target,
+                                String(edgeDetail.targetHandle).replace(/^in:/, ''),
+                                edgeDetail.source,
+                                String(edgeDetail.sourceHandle).replace(/^out:/, ''),
+                              ),
+                            );
+                            setSelectedEdge('');
+                            setInspectorTarget('none');
+                          }}
+                        >
+                          {copy.disconnect}
+                        </button>
+                      </>
+                    ) : controlTab === 'graph' && visibleInspectorTarget === 'node' && chosen ? (
+                      <GraphInspector
+                        key={chosen.path}
+                        graph={graph!}
+                        onGraphChange={edit}
+                        entry={chosen}
+                        entries={entries}
+                        dataTypes={dataTypes}
+                        lang={lang}
+                        options={displayOptions}
+                        optionsCurrent={!!nodeOptions && optionErrorDraft !== draftKey}
+                        optionsFailed={
+                          !optionRefreshing && (!nodeOptions || optionErrorDraft === draftKey)
+                        }
+                        adapterPreviewAvailable={!!previewOptions}
+                        interactionRun={interactionRun}
+                        types={types}
+                        onEditMessage={setMessage}
+                        onChange={(change) =>
+                          edit((current) => updateNode(current, chosen.path, change))
+                        }
+                        onRename={(id) => {
+                          try {
+                            edit((current) => renameNode(current, chosen.path, id));
+                            const newPath = `${chosen.path.slice(0, chosen.path.lastIndexOf('/') + 1)}${id}`;
+                            assignPlane(newPath, planes[chosen.path] ?? 'main');
+                            setSelected([newPath]);
+                            setInspectedNode(newPath);
+                            setMessage('');
+                          } catch {
+                            setMessage(copy.duplicate, true);
+                          }
+                        }}
+                        onRemove={() => {
+                          edit((current) => removeNode(current, chosen.path));
+                          setPositions((current) =>
+                            Object.fromEntries(
+                              Object.entries(current).filter(([path]) => path !== chosen.path),
+                            ),
+                          );
+                          setSelected([]);
+                          setInspectorTarget('none');
+                        }}
+                        readOnly={readOnly}
+                        liveInfo={
+                          chosen.node.node_type === 'eos.hardware.status.pool@v0.2' && (
+                            <CollapsibleFieldset title={lang === 'cn' ? '实时状态' : 'Live status'}>
+                              <ArmMonitorView
+                                lang={lang}
+                                reading={monitorReading}
+                                expectedRunId={processStatus?.run_id}
+                                expectedRevision={processStatus?.active_revision}
+                                compact
+                              />
+                            </CollapsibleFieldset>
+                          )
+                        }
+                        plane={planes[chosen.path] ?? 'main'}
+                        graphPlanes={graphPlanes}
+                        onMoveToPlane={(destination) => {
+                          if (assignPlane(chosen.path, destination)) openPlane(destination);
+                        }}
+                      />
+                    ) : controlTab === 'graph' &&
+                      visibleInspectorTarget === 'multi' &&
+                      selected.length > 1 ? (
+                      <div className="node-graph-multi-selection workbench-article">
+                        <h1>{lang === 'cn' ? '所选节点' : 'Selected nodes'}</h1>
+                        <p>
+                          <strong>{selected.length}</strong> {copy.selectedCount}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={readOnly}
+                          onClick={() => {
+                            edit((current) => removeSelectedNodes(current, selected));
+                            setPositions((current) =>
+                              Object.fromEntries(
+                                Object.entries(current).filter(
+                                  ([path]) => !selected.includes(path),
+                                ),
+                              ),
+                            );
+                            setSelected([]);
+                            setInspectorTarget('none');
+                          }}
+                        >
+                          {copy.remove}
+                        </button>
+                      </div>
+                    ) : visibleInspectorTarget === 'type' && selectedLibraryType ? (
+                      <div className="node-library-type-details workbench-article__section">
+                        <h2>{selectedLibraryType.id}</h2>
+                        <p>
+                          {selectedLibraryType.core} / {selectedLibraryType.layer} /{' '}
+                          {selectedLibraryType.group}
+                        </p>
+                        <p>
+                          {packagePin(selectedLibraryType) || (lang === 'cn' ? '内置' : 'Built-in')}
+                        </p>
+                        <p>{selectedLibraryType.description || '—'}</p>
+                      </div>
+                    ) : visibleInspectorTarget === 'package' || controlTab === 'library' ? null : (
+                      <header className="workbench-article__intro">
+                        <h1>{lang === 'cn' ? '图控制' : 'Graph controls'}</h1>
+                        <p>{copy.noSelection}</p>
+                      </header>
+                    )}
+                    <details
+                      className="node-graph-panel"
+                      hidden={controlTab !== 'graph'}
+                      open={diagnosticsOpen}
+                      onToggle={(event) => setDiagnosticsOpen(event.currentTarget.open)}
+                    >
+                      <summary>
+                        <strong>{copy.diagnostics}</strong>
+                        <span>{diagnostics.length + warnings.length || '✓'}</span>
+                      </summary>
+                      {validationCurrent || diagnostics.length || warnings.length ? (
+                        diagnostics.length || warnings.length ? (
+                          <ul>
+                            {[...diagnostics, ...warnings].map((item, index) => (
+                              <li key={index}>
+                                <button
+                                  className="node-graph-diagnostic"
+                                  type="button"
+                                  onClick={() => {
+                                    const path = entries.find((entry) =>
+                                      item.path.includes(entry.path),
+                                    )?.path;
+                                    if (path) inspectNode(path);
+                                  }}
+                                >
+                                  <strong>
+                                    {index < diagnostics.length
+                                      ? lang === 'cn'
+                                        ? '错误'
+                                        : 'Error'
+                                      : lang === 'cn'
+                                        ? '警告'
+                                        : 'Warning'}
+                                  </strong>
+                                  <code>{item.path}</code>
+                                  <span>{item.message}</span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>{copy.valid}</p>
+                        )
+                      ) : (
+                        <p>
+                          {lang === 'cn'
+                            ? '当前草稿尚未检查。'
+                            : 'Current draft has not been checked.'}
+                        </p>
+                      )}
+                    </details>
+                  </section>
+                </div>
+              </div>
+            ),
+            canvas: (
+              <div
+                className="node-graph-canvas"
+                ref={canvasRef}
+                aria-label={lang === 'cn' ? '图层' : 'Graph layer'}
+                onPointerDownCapture={(event) => {
+                  if (
+                    canvasFocused &&
+                    event.button === 0 &&
+                    (event.target as HTMLElement).classList.contains('react-flow__pane')
+                  )
+                    event.currentTarget.parentElement?.focus();
+                  activeGesture.current = event.button === 0;
+                }}
+                onPointerUpCapture={() => {
+                  activeGesture.current = false;
+                }}
+                onPointerCancelCapture={() => {
+                  activeGesture.current = false;
+                  setConnectionStart(null);
+                }}
+                onMouseMove={revealOverview}
+                onTouchMove={revealOverview}
+              >
+                {graph ? (
+                  <ReactFlow
+                    nodes={canvas.nodes}
+                    edges={canvas.edges}
+                    snapToGrid
+                    snapGrid={GRAPH_GRID}
+                    nodeTypes={nodeTypes}
+                    nodesConnectable={!readOnly}
+                    elementsSelectable
+                    elevateNodesOnSelect={false}
+                    onInit={(instance) => {
+                      setFlowInstance(instance);
+                      browserLog('debug', 'Graph canvas initialized');
+                    }}
+                    onEdgeClick={inspectEdge}
+                    onMove={revealOverview}
+                    onNodesChange={onNodesChange}
+                    onConnectStart={(_, start) => setConnectionStart(start)}
+                    onConnectEnd={() => setConnectionStart(null)}
+                    onConnect={connect}
+                    onNodeClick={(_, node) => {
+                      if (node.type !== 'via') inspectNode(node.id);
+                    }}
+                    onNodeDragStart={(_, node) => setFrontNode(node.id)}
+                    onSelectionStart={() => {
+                      activeGesture.current = true;
+                    }}
+                    onSelectionEnd={() => {
+                      activeGesture.current = false;
+                    }}
+                    selectionOnDrag
+                    selectionMode={SelectionMode.Partial}
+                    panOnDrag={false}
+                    deleteKeyCode={null}
+                    onPaneClick={() => {
+                      setSelected([]);
+                      setSelectedEdge('');
+                      setInspectorTarget('none');
+                      setEdgeInputInvalid(false);
+                    }}
+                    zoomOnDoubleClick={false}
+                    minZoom={0.2}
+                    maxZoom={2}
+                  >
+                    <CanvasGrid />
+                    <MiniMap
+                      className={
+                        showOverview ? 'node-graph-minimap--visible' : 'node-graph-minimap--hidden'
+                      }
+                      pannable
+                      zoomable
+                    />
+                  </ReactFlow>
+                ) : (
+                  <div className="node-graph-empty">
+                    <p>{copy.disconnected}</p>
+                    <button type="button" onClick={() => void refresh()}>
+                      {copy.connect}
+                    </button>
+                  </div>
+                )}
+                {graph && !canvas.nodes.length && (
+                  <p className="node-graph-empty">{copy.noNodes}</p>
+                )}
+                {monitor}
+              </div>
+            ),
+          }}
+        />
+        {!onNoticesChange && (
+          <NoticeItems
+            notices={notices}
+            onOpenLogs={onOpenPanel ? () => onOpenPanel('logs') : undefined}
+          />
+        )}
+      </main>
+    </ReactFlowProvider>
+  );
+}

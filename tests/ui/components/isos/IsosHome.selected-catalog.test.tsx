@@ -2,12 +2,9 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import type {
-  GraphCatalogSnapshot,
-  InstalledPackage,
-  PackageCheckSelection,
-  ProcessStatus,
-} from '@/services/isos/node-graph';
+import type { GraphCatalogSnapshot } from '@/services/isos/node-graph';
+import type { InstalledPackage, PackageCheckSelection } from '@/services/isos/packages';
+import type { ProcessStatus } from '@/services/isos/deployment';
 
 const mocks = vi.hoisted(() => ({
   snapshot: vi.fn(),
@@ -22,15 +19,21 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/services/isos/node-graph', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/isos/node-graph')>()),
   getGraphCatalogSnapshot: mocks.snapshot,
+}));
+vi.mock('@/services/isos/deployment', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/isos/deployment')>()),
   getProcessStatus: mocks.status,
   getSystemHealth: mocks.health,
-  getInstalledPackages: mocks.inventory,
   getSetupStatus: mocks.setup,
   getCoreReadiness: mocks.readiness,
   controlProcesses: mocks.control,
   stopProcesses: mocks.stop,
 }));
-vi.mock('@/components/isos/PackageConfigPanel', () => ({
+vi.mock('@/services/isos/packages', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/isos/packages')>()),
+  getInstalledPackages: mocks.inventory,
+}));
+vi.mock('@/components/isos/packages/PackageConfigPanel', () => ({
   PackageConfigPanel: ({
     packageUuid,
     selection,
@@ -337,7 +340,9 @@ it('fences Home Run when the workspace Stop arrives from another surface', async
     stopped: [],
     terminal: { run_id: 'run-a', outcome: 'confirmed', reason_code: null, processes: [] },
   });
-  const { stopDeploymentConverged } = await import('@/components/isos/deployment-control');
+  const { stopDeploymentConverged } = await import(
+    '@/components/isos/deployment/deployment-control'
+  );
   const { IsosHome } = await import('@/components/isos/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);

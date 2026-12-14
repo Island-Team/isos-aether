@@ -175,36 +175,6 @@ impl StopBudget {
   }
 }
 
-#[cfg(test)]
-pub fn stop_budget() -> Result<StopBudget> {
-  let path = runtime_config_path(std::env::var_os("ISOS_CONFIG").as_deref())?;
-  let source = merged_config_source(&path, std::env::var_os("ISOS_CONFIG").is_some())?;
-  let mut config: RuntimeConfig = toml::from_str(&source)?;
-  apply_stop_budget_env(&mut config.deployment)?;
-  StopBudget::from_deployment(&config.deployment)
-}
-
-#[cfg(test)]
-fn apply_stop_budget_env(config: &mut DeploymentConfig) -> Result<()> {
-  if let Some(value) = std::env::var_os("ISOS_STOP_TIMEOUT_MS") {
-    config.stop_timeout_ms = Some(
-      value
-        .to_string_lossy()
-        .parse()
-        .context("ISOS_STOP_TIMEOUT_MS must be an integer")?,
-    );
-  }
-  if let Some(value) = std::env::var_os("ISOS_EOS_STOP_GRACE_MS") {
-    config.eos_stop_grace_ms = Some(
-      value
-        .to_string_lossy()
-        .parse()
-        .context("ISOS_EOS_STOP_GRACE_MS must be an integer")?,
-    );
-  }
-  Ok(())
-}
-
 #[derive(Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct LoggingConfig {
@@ -933,13 +903,18 @@ impl Paths {
   }
 
   pub fn node_graph_path(&self, name: &str) -> PathBuf {
-    let path = self.graph_pool_path(&self.bound_graph_name(name));
+    self.bound_graph_file(name).1
+  }
+
+  pub(crate) fn bound_graph_file(&self, deployment: &str) -> (String, PathBuf) {
+    let pool_name = self.bound_graph_name(deployment);
+    let mut path = self.graph_pool_path(&pool_name);
     if fs::symlink_metadata(&path)
       .is_ok_and(|metadata| !metadata.file_type().is_file() || metadata.nlink() != 1)
     {
-      return self.config.join("graph-pool/.unsafe-graph.nodes.json");
+      path = self.config.join("graph-pool/.unsafe-graph.nodes.json");
     }
-    path
+    (pool_name, path)
   }
   pub fn graph_pool_path(&self, name: &str) -> PathBuf {
     self

@@ -351,7 +351,7 @@ def compose(
         }
         flow = prefix + f"/interface/egress/camera_{index}"
         nodes[flow] = {
-            "node_type": "eos.interface.egress.camera_flow@v0.2",
+            "node_type": "eos.interface.egress.standard_vision_flow@v0.2",
             "inputs": {"frame": {"node": camera["node"], "output": camera["port"]}},
         }
         nodes[f"isos/ui/monitor/camera_{index}"] = {

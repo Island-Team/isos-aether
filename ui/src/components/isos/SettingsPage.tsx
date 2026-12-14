@@ -11,8 +11,8 @@ import {
   type StartPage,
   type ThemePreference,
 } from './preferences';
-import { resetMonitorLayout } from './MonitorPanel';
-import './settings-page.scss';
+import { resetMonitorLayout } from './monitor/MonitorPanel';
+import './workbench.scss';
 
 const defaults = defaultPreferences();
 
@@ -48,7 +48,6 @@ const COPY = {
     model: 'Model status',
     opacity: 'Panel opacity',
     reset: 'Reset panel layout',
-    terminal: 'Terminal client',
     tuiTitle: 'TUI',
     tuiDescription: 'Start the terminal workbench from here.',
     tuiAction: 'Launch TUI',
@@ -84,7 +83,6 @@ const COPY = {
     model: '模型状态',
     opacity: '面板不透明度',
     reset: '重置面板布局',
-    terminal: '终端客户端',
     tuiTitle: 'TUI',
     tuiDescription: '从这里启动终端工作台。',
     tuiAction: '启动 TUI',

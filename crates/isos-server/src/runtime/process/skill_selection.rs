@@ -1,7 +1,5 @@
 //! Exact, non-executing selection of verified host-skill executables for EOS.
 use crate::{app::config::Paths, domain::packages};
-#[cfg(test)]
-use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 #[cfg(test)]
@@ -688,70 +686,6 @@ fn read_selected_bytes(
 }
 
 #[cfg(test)]
-pub fn apply_env(specs: &mut [crate::runtime::process::ProcessSpec], selected: Option<&Path>) {
-  for spec in specs {
-    spec.settings.env.remove(ENV);
-    if spec.id == "eos"
-      && spec.settings.role.as_deref() == Some("eos")
-      && let Some(path) = selected
-    {
-      spec
-        .settings
-        .env
-        .insert(ENV.into(), path.to_string_lossy().into_owned());
-    }
-  }
-}
-
-#[cfg(test)]
-pub fn verify_child_handoff(
-  paths: &Paths,
-  deployment: &str,
-  spec: &crate::runtime::process::ProcessSpec,
-) -> Result<()> {
-  let graph_path = paths.node_graph_path(deployment);
-  let saved = match crate::domain::graph::graph_contract::read(&graph_path) {
-    Ok(saved) => saved,
-    Err(_error)
-      if !graph_path.exists()
-        && spec.settings.skill_executables.is_empty()
-        && !spec.settings.env.contains_key(ENV) =>
-    {
-      return Ok(());
-    }
-    Err(error) => return Err(error),
-  };
-  let has_selection = !entries(&saved.value)?.is_empty();
-  let expected = spec.settings.env.get(ENV);
-  if !has_selection {
-    ensure!(
-      expected.is_none(),
-      "unexpected EOS skill handoff; Apply again"
-    );
-    return Ok(());
-  }
-  let expected = expected
-    .ok_or_else(|| anyhow::anyhow!("selected EOS skill handoff is missing; Apply again"))?;
-  let root = crate::domain::graph::generated::selected_v2_root(
-    paths,
-    deployment,
-    &saved.value,
-    &saved.revision,
-  )?;
-  let selected = compare_selected(paths, &saved.value, &saved.revision, &root)?;
-  ensure!(
-    selected.as_deref() == Some(Path::new(expected)),
-    "selected EOS skill handoff changed; Apply again"
-  );
-  Ok(())
-}
-
-#[cfg(test)]
-pub fn scrub_inherited(command: &mut std::process::Command) {
-  command.env_remove(ENV);
-}
-
-#[cfg(test)]
 pub(crate) mod tests {
   use super::*;
   use serde_json::json;
@@ -1113,56 +1047,5 @@ pub(crate) mod tests {
         .code,
       "node_placement"
     );
-  }
-
-  #[test]
-  fn eos_is_only_child_receiving_selection_even_with_inherited_value() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    let script = temp.path().join("record.sh");
-    fs::write(
-      &script,
-      b"#!/bin/sh\nprintf '%s' \"${EOS_SKILL_SELECTION_FILE-unset}\" > \"$1\"\nsleep 30\n",
-    )
-    .unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
-    let make = |id: &str| crate::runtime::process::ProcessSpec {
-      id: id.into(),
-      path: format!("isos/process/component/{id}"),
-      settings: serde_json::from_value(
-        json!({"command":[script,temp.path().join(format!("{id}.txt"))],"role":"eos"}),
-      )
-      .unwrap(),
-      package: None,
-      fingerprint: None,
-    };
-    let mut specs = vec![make("eos"), make("bridge")];
-    let selection = temp.path().join("skill-selection.json");
-    apply_env(&mut specs, Some(&selection));
-    for spec in &mut specs {
-      spec.settings.role = None;
-    }
-    unsafe { std::env::set_var(ENV, "/tmp/inherited-forgery") };
-    let mut supervisor = crate::runtime::process::Supervisor::new(&paths, "test").unwrap();
-    supervisor.start(&specs).unwrap();
-    let wait = |id: &str| {
-      let path = temp.path().join(format!("{id}.txt"));
-      for _ in 0..50 {
-        if let Ok(value) = fs::read_to_string(&path) {
-          return value;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(20));
-      }
-      panic!("child did not write env record");
-    };
-    assert_eq!(wait("eos"), selection.to_string_lossy());
-    assert_eq!(wait("bridge"), "unset");
-    supervisor.stop();
-    unsafe { std::env::remove_var(ENV) };
   }
 }
