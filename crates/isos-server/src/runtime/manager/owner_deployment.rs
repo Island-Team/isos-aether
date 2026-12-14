@@ -156,43 +156,7 @@ fn emergency_marker_path(paths: &config::Paths, name: &str) -> std::path::PathBu
   paths.runtime.join(format!("{name}.emergency-stopped"))
 }
 
-fn cross_owner_edges(graph: &Value, source_core: &str, target_core: &str) -> Vec<Value> {
-  let mut edges = Vec::new();
-  let Some(layers) = graph["cores"][target_core]["layers"].as_object() else {
-    return edges;
-  };
-  for (layer, layer_value) in layers {
-    let Some(groups) = layer_value["groups"].as_object() else {
-      continue;
-    };
-    for (group, group_value) in groups {
-      let Some(nodes) = group_value["nodes"].as_object() else {
-        continue;
-      };
-      for (node_id, node) in nodes {
-        let Some(inputs) = node["inputs"].as_object() else {
-          continue;
-        };
-        for (input, binding) in inputs {
-          for binding in source_bindings(binding) {
-            let (Some(source), Some(output)) =
-              (binding["node"].as_str(), binding["output"].as_str())
-            else {
-              continue;
-            };
-            if source.split('/').next() == Some(source_core) {
-              edges.push(json!({"source":source,"output":output,
-                "target":format!("{target_core}/{layer}/{group}/{node_id}"),"input":input}));
-            }
-          }
-        }
-      }
-    }
-  }
-  edges
-}
-
-fn multi_cross_owner_edges(
+fn scoped_cross_owner_edges(
   graph: &Value,
   source_core: &str,
   target_core: &str,
@@ -248,15 +212,11 @@ fn multi_cross_owner_edges(
 }
 
 pub(crate) fn selected_owner_cores(graph: &Value) -> Vec<String> {
-  let mut cores = if graph["version"] == "0.3.1" {
-    graph["eos_instances"]
-      .as_object()
-      .into_iter()
-      .flat_map(|instances| instances.keys().map(|id| format!("eos-{id}")))
-      .collect::<Vec<_>>()
-  } else {
-    vec!["eos".into()]
-  };
+  let mut cores = graph["eos_instances"]
+    .as_object()
+    .into_iter()
+    .flat_map(|instances| instances.keys().map(|id| format!("eos-{id}")))
+    .collect::<Vec<_>>();
   if crate::domain::graph::graph_contract::ei_owner_selected(graph) {
     cores.push("ei".into());
   }
@@ -265,14 +225,6 @@ pub(crate) fn selected_owner_cores(graph: &Value) -> Vec<String> {
 
 pub(crate) fn package_service_name(name: &str, instance_id: &str) -> String {
   format!("{name}-eos-{instance_id}")
-}
-
-fn selected_eos_ids(graph: &Value) -> Vec<String> {
-  graph["eos_instances"]
-    .as_object()
-    .into_iter()
-    .flat_map(|instances| instances.keys().cloned())
-    .collect()
 }
 
 fn valid_instance_id(id: &str) -> bool {
@@ -294,12 +246,7 @@ pub(crate) fn emergency_stopped(paths: &config::Paths, name: &str) -> bool {
 
 pub(super) fn is_current(source: &str) -> bool {
   serde_json::from_str::<Value>(source).is_ok_and(|graph| {
-    if graph["version"] == "0.3.1" {
-      crate::domain::graph::multi_eos::to_multi_internal(&graph).is_ok()
-    } else {
-      graph["version"] == graph_contract::SAVED_VERSION
-        && graph_contract::to_internal(&graph).is_ok()
-    }
+    graph_contract::is_saved(&graph) && graph_contract::to_internal(&graph).is_ok()
   })
 }
 
@@ -308,7 +255,7 @@ pub(crate) fn selected(paths: &config::Paths, name: &str) -> Result<Option<Value
     Ok(bytes) => {
       let receipt = serde_json::from_slice(&bytes)?;
       ensure!(
-        valid_core_sessions(&receipt),
+        valid_receipt_eos(&receipt) && valid_core_sessions(&receipt),
         "invalid owner-run core sessions"
       );
       Ok(Some(receipt))
@@ -339,6 +286,35 @@ pub(crate) fn data_admitted(
 
 fn interrupted_receipt(paths: &config::Paths, name: &str) -> Result<Option<Vec<u8>>> {
   read_owner_receipt(state_path(paths, name))
+}
+
+#[derive(Debug)]
+struct UnsupportedOwnerReceipt;
+
+impl std::fmt::Display for UnsupportedOwnerReceipt {
+  fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    formatter.write_str("unsupported owner-run receipt format")
+  }
+}
+
+impl std::error::Error for UnsupportedOwnerReceipt {}
+
+pub(crate) fn verify_startup_receipts(paths: &config::Paths) -> Result<()> {
+  for entry in fs::read_dir(&paths.runtime)? {
+    let entry = entry?;
+    let file_name = entry.file_name();
+    let Some(name) = file_name
+      .to_str()
+      .and_then(|value| value.strip_suffix(".owner-run.json"))
+    else {
+      continue;
+    };
+    process::validate_deployment_name(name)?;
+    read_owner_receipt(entry.path()).with_context(|| {
+      format!("cannot recover active deployment {name}; use the previous IsOS version to confirm Stop before starting this manager")
+    })?;
+  }
+  Ok(())
 }
 
 fn read_owner_receipt(path: std::path::PathBuf) -> Result<Option<Vec<u8>>> {
@@ -373,11 +349,14 @@ fn read_owner_receipt(path: std::path::PathBuf) -> Result<Option<Vec<u8>>> {
     "owner-run receipt changed while read"
   );
   let value: Value = serde_json::from_slice(&bytes)?;
+  if value.get("eos_instances").is_some() {
+    return Err(UnsupportedOwnerReceipt.into());
+  }
   ensure!(
     value.as_object().is_some_and(|fields| {
       fields.len()
         == 5
-          + usize::from(fields.contains_key("eos_instances"))
+          + usize::from(fields.contains_key("eos_instance"))
           + usize::from(fields.contains_key("stop_requested"))
           + usize::from(fields.contains_key("core_sessions"))
           + usize::from(fields.contains_key("package_inventory"))
@@ -412,12 +391,7 @@ fn read_owner_receipt(path: std::path::PathBuf) -> Result<Option<Vec<u8>>> {
       && value
         .get("package_inventory")
         .is_none_or(crate::domain::graph::generated::valid_package_inventory)
-      && value
-        .get("eos_instances")
-        .is_none_or(|instances| instances.is_null()
-          || instances.as_array().is_some_and(|items| items
-            .iter()
-            .all(|item| item.as_str().is_some_and(valid_instance_id)))),
+      && valid_receipt_eos(&value),
     "invalid owner-run receipt"
   );
   Ok(Some(bytes))
@@ -514,6 +488,13 @@ pub(crate) fn publish_emergency_recovery(paths: &config::Paths, name: &str) -> R
   Ok(())
 }
 
+fn valid_receipt_eos(receipt: &Value) -> bool {
+  receipt.get("eos_instances").is_none()
+    && receipt
+      .get("eos_instance")
+      .is_none_or(|value| value.is_null() || value.as_str().is_some_and(valid_instance_id))
+}
+
 fn valid_core_sessions(receipt: &Value) -> bool {
   let Some(sessions) = receipt.get("core_sessions") else {
     return true;
@@ -525,14 +506,9 @@ fn valid_core_sessions(receipt: &Value) -> bool {
     return false;
   };
   let mut configured = std::collections::BTreeSet::from(["isos".to_owned()]);
-  if let Some(instances) = receipt["eos_instances"].as_array() {
-    for instance in instances {
-      let Some(instance) = instance.as_str().filter(|id| valid_instance_id(id)) else {
-        return false;
-      };
-      configured.insert(format!("eos-{instance}"));
-    }
-  } else {
+  if let Some(instance) = receipt["eos_instance"].as_str() {
+    configured.insert(format!("eos-{instance}"));
+  } else if receipt.get("eos_instance").is_none() {
     configured.insert("eos".to_owned());
   }
   if sessions.contains_key("ei") {
@@ -646,7 +622,11 @@ fn read_run_graph(
 ) -> Result<(PathBuf, String, Value)> {
   let graph_path = paths.node_graph_path(name);
   let source = fs::read_to_string(&graph_path)?;
-  ensure!(is_current(&source), "saved graph is not a three-core graph");
+  ensure!(
+    is_current(&source),
+    "saved graph requires format {}",
+    graph_contract::SAVED_VERSION
+  );
   let revision = graph_contract::revision(source.as_bytes());
   if expected.is_some_and(|expected| expected != revision) {
     return Err(
@@ -754,8 +734,11 @@ fn completed_owner_stop(paths: &config::Paths, name: &str) -> Result<Value> {
   if emergency_stopped(paths, name) {
     return Ok(Value::Null);
   }
-  let Some(bytes) = read_owner_receipt(last_stop_path(paths, name))? else {
-    return Ok(Value::Null);
+  let bytes = match read_owner_receipt(last_stop_path(paths, name)) {
+    Ok(Some(bytes)) => bytes,
+    Ok(None) => return Ok(Value::Null),
+    Err(error) if error.is::<UnsupportedOwnerReceipt>() => return Ok(Value::Null),
+    Err(error) => return Err(error),
   };
   Ok(owner_stop_terminal(&serde_json::from_slice(&bytes)?, true))
 }
@@ -871,20 +854,18 @@ pub(crate) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
       processes.push(json!({"id":"isos-package-services","core":"isos","state":"unavailable","error":error.to_string()}));
     }
   }
-  if let Some(ids) = state["eos_instances"].as_array() {
-    for id in ids.iter().filter_map(Value::as_str) {
-      let service_name = package_service_name(name, id);
-      match super::package_services::status(paths, &service_name, run_id, revision) {
-        Ok(services) => {
-          healthy &= services["ready"] == true;
-          if let Some(children) = services["children"].as_array() {
-            processes.extend(children.iter().cloned());
-          }
+  if let Some(id) = state["eos_instance"].as_str() {
+    let service_name = package_service_name(name, id);
+    match super::package_services::status(paths, &service_name, run_id, revision) {
+      Ok(services) => {
+        healthy &= services["ready"] == true;
+        if let Some(children) = services["children"].as_array() {
+          processes.extend(children.iter().cloned());
         }
-        Err(error) => {
-          healthy = false;
-          failures.push(format!("package services {id}: {error}"));
-        }
+      }
+      Err(error) => {
+        healthy = false;
+        failures.push(format!("package services {id}: {error}"));
       }
     }
   }
@@ -1001,33 +982,28 @@ fn stop_unlocked(paths: &config::Paths, name: &str) -> Result<Value> {
       Err(error) => failures.push(format!("{core}: {error}")),
     }
   }
-  let service_names = state["eos_instances"]
-    .as_array()
-    .map(|ids| {
-      ids
-        .iter()
-        .filter_map(Value::as_str)
-        .map(|id| (format!("eos-{id}"), package_service_name(name, id)))
-        .collect::<Vec<_>>()
-    })
-    .unwrap_or_else(|| vec![("eos".to_owned(), name.to_owned())]);
-  for (owner, service_name) in service_names {
-    // An attempted owner may still hold adapters into its service. Retain the
-    // child and receipt until that exact owner confirms Stop. A service never
-    // handed to an owner can still be reaped during startup rollback.
-    if attempted.iter().any(|core| core == &owner) && !stopped.iter().any(|core| core == &owner) {
-      continue;
-    }
-    if let Err(error) = super::package_services::stop_candidate_services(
+  let service = if let Some(id) = state["eos_instance"].as_str() {
+    Some((format!("eos-{id}"), package_service_name(name, id)))
+  } else if state.get("eos_instance").is_none() {
+    Some(("eos".to_owned(), name.to_owned()))
+  } else {
+    None
+  };
+  // An attempted owner may still hold adapters into its service. Retain the
+  // child and receipt until that exact owner confirms Stop. A service never
+  // handed to an owner can still be reaped during startup rollback.
+  if let Some((owner, service_name)) = service
+    && (!attempted.contains(&owner) || stopped.contains(&owner))
+    && let Err(error) = super::package_services::stop_candidate_services(
       paths,
       &service_name,
       state["run_id"].as_str().context("run ID is missing")?,
       state["revision"]
         .as_str()
         .context("run revision is missing")?,
-    ) {
-      failures.push(format!("package services {service_name}: {error}"));
-    }
+    )
+  {
+    failures.push(format!("package services {service_name}: {error}"));
   }
   ensure!(
     failures.is_empty(),
@@ -1077,7 +1053,7 @@ pub(crate) fn run(
     "deployment startup cancelled"
   );
   let (graph_path, revision, graph) = read_run_graph(paths, name, expected)?;
-  crate::domain::graph::eos_topology::check_supported(&graph)?;
+  let selected_eos = crate::domain::graph::eos_topology::instance(&graph)?;
   startup_phase(name, "waiting_for_setup");
   // Preserve a surviving owner's run conflict and Stop diagnostics before
   // attempting to attach. Check again after graph preparation to fence races.
@@ -1171,7 +1147,7 @@ pub(crate) fn run(
   for core in selected_cores {
     let session_id = &core_sessions[&core];
     let eos_instance = core.strip_prefix("eos-");
-    let executable = if core == "eos" || eos_instance.is_some() {
+    let executable = if eos_instance.is_some() {
       crate::runtime::process::core_bins::resolve("aether-runtime")?
     } else {
       std::path::PathBuf::from(
@@ -1182,48 +1158,35 @@ pub(crate) fn run(
     let digest = hex::encode(Sha256::digest(fs::read(&executable)?));
     let projection = if let Some(id) = eos_instance {
       crate::domain::graph::multi_eos::eos_owner_projection(&graph, id)?
-    } else if graph["version"] == "0.3.1" && core == "ei" {
-      json!({"version":"0.2.1","robot":{"id":"fleet","name":"Fleet"},"cores":{"ei":graph["cores"]["ei"]}})
     } else {
-      crate::domain::graph::single_core::owner_projection(&graph, &core)?
+      crate::domain::graph::multi_eos::ei_owner_projection(&graph)?
     };
     let mut endpoints = if let Some(id) = eos_instance {
       core_setup::instance_endpoints(paths, name, &graph, id)?
-    } else if graph["version"] == "0.3.1" {
-      core_setup::endpoints(paths, name, &graph)?
     } else {
-      core_setup::endpoints(paths, name, &projection)?
+      core_setup::endpoints(paths, name, &graph)?
     };
-    if (core == "eos" || eos_instance.is_some())
+    if let Some(id) = eos_instance
       && let Some(peer_session) = core_sessions.get("ei")
     {
       endpoints["ei_owner_socket"] = json!({"path":crate::runtime::owners::owner_services::socket(paths, "ei"),"session_id":peer_session});
-      endpoints["eos_to_ei_edges"] = Value::Array(if let Some(id) = eos_instance {
-        multi_cross_owner_edges(&graph, "eos", "ei", id)
-      } else {
-        cross_owner_edges(&projection, "eos", "ei")
-      });
+      endpoints["eos_to_ei_edges"] =
+        Value::Array(scoped_cross_owner_edges(&graph, "eos", "ei", id));
     }
     if core == "ei" {
-      if graph["version"] == "0.3.1"
-        && graph["eos_instances"]
-          .as_object()
-          .is_some_and(|instances| !instances.is_empty())
-      {
-        endpoints["eos_owners"] = Value::Object(graph["eos_instances"].as_object().into_iter().flatten().map(|(id, instance)| {
-          (id.clone(), json!({"transport":"uds","path":crate::runtime::owners::owner_services::socket(paths, &format!("eos-{id}")),"robot_id":instance["robot_id"],"session_id":core_sessions.get(&format!("eos-{id}"))}))
-        }).collect());
-      } else if graph["version"] != "0.3.1" {
-        endpoints["eos_owner"] = json!({"transport":"uds","path":crate::runtime::owners::owner_services::socket(paths, "eos"),"session_id":core_sessions.get("eos")});
+      if let Some(id) = selected_eos {
+        let owner = format!("eos-{id}");
+        endpoints["eos_owner"] = json!({
+          "instance_id": id,
+          "transport": "uds",
+          "path": crate::runtime::owners::owner_services::socket(paths, &owner),
+          "robot_id": projection["robot"]["id"],
+          "session_id": core_sessions.get(&owner),
+        });
       }
-      endpoints["ei_to_eos_edges"] = Value::Array(if graph["version"] == "0.3.1" {
-        selected_eos_ids(&graph)
-          .into_iter()
-          .flat_map(|id| multi_cross_owner_edges(&graph, "ei", "eos", &id))
-          .collect()
-      } else {
-        cross_owner_edges(&graph, "ei", "eos")
-      });
+      endpoints["ei_to_eos_edges"] = Value::Array(selected_eos.map_or_else(Vec::new, |id| {
+        scoped_cross_owner_edges(&graph, "ei", "eos", id)
+      }));
     }
     let mut request = json!({"core":if eos_instance.is_some() {"eos"} else {&core},"op":"run","run_id":run_id,"session_id":session_id,"revision":revision,"graph":projection,"endpoints":endpoints,"packages":packages,"launch":{"sha256":digest,"args":[],"env":{}}});
     let environment = if core == "ei" {
@@ -1251,7 +1214,10 @@ pub(crate) fn run(
     Err(error) => return Err(error.into()),
   }
   let mut state = json!({"run_id":run_id,"revision":revision,"pending":true,"attempted":[],"stopped":[],
-    "package_inventory":package_inventory,"core_sessions":core_sessions,"eos_instances":if graph["version"] == "0.3.1" {json!(selected_eos_ids(&graph))} else {Value::Null}});
+    "package_inventory":package_inventory,"core_sessions":core_sessions});
+  if graph["version"] == "0.3.1" {
+    state["eos_instance"] = json!(selected_eos);
+  }
   config::atomic_write(&state_path(paths, name), &serde_json::to_vec(&state)?)?;
   drop(store_lock);
   match fs::remove_file(emergency_marker_path(paths, name)) {
@@ -1271,9 +1237,9 @@ pub(crate) fn run(
   );
   let services_started = Instant::now();
   if graph["version"] == "0.3.1" {
-    for id in selected_eos_ids(&graph) {
-      let projection = crate::domain::graph::multi_eos::eos_service_projection(&graph, &id)?;
-      let service_name = package_service_name(name, &id);
+    if let Some(id) = selected_eos {
+      let projection = crate::domain::graph::multi_eos::eos_service_projection(&graph, id)?;
+      let service_name = package_service_name(name, id);
       match super::package_services::start_candidate_services(
         paths,
         &service_name,
@@ -1427,7 +1393,7 @@ mod tests {
     let mut receipt = json!({
       "pending":false,
       "attempted":["eos-primary","ei"],
-      "eos_instances":["primary"],
+      "eos_instance":"primary",
       "core_sessions":{
         "isos":"id1_00000000000000000000000000000001",
         "eos-primary":"id1_00000000000000000000000000000002",
@@ -1543,14 +1509,13 @@ mod tests {
 
   #[test]
   fn empty_ei_shell_does_not_start_or_report_ei_owner() {
-    let hardware_only = json!({"version":"0.2.1","cores":{
-      "isos":{"layers":{}},"ei":{"layers":{}},
-      "eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{}}}}}}}
-    }});
-    assert_eq!(selected_owner_cores(&hardware_only), vec!["eos"]);
+    let hardware_only = json!({"version":"0.3.1","cores":{
+      "isos":{"layers":{}},"ei":{"layers":{}}
+    }, "eos_instances":{"primary":{"layers":{}}}});
+    assert_eq!(selected_owner_cores(&hardware_only), vec!["eos-primary"]);
     let mut with_ei = hardware_only;
     with_ei["cores"]["ei"]["layers"]["bridge"] = json!({"groups":{}});
-    assert_eq!(selected_owner_cores(&with_ei), vec!["eos", "ei"]);
+    assert_eq!(selected_owner_cores(&with_ei), vec!["eos-primary", "ei"]);
   }
 
   #[test]
@@ -1582,12 +1547,45 @@ mod tests {
   }
 
   #[test]
-  fn fleet_owner_selection_and_receipt_keep_instance_identity() {
-    let graph = json!({"version":"0.3.1","eos_instances":{
-      "arm_a":{"robot_id":"robot_a","layers":{}},
-      "arm_b":{"robot_id":"robot_b","layers":{}}
-    },"cores":{"ei":{"layers":{}}}});
-    assert_eq!(selected_owner_cores(&graph), vec!["eos-arm_a", "eos-arm_b"]);
+  fn startup_requires_prior_stop_for_an_unsupported_active_receipt() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = config::Paths {
+      config: dir.path().join("config"),
+      data: dir.path().join("data"),
+      runtime: dir.path().join("run"),
+      qualification_projection: None,
+    };
+    fs::create_dir_all(&paths.runtime).unwrap();
+    let name = "prior-run";
+    let mut receipt = json!({"run_id":"r42","revision":"a".repeat(64),"pending":false,
+      "attempted":["eos-primary"],"stopped":[],"eos_instance":"primary"});
+    let path = state_path(&paths, name);
+    config::atomic_write(&path, &serde_json::to_vec(&receipt).unwrap()).unwrap();
+    verify_startup_receipts(&paths).unwrap();
+
+    receipt.as_object_mut().unwrap().remove("eos_instance");
+    receipt["eos_instances"] = json!(["primary"]);
+    let old_active = serde_json::to_vec(&receipt).unwrap();
+    config::atomic_write(&path, &old_active).unwrap();
+    let error = verify_startup_receipts(&paths).unwrap_err();
+    assert!(error.to_string().contains("confirm Stop"));
+    assert_eq!(fs::read(&path).unwrap(), old_active);
+
+    fs::remove_file(&path).unwrap();
+    receipt["pending"] = json!(true);
+    receipt["stop_requested"] = json!(true);
+    receipt["stopped"] = json!(["eos-primary"]);
+    let old_completed = serde_json::to_vec(&receipt).unwrap();
+    let completed = last_stop_path(&paths, name);
+    config::atomic_write(&completed, &old_completed).unwrap();
+    verify_startup_receipts(&paths).unwrap();
+    assert_eq!(status(&paths, name).unwrap()["state"], "stopped");
+    assert!(completed_owner_stop(&paths, name).unwrap().is_null());
+    assert_eq!(fs::read(&completed).unwrap(), old_completed);
+  }
+
+  #[test]
+  fn removed_multi_owner_receipt_is_rejected() {
     let dir = tempfile::tempdir().unwrap();
     let paths = config::Paths {
       config: dir.path().join("config"),
@@ -1600,23 +1598,16 @@ mod tests {
       "attempted":["eos-arm_a","eos-arm_b"],"stopped":["eos-arm_a"],
       "eos_instances":["arm_a","arm_b"]});
     config::atomic_write(
-      &state_path(&paths, "fleet"),
+      &state_path(&paths, "legacy"),
       &serde_json::to_vec(&receipt).unwrap(),
     )
     .unwrap();
-    assert!(interrupted_receipt(&paths, "fleet").unwrap().is_some());
-    let mut invalid = receipt;
-    invalid["attempted"] = json!(["eos-../escape"]);
-    config::atomic_write(
-      &state_path(&paths, "fleet"),
-      &serde_json::to_vec(&invalid).unwrap(),
-    )
-    .unwrap();
-    assert!(interrupted_receipt(&paths, "fleet").is_err());
+    assert!(interrupted_receipt(&paths, "legacy").is_err());
+    assert!(selected(&paths, "legacy").is_err());
   }
 
   #[test]
-  fn fleet_routes_preserve_target_instance_and_local_eos_path() {
+  fn qualified_routes_preserve_target_instance_and_local_eos_path() {
     let graph = json!({"version":"0.3.1","eos_instances":{
       "left":{"layers":{"dispatcher":{"groups":{"parts":{"nodes":{"drive":{"inputs":{
         "command":{"node":"ei/bridge/output/forwarder","output":"command"}
@@ -1624,23 +1615,23 @@ mod tests {
     },"cores":{"ei":{"layers":{"bridge":{"groups":{"sensor":{"nodes":{"feedback":{"inputs":{
       "observation":{"node":"eos/left/hardware/mock/arm","output":"state"}
     }}}}}}}}}});
-    let outbound = multi_cross_owner_edges(&graph, "ei", "eos", "left");
+    let outbound = scoped_cross_owner_edges(&graph, "ei", "eos", "left");
     assert_eq!(outbound[0]["target"], "eos/left/dispatcher/parts/drive");
-    let inbound = multi_cross_owner_edges(&graph, "eos", "ei", "left");
+    let inbound = scoped_cross_owner_edges(&graph, "eos", "ei", "left");
     assert_eq!(inbound[0]["source"], "eos/hardware/mock/arm");
     assert_eq!(inbound[0]["source_identity"], "eos/left/hardware/mock/arm");
     assert_eq!(inbound[0]["target"], "ei/bridge/sensor/feedback");
-    assert!(multi_cross_owner_edges(&graph, "eos", "ei", "right").is_empty());
+    assert!(scoped_cross_owner_edges(&graph, "eos", "ei", "right").is_empty());
   }
 
   #[test]
-  fn fleet_sources_keep_distinct_authored_wire_identity() {
+  fn qualified_sources_keep_distinct_authored_wire_identity() {
     let graph = json!({"cores":{"ei":{"layers":{"bridge":{"groups":{"command":{"nodes":{
       "left":{"inputs":{"snapshot":{"node":"eos/left/interface/egress/status","output":"snapshot"}}},
       "right":{"inputs":{"snapshot":{"node":"eos/right/interface/egress/status","output":"snapshot"}}}
     }}}}}}}});
-    let left = multi_cross_owner_edges(&graph, "eos", "ei", "left");
-    let right = multi_cross_owner_edges(&graph, "eos", "ei", "right");
+    let left = scoped_cross_owner_edges(&graph, "eos", "ei", "left");
+    let right = scoped_cross_owner_edges(&graph, "eos", "ei", "right");
     assert_eq!(left[0]["source"], right[0]["source"]);
     assert_eq!(left[0]["source"], "eos/interface/egress/status");
     assert_eq!(
@@ -1655,44 +1646,7 @@ mod tests {
   }
 
   #[test]
-  fn owner_route_projection_keeps_wrapped_single_and_many_sources() {
-    let first = json!({"node":"ei/bridge/output/first","output":"activation"});
-    let second = json!({"node":"ei/bridge/output/second","output":"activation"});
-    let local = json!({"node":"eos/interface/ingress/local","output":"activation"});
-    let expected = |source: &str| {
-      json!({"source":source,"output":"activation",
-        "target":"eos/interface/ingress/trigger","input":"activation"})
-    };
-    for (binding, expected) in [
-      (first.clone(), vec![expected("ei/bridge/output/first")]),
-      (
-        json!({"sources":first,"desired_rate_hz":{"min":1}}),
-        vec![expected("ei/bridge/output/first")],
-      ),
-      (
-        json!([first, local, second]),
-        vec![
-          expected("ei/bridge/output/first"),
-          expected("ei/bridge/output/second"),
-        ],
-      ),
-      (
-        json!({"sources":[first, local, second],"desired_rate_hz":{"min":1}}),
-        vec![
-          expected("ei/bridge/output/first"),
-          expected("ei/bridge/output/second"),
-        ],
-      ),
-    ] {
-      let graph = json!({"cores":{"eos":{"layers":{"interface":{"groups":{
-        "ingress":{"nodes":{"trigger":{"inputs":{"activation":binding}}}}
-      }}}}}});
-      assert_eq!(cross_owner_edges(&graph, "ei", "eos"), expected);
-    }
-  }
-
-  #[test]
-  fn fleet_route_projection_keeps_wrapped_ei_sources_in_the_selected_owner() {
+  fn qualified_route_projection_keeps_wrapped_ei_sources_in_the_selected_owner() {
     let sources = json!([
       {"node":"ei/bridge/output/first","output":"activation"},
       {"node":"eos/left/interface/ingress/local","output":"activation"},
@@ -1704,7 +1658,7 @@ mod tests {
       }}}}
     }}}}}});
     assert_eq!(
-      multi_cross_owner_edges(&graph, "ei", "eos", "left"),
+      scoped_cross_owner_edges(&graph, "ei", "eos", "left"),
       vec![
         json!({"source":"ei/bridge/output/first","output":"activation",
         "target":"eos/left/interface/ingress/trigger","input":"activation"}),
@@ -1712,11 +1666,11 @@ mod tests {
         "target":"eos/left/interface/ingress/trigger","input":"activation"}),
       ]
     );
-    assert!(multi_cross_owner_edges(&graph, "ei", "eos", "right").is_empty());
+    assert!(scoped_cross_owner_edges(&graph, "ei", "eos", "right").is_empty());
   }
 
   #[test]
-  fn fleet_route_projection_partitions_fan_in_without_losing_source_identity() {
+  fn qualified_route_projection_partitions_fan_in_without_losing_source_identity() {
     let sources = json!([
       {"node":"eos/left/interface/egress/status","output":"snapshot"},
       {"node":"eos/right/interface/egress/status","output":"snapshot"},
@@ -1731,7 +1685,7 @@ mod tests {
       }}}}}});
       for instance in ["left", "right"] {
         assert_eq!(
-          multi_cross_owner_edges(&graph, "eos", "ei", instance),
+          scoped_cross_owner_edges(&graph, "eos", "ei", instance),
           vec![json!({"source":"eos/interface/egress/status",
             "source_identity":format!("eos/{instance}/interface/egress/status"),
             "output":"snapshot","target":"ei/bridge/input/status","input":"snapshot"})]
@@ -1740,25 +1694,6 @@ mod tests {
     }
   }
 
-  #[test]
-  fn owner_route_projection_contains_only_declared_cross_core_inputs() {
-    let graph: Value = serde_json::from_slice(
-      &fs::read(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-          .join("../../tests/fixtures/graph/demo-only.nodes.json"),
-      )
-      .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(
-      cross_owner_edges(&graph, "ei", "eos"),
-      vec![
-        json!({"source":"ei/bridge/output/forwarder","output":"activation",
-        "target":"eos/interface/ingress/trigger","input":"activation"})
-      ]
-    );
-    assert_eq!(cross_owner_edges(&graph, "eos", "ei"), Vec::<Value>::new());
-  }
   use std::io::{Read, Write};
   use std::os::unix::net::UnixListener;
 
@@ -1817,47 +1752,27 @@ mod tests {
   }
 
   #[test]
-  fn partial_multi_stop_cleans_only_confirmed_owner_services() {
-    let dir = tempfile::tempdir().unwrap();
-    let paths = paths(dir.path());
-    config::atomic_write(&state_path(&paths,"multi"),&serde_json::to_vec(&json!({"run_id":"run-1","revision":"rev-1","pending":false,"eos_instances":["left","right"],"attempted":["eos-left","eos-right"],"stopped":[]})).unwrap()).unwrap();
-    let left = service_receipt(&paths, &package_service_name("multi", "left"));
-    let right = service_receipt(&paths, &package_service_name("multi", "right"));
-    let left_owner = owner(
-      &paths,
-      "eos-left",
-      vec![
-        json!({"ok":false,"core":"eos"}),
-        json!({"ok":true,"core":"eos"}),
-      ],
-    );
-    let right_owner = owner(&paths, "eos-right", vec![json!({"ok":true,"core":"eos"})]);
-    assert!(stop(&paths, "multi").is_err());
-    assert!(left.exists());
-    assert!(!right.exists());
-    assert_eq!(
-      selected(&paths, "multi").unwrap().unwrap()["stopped"],
-      json!(["eos-right"])
-    );
-    stop(&paths, "multi").unwrap();
-    assert!(!left.exists());
-    left_owner.join().unwrap();
-    right_owner.join().unwrap();
-  }
-
-  #[test]
   fn startup_rollback_reaps_services_not_handed_to_any_owner() {
     let dir = tempfile::tempdir().unwrap();
     let paths = paths(dir.path());
-    for (name, instances, service) in [
-      ("legacy", Value::Null, "legacy".to_owned()),
+    for (name, instance, service) in [
+      ("legacy", None, "legacy".to_owned()),
       (
-        "multi",
-        json!(["primary"]),
-        package_service_name("multi", "primary"),
+        "qualified",
+        Some("primary"),
+        package_service_name("qualified", "primary"),
       ),
     ] {
-      config::atomic_write(&state_path(&paths,name),&serde_json::to_vec(&json!({"run_id":"run-1","revision":"rev-1","pending":true,"eos_instances":instances,"attempted":[],"stopped":[]})).unwrap()).unwrap();
+      let mut state =
+        json!({"run_id":"run-1","revision":"rev-1","pending":true,"attempted":[],"stopped":[]});
+      if let Some(instance) = instance {
+        state["eos_instance"] = json!(instance);
+      }
+      config::atomic_write(
+        &state_path(&paths, name),
+        &serde_json::to_vec(&state).unwrap(),
+      )
+      .unwrap();
       let receipt = service_receipt(&paths, &service);
       stop(&paths, name).unwrap();
       assert!(!receipt.exists());

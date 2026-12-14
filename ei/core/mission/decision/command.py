@@ -41,9 +41,8 @@ class CommandReply:
 def parse_command_reply(text: str) -> CommandReply | None:
   """Parse one command reply; return ``None`` when it is not this language.
 
-  Blank lines and a surrounding code fence are tolerated. Primitive lines
-  following one ``step`` header form one concurrent barrier. The adapter is
-  all-or-nothing so a malformed line never causes partial work.
+  Blank lines and a surrounding code fence are tolerated. One primitive or
+  skill follows the ``step`` header. A malformed line invalidates the reply.
   """
   lines = _lines(text)
   if not lines or any(line.lstrip().startswith("{") for line in lines):
@@ -105,22 +104,18 @@ def parse_command_reply(text: str) -> CommandReply | None:
 
   header = _tokens(commands[0])
   if header is not None and len(header) == 2 and header[0].lower() == "step":
-    raw_commands = commands[1:]
-    if not raw_commands or any("&" in (_tokens(line) or []) for line in raw_commands):
+    if len(commands) != 2 or "&" in (_tokens(commands[1]) or []):
       return None
-    actions = [_command(line) for line in raw_commands]
-    if not all(action is not None for action in actions):
-      return None
-    invocations = [action for action in actions if action is not None]
-    if not _independent(invocations):
+    invocation = _command(commands[1])
+    if invocation is None:
       return None
     return CommandReply(
       plan_edits,
-      invocations,
+      [invocation],
       None,
       effort,
       plan_step_id=header[1],
-      commands=raw_commands,
+      commands=commands[1:],
       reasoning_request=reasoning_request,
     )
   return None
@@ -276,29 +271,3 @@ def _strings(value: object, *, separator: str = ",") -> list[str]:
   if isinstance(value, str):
     return [item for item in value.split(separator) if item and item != "-"]
   return []
-
-
-def _independent(actions: list[ActionInvocation]) -> bool:
-  """Reject concurrency groups with a provable shared resource.
-
-  General causal independence remains model judgment, but explicit robot,
-  device, object, and destination identities are hard resource claims. Two
-  commands claiming one of them cannot safely start in the same barrier.
-  """
-  claimed: set[tuple[str, str]] = set()
-  for action in actions:
-    resources = {("resource", action.robot_id), *_resource_claims(action.arguments)}
-    if action.device_id:
-      resources.add(("resource", f"{action.robot_id}/{action.device_id}"))
-    if claimed.intersection(resources):
-      return False
-    claimed.update(resources)
-  return True
-
-
-def _resource_claims(arguments: dict) -> set[tuple[str, str]]:
-  claims: set[tuple[str, str]] = set()
-  for key, value in arguments.items():
-    if isinstance(value, str) and (key.endswith("_id") or key == "to_station"):
-      claims.add(("resource", value))
-  return claims

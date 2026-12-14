@@ -15,6 +15,17 @@ HTTP_TIMEOUT_SECONDS = 10.0
 MAX_CONTROL_CONNECTIONS = 8
 
 
+def eos_route_node(node: str, instance_id: str | None) -> str:
+  """Normalize an authored node route for the selected EOS owner."""
+  parts = node.split("/")
+  if parts[0] == "eos":
+    if len(parts) == 4 and instance_id is None:
+      return node
+    if len(parts) == 5 and parts[1] == instance_id:
+      return "/".join(["eos", *parts[2:]])
+  raise ValueError("node route does not belong to the selected EOS owner")
+
+
 class _HeaderTooLarge(ValueError):
   """The complete HTTP header exceeds the owner transport budget."""
 

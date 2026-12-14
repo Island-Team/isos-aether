@@ -890,7 +890,7 @@ pub fn compose_with_paths(
         group(
           &path,
           "adapter.settings.device_id",
-          super::hardware_bindings::effective_device(graph, &path, node).map(str::to_owned),
+          super::hardware_bindings::effective_device(graph, node).map(str::to_owned),
           devices,
           "package_camera_unavailable",
         ),

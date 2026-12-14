@@ -744,7 +744,7 @@ mod tests {
       qualification_projection: None,
     };
     paths.prepare().unwrap();
-    let mut graph = serde_json::json!({"version":crate::domain::graph::graph_contract::SAVED_VERSION,"robots":{"r":{"name":"Robot"}},"eos_instances":{"left":{"robot_id":"r"},"right":{"robot_id":"r"}},"nodes":{}});
+    let mut graph = serde_json::json!({"version":crate::domain::graph::graph_contract::SAVED_VERSION,"robot":{"id":"r","name":"Robot"},"eos_instances":{"left":{},"right":{}},"nodes":{}});
     crate::domain::graph::requirements::refresh(&mut graph).unwrap();
     crate::app::config::atomic_write(
       &paths.node_graph_path("default"),

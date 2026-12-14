@@ -6,7 +6,7 @@ const MAX_GRAPH_BYTES: usize = 1024 * 1024;
 const MAX_GRAPHS: usize = 128;
 
 fn editable_shape(graph: &Value) -> bool {
-  graph_contract::is_saved(graph) && graph_contract::to_internal(graph).is_ok()
+  graph_contract::to_saved_internal(graph).is_ok()
 }
 
 #[derive(Deserialize)]
@@ -71,6 +71,7 @@ pub(crate) async fn list(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
         if bytes.len() > MAX_GRAPH_BYTES { return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "graph pool entry is too large")); }
         let graph: Value = serde_json::from_slice(&bytes)
           .map_err(|_| err(StatusCode::UNPROCESSABLE_ENTITY, "graph pool entry is invalid"))?;
+        if !editable_shape(&graph) { continue; }
         graphs.push(json!({"name":name,"revision":graph_contract::revision(&bytes),"version":graph["version"]}));
         if graphs.len() > MAX_GRAPHS { return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "graph pool is full")); }
       }
@@ -103,6 +104,12 @@ pub(crate) async fn get(
         "graph pool entry is invalid",
       )
     })?;
+    if !editable_shape(&graph) {
+      return Err(err(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "unsupported saved graph format",
+      ));
+    }
     ok(json!({"name":name,"revision":graph_contract::revision(&bytes),"graph":graph}))
   })
   .await
@@ -135,7 +142,7 @@ pub(crate) async fn put(
     if !editable_shape(&edit.graph) {
       return Err(err(
         StatusCode::UNPROCESSABLE_ENTITY,
-        "graph pool requires an editable 0.2.1 graph",
+        "graph pool requires an editable 0.2.2 graph",
       ));
     }
     let bytes = serde_json::to_vec_pretty(&edit.graph)
@@ -192,18 +199,64 @@ fn layout_path(app: &App, name: &str) -> ApiResultPath {
   Ok(graph.with_file_name(format!("web-ui-{name}.json")))
 }
 
+fn layout_id(value: &str) -> bool {
+  let mut bytes = value.bytes();
+  value.len() <= 48
+    && bytes.next().is_some_and(|byte| byte.is_ascii_lowercase())
+    && bytes
+      .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'-'))
+}
+
 fn validate_layout(layout: &Value) -> std::result::Result<(), (StatusCode, Json<Value>)> {
   let invalid = || err(StatusCode::UNPROCESSABLE_ENTITY, "invalid graph layout");
   let root = layout.as_object().ok_or_else(invalid)?;
-  if root.len() != 3 || layout["schema_version"] != "0.1.0" {
+  if root.keys().any(|key| {
+    !matches!(
+      key.as_str(),
+      "schema_version" | "positions" | "mirrors" | "planes" | "custom_planes"
+    )
+  }) || layout["schema_version"] != "0.1.0"
+  {
     return Err(invalid());
   }
   let positions = layout["positions"].as_object().ok_or_else(invalid)?;
   let mirrors = layout["mirrors"].as_object().ok_or_else(invalid)?;
-  if positions.len() > 2048 || mirrors.len() > 2048 {
+  let planes = root
+    .get("planes")
+    .map(|value| value.as_object().ok_or_else(invalid))
+    .transpose()?;
+  let custom = root
+    .get("custom_planes")
+    .map(|value| value.as_array().ok_or_else(invalid))
+    .transpose()?;
+  let mut declared = std::collections::BTreeSet::from(["main", "memory", "pool"]);
+  for value in custom.into_iter().flatten() {
+    let id = value
+      .as_str()
+      .filter(|id| layout_id(id))
+      .ok_or_else(invalid)?;
+    if !declared.insert(id) || declared.len() > 128 {
+      return Err(invalid());
+    }
+  }
+  if positions.len() > 2048
+    || mirrors.len() > 2048
+    || planes.is_some_and(|planes| {
+      planes.len() > 2048
+        || planes.values().any(|plane| {
+          plane
+            .as_str()
+            .is_none_or(|id| id == "main" || !declared.contains(id))
+        })
+    })
+  {
     return Err(invalid());
   }
-  for path in positions.keys().chain(mirrors.keys()) {
+  for path in positions
+    .keys()
+    .chain(mirrors.keys())
+    .chain(planes.into_iter().flat_map(|map| map.keys()))
+  {
     let parts: Vec<_> = path.split('/').collect();
     let valid = match parts.first().copied() {
       Some("isos" | "ei") => parts.len() == 4,
@@ -325,7 +378,7 @@ mod tests {
     for name in ["demo", "other"] {
       crate::app::config::atomic_write(
         &paths.graph_pool_path(name),
-        br#"{"version":"0.3.1","robots":{},"eos_instances":{},"nodes":{}}"#,
+        br#"{"version":"0.2.2","robot":{"id":"demo","name":"Demo"},"eos_instances":{},"nodes":{}}"#,
       )
       .unwrap();
     }
@@ -338,6 +391,19 @@ mod tests {
     )
   }
 
+  #[test]
+  fn custom_planes_must_be_declared() {
+    let mut layout = json!({
+      "schema_version": "0.1.0", "positions": {}, "mirrors": {},
+      "planes": {"eos/primary/hardware/arm/joint": "workcell"},
+      "custom_planes": ["empty", "workcell"]
+    });
+    assert_eq!(layout["custom_planes"], json!(["empty", "workcell"]));
+    assert!(validate_layout(&layout).is_ok());
+    layout["planes"]["eos/primary/hardware/arm/joint"] = json!("undeclared");
+    assert!(validate_layout(&layout).is_err());
+  }
+
   #[tokio::test]
   async fn layouts_round_trip_per_file_without_changing_graph_and_reject_stale_writes() {
     let (_temp, app) = layout_app();
@@ -348,7 +414,7 @@ mod tests {
       .0;
     assert_eq!(initial["data"]["revision"], "");
     assert_eq!(initial["data"]["layout"]["positions"], json!({}));
-    let layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":-40.5,"y":812}},"mirrors":{"ei/cognition/context/environment":true}});
+    let layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":-40.5,"y":812}},"mirrors":{"ei/cognition/context/environment":true},"planes":{"ei/cognition/context/environment":"memory"}});
     let saved = put_layout(
       State(app.clone()),
       HeaderMap::new(),
@@ -462,6 +528,8 @@ mod tests {
       json!({"schema_version":"0.1.0","positions":{"bad":{"x":0,"y":0}},"mirrors":{}}),
       json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":1e9,"y":0}},"mirrors":{}}),
       json!({"schema_version":"0.1.0","positions":{},"mirrors":{"ei/cognition/context/environment":"yes"}}),
+      json!({"schema_version":"0.1.0","positions":{},"mirrors":{},"planes":{"ei/cognition/context/environment":"main"}}),
+      json!({"schema_version":"0.1.0","positions":{},"mirrors":{},"planes":{"bad":"pool"}}),
       json!({"schema_version":"9","positions":{},"mirrors":{}}),
     ] {
       assert_eq!(
@@ -540,7 +608,7 @@ mod tests {
       paths,
       deployment: "default".into(),
     });
-    let mut graph = json!({"version":"0.2.1","robots":{"robot":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"robot"}},"nodes":{}});
+    let mut graph = json!({"version":"0.2.2","robot":{"id":"robot","name":"Robot"},"eos_instances":{"primary":{}},"nodes":{}});
     // Saving portable requirements must not require a local package catalog.
     graph["nodes"]["ei/cognition/custom/example"] = json!({"node_type":"ei.cognition.custom.example@v0.2", "package":{"id":"vendor/uninstalled","version":"1.0.0"}});
     let mut expected_graph = graph.clone();

@@ -108,14 +108,14 @@ isos deployment stop
 
 ## 版本
 
-[![源码版本](https://img.shields.io/badge/source-0.2.2-175c79)](Cargo.toml) [![发布状态](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![图格式](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![许可证](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
+[![源码版本](https://img.shields.io/badge/source-0.2.2-175c79)](Cargo.toml) [![发布状态](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![图格式](https://img.shields.io/badge/graph-0.2.2-467b65)][doc:versions.current-version-identities] [![许可证](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
 
 IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产品、保存图格式、选中的软件包和所用接口。
 
 | 身份 | 当前源码值 | 权威与含义 |
 | --- | --- | --- |
 | 统一产品/源码 | `0.2.2` | 产品发布时 Rust 工作区、EI／foundation Python 分发和 UI 源码版本一同更新。 |
-| 保存图目标 | `0.2.1` | 扁平节点、机器人/EOS 实例绑定和图需求；旧保存格式需显式转换。 |
+| 保存图目标 | `0.2.2` | 扁平节点、一个机器人、已声明的 EOS 实例及图需求。 |
 | 归属方本地 profile | 当前读取器 `0.2.1` | IsOS 将选中归属方/实例投影为其接受的运行时表示。 |
 | 节点类型后缀 | `@v0.2` | 完整注册类型身份；后缀相同不证明支持执行。 |
 | IsOS HTTP schema | `0.1.0` | 本地客户端信封；不同于 schema-1 归属方套接字信封及 schema-3 配置操作。 |

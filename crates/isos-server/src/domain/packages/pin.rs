@@ -235,7 +235,7 @@ mod pin_tests {
 
   #[test]
   fn multi_eos_instance_hardware_pin_is_collected() {
-    let graph = serde_json::json!({"version":"0.3.1","cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}},"eos_instances":{"arm":{"robot_id":"r","layers":{"hardware":{"groups":{"base":{"nodes":{"drive":{"adapter":{"package":{"id":"vendor/devices","version":"2.0.0"}}}}}}}}}}});
+    let graph = serde_json::json!({"version":"0.3.1","cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}},"eos_instances":{"arm":{"layers":{"hardware":{"groups":{"base":{"nodes":{"drive":{"adapter":{"package":{"id":"vendor/devices","version":"2.0.0"}}}}}}}}}}});
     let pins = collect_pins(&graph).unwrap();
     assert_eq!(pins.len(), 1);
     assert!(
@@ -248,7 +248,7 @@ mod pin_tests {
   fn package_version_is_unique_across_eos_instances() {
     let mut graph = serde_json::json!({"version":"0.3.1","cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}},"eos_instances":{}});
     for (id, version) in [("left", "1.0.0"), ("right", "2.0.0")] {
-      graph["eos_instances"][id] = serde_json::json!({"robot_id":"r","layers":{"process":{"groups":{"custom":{"nodes":{"owner":{"package":{"id":"vendor/devices","version":version}}}}}}}});
+      graph["eos_instances"][id] = serde_json::json!({"layers":{"process":{"groups":{"custom":{"nodes":{"owner":{"package":{"id":"vendor/devices","version":version}}}}}}}});
     }
     let error = collect_pins(&graph).unwrap_err().to_string();
     assert!(error.contains("conflicting versions"));

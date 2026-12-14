@@ -3,7 +3,11 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SettingsPage } from '@/components/isos/SettingsPage';
-import { defaultPreferences, updatePreferences, type AppPreferences } from '@/components/isos/preferences';
+import {
+  defaultPreferences,
+  updatePreferences,
+  type AppPreferences,
+} from '@/components/isos/preferences';
 
 const mounted: Array<{ root: Root; container: HTMLDivElement }> = [];
 
@@ -13,29 +17,58 @@ async function mount(lang: 'en' | 'cn', preferences: AppPreferences = defaultPre
   document.body.appendChild(container);
   const root = createRoot(container);
   mounted.push({ root, container });
-  const onChange = vi.fn(); const onLanguage = vi.fn();
-  await act(async () => { root.render(<SettingsPage lang={lang} preferences={preferences} onChange={onChange} onLanguage={onLanguage} />); });
+  const onChange = vi.fn();
+  const onLanguage = vi.fn();
+  await act(async () => {
+    root.render(
+      <SettingsPage
+        lang={lang}
+        preferences={preferences}
+        onChange={onChange}
+        onLanguage={onLanguage}
+      />,
+    );
+  });
   return { container, onChange, onLanguage };
 }
 
 function button(container: HTMLElement, label: string): HTMLButtonElement {
-  const found = [...container.querySelectorAll('button')].find((item) => (item.textContent || '').includes(label));
+  const found = [...container.querySelectorAll('button')].find((item) =>
+    (item.textContent || '').includes(label),
+  );
   if (!found) throw new Error(`button not found: ${label}`);
   return found;
 }
 
 async function click(element: HTMLElement): Promise<void> {
-  await act(async () => { element.click(); });
+  await act(async () => {
+    element.click();
+  });
 }
 
 afterEach(async () => {
-  for (const entry of mounted.splice(0)) { await act(async () => entry.root.unmount()); entry.container.remove(); }
+  for (const entry of mounted.splice(0)) {
+    await act(async () => entry.root.unmount());
+    entry.container.remove();
+  }
 });
 
 it('renders every preference section in both languages', async () => {
   const { container } = await mount('cn');
   expect(container.querySelector('h1')?.textContent).toBe('设置');
-  for (const heading of ['外观', '界面', '监控', '模型状态', '面板不透明度', '终端客户端', '主题', '强调色', '语言', '默认打开页面', '记住上次打开的页面']) {
+  for (const heading of [
+    '外观',
+    '界面',
+    '监控',
+    '模型状态',
+    '面板不透明度',
+    '终端客户端',
+    '主题',
+    '强调色',
+    '语言',
+    '默认打开页面',
+    '记住上次打开的页面',
+  ]) {
     expect(container.textContent).toContain(heading);
   }
   expect(container.querySelectorAll('.isos-settings__section')).toHaveLength(4);
@@ -64,14 +97,25 @@ it('opens on the 2D node graph by default and offers another start page', async 
   const select = container.querySelector('select') as HTMLSelectElement;
   expect(select.value).toBe('graph');
   expect(select.selectedOptions[0]?.textContent).toBe('节点图（2D）');
-  await act(async () => { select.value = 'monitor'; select.dispatchEvent(new Event('change', { bubbles: true })); });
-  expect(onChange).toHaveBeenCalledWith({ startPage: 'monitor' });
+  await act(async () => {
+    select.value = 'home';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(onChange).toHaveBeenCalledWith({ startPage: 'home' });
 });
 
 it('toggles remembering the last page', async () => {
-  const { container, onChange } = await mount('en', updatePreferences(defaultPreferences(), { rememberLastPage: true }));
-  const checkbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
-  expect(checkbox.checked).toBe(true);
+  const { container, onChange } = await mount(
+    'en',
+    updatePreferences(defaultPreferences(), { rememberLastPage: true }),
+  );
+  const checkbox = container.querySelector<HTMLButtonElement>('[role="switch"]')!;
+  expect(checkbox.getAttribute('aria-checked')).toBe('true');
+  expect(checkbox.textContent).toBe('');
+  const label = document.getElementById(checkbox.getAttribute('aria-labelledby')!);
+  expect(label).toBe(checkbox.previousElementSibling);
+  await act(async () => label!.click());
+  expect(onChange).not.toHaveBeenCalled();
   await click(checkbox);
   expect(onChange).toHaveBeenCalledWith({ rememberLastPage: false });
 });
@@ -85,7 +129,7 @@ it('switches the interface language through the settings page', async () => {
 it('updates monitor panel preferences and resets only the current robot panel layout', async () => {
   const { container, onChange } = await mount('en');
   const monitor = container.querySelector('[aria-labelledby="isos-settings-monitor"]')!;
-  const model = monitor.querySelector<HTMLInputElement>('[type="checkbox"]')!;
+  const model = monitor.querySelector<HTMLButtonElement>('[role="switch"]')!;
   await click(model);
   expect(onChange).toHaveBeenCalledWith({ monitorModel: false });
   localStorage.setItem('isos-monitor-v1:unknown:panel:logs', '{}');

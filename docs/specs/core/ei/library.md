@@ -100,14 +100,12 @@ reasoning_effort = "high"
 reasoning_options = ["high"]
 ```
 
-**External EOS profiles.** These presets describe explicitly selected gRPC endpoints and stable aliases for library callers. The live profile synthesizes the alias `default` from its gateway when the backend list is empty. The fleet profile uses the two listed endpoints. Managed EOS uses an owner Unix socket.
+**External EOS profiles.** Each profile selects one gRPC endpoint for library callers. The configured gateway uses the alias `default`. To set an explicit alias and gateway, add a `[modes.<name>.backend]` table. Managed EOS uses an owner Unix socket.
 
 ```toml
 [modes]
 
 [modes.live]
-backends = []
-
 [modes.live.gateway]
 transport = "tcp"
 host = "127.0.0.1"
@@ -118,29 +116,6 @@ parts_poll_frequency_hz = 10.0
 
 [modes.live.primitives]
 expose_operator = false
-
-[modes.fleet]
-
-[modes.fleet.gateway]
-transport = "tcp"
-host = "127.0.0.1"
-grpc_port = 17002
-
-[modes.fleet.admission]
-parts_poll_frequency_hz = 10.0
-
-[modes.fleet.primitives]
-expose_operator = false
-
-[[modes.fleet.backends]]
-id = "robot-1"
-gateway = { transport = "tcp", host = "127.0.0.1", grpc_port = 17013 }
-name = "robot 1"
-
-[[modes.fleet.backends]]
-id = "robot-2"
-gateway = { transport = "tcp", host = "127.0.0.1", grpc_port = 17023 }
-name = "robot 2"
 ```
 
 <a id="foundation-choose-a-foundation"></a><a id="choose-a-foundation"></a>
@@ -364,7 +339,7 @@ Document surface (all methods return isolated deep copies; callers never see liv
 
 **Record an action outcome.** `complete_action(mission_id, step_index, action_index, *, result=None, reason=None)` -> `MissionDocument` — records one terminal action outcome (`FAILED` when a reason is present, else `DONE`); when the step's last action closes, the step aggregates (any failed action fails the step, its reason the step's) and, when every step is terminal, the document itself resolves to `SUCCEEDED` or `FAILED` with an aggregate result.
 
-**Execute the next barrier.** `await execute_next(mission_id, executor)` -> `MissionDocument | None` — runs the next eligible barrier: `begin_step`, then all of the step's actions launched concurrently through `asyncio.gather`, each as `await executor(action_snapshot)`, then `complete_action` per outcome. `None` when no step is pending. The `executor` is the execution boundary — it receives an isolated `MissionAction` snapshot, a returned value becomes the action result, and an exception is recorded as the action's failure reason; every invocation is made anew, so accepting a revision never bypasses execution validation.
+**Execute the next barrier.** `await execute_next(mission_id, executor)` -> `MissionDocument | None` — runs the next eligible barrier: `begin_step`, then `await executor(action_snapshot)` for the step’s action, then `complete_action` with its outcome. `None` when no step is pending. The `executor` is the execution boundary — it receives an isolated `MissionAction` snapshot, a returned value becomes the action result, and an exception is recorded as the action's failure reason; every invocation is made anew, so accepting a revision never bypasses execution validation.
 
 `MissionStore(root)` persists one `<mission-id>.mission.json` file per mission. `clear` removes all checkpoint history for a fresh launch; `save_mission` preserves the latest plan while writing lifecycle/document changes; `save_plan` stores planner progress and an execution phase; `load` reads one checkpoint; `load_active` strictly validates every file and returns pending/running records in submission order. Unknown schema versions, identity mismatches, malformed revision chains, invalid UTF-8, and filename mismatches raise `MissionStoreError` rather than silently discarding work. Writes and clearing use directory `fsync`; writes additionally use a same-directory temporary file, file `fsync`, and `os.replace`.
 

@@ -111,6 +111,7 @@ class PrimitiveRegistry:
   """Deterministic registry of model-visible EOS primitives."""
 
   def __init__(self, primitives: list[Primitive] | None = None) -> None:
+    self._robot_alias: str | None = None
     self._primitives: list[Primitive] = []
     self._by_key: dict[tuple[str, str | None, str | None], Primitive] = {}
     for primitive in primitives or []:
@@ -119,7 +120,7 @@ class PrimitiveRegistry:
   @classmethod
   def from_contracts(
     cls,
-    backends: Sequence[str] | None = None,
+    backend: str = "default",
     *,
     expose_operator: bool = False,
     **_ignored,
@@ -143,26 +144,21 @@ class PrimitiveRegistry:
       PrimitiveKind.SPEAKER_SPEAK: "speaker-0",
       PrimitiveKind.FACE_REGISTER: "camera-0",
     }
-    registry = cls()
-    for backend in backends or ["default"]:
-      descriptors = [
-        _PrimitiveDescriptor(
-          name=kind.value,
-          eos_robot_id="00000000-0000-7000-8000-000000000000",
-          device_id=device,
-          version=action_contract(kind).version,
-          description=kind.value,
-          limits={
-            name: NumericRange(minimum=-1_000_000, maximum=1_000_000)
-            for name in PRIMITIVE_LIMIT_FIELDS.get(kind, ())
-          },
-        )
-        for kind, device in device_for.items()
-      ]
-      registry.extend(
-        cls.from_primitives(backend, descriptors, expose_operator=expose_operator)
+    descriptors = [
+      _PrimitiveDescriptor(
+        name=kind.value,
+        eos_robot_id="00000000-0000-7000-8000-000000000000",
+        device_id=device,
+        version=action_contract(kind).version,
+        description=kind.value,
+        limits={
+          name: NumericRange(minimum=-1_000_000, maximum=1_000_000)
+          for name in PRIMITIVE_LIMIT_FIELDS.get(kind, ())
+        },
       )
-    return registry
+      for kind, device in device_for.items()
+    ]
+    return cls.from_primitives(backend, descriptors, expose_operator=expose_operator)
 
   @classmethod
   def from_primitives(
@@ -216,11 +212,9 @@ class PrimitiveRegistry:
           accepts=getattr(descriptor, "accepts", ()),
         )
       )
-    return cls(catalog)
-
-  def extend(self, other: PrimitiveRegistry) -> None:
-    for primitive in other.primitives():
-      self.register(primitive)
+    registry = cls(catalog)
+    registry._robot_alias = robot_alias
+    return registry
 
   def replace_primitives(
     self,
@@ -229,19 +223,20 @@ class PrimitiveRegistry:
     *,
     expose_operator: bool = False,
   ) -> None:
-    """Atomically replace one alias's catalog after EOS rediscovery."""
-    retained = [
-      primitive for primitive in self._primitives if primitive.backend != robot_alias
-    ]
+    """Replace the selected robot's capabilities after EOS rediscovery."""
+    if self._robot_alias is not None and robot_alias != self._robot_alias:
+      raise ValueError("primitive catalog already belongs to another robot")
     replacement = self.from_primitives(
       robot_alias, primitives, expose_operator=expose_operator
-    ).primitives()
-    self._primitives = []
-    self._by_key = {}
-    for primitive in [*retained, *replacement]:
-      self.register(primitive)
+    )
+    self._robot_alias = robot_alias
+    self._primitives = replacement._primitives
+    self._by_key = replacement._by_key
 
   def register(self, primitive: Primitive) -> None:
+    if self._robot_alias is not None and primitive.backend != self._robot_alias:
+      raise ValueError("primitive catalog already belongs to another robot")
+    self._robot_alias = primitive.backend
     key = (primitive.name, primitive.backend, primitive.device_id)
     if key in self._by_key:
       raise ValueError(
@@ -284,17 +279,7 @@ class PrimitiveRegistry:
     if backend is None or device_id is None:
       targets = sorted(f"{item.backend}/{item.device_id}" for item in named)
       raise LookupError(f"explicit target required for {name!r}: {targets}")
-    matches = [
-      primitive
-      for primitive in named
-      if primitive.backend == backend and primitive.device_id == device_id
-    ]
-    if not matches:
-      return None
-    if len(matches) > 1:
-      targets = sorted(f"{item.backend}/{item.device_id}" for item in matches)
-      raise LookupError(f"ambiguous primitive {name!r}: present on {targets}")
-    return matches[0]
+    return self._by_key.get((name, backend, device_id))
 
 
 _MODEL_HIDDEN_ARGUMENTS = frozenset({"type", "command_id"})

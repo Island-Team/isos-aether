@@ -59,15 +59,8 @@
   },
   "saved_graph": {
     "version": "0.3.1",
-    "robots": {
-      "robot": {
-        "name": "Fixture robot"
-      }
-    },
     "eos_instances": {
-      "primary": {
-        "robot_id": "robot"
-      }
+      "primary": {}
     },
     "nodes": {
       "ei/mission/example/a": {
@@ -106,6 +99,10 @@
           ]
         }
       }
+    },
+    "robot": {
+      "id": "robot",
+      "name": "Fixture robot"
     }
   },
   "catalog": {

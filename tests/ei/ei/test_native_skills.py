@@ -62,12 +62,12 @@ async def test_skill_references_are_found_in_sorted_order_and_render_semanticall
       ("base.posture", "1.0.0"),
     )
 
-    rendered = render_skills({"robot-a": client})
+    rendered = render_skills(client)
     assert "robot-a:approach@1.0.0" in rendered
     assert "Approach a visible target" in rendered
     assert "primitives=[base.velocity, base.posture]" in rendered
     assert "ExecuteSkill" not in rendered
-    snapshot = skills_snapshot({"robot-a": client})
+    snapshot = skills_snapshot(client)
     assert snapshot.available is True
     assert snapshot.count == 2
   finally:
@@ -104,11 +104,11 @@ async def test_temporarily_unavailable_skill_service_never_keeps_stale_claims() 
     assert client.skills_available is False
     assert client.skills == ()
     assert observed[-1] == (False, ())
-    snapshot = skills_snapshot({"robot-a": client})
+    snapshot = skills_snapshot(client)
     assert snapshot.available is False
     assert snapshot.skills == []
     assert snapshot.unavailable_backends == ["robot-a"]
-    assert render_skills({"robot-a": client}) == "unavailable: robot-a"
+    assert render_skills(client) == "unavailable: robot-a"
   finally:
     await client.aclose()
     await stop_stub_gateway(stub)
@@ -180,7 +180,7 @@ async def test_skill_prompt_hides_compositions_with_model_hidden_primitives() ->
       "robot-a", client.primitives, expose_operator=True
     )
 
-    rendered = render_skills({"robot-a": client}, registry)
+    rendered = render_skills(client, registry)
 
     assert "reach" not in rendered
     assert rendered == "unavailable compositions: 1"

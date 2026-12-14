@@ -1,6 +1,6 @@
-#include "isos_node_v1.hpp"
-
 #include <cassert>
+
+#include "isos_node_v1.hpp"
 
 namespace {
 
@@ -14,9 +14,8 @@ struct Record {
   std::optional<JsonNullable<std::string>> field;
 
   bool decode_record(JsonReader& reader) {
-    return reader.object([&](const std::string& key) {
-      return key == "field" && !field && reader.read(field);
-    });
+    return reader.object(
+        [&](const std::string& key) { return key == "field" && !field && reader.read(field); });
   }
 
   std::string encode_json() const {

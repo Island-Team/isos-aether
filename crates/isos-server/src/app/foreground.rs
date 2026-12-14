@@ -469,6 +469,7 @@ pub(crate) fn serve_foreground(
   );
   catch_interrupts()?;
   let _log_launch = log_store::launch_guard(&paths)?;
+  crate::runtime::manager::owner_deployment::verify_startup_receipts(&paths)?;
   let logs = log_store::LogStore::begin_launch(&paths, &name)?;
   logs.begin_manager_session()?;
   manager_log::install(logs.clone())?;

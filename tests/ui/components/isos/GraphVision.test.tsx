@@ -6,7 +6,36 @@ import type { NodeGraph } from '@/services/isos/node-graph';
 import { GraphVision, graphVisionMonitors } from '@/components/isos/GraphVision';
 
 const monitorProps = { preferences: defaultPreferences(), onChange: () => undefined };
-const graph = { version: '0.2.1', robot: { id: 'robot', name: 'Robot' }, cores: { isos: { layers: { ui: { groups: { monitor: { nodes: { front: { id: 'front', node_type: 'isos.ui.monitor.camera@v0.2', label: 'Front', description: '' }, rear: { id: 'rear', node_type: 'isos.ui.monitor.camera@v0.2', label: 'Rear', description: '' } } } } } } } } } as NodeGraph;
+const graph = {
+  version: '0.2.2',
+  robot: { id: 'robot', name: 'Robot' },
+  cores: {
+    isos: {
+      layers: {
+        ui: {
+          groups: {
+            monitor: {
+              nodes: {
+                front: {
+                  id: 'front',
+                  node_type: 'isos.ui.monitor.camera@v0.2',
+                  label: 'Front',
+                  description: '',
+                },
+                rear: {
+                  id: 'rear',
+                  node_type: 'isos.ui.monitor.camera@v0.2',
+                  label: 'Rear',
+                  description: '',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as NodeGraph;
 
 describe('graph-driven Vision page', () => {
   it('shows the chat composer and deployment Stop with a bound text sender', () => {
@@ -40,16 +69,49 @@ describe('graph-driven Vision page', () => {
         },
       },
     };
-    const html = renderToStaticMarkup(<GraphVision {...monitorProps} lang="en" graph={explicit} revision="" status={null} visible={false} />);
+    const html = renderToStaticMarkup(
+      <GraphVision
+        {...monitorProps}
+        lang="en"
+        graph={explicit}
+        revision=""
+        status={null}
+        visible={false}
+      />,
+    );
     expect(html).toContain('>Send</button>');
     expect(html).not.toContain('>Start</button>');
     expect(html).toContain('Stop deployment');
   });
 
   it('shows one labeled view for each UI vision node and retains Monitor without camera nodes', () => {
-    expect(graphVisionMonitors(graph).map((item) => item.path)).toEqual(['isos/ui/monitor/front', 'isos/ui/monitor/rear']);
-    const html = renderToStaticMarkup(<GraphVision {...monitorProps} lang="en" graph={graph} revision="" status={null} visible={false} />);
-    expect(html).toContain('Front'); expect(html).toContain('Rear');
-    expect(renderToStaticMarkup(<GraphVision {...monitorProps} lang="en" graph={null} revision="" status={null} visible={false} />)).toContain('Monitor');
+    expect(graphVisionMonitors(graph).map((item) => item.path)).toEqual([
+      'isos/ui/monitor/front',
+      'isos/ui/monitor/rear',
+    ]);
+    const html = renderToStaticMarkup(
+      <GraphVision
+        {...monitorProps}
+        lang="en"
+        graph={graph}
+        revision=""
+        status={null}
+        visible={false}
+      />,
+    );
+    expect(html).toContain('Front');
+    expect(html).toContain('Rear');
+    expect(
+      renderToStaticMarkup(
+        <GraphVision
+          {...monitorProps}
+          lang="en"
+          graph={null}
+          revision=""
+          status={null}
+          visible={false}
+        />,
+      ),
+    ).toContain('Monitor');
   });
 });

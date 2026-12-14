@@ -6,7 +6,6 @@ independent of these projections.
 """
 
 from ei.core.bridge.operator.northbound import (
-  BACKEND_PATH,
   CHAT_PATH,
   CONTEXT_PATH,
   HEALTH_PATH,
@@ -35,7 +34,6 @@ from ei.core.bridge.operator.store import (
 )
 
 __all__ = [
-  "BACKEND_PATH",
   "CHAT_PATH",
   "CONTEXT_PATH",
   "HEALTH_PATH",

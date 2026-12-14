@@ -365,11 +365,10 @@ def compose(
         node.setdefault("label", path.split("/")[-1])
         node.setdefault("description", "")
     graph = {
-        "version": "0.2.1",
-        "robots": {"default": {"name": "Model controlled simulated robot"}},
+        "version": "0.2.2",
+        "robot": {"id": "default", "name": "Model controlled simulated robot"},
         "eos_instances": {
             instance: {
-                "robot_id": "default",
                 **(
                     {"pool_budget_bytes": pool_budget_bytes}
                     if pool_budget_bytes is not None

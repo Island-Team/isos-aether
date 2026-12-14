@@ -173,7 +173,7 @@ class Admission:
     """Admit one observation, replacing the same kind/source snapshot.
 
     Coalescing admission for high-rate streams: at most one record per
-    ``(kind, source)`` sits in the queue. Independent backends therefore do
+    ``(kind, source)`` sits in the queue. Independent sources therefore do
     not erase one another. Replacing a source cannot grow the queue; a first
     snapshot from a new source is rejected when the global capacity is full.
     """

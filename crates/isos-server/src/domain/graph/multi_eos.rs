@@ -10,7 +10,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::edge_admission::{Edge, EdgeReference, PortDirection, PortReference};
 
 pub const MULTI_VERSION: &str = "0.3.1";
-pub const MIGRATED_INSTANCE: &str = "primary";
 
 fn problem(path: impl Into<String>, code: &'static str, message: impl Into<String>) -> Diagnostic {
   Diagnostic {
@@ -108,142 +107,41 @@ fn rewrite_sources(
   Ok(())
 }
 
-/// Migrate a single-robot 0.3.0 saved graph. The built-in arm command
-/// dispatcher becomes a named part, preserving its one admitted hardware route.
-/// The caller must save the returned draft against its exact old revision.
-pub fn migrate_030(graph: &Value) -> Result<Value, Diagnostic> {
-  if graph["version"] != "0.3.0" {
-    return Err(problem(
-      "/version",
-      "unsupported_graph_version",
-      "migration requires 0.3.0",
-    ));
-  }
-  let robot_id = graph["robot"]["id"]
+pub(super) fn single_robot(graph: &Value) -> Result<&str, Diagnostic> {
+  let robot = &graph["robot"];
+  let id = robot["id"]
     .as_str()
     .filter(|id| segment(id))
     .ok_or_else(|| {
       problem(
         "/robot/id",
         "invalid_robot",
-        "legacy robot requires a canonical ID",
+        "robot requires a canonical ID",
       )
     })?;
-  let mut next = json!({"version":MULTI_VERSION,"robots":{},"eos_instances":{},"nodes":{}});
-  next["eos_instances"][MIGRATED_INSTANCE] = json!({"robot_id":robot_id});
-  next["robots"][robot_id] = graph["robot"].clone();
-  let nodes = graph["nodes"]
-    .as_object()
-    .ok_or_else(|| problem("/nodes", "invalid_graph", "legacy nodes must be a map"))?;
-  for (path, original) in nodes {
-    let pieces: Vec<_> = path.split('/').collect();
-    if pieces.len() != 4 || !pieces.iter().all(|piece| segment(piece)) {
-      return Err(problem(
-        format!("/nodes/{}", pointer_segment(path)),
-        "invalid_node_path",
-        "legacy node path must have four parts",
-      ));
-    }
-    let new_path = if pieces[0] == "eos" {
-      format!(
-        "eos/{MIGRATED_INSTANCE}/{}/{}/{}",
-        pieces[1], pieces[2], pieces[3]
-      )
-    } else {
-      path.clone()
-    };
-    let mut node = original.clone();
-    if let Some(inputs) = node.get_mut("inputs").and_then(Value::as_object_mut) {
-      for binding in inputs.values_mut() {
-        rewrite_sources(binding, |source| {
-          Some(if let Some(local) = source.strip_prefix("eos/") {
-            format!("eos/{MIGRATED_INSTANCE}/{local}")
-          } else {
-            source.into()
-          })
-        })?;
-      }
-    }
-    if let Some(parts) = node
-      .pointer_mut("/settings/parts")
-      .and_then(Value::as_array_mut)
-    {
-      for part in parts {
-        if let Some(hardware) = part["hardware_node"]
-          .as_str()
-          .filter(|path| path.starts_with("eos/"))
-        {
-          part["hardware_node"] = json!(format!("eos/{MIGRATED_INSTANCE}/{}", &hardware[4..]));
-        }
-      }
-    }
-    if let Some(source) = node.pointer_mut("/settings/source_node")
-      && let Some(path) = source.as_str().and_then(|path| path.strip_prefix("eos/"))
-    {
-      *source = json!(format!("eos/{MIGRATED_INSTANCE}/{path}"));
-    }
-    next["nodes"][new_path] = node;
+  if robot["name"]
+    .as_str()
+    .is_none_or(|name| name.trim().is_empty())
+  {
+    return Err(problem(
+      "/robot/name",
+      "invalid_robot",
+      "robot requires a nonblank name",
+    ));
   }
-  let old_path = "eos/primary/dispatcher/arm/delta";
-  if next["nodes"][old_path]["node_type"] == "eos.dispatcher.arm.delta@v0.2" {
-    let new_path = "eos/primary/dispatcher/parts/control";
-    let hardware_path = "eos/primary/hardware/mock/arm";
-    let old = &next["nodes"][old_path];
-    let old_input = old["inputs"]["delta"].clone();
-    let binding = &next["nodes"][hardware_path]["inputs"]["delta"];
-    if !next["nodes"][new_path].is_null()
-      || old_input["node"].as_str().is_none()
-      || old_input["output"].as_str().is_none()
-      || next["nodes"][hardware_path]["node_type"] != "eos.hardware.mock.arm@v0.2"
-      || binding["node"] != old_path
-      || binding["output"] != "delta"
-      || old
-        .get("settings")
-        .is_some_and(|settings| settings.as_object().is_none_or(|fields| !fields.is_empty()))
-    {
-      return Err(problem(
-        format!("/nodes/{}", pointer_segment(old_path)),
-        "unsupported_legacy_dispatcher",
-        "legacy arm dispatcher must have one skill input and one mock arm delta route",
-      ));
-    }
-    for (path, node) in next["nodes"].as_object().into_iter().flatten() {
-      if path == hardware_path {
-        continue;
-      }
-      if node["inputs"]
-        .as_object()
-        .into_iter()
-        .flat_map(|inputs| inputs.values())
-        .flat_map(source_bindings)
-        .any(|source| source["node"] == old_path)
-      {
-        return Err(problem(
-          format!("/nodes/{}", pointer_segment(path)),
-          "unsupported_legacy_dispatcher",
-          "legacy dispatcher output has another consumer",
-        ));
-      }
-    }
-    let mut dispatcher = next["nodes"]
-      .as_object_mut()
-      .unwrap()
-      .remove(old_path)
-      .unwrap();
-    dispatcher["node_type"] = json!("eos.dispatcher.parts.control_event@v0.2");
-    dispatcher["inputs"] = json!({"arm":old_input});
-    dispatcher["settings"] =
-      json!({"parts":[{"port":"arm","hardware_node":hardware_path,"hardware_input":"delta"}]});
-    next["nodes"][new_path] = dispatcher;
-    next["nodes"][hardware_path]["inputs"]["delta"] = json!({"node":new_path,"output":"arm"});
-  }
-  to_multi_internal(&next)?;
-  Ok(next)
+  Ok(id)
 }
 
-/// Validate the saved multi-robot envelope and dispatcher-to-part ownership.
-/// The returned graph retains its saved paths so callers can derive one owner
-/// projection at a time without losing robot and EOS instance identity.
+pub(crate) fn ei_owner_projection(graph: &Value) -> Result<Value, Diagnostic> {
+  let robot_id = single_robot(graph)?;
+  Ok(json!({
+    "version": "0.2.1",
+    "robot": {"id": robot_id, "name": graph["robot"]["name"]},
+    "cores": {"ei": graph["cores"]["ei"]},
+  }))
+}
+
+/// Validate the saved graph and Dispatcher ownership. Retain saved paths for EOS owner projections.
 pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
   if graph["version"] != MULTI_VERSION {
     return Err(problem(
@@ -258,7 +156,7 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
   if let Some(extra) = root.keys().find(|key| {
     !matches!(
       key.as_str(),
-      "version" | "robots" | "eos_instances" | "nodes" | "requirements"
+      "version" | "robot" | "eos_instances" | "nodes" | "requirements"
     )
   }) {
     return Err(problem(
@@ -267,31 +165,7 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
       "unknown graph field",
     ));
   }
-  let robots = graph["robots"]
-    .as_object()
-    .filter(|map| !map.is_empty())
-    .ok_or_else(|| problem("/robots", "invalid_robots", "robots must be a nonempty map"))?;
-  for (id, robot) in robots {
-    if !segment(id)
-      || !robot.is_object()
-      || robot["name"]
-        .as_str()
-        .is_none_or(|name| name.trim().is_empty())
-    {
-      return Err(problem(
-        format!("/robots/{}", pointer_segment(id)),
-        "invalid_robot",
-        "robot requires a canonical ID and nonblank name",
-      ));
-    }
-    if robot.get("id").is_some_and(|value| value != id) {
-      return Err(problem(
-        format!("/robots/{}/id", pointer_segment(id)),
-        "invalid_robot",
-        "robot ID must match its map key",
-      ));
-    }
-  }
+  single_robot(graph)?;
   let instances = graph["eos_instances"].as_object().ok_or_else(|| {
     problem(
       "/eos_instances",
@@ -300,24 +174,17 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
     )
   })?;
   for (id, instance) in instances {
-    let robot_id = instance["robot_id"].as_str().unwrap_or("");
-    if !segment(id) || !robots.contains_key(robot_id) {
-      return Err(problem(
-        format!("/eos_instances/{}/robot_id", pointer_segment(id)),
-        "invalid_robot_binding",
-        "EOS instance must name an existing robot",
-      ));
-    }
-    if instance.as_object().is_none_or(|fields| {
-      !fields.contains_key("robot_id")
-        || fields
+    if !segment(id)
+      || instance.as_object().is_none_or(|fields| {
+        fields
           .keys()
-          .any(|key| !matches!(key.as_str(), "robot_id" | "pools" | "pool_budget_bytes"))
-    }) {
+          .any(|key| !matches!(key.as_str(), "pools" | "pool_budget_bytes"))
+      })
+    {
       return Err(problem(
         format!("/eos_instances/{}", pointer_segment(id)),
         "invalid_eos_instance",
-        "EOS instance accepts robot_id and optional pools/pool_budget_bytes",
+        "EOS instance requires a canonical key and accepts optional pools/pool_budget_bytes",
       ));
     }
   }
@@ -561,7 +428,7 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
         {
           return Err(problem(
             format!("{at}/hardware_node"),
-            "cross_robot_part",
+            "cross_eos_part",
             "part must be hardware in the dispatcher's EOS instance",
           ));
         }
@@ -631,12 +498,12 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
   }
   let hardware_inventory = super::hardware_bindings::inventory(graph)?;
   super::hardware_bindings::verify_command_owners(graph, &claimed, &hardware_inventory)?;
-  let mut internal = json!({"version":MULTI_VERSION,"robots":graph["robots"],"eos_instances":{},"cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}}});
+  let mut internal = json!({"version":MULTI_VERSION,"robot":graph["robot"],"eos_instances":{},"cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}}});
   if let Some(requirements) = graph.get("requirements") {
     internal["requirements"] = requirements.clone();
   }
   for (id, instance) in instances {
-    internal["eos_instances"][id] = json!({"robot_id":instance["robot_id"],"layers":{}});
+    internal["eos_instances"][id] = json!({"layers":{}});
     for field in ["pools", "pool_budget_bytes"] {
       if let Some(value) = instance.get(field) {
         internal["eos_instances"][id][field] = value.clone();
@@ -693,16 +560,15 @@ fn eos_projection(
   };
   to_multi_internal(&saved)?;
   let hardware = super::hardware_bindings::inventory(&saved)?;
-  let robot_id = saved["eos_instances"][instance_id]["robot_id"]
-    .as_str()
-    .ok_or_else(|| {
-      problem(
-        format!("/eos_instances/{}", pointer_segment(instance_id)),
-        "unknown_eos_instance",
-        "EOS instance does not exist",
-      )
-    })?;
-  let mut projection = json!({"version":"0.2.1","robot":{"id":robot_id,"name":saved["robots"][robot_id]["name"]},"cores":{"eos":{"instance_id":instance_id,"layers":{}}}});
+  if saved["eos_instances"].get(instance_id).is_none() {
+    return Err(problem(
+      format!("/eos_instances/{}", pointer_segment(instance_id)),
+      "unknown_eos_instance",
+      "EOS instance does not exist",
+    ));
+  }
+  let robot_id = single_robot(&saved)?;
+  let mut projection = json!({"version":"0.2.1","robot":{"id":robot_id,"name":saved["robot"]["name"]},"cores":{"eos":{"instance_id":instance_id,"layers":{}}}});
   if let Some(pools) = saved["eos_instances"][instance_id].get("pools") {
     let mut pools = pools.clone();
     for pool in pools
@@ -758,7 +624,7 @@ fn eos_projection(
           let local_hardware = local_path(hardware, instance_id).ok_or_else(|| {
             problem(
               format!("/nodes/{}/settings/parts", pointer_segment(path)),
-              "cross_robot_part",
+              "cross_eos_part",
               "part is outside EOS instance",
             )
           })?;
@@ -772,7 +638,7 @@ fn eos_projection(
     {
       *hardware = json!(local_path(path, instance_id).ok_or_else(|| problem(
         "/settings/hardware_node",
-        "cross_robot_part",
+        "cross_eos_part",
         "part is outside EOS instance"
       ))?);
     }
@@ -801,12 +667,12 @@ pub fn to_multi_flat(internal: &Value) -> Result<Value, Diagnostic> {
     ));
   }
   let mut saved =
-    json!({"version":MULTI_VERSION,"robots":internal["robots"],"eos_instances":{},"nodes":{}});
+    json!({"version":MULTI_VERSION,"robot":internal["robot"],"eos_instances":{},"nodes":{}});
   if let Some(requirements) = internal.get("requirements") {
     saved["requirements"] = requirements.clone();
   }
   for (id, instance) in internal["eos_instances"].as_object().into_iter().flatten() {
-    saved["eos_instances"][id] = json!({"robot_id":instance["robot_id"]});
+    saved["eos_instances"][id] = json!({});
     for field in ["pools", "pool_budget_bytes"] {
       if let Some(value) = instance.get(field) {
         saved["eos_instances"][id][field] = value.clone();
@@ -1564,8 +1430,8 @@ mod tests {
   }
 
   fn graph() -> Value {
-    json!({"version":"0.3.1","robots":{"r1":{"name":"Robot 1"},"r2":{"name":"Robot 2"}},
-      "eos_instances":{"left":{"robot_id":"r1"},"right":{"robot_id":"r2"}},"nodes":{
+    json!({"version":"0.3.1","robot":{"id":"r1","name":"Robot"},
+      "eos_instances":{"left":{},"right":{}},"nodes":{
       "eos/left/dispatcher/parts/control":{"node_type":"eos.dispatcher.parts.control_event@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/left/hardware/mock/arm","hardware_input":"command"}]},"inputs":{"arm":{"node":"eos/left/skill/demo/joint_position","output":"command"}}},
       "eos/left/skill/demo/joint_position":{"node_type":"eos.skill.demo.joint_position@v0.2"},
       "eos/left/hardware/mock/arm":{"node_type":"eos.hardware.mock.arm@v0.2","inputs":{"command":{"node":"eos/left/dispatcher/parts/control","output":"arm"}}},
@@ -1577,8 +1443,8 @@ mod tests {
   fn media_admission_parity_rejects_history_inputs_and_movement() {
     let source = "eos/left/vision/media/source";
     let export = "eos/left/pool/vision/export";
-    let mut saved = json!({"version":"0.3.1","robots":{"r":{"name":"Robot"}},
-      "eos_instances":{"left":{"robot_id":"r","pools":{"frames":{"source_node":source,"source_port":"frame"}}}},
+    let mut saved = json!({"version":"0.3.1","robot":{"id":"r","name":"Robot"},
+      "eos_instances":{"left":{"pools":{"frames":{"source_node":source,"source_port":"frame"}}}},
       "nodes":{source:{"node_type":"eos.vision.media.source@v0.2"},
         export:{"node_type":"eos.pool.vision.export@v0.2","resources":{"data":{"pool":"frames","selection":"history"}}}}});
     let mut catalog = json!({"types":[{"id":"eos.vision.media.source@v0.2","implementation":{"abi":"isos_node_v3"}},
@@ -1617,7 +1483,7 @@ mod tests {
   fn pool_writer_derives_exact_local_ports_and_rejects_commands_cycles_and_unregistered_types() {
     let source = "eos/left/hardware/camera/front";
     let writer = "eos/left/pool/ingest/writer";
-    let mut saved = json!({"version":"0.3.1","robots":{"r1":{"name":"Robot"}},"eos_instances":{"left":{"robot_id":"r1"}},"nodes":{
+    let mut saved = json!({"version":"0.3.1","robot":{"id":"r1","name":"Robot"},"eos_instances":{"left":{}},"nodes":{
       source:{"node_type":"eos.hardware.camera.fixture@v0.2"},
       writer:{"node_type":POOL_WRITER,"inputs":{"data":{"node":source,"output":"frame"}}}
     }});
@@ -1672,7 +1538,7 @@ mod tests {
 
   #[test]
   fn pool_export_ei_admission_bounds_payload_and_rejects_history() {
-    let mut saved = json!({"version":"0.3.1","robots":{"r1":{"name":"Robot"}},"eos_instances":{"left":{"robot_id":"r1","pools":{"frames":{"source_node":"eos/left/hardware/camera/front","source_port":"frame","type_id":"image_frame@v0.2","max_sample_bytes":32768,"capacity_bytes":65536}}}},"nodes":{
+    let mut saved = json!({"version":"0.3.1","robot":{"id":"r1","name":"Robot"},"eos_instances":{"left":{"pools":{"frames":{"source_node":"eos/left/hardware/camera/front","source_port":"frame","type_id":"image_frame@v0.2","max_sample_bytes":32768,"capacity_bytes":65536}}}},"nodes":{
       "eos/left/hardware/camera/front":{"node_type":"eos.hardware.camera.fixture@v0.2"},
       "eos/left/pool/vision/export":{"node_type":"eos.pool.vision.export@v0.2","resources":{"data":{"pool":"frames","selection":"latest"}}},
       "ei/cognition/test/reader":{"node_type":"ei.cognition.test.reader@v0.2","inputs":{"frame":{"node":"eos/left/pool/vision/export","output":"data"}}}
@@ -1898,7 +1764,7 @@ mod tests {
     saved["nodes"][path]["settings"]["hardware_node"] = json!("eos/right/hardware/mock/arm");
     assert_eq!(
       to_multi_internal(&saved).unwrap_err().code,
-      "cross_robot_part"
+      "cross_eos_part"
     );
   }
 
@@ -2042,7 +1908,7 @@ mod tests {
   }
 
   #[test]
-  fn two_robots_have_independent_eos_projections() {
+  fn same_robot_eos_instances_have_independent_projections() {
     let saved = graph();
     let internal = to_multi_internal(&saved).unwrap();
     assert_eq!(to_multi_flat(&internal).unwrap(), saved);
@@ -2061,7 +1927,7 @@ mod tests {
     );
     let right = eos_owner_projection(&internal, "right").unwrap();
     assert!(right["cores"]["eos"]["layers"]["dispatcher"].is_null());
-    assert_eq!(right["robot"]["id"], "r2");
+    assert_eq!(right["robot"]["id"], "r1");
   }
 
   #[test]
@@ -2071,7 +1937,7 @@ mod tests {
       json!("eos/right/hardware/mock/arm");
     assert_eq!(
       to_multi_internal(&saved).unwrap_err().code,
-      "cross_robot_part"
+      "cross_eos_part"
     );
     let mut saved = graph();
     saved["nodes"]["eos/left/dispatcher/parts/second"] = json!({"node_type":"eos.dispatcher.parts.control_event@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/left/hardware/mock/arm","hardware_input":"command"}]},"inputs":{"arm":{"node":"eos/left/skill/demo/joint_position","output":"command"}}});
@@ -2187,29 +2053,6 @@ mod tests {
     assert_eq!(
       to_multi_internal(&saved).unwrap_err().code,
       "invalid_status_source"
-    );
-  }
-
-  #[test]
-  fn migrates_legacy_eos_path_and_binding() {
-    let old = json!({"version":"0.3.0","robot":{"id":"r1","name":"Robot 1"},"nodes":{
-      "eos/skill/demo/joint_delta":{"node_type":"eos.skill.demo.joint_delta@v0.2"},
-      "eos/dispatcher/arm/delta":{"node_type":"eos.dispatcher.arm.delta@v0.2","inputs":{"delta":{"node":"eos/skill/demo/joint_delta","output":"delta"}}},
-      "eos/hardware/mock/arm":{"node_type":"eos.hardware.mock.arm@v0.2","inputs":{"delta":{"node":"eos/dispatcher/arm/delta","output":"delta"}}}
-    }});
-    let new = migrate_030(&old).unwrap();
-    assert_eq!(new["eos_instances"]["primary"]["robot_id"], "r1");
-    assert_eq!(
-      new["nodes"]["eos/primary/hardware/mock/arm"]["inputs"]["delta"]["node"],
-      "eos/primary/dispatcher/parts/control"
-    );
-    assert_eq!(
-      new["nodes"]["eos/primary/hardware/mock/arm"]["inputs"]["delta"]["output"],
-      "arm"
-    );
-    assert_eq!(
-      new["nodes"]["eos/primary/dispatcher/parts/control"]["settings"]["parts"][0]["hardware_input"],
-      "delta"
     );
   }
 }

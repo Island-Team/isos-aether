@@ -2,13 +2,13 @@
 
 [中文][doc:sdk.node.saved-instances:zh] | [API][doc:interfaces] > Saved node instances
 
-Workbench displays the saved slash path as **Node type** and the versioned dotted identifier as **Definition**. Graph format `0.2.1` retains the `node_type` field for the definition ID. Existing graphs and their connections need no rewrite. The saved graph also carries the package selections and requirements used to admit the deployment.
+Workbench shows the saved slash path as **Node path** and the versioned dotted identifier as **Node type**. Graph format `0.2.2` retains the `node_type` field for the definition ID. The saved graph also carries the package selections and requirements used to admit the deployment.
 
 <a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
 ## Saved node instance
 
-Graph format `0.2.1` has one top-level `nodes` object, plus `robots`, `eos_instances` and [requirements](#doc-sdk-node-requirements). IsOS and EI keys have four nonempty segments; EOS keys have five, including the declared EOS instance. Software-only graphs declare an empty `eos_instances` object. All segments use registered identifier rules. The key is the sole node instance identity; an `id` field or a top-level `cores` object is rejected. `node_type` selects a registered `<core>.<layer>.<group>.<type>@v0.2` at that exact placement. JSON and TOML both use the whole path as one map key; TOML quotes it, for example `[nodes."eos/primary/dispatcher/parts/control"]`. Node type and package versions remain independent of graph format.
+Graph format `0.2.2` has one top-level `nodes` object, plus `robot`, `eos_instances` and [requirements](#doc-sdk-node-requirements). IsOS and EI keys have four nonempty segments; EOS keys have five, including the declared EOS instance. Software-only graphs declare an empty `eos_instances` object. All segments use registered identifier rules. The key is the sole node instance identity; an `id` field or a top-level `cores` object is rejected. `node_type` selects a registered `<core>.<layer>.<group>.<type>@v0.2` at that exact placement. JSON and TOML both use the whole path as one map key; TOML quotes it, for example `[nodes."eos/primary/dispatcher/parts/control"]`. Node type and package versions remain independent of graph format.
 
 | Field | Meaning |
 | --- | --- |
@@ -31,7 +31,7 @@ Owner-specific instance fields are validated by the selected owner. For example,
 
 ## Graph requirements
 
-Saved graph `0.2.1` requires a top-level `requirements` object. It declares the supported IsOS product range and one package selector per required ID: an exact numeric release or the registered development `source` selector.
+Saved graph `0.2.2` requires a top-level `requirements` object. It declares the supported IsOS product range and one package selector per required ID: an exact numeric release or the registered development `source` selector.
 
 ```json
 {
@@ -57,9 +57,9 @@ Lineage schema `0.1.2` selects the UUID store for the entire closure. Each entry
 
 <a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a>
 
-## Robot-bound graph `0.2.1`
+## Robot-bound graph `0.2.2`
 
-Graph `0.2.1` retains a nonempty `robots` map and a nonempty `eos_instances` map beside the flat `nodes` map. A robot key is a canonical 1–48 character ASCII identifier; its value requires a nonblank `name` and may carry an `id` only when it equals the key. An EOS instance key follows the same identifier rule, and its value requires `robot_id`, naming a declared robot, and optionally declares `pools` and `pool_budget_bytes` following the [EOS pool contract][doc:sdk.eos.pools]. Each EOS node belongs to one instance, and each instance names one robot. Check, Apply and Run currently admit one EOS instance per deployment. See [IsOS runtime design][doc:design.isos.runtime] for the topology boundary.
+Graph `0.2.2` requires a top-level `robot` object. Its `id` is a canonical 1–48 character ASCII identifier and its `name` is nonblank. The optional `hardware` map holds hardware bindings for this robot. An EOS instance key follows the same identifier rule, and its value can declare `pools` and `pool_budget_bytes` following the [EOS pool contract][doc:sdk.eos.pools]. Each EOS node belongs to its declared instance. Check, Apply and Run admit at most one EOS instance per deployment. See [IsOS runtime design][doc:design.isos.runtime] for the topology boundary.
 
 IsOS and EI node paths keep four segments. EOS node paths add the instance segment: `eos/<instance>/<layer>/<group>/<id>`. The registered type still uses `eos.<layer>.<group>.<type>@v0.2`; the instance segment does not change type identity. A saved edge names the full path. EOS local edges may connect only nodes in the same instance; cross-instance cooperation is outside Dispatcher. The graph validator rejects a missing instance, wrong placement, cross-instance local edge, and a dispatcher part bound outside its instance. It checks named part ports against the exact registered hardware command input and requires that hardware input to reference the selected dispatcher output. One hardware node has one dispatcher owner per run. The multi-part control Dispatcher additionally declares a `request` input and `receipt` output; these names are reserved and cannot be selected part names. Its request consumes a typed command envelope from a local EOS interface or skill, while the receipt uses its separately qualified cross-core route. Static ports retain their catalog contracts alongside the hardware-derived part ports. Single-part Dispatcher nodes retain their existing `command` interface.
 
@@ -67,26 +67,23 @@ This excerpt shows the robot and EOS instance maps in a single-EOS graph. The de
 
 ```json
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "requirements": {
     "isos_min_inclusive": "0.2.2",
     "isos_max_exclusive": "0.2.3",
     "packages": {}
   },
-  "robots": {
-    "robot-a": {
-      "name": "Robot A"
-    }
+  "robot": {
+    "id": "robot-a",
+    "name": "Robot A"
   },
   "eos_instances": {
-    "primary": {
-      "robot_id": "robot-a"
-    }
+    "primary": {}
   }
 }
 ```
 
-The selected EOS instance runs in an EOS owner process. A Dispatcher serves only parts within that instance and therefore one robot. Different Dispatchers may divide one robot's parts, while fleet-wide scheduling and cooperation remain outside Dispatcher.
+The selected EOS instance runs in an EOS owner process. A Dispatcher serves only parts within that instance and therefore one robot. Different Dispatchers may divide one robot's parts.
 
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors.md#doc-contract-node-source>

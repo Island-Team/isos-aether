@@ -183,14 +183,6 @@
     "id": "ei.contracts.northbound.skills_snapshot.v2",
     "sha256": "daf6011c433c6444aada34d7c552f3333d4d57b6b413a2bf75fbfaf1e6255989"
   },
-  "status_BackendStatus.v1.json": {
-    "id": "ei.contracts.northbound.status.BackendStatus.v1",
-    "sha256": "21e61c29973e54b414e885b46a3002a04218e46f8cd41128eb7c9ba83dd231f2"
-  },
-  "status_BackendStatusFrame.v1.json": {
-    "id": "ei.contracts.northbound.status.BackendStatusFrame.v1",
-    "sha256": "f4b7e40392638993457e5ff9a59bcbeefa704b57a72fdeca02a26ad661c8c0d8"
-  },
   "status_ServerStatus.v1.json": {
     "id": "ei.contracts.northbound.status.ServerStatus.v1",
     "sha256": "609cbbfe15696c37ec4b9dfb4bab960e19f8bd643ec8a94091c62676b774bac9"

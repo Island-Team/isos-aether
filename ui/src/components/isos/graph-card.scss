@@ -1,0 +1,325 @@
+@use '../../styles/variables' as *;
+
+// The card surface is painted in sections so a notch reveals the actual canvas.
+.node-graph-card {
+  --node-group: var(--node-group-light);
+  --canvas-card-accent: var(--node-layer);
+  position: relative;
+  isolation: isolate;
+  min-width: 240px;
+  max-width: 300px;
+}
+.node-graph-card__body,
+.node-graph-card__endpoint,
+.node-graph-card__no-ports,
+.node-graph-card__ports::after {
+  background: var(--canvas-card-surface);
+}
+.node-graph-card__body {
+  padding: 9px 10px;
+  border-radius: var(--canvas-card-radius) var(--canvas-card-radius) 0 0;
+  > strong {
+    display: block;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+  }
+}
+.node-graph-card__path {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+}
+.node-graph-card__endpoint-warning {
+  margin: 5px 0;
+  color: var(--error);
+  font-size: 0.74rem;
+  overflow-wrap: anywhere;
+}
+[data-theme='dark'] .node-graph-card {
+  --node-group: var(--node-group-dark);
+}
+.node-graph-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.node-graph-card:hover,
+.node-graph-card[data-layer-hover],
+.node-graph-card:focus-within {
+  z-index: 5;
+}
+.node-graph-card:is(:hover, [data-layer-hover]):not(.node-graph-card--selected) {
+  --canvas-card-surface: color-mix(in srgb, var(--node-layer) 30%, var(--bg-elevated));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--node-layer) 50%, transparent));
+}
+.node-graph-card--error {
+  outline: 3px solid var(--error);
+  outline-offset: 2px;
+}
+.node-graph-card--selected {
+  --canvas-card-surface: color-mix(in srgb, var(--node-layer) 42%, var(--bg-elevated));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--node-layer) 65%, transparent));
+}
+.node-graph-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+.node-graph-card__badges span {
+  padding: 1px 5px;
+  color: var(--text-secondary);
+  font-size: 0.62rem;
+  overflow-wrap: anywhere;
+}
+.node-graph-card__command-route {
+  display: block;
+  margin: 5px 0;
+  padding: 3px 6px;
+  border-left: 3px solid #087f8c;
+  background: color-mix(in srgb, #087f8c 10%, transparent);
+  color: var(--text-primary);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.node-graph-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.node-graph-card__actions button {
+  min-height: 30px;
+  padding: 3px $control-padding-inline;
+  font-size: 0.72rem;
+}
+.node-graph-card__result {
+  display: block;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .node-graph-card__actions button {
+    min-height: 44px;
+  }
+}
+
+.node-graph-card--compatible {
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 0 12px var(--primary-glow);
+}
+
+.node-graph-card__ports {
+  --port-size: 10px;
+  --port-notch: 5px;
+}
+
+.node-graph-card__ports::after,
+.node-graph-card__no-ports {
+  display: block;
+  min-height: 9px;
+  border-radius: 0 0 var(--canvas-card-radius) var(--canvas-card-radius);
+}
+.node-graph-card__ports::after {
+  content: '';
+}
+.node-graph-card__no-ports {
+  padding: 0 10px 10px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-style: italic;
+}
+.node-graph-card__endpoint {
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.node-graph-card__pair {
+  display: flex;
+}
+.node-graph-card--mirrored .node-graph-card__pair {
+  flex-direction: row-reverse;
+}
+.node-graph-card__side {
+  --side: left;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  &[data-side='right'] {
+    --side: right;
+    text-align: right;
+  }
+  &::after {
+    content: '';
+    flex: 1;
+  }
+}
+.node-graph-card__side::after,
+.graph-port::before {
+  background: var(--canvas-card-surface);
+}
+.graph-port {
+  --port: #64748b;
+  position: relative;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  span,
+  code,
+  small {
+    display: block;
+  }
+  span {
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: var(--node-group);
+  }
+  small {
+    color: var(--text-secondary);
+    font-size: 0.64rem;
+  }
+  &[data-shape='notch']::before {
+    mask-image: radial-gradient(
+      circle at var(--side) center,
+      transparent var(--port-notch),
+      black calc(var(--port-notch) + 0.5px)
+    );
+  }
+
+  // Keep the connection target larger than the painted port.
+  .graph-port-handle {
+    width: var(--port-size);
+    height: var(--port-size);
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+
+    &::before {
+      content: '';
+      width: var(--port-size);
+      height: var(--port-size);
+      border-radius: 50%;
+      background: var(--port);
+      pointer-events: none;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+  }
+  .react-flow__handle-left {
+    left: calc(var(--port-size) / -2);
+  }
+  .react-flow__handle-right {
+    right: calc(var(--port-size) / -2);
+  }
+
+  &[data-shape='notch'] .react-flow__handle-left {
+    left: var(--port-notch);
+    --port-shift: calc(-1 * var(--port-size));
+  }
+  &[data-shape='notch'] .react-flow__handle-right {
+    right: var(--port-notch);
+    --port-shift: var(--port-size);
+  }
+  &[data-shape='notch'] .react-flow__handle::before {
+    box-sizing: border-box;
+    border: 2px solid var(--port);
+    background: transparent;
+    clip-path: inset(0 0 0 50%);
+    transform: translateX(var(--port-shift));
+  }
+  &[data-shape='notch'] .react-flow__handle-right::before {
+    clip-path: inset(0 50% 0 0);
+  }
+
+  &[data-shape='notch'] .react-flow__handle::after {
+    transform: translateX(calc(var(--port-shift) / 2));
+  }
+
+  &[data-endpoint='service'] {
+    --socket-height: calc(2 * var(--port-size));
+  }
+  &[data-endpoint='action'] {
+    --socket-height: calc(3 * var(--port-size));
+  }
+
+  &[data-endpoint] {
+    .react-flow__handle {
+      height: var(--socket-height);
+    }
+    .react-flow__handle::before {
+      display: none;
+    }
+    .graph-port__socket {
+      width: var(--port-size);
+      max-width: none;
+      transform: translateX(var(--port-shift));
+      height: var(--socket-height);
+      pointer-events: none;
+    }
+    .react-flow__handle-right .graph-port__socket {
+      transform: translateX(var(--port-shift)) scaleX(-1);
+    }
+    .graph-port__response {
+      margin-top: 3px;
+      code {
+        display: inline;
+        color: var(--text);
+      }
+    }
+  }
+  &[data-endpoint]::before {
+    mask-image: radial-gradient(
+      circle at var(--side) calc(50% - (var(--socket-height) - var(--port-size)) / 2),
+      transparent var(--port-notch),
+      black calc(var(--port-notch) + 0.5px)
+    );
+  }
+  &.node-graph-port-delivery--declaration .react-flow__handle::before {
+    outline: 1px dashed var(--text);
+    outline-offset: 1px;
+  }
+}
+
+.graph-port-handle:is(:hover, :focus-visible, [data-layer-hover], .connecting, .valid, [data-compatible]) {
+  filter: drop-shadow(0 0 4px var(--primary)) drop-shadow(0 0 2px var(--port, var(--primary)));
+}
+
+.graph-port-handle[data-compatible]::before {
+  outline: 1px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.node-graph-via {
+  min-width: 72px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-hover);
+  border-radius: $radius-sm;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font: 600 $font-size-caption $font-mono;
+  text-align: center;
+  cursor: default;
+
+  .graph-port-handle {
+    pointer-events: none;
+    background: var(--primary);
+  }
+}
+
+.node-graph-via:hover .graph-port-handle {
+  filter: drop-shadow(0 0 4px var(--primary));
+}

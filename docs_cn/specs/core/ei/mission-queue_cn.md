@@ -77,7 +77,7 @@ stateDiagram-v2
 
 **Plan。** `MissionPlan` 包含 `plan_id`、标题、修订、计划状态、结果／原因、有序 `steps` 及递归 `subplans`。规划器在每个屏障后及结束时将活动 `PlanRecord` 同步到该结构。
 
-**步骤。** `MissionStep` 包含 `index`（≥1）、可选稳定 `id`、`state`（`StepState`：`pending -> executing -> verifying -> done | failed`）、`required`、`after`、`terminal`、`evidence`、`result`／`reason` 及 `actions` 列表。校验器要求同一步中的 `robot_id` 只出现一次，动作索引唯一并按序排列。
+**步骤。** `MissionStep` 包含 `index`（≥1）、可选稳定 `id`、`state`（`StepState`：`pending -> executing -> verifying -> done | failed`）、`required`、`after`、`terminal`、`evidence`、`result`／`reason` 及 `actions` 列表。每步最多包含一个动作。同一 Mission 的所有动作必须指向同一个机器人。
 
 **动作。** `MissionAction` 包含 `index`（≥1）、显式非空 `robot_id`（绝不从动作名称推断）、`action`、`arguments`、`intent`、`state`（`ActionState`：`pending`、`executing`、`done` 或 `failed`）、`result`、`reason`。
 

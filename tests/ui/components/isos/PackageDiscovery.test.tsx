@@ -5,7 +5,18 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { InstalledPackage } from '@/services/isos/node-graph';
 import { PackageDiscovery } from '@/components/isos/PackageDiscovery';
 
-const mocks = vi.hoisted(() => ({ search: vi.fn(), release: vi.fn(), sources: vi.fn(), index: vi.fn(), indexRelease: vi.fn(), refresh: vi.fn(), refreshAll: vi.fn(), settings: vi.fn(), add: vi.fn(), remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  search: vi.fn(),
+  release: vi.fn(),
+  sources: vi.fn(),
+  index: vi.fn(),
+  indexRelease: vi.fn(),
+  refresh: vi.fn(),
+  refreshAll: vi.fn(),
+  settings: vi.fn(),
+  add: vi.fn(),
+  remove: vi.fn(),
+}));
 vi.mock('@/services/isos/node-graph', () => ({
   searchPackageCatalog: mocks.search,
   getCatalogRelease: mocks.release,
@@ -40,7 +51,9 @@ it('searches through the local catalog, inspects the exact release and selects i
 
   await act(async () => root.render(<PackageDiscovery lang="en" onSelect={select} />));
   const click = async (text: string): Promise<void> => {
-    const button = Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent === text);
+    const button = Array.from(container.querySelectorAll('button')).find(
+      (entry) => entry.textContent === text,
+    );
     expect(button).toBeDefined();
     await act(async () => button?.click());
   };
@@ -62,7 +75,15 @@ it('searches through the local catalog, inspects the exact release and selects i
 it('reports each batch outcome, keeps a failed Center browsable and reloads a refreshed selection from cache', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const now = Math.floor(Date.now() / 1000);
-  const lab = { source: 'lab', revision: 4, generated_at: now - 600, expires_at: now + 3600, expired: false, stale: true, last_success_at: now - 540 };
+  const lab = {
+    source: 'lab',
+    revision: 4,
+    generated_at: now - 600,
+    expires_at: now + 3600,
+    expired: false,
+    stale: true,
+    last_success_at: now - 540,
+  };
   const mirror = { ...lab, source: 'mirror', revision: 8, stale: false };
   const camera = { id: 'vendor/camera', version: '1.2.3' };
   const range = { id: 'vendor/range', version: '2.1.0' };
@@ -70,32 +91,50 @@ it('reports each batch outcome, keeps a failed Center browsable and reloads a re
   mocks.index
     .mockResolvedValueOnce({ index: lab, items: [camera], next_offset: null })
     .mockResolvedValueOnce({ index: mirror, items: [range], next_offset: null });
-  mocks.refreshAll.mockResolvedValue({ sources: [
-    { source: 'lab', status: 'failed', index: lab, error: { code: 'refresh_failed', message: 'Refresh failed' } },
-    { source: 'mirror', status: 'refreshed', index: mirror },
-    { source: 'new', status: 'failed', index: null, error: { code: 'refresh_failed', message: 'Refresh failed' } },
-  ] });
+  mocks.refreshAll.mockResolvedValue({
+    sources: [
+      {
+        source: 'lab',
+        status: 'failed',
+        index: lab,
+        error: { code: 'refresh_failed', message: 'Refresh failed' },
+      },
+      { source: 'mirror', status: 'refreshed', index: mirror },
+      {
+        source: 'new',
+        status: 'failed',
+        index: null,
+        error: { code: 'refresh_failed', message: 'Refresh failed' },
+      },
+    ],
+  });
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
   try {
     await act(async () => root.render(<PackageDiscovery lang="en" onSelect={vi.fn()} />));
     const center = container.querySelector('select')!;
-    const select = (value: string) => act(async () => {
-      center.value = value;
-      center.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    const click = (label: string) => act(async () => {
-      const button = Array.from(container.querySelectorAll('button')).find((element) => element.textContent === label)!;
-      button.click();
-    });
+    const select = (value: string) =>
+      act(async () => {
+        center.value = value;
+        center.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    const click = (label: string) =>
+      act(async () => {
+        const button = Array.from(container.querySelectorAll('button')).find(
+          (element) => element.textContent === label,
+        )!;
+        button.click();
+      });
     await select('lab');
     await click('Search');
     await click('Refresh all signed indices');
     const rows = container.querySelectorAll('[aria-label="Signed index refresh results"] li');
     expect(rows).toHaveLength(3);
     expect(rows[0].textContent).toContain('labRefresh failedRetained revision 4');
-    expect(rows[0].querySelector('time')?.dateTime).toBe(new Date(lab.last_success_at * 1000).toISOString());
+    expect(rows[0].querySelector('time')?.dateTime).toBe(
+      new Date(lab.last_success_at * 1000).toISOString(),
+    );
     expect(rows[1].textContent).toBe('mirrorRefreshedRevision 8');
     expect(rows[2].textContent).toBe('newRefresh failedNo verified index');
     expect(container.textContent).toContain(camera.id);
@@ -105,15 +144,22 @@ it('reports each batch outcome, keeps a failed Center browsable and reloads a re
     await click('Refresh all signed indices');
     expect(mocks.refreshAll).toHaveBeenCalledTimes(2);
     expect(mocks.refresh).not.toHaveBeenCalled();
-    expect(mocks.index).toHaveBeenLastCalledWith('mirror', '', 0, expect.any(AbortSignal), false, {});
+    expect(mocks.index).toHaveBeenLastCalledWith(
+      'mirror',
+      '',
+      0,
+      expect.any(AbortSignal),
+      false,
+      {},
+    );
     expect(container.textContent).toContain(range.id);
     mocks.indexRelease.mockResolvedValueOnce({ index: mirror, release: range });
     await click('Release details');
     expect(container.textContent).toContain('Use this release');
 
-    mocks.refreshAll.mockResolvedValueOnce({ sources: [
-      { source: 'mirror', status: 'failed', index: null },
-    ] });
+    mocks.refreshAll.mockResolvedValueOnce({
+      sources: [{ source: 'mirror', status: 'failed', index: null }],
+    });
     await click('Refresh all signed indices');
     expect(container.textContent).toContain('No verified index');
     expect(container.textContent).not.toContain(range.id);
@@ -126,8 +172,22 @@ it('reports each batch outcome, keeps a failed Center browsable and reloads a re
 it('uses signed filters across pages and shows exact release history and source-specific installations', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const now = Math.floor(Date.now() / 1000);
-  const index = { source: 'lab', revision: 7, generated_at: now - 60, expires_at: now + 3600, expired: false, stale: false };
-  const camera = { id: 'vendor/camera', version: '1.2.3', publisher: 'vendor', owners: ['eos'], contributions: ['type'], availability: { state: 'compatible' } };
+  const index = {
+    source: 'lab',
+    revision: 7,
+    generated_at: now - 60,
+    expires_at: now + 3600,
+    expired: false,
+    stale: false,
+  };
+  const camera = {
+    id: 'vendor/camera',
+    version: '1.2.3',
+    publisher: 'vendor',
+    owners: ['eos'],
+    contributions: ['type'],
+    availability: { state: 'compatible' },
+  };
   const older = { id: 'vendor/legacy-camera', version: '1.0.0' };
   const versions = [camera, older];
   mocks.sources.mockResolvedValue({ sources: ['lab', 'other'] });
@@ -138,44 +198,85 @@ it('uses signed filters across pages and shows exact release history and source-
   mocks.refresh.mockResolvedValue({});
   mocks.indexRelease
     .mockResolvedValueOnce({
-      index, discovery: camera, versions, release: {
-        ...camera, source_url: 'https://github.com/vendor/camera',
+      index,
+      discovery: camera,
+      versions,
+      release: {
+        ...camera,
+        source_url: 'https://github.com/vendor/camera',
         release_url: 'https://github.com/vendor/camera/releases/tag/v1.2.3',
         assets: [{ os: 'linux', arch: 'x86_64', libc: 'glibc>=2.39' }],
         dependencies: [{ id: 'vision/support', version: '2.0.1' }],
-        node_contributions: { node_types: [{ id: 'vision.camera' }], data_types: [{ id: 'vision.frame', version: '1.2' }] },
+        node_contributions: {
+          node_types: [{ id: 'vision.camera' }],
+          data_types: [{ id: 'vision.frame', version: '1.2' }],
+        },
         compatibility: { required_owner_capabilities: [{ owner: 'eos', capability: 'native.v1' }] },
       },
     })
     .mockResolvedValueOnce({
-      index, versions, discovery: { ...older, availability: { state: 'incompatible', reason: 'no_matching_asset' } },
-      release: { ...older, source_url: 'https://github.com@outside.example/vendor/camera', release_url: 'javascript:alert(1)' },
+      index,
+      versions,
+      discovery: { ...older, availability: { state: 'incompatible', reason: 'no_matching_asset' } },
+      release: {
+        ...older,
+        source_url: 'https://github.com@outside.example/vendor/camera',
+        release_url: 'javascript:alert(1)',
+      },
     });
   const receipt = (source: string, version: string): InstalledPackage => ({
-    schema_version: 2, id: camera.id, version, source_commit: null, asset_sha256: null, local_link: null,
-    center: { source, key_id: 'a'.repeat(64), revision: 1, snapshot_sha256: 'b'.repeat(64), expires_at: now + 3600 },
+    schema_version: 2,
+    id: camera.id,
+    version,
+    source_commit: null,
+    asset_sha256: null,
+    local_link: null,
+    center: {
+      source,
+      key_id: 'a'.repeat(64),
+      revision: 1,
+      snapshot_sha256: 'b'.repeat(64),
+      expires_at: now + 3600,
+    },
   });
-  const installed = [receipt('lab', '1.1.0'), receipt('other', '9.9.9'), { ...receipt('lab', '8.8.8'), available: false }];
+  const installed = [
+    receipt('lab', '1.1.0'),
+    receipt('other', '9.9.9'),
+    { ...receipt('lab', '8.8.8'), available: false },
+  ];
   const choose = vi.fn();
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await act(async () => root.render(<PackageDiscovery lang="en" installed={installed} onSelect={choose} />));
-    const button = (name: string) => [...container.querySelectorAll('button')].find((entry) => entry.textContent === name)!;
+    await act(async () =>
+      root.render(<PackageDiscovery lang="en" installed={installed} onSelect={choose} />),
+    );
+    const button = (name: string) =>
+      [...container.querySelectorAll('button')].find((entry) => entry.textContent === name)!;
     const click = (name: string) => act(async () => button(name).click());
-    const select = (input: HTMLSelectElement, value: string) => act(async () => {
-      input.value = value;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const select = (input: HTMLSelectElement, value: string) =>
+      act(async () => {
+        input.value = value;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
     await select(container.querySelector('#isos-discover-center')!, 'lab');
     const filterSelects = container.querySelectorAll<HTMLSelectElement>('fieldset select');
     await select(filterSelects[0], 'eos');
     await select(filterSelects[1], 'type');
-    await act(async () => container.querySelector<HTMLInputElement>('fieldset input[type="checkbox"]')!.click());
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('fieldset [role="switch"]')!.click(),
+    );
     const filters = { owner: 'eos', contribution: 'type', compatible_only: true };
     await click('Search');
-    expect(mocks.index).toHaveBeenLastCalledWith('lab', '', 0, expect.any(AbortSignal), true, filters);
+    expect(mocks.index).toHaveBeenLastCalledWith(
+      'lab',
+      '',
+      0,
+      expect.any(AbortSignal),
+      true,
+      filters,
+    );
     expect(container.textContent).toContain('Installed · 1.1.0');
     expect(container.textContent).toContain('Publisher · vendor · lab');
     expect(container.textContent).toContain('Payload type');
@@ -185,9 +286,23 @@ it('uses signed filters across pages and shows exact release history and source-
 
     await select(filterSelects[0], 'ei');
     await click('Next page');
-    expect(mocks.index).toHaveBeenLastCalledWith('lab', '', 20, expect.any(AbortSignal), true, filters);
+    expect(mocks.index).toHaveBeenLastCalledWith(
+      'lab',
+      '',
+      20,
+      expect.any(AbortSignal),
+      true,
+      filters,
+    );
     await click('Refresh signed index');
-    expect(mocks.index).toHaveBeenLastCalledWith('lab', '', 0, expect.any(AbortSignal), false, filters);
+    expect(mocks.index).toHaveBeenLastCalledWith(
+      'lab',
+      '',
+      0,
+      expect.any(AbortSignal),
+      false,
+      filters,
+    );
 
     await click('Release details');
     expect(container.textContent).toContain('vision/support@2.0.1');
@@ -196,15 +311,23 @@ it('uses signed filters across pages and shows exact release history and source-
     expect(container.textContent).toContain('vision.frame@v1.2');
     expect(container.textContent).toContain('linux/x86_64 · glibc>=2.39');
     expect([...container.querySelectorAll('a')].map((link) => link.href)).toEqual([
-      'https://github.com/vendor/camera', 'https://github.com/vendor/camera/releases/tag/v1.2.3',
+      'https://github.com/vendor/camera',
+      'https://github.com/vendor/camera/releases/tag/v1.2.3',
     ]);
     await click('Use this release');
     expect(choose).toHaveBeenCalledWith(camera.id, camera.version, 'lab');
 
     const history = container.querySelector<HTMLSelectElement>('.isos-discovery__history select')!;
     await select(history, `${older.id}@${older.version}`);
-    expect(mocks.indexRelease).toHaveBeenLastCalledWith('lab', older.id, older.version, expect.any(AbortSignal));
-    expect([...history.options].map((option) => option.value)).toEqual([camera, older].map((pin) => `${pin.id}@${pin.version}`));
+    expect(mocks.indexRelease).toHaveBeenLastCalledWith(
+      'lab',
+      older.id,
+      older.version,
+      expect.any(AbortSignal),
+    );
+    expect([...history.options].map((option) => option.value)).toEqual(
+      [camera, older].map((pin) => `${pin.id}@${pin.version}`),
+    );
     expect(container.textContent).toContain('No matching host asset');
     expect(container.querySelector('a')).toBeNull();
     expect(button('Use this release').disabled).toBe(true);
@@ -213,12 +336,24 @@ it('uses signed filters across pages and shows exact release history and source-
   }
 });
 
-
 it('preserves expired offline results, refreshes explicitly and selects the exact Center', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const camera = { id: 'vendor/camera', version: '1.2.3', description: 'Camera input' };
-  const index = { source: 'lab', revision: 1, generated_at: 0, expires_at: 1, expired: true, stale: true };
-  const fresh = { ...index, revision: 2, expires_at: Math.floor(Date.now() / 1000) + 3600, expired: false, stale: false };
+  const index = {
+    source: 'lab',
+    revision: 1,
+    generated_at: 0,
+    expires_at: 1,
+    expired: true,
+    stale: true,
+  };
+  const fresh = {
+    ...index,
+    revision: 2,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    expired: false,
+    stale: false,
+  };
   mocks.sources.mockResolvedValue({ sources: ['lab'] });
   mocks.index.mockResolvedValueOnce({ index, items: [camera], next_offset: null });
   mocks.index.mockResolvedValueOnce({ index: fresh, items: [camera], next_offset: null });
@@ -231,7 +366,8 @@ it('preserves expired offline results, refreshes explicitly and selects the exac
   document.body.append(container);
   const root = createRoot(container);
   await act(async () => root.render(<PackageDiscovery lang="en" onSelect={select} />));
-  const button = (text: string) => Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent === text)!;
+  const button = (text: string) =>
+    Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent === text)!;
   const center = container.querySelector('select')!;
   await act(async () => {
     center.value = 'lab';
@@ -242,7 +378,9 @@ it('preserves expired offline results, refreshes explicitly and selects the exac
   expect(mocks.index).toHaveBeenCalledWith('lab', '', 0, expect.any(AbortSignal), true, {});
   await act(async () => button('Release details').click());
   expect(button('Use this release').disabled).toBe(true);
-  expect(container.textContent).toContain('You can browse it and must refresh before installation.');
+  expect(container.textContent).toContain(
+    'You can browse it and must refresh before installation.',
+  );
   await act(async () => button('Refresh signed index').click());
   expect(container.querySelector('[role="alert"]')?.textContent).toBe('Offline');
   expect(container.textContent).toContain('vendor/camera@1.2.3');
@@ -255,11 +393,15 @@ it('preserves expired offline results, refreshes explicitly and selects the exac
   await act(async () => root.unmount());
 });
 
-
 it('adds and removes a signed source while preserving selection when removal fails', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const key = '1'.repeat(64);
-  const fields = { id: 'lab', url: 'https://center.example', public_key: key, namespaces: ['vendor', 'community'] };
+  const fields = {
+    id: 'lab',
+    url: 'https://center.example',
+    public_key: key,
+    namespaces: ['vendor', 'community'],
+  };
   const lab = { ...fields, enabled: true, index_schema: 2, refresh_interval_seconds: 86400 };
   const disabled = { ...lab, id: 'old', enabled: false };
   mocks.sources.mockResolvedValue({ sources: [] });
@@ -269,14 +411,19 @@ it('adds and removes a signed source while preserving selection when removal fai
   mocks.add.mockResolvedValueOnce(lab);
   mocks.remove.mockRejectedValueOnce(new Error('Source is used as a mirror'));
   mocks.remove.mockResolvedValueOnce(lab);
-  mocks.index.mockResolvedValue({ items: [{ id: 'vendor/camera', version: '1.2.3' }], next_offset: null });
+  mocks.index.mockResolvedValue({
+    items: [{ id: 'vendor/camera', version: '1.2.3' }],
+    next_offset: null,
+  });
 
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
   await act(async () => root.render(<PackageDiscovery lang="en" onSelect={vi.fn()} />));
   const click = async (label: string) => {
-    const button = Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent === label || entry.getAttribute('aria-label') === label);
+    const button = Array.from(container.querySelectorAll('button')).find(
+      (entry) => entry.textContent === label || entry.getAttribute('aria-label') === label,
+    );
     expect(button).toBeDefined();
     await act(async () => button?.click());
   };

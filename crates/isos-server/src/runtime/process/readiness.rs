@@ -320,7 +320,7 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
             let action = if !enabled {
                 "Core is not enabled in the saved graph".into()
             } else if graph_admission_issue.is_some() {
-                "Use a valid 0.2.1 graph".into()
+                format!("Use a valid {} graph", graph_contract::SAVED_VERSION)
             } else if !compatible {
                 format!("Build {core} in this workspace and configure its binary directory")
             } else if !process_enabled {
@@ -428,7 +428,7 @@ mod tests {
   }
 
   #[test]
-  fn unsupported_graph_version_takes_priority_over_changed_binary_guidance() {
+  fn unsupported_graph_version_never_enables_its_owners() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
       config: temp.path().join("config"),
@@ -443,15 +443,10 @@ mod tests {
         )
         .unwrap();
     let status = report(&paths, "default", None);
-    let eos = &status["cores"][0];
-    assert!(eos["reason"].as_str().unwrap().contains("incompatible"));
-    assert!(
-      eos["action"]
-        .as_str()
-        .unwrap()
-        .contains("valid 0.2.1 graph")
-    );
-    assert!(status["cores"][1]["reason"].is_null());
+    assert_eq!(status["graph"]["version"], "2.0.0");
+    assert_eq!(status["graph"]["configured"], false);
+    assert_eq!(status["cores"][0]["enabled"], false);
+    assert_eq!(status["cores"][1]["enabled"], false);
   }
 
   #[test]
@@ -485,7 +480,7 @@ mod tests {
       qualification_projection: None,
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
+    let graph = crate::domain::graph::starter::test_draft_flat(&paths, "default").unwrap();
     let bytes = serde_json::to_vec_pretty(&graph).unwrap();
     crate::app::config::atomic_write(&paths.node_graph_path("default"), &bytes).unwrap();
     let saved = graph_contract::read(&paths.node_graph_path("default")).unwrap();
@@ -505,7 +500,7 @@ mod tests {
       qualification_projection: None,
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
+    let graph = crate::domain::graph::starter::test_draft_flat(&paths, "default").unwrap();
     let bytes = serde_json::to_vec_pretty(&graph).unwrap();
     crate::app::config::atomic_write(&paths.node_graph_path("default"), &bytes).unwrap();
     let prior = "a".repeat(64);
@@ -535,7 +530,7 @@ mod tests {
       qualification_projection: None,
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
+    let graph = crate::domain::graph::starter::test_draft_flat(&paths, "default").unwrap();
     let bytes = serde_json::to_vec_pretty(&graph).unwrap();
     crate::app::config::atomic_write(&paths.node_graph_path("default"), &bytes).unwrap();
     let saved = graph_contract::read(&paths.node_graph_path("default")).unwrap();

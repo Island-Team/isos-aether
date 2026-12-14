@@ -108,14 +108,14 @@ In the example graph, `isos/ui/button/trigger` is the instance path, and its `ac
 
 ## Versions
 
-[![Source version](https://img.shields.io/badge/source-0.2.2-175c79)](Cargo.toml) [![Release status](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![Graph format](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![License](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
+[![Source version](https://img.shields.io/badge/source-0.2.2-175c79)](Cargo.toml) [![Release status](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![Graph format](https://img.shields.io/badge/graph-0.2.2-467b65)][doc:versions.current-version-identities] [![License](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
 
 IsOS versions its artifacts and interfaces independently. When checking compatibility, verify the installed product, saved graph format, selected packages, and interfaces in use.
 
 | Identity | Current source value | Authority and meaning |
 | --- | --- | --- |
 | Unified product/source | `0.2.2` | The Rust workspace, Python distributions, and UI share this product version. |
-| Saved graph target | `0.2.1` | Flat nodes, robot/EOS instance bindings and graph requirements; old saved formats require explicit conversion. |
+| Saved graph target | `0.2.2` | Flat nodes, one robot, declared EOS instances, and graph requirements. |
 | Owner-local profile | `0.2.1` in current readers | IsOS projects each selected owner/instance into its accepted runtime representation. |
 | Node type suffix | `@v0.2` | Full registered type identity; suffix equality alone does not prove execution support. |
 | IsOS HTTP schema | `0.1.0` | Local client envelopes; distinct from schema-1 owner socket envelopes and schema-3 setup operations. |

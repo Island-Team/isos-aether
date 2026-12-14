@@ -633,7 +633,7 @@ pub fn apply_new(
     return Err(ApplyError::Diagnostic(diagnostic(
       "/version",
       "unsupported_graph_version",
-      "writer requires graph 0.2.1",
+      "writer requires saved graph 0.2.2",
     )));
   }
   let bytes = serde_json::to_vec_pretty(&graph)
@@ -748,25 +748,19 @@ pub fn pool_proposal(
   expected_revision: Option<&str>,
 ) -> Result<Proposal, ApplyError> {
   let bytes = read_pool(paths, pool_name)?;
-  let saved = graph_contract::parse(&bytes).map_err(ApplyError::Filesystem)?;
-  if expected_revision.is_some_and(|revision| saved.revision != revision) {
+  let revision = graph_contract::revision(&bytes);
+  if expected_revision.is_some_and(|expected| expected != revision) {
     return Err(ApplyError::Conflict(
       "graph pool revision changed; reload before applying".into(),
     ));
   }
   let raw: Value =
     serde_json::from_slice(&bytes).map_err(|error| ApplyError::Filesystem(error.into()))?;
-  if raw["version"] != graph_contract::SAVED_VERSION {
-    return Err(ApplyError::Diagnostic(diagnostic(
-      "/version",
-      "unsupported_graph_version",
-      "writer requires graph 0.2.1",
-    )));
-  }
+  let graph = graph_contract::to_saved_internal(&raw).map_err(ApplyError::Diagnostic)?;
   Ok(Proposal {
-    graph: saved.value,
+    graph,
     bytes,
-    revision: saved.revision,
+    revision,
     warnings: Vec::new(),
   })
 }
@@ -777,7 +771,7 @@ pub(crate) fn validate_source_file(
   deployment: &str,
   file: &Path,
 ) -> anyhow::Result<Prepared> {
-  let graph = process::normalize_source(&fs::read_to_string(file)?)?;
+  let graph = process::normalize_saved_source(&fs::read_to_string(file)?)?;
   let bytes = serde_json::to_vec_pretty(&graph)?;
   let proposal = Proposal {
     revision: graph_contract::revision(&bytes),
@@ -979,7 +973,7 @@ mod tests {
     paths.prepare().unwrap();
     let old = br#"{"version":"0.1.0","cores":{"eos":{}}}"#;
     config::atomic_write(&paths.node_graph_path("default"), old).unwrap();
-    let mut graph = json!({"version":"0.2.1","robots":{"default":{"name":"New deployment"}},"eos_instances":{"primary":{"robot_id":"default"}},"nodes":{}});
+    let mut graph = json!({"version":"0.2.2","robot":{"id":"default","name":"New deployment"},"eos_instances":{"primary":{}},"nodes":{}});
     super::super::requirements::refresh(&mut graph).unwrap();
     assert!(matches!(
       apply_new(&paths, "default", graph.clone(), ""),
@@ -1033,7 +1027,7 @@ mod tests {
     assert!(!path.exists(), "test home already has a graph");
     let bytes = fs::read(source).unwrap();
     let graph: Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(graph["version"], "0.2.1");
+    assert_eq!(graph["version"], graph_contract::SAVED_VERSION);
     let revision = graph_contract::revision(&bytes);
     let proposal = Proposal {
       graph,

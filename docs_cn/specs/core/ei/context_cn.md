@@ -150,17 +150,6 @@ USER: MISSION_TABLE empty
       Newest hearing (untrusted): bring me the red cup
 ```
 
-## Profile writer
-
-Profile writer 的 system 消息定义协调 profile 语法。动态消息包含原语目录、现有 profile、Mission 和最新校验反馈，不接收无关感知。
-
-```text
-SYSTEM: TOML profile contract
-USER: Primitives: base.navigate ...
-      Existing profiles: unavailable
-      Mission: inspect both stations
-```
-
 ## Mission、Plan 与线性历史
 
 1. `MISSION role=active` 表示当前目标和执行范围。

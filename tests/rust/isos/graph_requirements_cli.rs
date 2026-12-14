@@ -18,8 +18,8 @@ fn isos(home: &Path, args: &[&str]) -> Output {
 }
 
 fn graph() -> Value {
-  json!({"version":"0.2.1", "robots":{"robot":{"name":"Test robot"}},
-    "eos_instances":{"primary":{"robot_id":"robot"}},"nodes":{},
+  json!({"version":"0.2.2", "robot":{"id":"robot","name":"Test robot"},
+    "eos_instances":{"primary":{}},"nodes":{},
     "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{}}})
 }
 

@@ -41,6 +41,18 @@ pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) 
     }
     Err(error) => return Err(internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error)),
   };
+  let public_graph: Value = serde_json::from_slice(&bytes)
+    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+  if !graph_contract::is_saved(&public_graph)
+    || !public_graph["nodes"].is_object()
+    || public_graph.get("cores").is_some()
+  {
+    return Err(diagnostic_failure(
+      StatusCode::UNPROCESSABLE_ENTITY,
+      "unsupported saved graph format",
+      json!({"path":"/version","code":"unsupported_graph_version","message":"Opening requires a flat saved 0.2.2 graph"}),
+    ));
+  }
   let saved = graph_contract::parse(&bytes)
     .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
   if let Some(diagnostic) = graph_contract::version_diagnostic(&saved.value) {
@@ -84,11 +96,6 @@ pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) 
       crate::domain::graph::edge_admission::missing_input_warnings(&saved.value, catalog)
     })
     .unwrap_or_default();
-  let public_graph: Value = serde_json::from_slice(&bytes)
-    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
-  if !graph_contract::is_saved(&public_graph) {
-    diagnostics.push(json!({"path":"/version","code":"legacy_graph_version","message":"This graph is read-only. Create a current 0.2.1 profile to edit or Apply"}));
-  }
   ok(
     json!({"revision":saved.revision,"graph":public_graph,"pool_name":pool_name,"missing_file":false,
     "read_only":!diagnostics.is_empty(),"diagnostics":diagnostics,"warnings":warnings}),
@@ -265,7 +272,7 @@ pub(crate) async fn validate_connection(
     ));
   }
   graph_work(move || {
-    let graph = graph_contract::to_internal(&preview.graph).map_err(|diagnostic|
+    let graph = graph_contract::to_saved_internal(&preview.graph).map_err(|diagnostic|
       diagnostic_failure(StatusCode::UNPROCESSABLE_ENTITY, "invalid graph", json!(diagnostic)))?;
     let catalog = process::catalog_for_option_graph(&app.paths, &graph)
       .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
@@ -319,7 +326,7 @@ pub(crate) async fn validate_node_graph_inner(
 fn validate_node_graph_sync(app: &App, edit: NodeGraphValidation) -> ApiResult {
   if !graph_contract::is_saved(&edit.graph) {
     return ok(json!({"valid":false,"diagnostics":[
-      {"path":"/version","code":"unsupported_graph_version","message":"graph validation requires a flat saved 0.2.1 graph"}]}));
+      {"path":"/version","code":"unsupported_graph_version","message":"graph validation requires a flat saved 0.2.2 graph"}]}));
   }
   let bytes = serde_json::to_vec_pretty(&edit.graph)
     .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;

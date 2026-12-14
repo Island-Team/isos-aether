@@ -9,28 +9,76 @@ import type { NodeGraph, ProcessStatus } from '@/services/isos/node-graph';
 
 vi.mock('@/components/isos/IsosLogsPanel', () => ({ IsosLogsPanel: () => null }));
 const revision = 'a'.repeat(64);
-const status: ProcessStatus = { schema_version: '1.0.0', state: 'running', run_id_state: 'known', run_id: 'run-1', active_revision: revision, saved_revision: revision, processes: [] };
+const status: ProcessStatus = {
+  schema_version: '1.0.0',
+  state: 'running',
+  run_id_state: 'known',
+  run_id: 'run-1',
+  active_revision: revision,
+  saved_revision: revision,
+  processes: [],
+};
 const sender = 'isos/ui/text/outgoing';
 const receiver = 'isos/ui/text/incoming';
 const speaker = 'ei/bridge/output/voice';
-const send = { id: 'outgoing', node_type: 'isos.ui.text.speak_text@v0.2', label: '', description: '' };
-const hear = { id: 'incoming', node_type: 'isos.ui.text.hear_text@v0.2', label: '', description: '', inputs: { text: { node: speaker, output: 'speak_text' } } };
+const send = {
+  id: 'outgoing',
+  node_type: 'isos.ui.text.speak_text@v0.2',
+  label: '',
+  description: '',
+};
+const hear = {
+  id: 'incoming',
+  node_type: 'isos.ui.text.hear_text@v0.2',
+  label: '',
+  description: '',
+  inputs: { text: { node: speaker, output: 'speak_text' } },
+};
 const voice = { id: 'voice', node_type: 'ei.bridge.output.speak@v0.2', label: '', description: '' };
-const context = { id: 'scene', node_type: 'ei.cognition.context.environment@v0.2', label: '', description: '', inputs: { hear_text: { sources: [{ node: sender, output: 'text' }] } } };
+const context = {
+  id: 'scene',
+  node_type: 'ei.cognition.context.environment@v0.2',
+  label: '',
+  description: '',
+  inputs: { hear_text: { sources: [{ node: sender, output: 'text' }] } },
+};
 function graph(sending = true, receiving = true): NodeGraph {
   const nodes = { ...(sending && { outgoing: send }), ...(receiving && { incoming: hear }) };
-  return { version: '0.2.1', robot: { id: 'r', name: 'R' }, cores: {
-    isos: { layers: { ui: { groups: { text: { nodes } } } } },
-    ei: { layers: { cognition: { groups: { context: { nodes: { scene: context } } } }, bridge: { groups: { output: { nodes: { voice } } } } } },
-  } } as NodeGraph;
+  return {
+    version: '0.2.2',
+    robot: { id: 'r', name: 'R' },
+    cores: {
+      isos: { layers: { ui: { groups: { text: { nodes } } } } },
+      ei: {
+        layers: {
+          cognition: { groups: { context: { nodes: { scene: context } } } },
+          bridge: { groups: { output: { nodes: { voice } } } },
+        },
+      },
+    },
+  } as NodeGraph;
 }
-const snapshot = { run_id: 'run-1', revision, monitors: [
-  { monitor_path: 'isos/ui/text/other', source_path: speaker, messages: [{ message_id: 'other', source_id: speaker, text: 'Unrelated' }] },
-  { monitor_path: receiver, source_path: speaker, messages: [{ message_id: 'msg', source_id: speaker, text: 'Which room?' }] },
-] };
+const snapshot = {
+  run_id: 'run-1',
+  revision,
+  monitors: [
+    {
+      monitor_path: 'isos/ui/text/other',
+      source_path: speaker,
+      messages: [{ message_id: 'other', source_id: speaker, text: 'Unrelated' }],
+    },
+    {
+      monitor_path: receiver,
+      source_path: speaker,
+      messages: [{ message_id: 'msg', source_id: speaker, text: 'Which room?' }],
+    },
+  ],
+};
 const request = vi.fn(async (url: string, init: RequestInit) => {
   const body = init.body && JSON.parse(String(init.body));
-  const data = url.endsWith('/monitor/text') ? snapshot : { event_id: body.event_id, run_id: body.run_id, revision: body.active_revision };
+  const data = url.endsWith('/monitor/text')
+    ? snapshot
+    : { event_id: body.event_id, run_id: body.run_id, revision: body.active_revision };
   return { ok: true, json: async () => ({ schema_version: '0.1.0', ok: true, error: null, data }) };
 });
 let container: HTMLDivElement;
@@ -41,24 +89,44 @@ beforeEach(() => {
   vi.stubGlobal('fetch', request);
   request.mockClear();
   snapshot.run_id = 'run-1';
-  container = document.createElement('div'); document.body.appendChild(container);
+  container = document.createElement('div');
+  document.body.appendChild(container);
   root = createRoot(container);
 });
 afterEach(async () => {
-  await act(async () => root.unmount()); container.remove();
-  vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals();
+  await act(async () => root.unmount());
+  container.remove();
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 async function mount(selected: NodeGraph, process = status, visible = true): Promise<void> {
-  await act(async () => root.render(<GraphVision lang="en" graph={selected} status={process} revision={revision}
-    preferences={defaultPreferences()} onChange={() => undefined} visible={visible} />));
+  await act(async () =>
+    root.render(
+      <GraphVision
+        lang="en"
+        graph={selected}
+        status={process}
+        revision={revision}
+        preferences={defaultPreferences()}
+        onChange={() => undefined}
+        visible={visible}
+      />,
+    ),
+  );
 }
 async function sendText(value: string): Promise<void> {
   const field = container.querySelector('textarea')!;
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+      field,
+      value,
+    );
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await act(async () => container.querySelector<HTMLButtonElement>('.monitor-chat form button')!.click());
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('.monitor-chat form button')!.click(),
+  );
 }
 
 it('discovers separate endpoints in one floating chat and sends the unmodified text without Start', async () => {
@@ -69,7 +137,12 @@ it('discovers separate endpoints in one floating chat and sends the unmodified t
   await sendText('Kitchen\n餐厅');
   const writes = request.mock.calls.filter(([, init]) => init.body);
   expect(writes).toHaveLength(1);
-  expect(JSON.parse(String(writes[0][1].body))).toMatchObject({ node: sender, text: 'Kitchen\n餐厅', run_id: 'run-1', active_revision: revision });
+  expect(JSON.parse(String(writes[0][1].body))).toMatchObject({
+    node: sender,
+    text: 'Kitchen\n餐厅',
+    run_id: 'run-1',
+    active_revision: revision,
+  });
   await act(async () => vi.advanceTimersByTimeAsync(1000));
   expect(container.querySelectorAll('.monitor-chat li')).toHaveLength(2);
   expect(container.querySelector('li.is-outgoing')?.textContent).toContain('Kitchen');
@@ -104,7 +177,11 @@ it('receives without a composer and fences the saved revision', async () => {
   expect(container.textContent).not.toContain('Which room?');
 });
 it('does not guess a context when one sender has two targets', () => {
-  const entries = [{ path: sender, node: send }, { path: 'ei/cognition/context/a', node: context }, { path: 'ei/cognition/context/b', node: context }];
+  const entries = [
+    { path: sender, node: send },
+    { path: 'ei/cognition/context/a', node: context },
+    { path: 'ei/cognition/context/b', node: context },
+  ];
   expect(chatBindings(entries).senders).toEqual([]);
 });
 

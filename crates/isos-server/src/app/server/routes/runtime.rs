@@ -390,7 +390,7 @@ pub(crate) async fn core_setup_route(
         Value::Null,
       ));
     }
-    let graph = graph_contract::to_internal(&edit.graph).map_err(|diagnostic| {
+    let graph = graph_contract::to_saved_internal(&edit.graph).map_err(|diagnostic| {
       diagnostic_failure(
         StatusCode::UNPROCESSABLE_ENTITY,
         "invalid graph",

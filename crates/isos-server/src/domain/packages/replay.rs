@@ -26,7 +26,10 @@ pub(super) fn qualification_name(graph: &Value) -> Result<String> {
 /// Apply and run identity use canonical saved bytes, never the expanded reader view.
 pub(super) fn qualification_graph(graph: &Value) -> Result<Value> {
   if graph.get("eos_instances").is_some()
-    && matches!(graph["version"].as_str(), Some("0.3.1" | "0.2.1"))
+    && matches!(
+      graph["version"].as_str(),
+      Some("0.3.1" | graph_contract::SAVED_VERSION)
+    )
   {
     Ok(graph_contract::to_flat(&graph_contract::to_internal(
       graph,
@@ -39,8 +42,11 @@ pub(super) fn qualification_graph(graph: &Value) -> Result<Value> {
 fn service_owner(graph: &Value) -> Result<(String, Value)> {
   ensure!(
     graph.get("eos_instances").is_some()
-      && matches!(graph["version"].as_str(), Some("0.3.1" | "0.2.1")),
-    "service qualification requires a multi-EOS saved graph"
+      && matches!(
+        graph["version"].as_str(),
+        Some("0.3.1" | graph_contract::SAVED_VERSION)
+      ),
+    "service qualification requires a saved graph with EOS instances"
   );
   let saved = qualification_graph(graph)?;
   let instances = saved["eos_instances"]
@@ -1659,8 +1665,8 @@ mod tests {
 
   #[test]
   fn current_saved_and_internal_views_share_qualification_identity_and_owner() {
-    let mut saved = json!({"version":"0.2.1","robots":{"r":{"id":"r","name":"Robot"}},
-      "eos_instances":{"left":{"robot_id":"r"}},"nodes":{
+    let mut saved = json!({"version":"0.2.2","robot":{"id":"r","name":"Robot"},
+      "eos_instances":{"left":{}},"nodes":{
       "eos/left/hardware/camera/front":{"node_type":"eos.hardware.camera.device@v0.2",
         "settings":{"width_px":1280,"height_px":720},
         "adapter":{"package":{"id":"vendor/device","version":"0.2.1"}}}
@@ -1680,7 +1686,7 @@ mod tests {
       saved["nodes"]["eos/left/hardware/camera/front"]["settings"]
     );
     let mut multiple = saved.clone();
-    multiple["eos_instances"]["right"] = json!({"robot_id":"r"});
+    multiple["eos_instances"]["right"] = json!({});
     assert!(
       service_owner(&multiple)
         .unwrap_err()
@@ -1693,7 +1699,7 @@ mod tests {
       service_owner(&unsupported)
         .unwrap_err()
         .to_string()
-        .contains("multi-EOS saved graph")
+        .contains("saved graph with EOS instances")
     );
   }
 
@@ -1832,20 +1838,18 @@ mod tests {
     let directory = tempfile::tempdir().unwrap();
     let graph = directory.path().join("candidate.json");
     let node = |device| {
-      json!({"id":if device == "cam-0" {"front"} else {"rear"},"node_type":"eos.hardware.camera.device@v0.2",
+      json!({"node_type":"eos.hardware.camera.device@v0.2",
       "adapter":{"package":{"id":"vendor/device","version":"0.2.1"},"settings":{"service_instance":"native","device_id":device}}})
     };
-    let mut value = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":node("cam-0")}}}}}}}});
-    value["cores"]["ei"] = json!({"layers":{}});
-    value["cores"]["isos"] = json!({"layers":{}});
+    let mut value = json!({"version":graph_contract::SAVED_VERSION,"robot":{"id":"r","name":"R"},"eos_instances":{"primary":{}},
+      "nodes":{"eos/primary/hardware/camera/front":node("cam-0")}});
     fs::write(
       &graph,
       serde_json::to_vec(&graph_contract::to_flat(&value).unwrap()).unwrap(),
     )
     .unwrap();
     assert!(selected_service_instances(std::slice::from_ref(&graph), &release).is_err());
-    value["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["rear"] =
-      node("cam-1");
+    value["nodes"]["eos/primary/hardware/camera/rear"] = node("cam-1");
     fs::write(
       &graph,
       serde_json::to_vec(&graph_contract::to_flat(&value).unwrap()).unwrap(),
@@ -1855,8 +1859,8 @@ mod tests {
       selected_service_instances(std::slice::from_ref(&graph), &release).unwrap(),
       ["native"]
     );
-    value["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["rear"]["adapter"]["settings"]
-      ["device_id"] = json!("cam-0");
+    value["nodes"]["eos/primary/hardware/camera/rear"]["adapter"]["settings"]["device_id"] =
+      json!("cam-0");
     fs::write(
       &graph,
       serde_json::to_vec(&graph_contract::to_flat(&value).unwrap()).unwrap(),
@@ -1864,11 +1868,11 @@ mod tests {
     .unwrap();
     assert!(selected_service_instances(std::slice::from_ref(&graph), &release).is_err());
 
-    let nodes = &mut value["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"];
-    nodes["rear"] = node("cam-1");
-    nodes["auxiliary"] = node("cam-2");
-    nodes["auxiliary"]["id"] = json!("auxiliary");
-    nodes["auxiliary"]["adapter"]["settings"]["service_instance"] = json!("secondary");
+    let nodes = &mut value["nodes"];
+    nodes["eos/primary/hardware/camera/rear"] = node("cam-1");
+    nodes["eos/primary/hardware/camera/auxiliary"] = node("cam-2");
+    nodes["eos/primary/hardware/camera/auxiliary"]["adapter"]["settings"]["service_instance"] =
+      json!("secondary");
     fs::write(
       &graph,
       serde_json::to_vec(&graph_contract::to_flat(&value).unwrap()).unwrap(),

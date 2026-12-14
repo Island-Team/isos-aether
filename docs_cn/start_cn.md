@@ -53,6 +53,8 @@ isos --version
 
 **`isos upgrade [version]`。** 从配置的 GitHub 仓库下载平台包与校验值，经验证后用同一安装脚本暂存。
 
+切换到采用图格式 0.2.2 的版本前，使用原 IsOS manager 确认所有活动部署均已 Stop。若新 manager 启动时发现旧格式的活动运行记录，请用原 manager 完成 Stop。
+
 明确重启现有服务和部署后，才会使用新程序。
 
 <a id="doc-isos-development"></a><a id="开发模式从源码运行"></a>
@@ -99,7 +101,7 @@ isos deployment stop
 
 在工作台中打开已保存的 `demo` 图，执行 Check，再选择 Apply，最后选择 Run 启动。CLI 和工作台共用管理器操作。启动确认就绪后，在 Monitor 中查看运行状态，使用 Stop 结束部署。
 
-用 `run_id` 中的[部署 ID][doc:design.isos.runtime.deployment-id]标识运行，用图修订标识保存的准确图。如果绑定文件缺失，启动会查找与记录修订唯一匹配的文件。旧绑定可以使用唯一已知的 Apply 修订。若无唯一匹配项，请在工作台选择一张图。
+用 `run_id` 中的[部署 ID][doc:design.isos.runtime.deployment-id]标识运行，用图修订标识保存的准确图。如果绑定文件缺失，启动会查找与记录修订唯一匹配的文件。若无唯一匹配项，请在工作台选择一张图。
 
 <a id="doc-isos-cli"></a><a id="clients"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="doc-isos-first-use-debug-graph-nodes"></a><a id="可变数据目录"></a><a id="configuration"></a>
 
@@ -122,7 +124,7 @@ IsOS 使用随附默认值启动。各文件的用途与覆盖选择器见[配�
 Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。安装 IsOS 后，随附的演示可使用默认设置运行。
 
 1. 启动管理器并等待就绪，然后打开 `/en/isos` 或 `/cn/isos`，在 Home 检查配置及归属方就绪状态。
-2. 在 Graph 打开图库文件、配置节点，执行 Check 并保存。未保存修改仍是草稿。精确包与服务设置见[软件包配置][doc:packages.configure-and-compose]。
+2. 在控制层侧栏打开图库文件，通过节点库添加节点。选中节点后，先查看信息，再在下方编辑设置，再执行检查并保存。未保存修改仍是草稿。使用主平面、记忆平面和池平面组织较大的图。[画布平面][doc:design.isos.ui.webui]说明过孔如何显示跨平面连线。精确包与服务设置见[软件包配置][doc:packages.configure-and-compose]。
 3. Apply 已保存的图并 Run。
 4. 打开 [Monitor](#监控运行) 检查运行结果，然后 Stop。
 

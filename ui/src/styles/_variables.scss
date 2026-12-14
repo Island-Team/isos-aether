@@ -17,15 +17,26 @@ $radius-xl: 28px;
 $radius-full: 9999px;
 
 // Shared interactive control geometry.
-$control-height: 28px;
-$touch-target: 44px;
+$control-height: 30px;
+$site-header-height: 48px;
+$touch-target: $control-height;
 $control-padding-inline: 14px;
 
-// One shared UI face; keep system monospace for code and numeric diagnostics.
-$font-ui: 'Noto Sans SC', system-ui, sans-serif;
-$font-display: $font-ui;
+// Typography — editorial reading type, restrained UI sans, technical mono.
+$font-reading: 'Noto Serif SC', 'Songti SC', Georgia, 'Times New Roman', serif;
+$font-ui: 'Space Grotesk', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
+$font-display: $font-reading;
+$font-display-latin: Georgia, 'Noto Serif SC', 'Times New Roman', serif;
+$font-display-sans: $font-ui;
+$font-display-kai: $font-reading;
 $font-body: $font-ui;
-$font-mono: ui-monospace, monospace;
+$font-mono: 'JetBrains Mono', 'Space Grotesk', 'Fira Code', monospace;
+
+// Shared type sizes scale with the root font preference.
+$font-size-caption: 0.75rem;
+$font-size-control: 0.8125rem;
+$font-size-small: 0.875rem;
+$font-size-body: 1rem;
 
 // Breakpoints
 $breakpoints: (

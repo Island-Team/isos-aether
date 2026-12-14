@@ -2,8 +2,8 @@
 
 struct Observation {
   std::string json;
-  static constexpr isos::eos::Datatype datatype{"__DATATYPE__", "0.2",
-                                                "Canonical EOS arm status", "", 16384};
+  static constexpr isos::eos::Datatype datatype{"__DATATYPE__", "0.2", "Canonical EOS arm status",
+                                                "", 16384};
 
   static std::optional<Observation> decode_json(std::string_view text) {
     // The EOS owner validates the canonical schema before delivering this payload.

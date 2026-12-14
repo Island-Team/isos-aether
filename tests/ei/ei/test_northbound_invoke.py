@@ -54,7 +54,7 @@ class FakeLinks:
 
 
 def _gate(link: FakeLink) -> ActionExecutor:
-  registry = PrimitiveRegistry.from_contracts(["robot-a"])
+  registry = PrimitiveRegistry.from_contracts("robot-a")
   return ActionExecutor(
     registry,
     FakeLinks(link),  # type: ignore[arg-type]

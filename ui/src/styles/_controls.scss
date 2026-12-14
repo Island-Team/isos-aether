@@ -1,0 +1,461 @@
+@use 'buttons';
+@use 'variables' as *;
+
+@mixin selector-popup {
+  padding: 3px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  backdrop-filter: var(--panel-backdrop, blur(6px));
+  box-shadow: var(--shadow-lg);
+}
+
+// Applied to a text input or the container of a composite search field.
+@mixin underline {
+  border: 0;
+  border-block-end: 1px solid color-mix(in srgb, var(--primary) 65%, var(--border-hover));
+  border-radius: 0;
+  background: transparent;
+
+  &:focus,
+  &:focus-within {
+    border-block-end-color: var(--primary);
+    outline: none;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// Compact text fields shared by feature pages.
+@mixin field {
+  @include underline;
+  min-width: 0;
+  min-height: $control-height;
+  padding: 4px $control-padding-inline;
+  color: var(--text);
+
+  &::placeholder {
+    color: var(--text-secondary);
+  }
+}
+
+// Island-web form control typography and field treatment.
+:where(input, textarea, select) {
+  font-family: $font-ui;
+  font-size: inherit;
+  color: inherit;
+}
+
+:where(
+  input:not([type]),
+  input[type='text'],
+  input[type='search'],
+  input[type='email'],
+  input[type='password'],
+  input[type='url'],
+  input[type='tel'],
+  input[type='number'],
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local']
+) {
+  @include field;
+}
+
+:where(textarea) {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0.5rem $control-padding-inline;
+  border: 1px solid var(--border-hover);
+  border-radius: $radius-md;
+  background: transparent;
+  color: var(--text);
+  resize: vertical;
+
+  &:focus-visible {
+    border-color: var(--primary);
+    outline: 1px solid var(--primary);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+  &::placeholder {
+    color: var(--text-secondary);
+  }
+}
+
+:where(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+:where(input[type='checkbox'], input[type='radio'], input[type='range']) {
+  accent-color: var(--primary);
+}
+
+@media (forced-colors: active) {
+  :where(input, select, textarea):focus-visible {
+    outline: 1px solid Highlight;
+  }
+}
+
+:where(select) {
+  @include field;
+  max-inline-size: 100%;
+  appearance: none;
+  cursor: pointer;
+  padding-inline: $control-padding-inline ($control-padding-inline * 2);
+  font-size: $font-size-small;
+  font-weight: 500;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
+    linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+  background-position:
+    right 14px center,
+    right 10px center;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+
+  &:hover:not(:disabled) {
+    border-block-end-color: var(--primary);
+  }
+}
+
+:where(select option, select optgroup) {
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :where(select:not([multiple], [size])) {
+    appearance: base-select;
+    padding-inline-end: $control-padding-inline;
+    background-image: none;
+
+    &:open {
+      border-block-end-color: var(--primary);
+    }
+
+    &::picker-icon {
+      color: var(--text-secondary);
+      transition: rotate $duration-fast $ease-out-expo;
+    }
+
+    &:open::picker-icon {
+      rotate: 180deg;
+    }
+
+    &::picker(select) {
+      appearance: base-select;
+      box-sizing: border-box;
+      max-block-size: min(40dvh, 280px);
+      margin-block: 3px;
+      @include selector-popup;
+    }
+
+    option {
+      min-block-size: $control-height;
+      margin-block-end: 1px;
+      padding: 5px $control-padding-inline;
+      border: 1px solid transparent;
+      border-radius: $radius-sm;
+      background: transparent;
+      color: var(--text);
+      font-size: $font-size-small;
+      line-height: 1.25;
+      cursor: pointer;
+      transition:
+        border-color $duration-fast ease,
+        color $duration-fast ease;
+
+      &:checked {
+        @include buttons.navigation-selected;
+      }
+
+      &:is(:hover, :focus-visible):not(:disabled) {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      &::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+      }
+    }
+
+    optgroup {
+      background: transparent;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(select)::picker-icon,
+    :where(select) option {
+      transition: none;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :where(select) {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
+:where(details > summary) {
+  padding-inline: $control-padding-inline;
+}
+
+// Form groups and inline disclosures share the same fieldset and legend styling.
+:where(fieldset) {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 8px $control-padding-inline;
+  border: 1px solid var(--border);
+  border-radius: $radius-md;
+}
+
+:where(legend) {
+  padding-inline: 8px;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:where(.control-fieldset) {
+  border: 0;
+  padding: 0;
+}
+
+:where(.control-fieldset > legend) {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  gap: $space-2;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-block-end: 1px solid var(--border);
+    transition: border-color $duration-fast ease;
+  }
+
+  &:is(:hover, :focus-within)::before,
+  &:is(:hover, :focus-within)::after {
+    border-color: var(--primary);
+  }
+}
+
+:root {
+  --control-button-text: color-mix(in srgb, var(--text) 68%, var(--primary));
+}
+
+// Use the common Island-web button appearance throughout the Workbench.
+:where(button) {
+  @include buttons.common;
+}
+
+button[aria-current='page'],
+button[aria-pressed='true'],
+button[role='switch'][aria-checked='true'] { color: var(--primary); }
+
+button.icon-only { @include buttons.icon-only; }
+
+@media (pointer: coarse) {
+  :where(button) {
+    min-height: $touch-target;
+    min-width: $touch-target;
+  }
+}
+
+:where(.control-fieldset legend button) {
+  @include buttons.disclosure;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-inline-size: 90%;
+  overflow-wrap: anywhere;
+  padding-inline: $control-padding-inline;
+}
+
+.control-fieldset__fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows $duration-normal ease,
+    visibility $duration-normal allow-discrete;
+}
+
+.control-fieldset[data-expanded='true'] > .control-fieldset__fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.control-fieldset__clip {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.control-fieldset__content {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 4px $control-padding-inline 6px;
+  border-radius: $radius-md;
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+  :where(details:not(.node-graph-core-status))::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size $duration-normal ease,
+      content-visibility $duration-normal allow-discrete;
+  }
+
+  :where(details[open]:not(.node-graph-core-status))::details-content {
+    block-size: auto;
+    border-radius: $radius-sm;
+    background: color-mix(in srgb, var(--primary) 4%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(details:not(.node-graph-core-status))::details-content {
+      transition: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control-fieldset__fold {
+    transition: none;
+  }
+}
+
+:where(input[type='number'])::-webkit-inner-spin-button,
+:where(input[type='number'])::-webkit-outer-spin-button {
+  background: transparent;
+}
+
+.control-number {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+
+  input[type='number'] {
+    appearance: textfield;
+    width: 100%;
+  }
+
+  input::-webkit-inner-spin-button,
+  input::-webkit-outer-spin-button {
+    appearance: none;
+  }
+}
+
+.control-number__steps {
+  display: grid;
+
+  > button {
+    display: grid;
+    place-items: center;
+    min-height: 15px;
+    min-width: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    line-height: 1;
+  }
+}
+
+.control-value-array { margin-block: 2px; padding-inline-start: 28px; overflow-wrap: anywhere; }
+
+.control-value-list {
+  display: grid;
+  gap: 4px;
+  margin-block: 2px;
+  padding-inline: 8px;
+  overflow-wrap: anywhere;
+
+  dt {
+    color: var(--text-secondary);
+  }
+  dd {
+    margin-inline-start: 12px;
+  }
+}
+
+
+.workspace-select-options {
+  @include selector-popup;
+
+  button {
+    justify-content: flex-start;
+    text-align: start;
+    border-color: transparent;
+  }
+
+  button:is([aria-selected='true'], :hover, :focus-visible):not(:disabled) {
+    color: var(--primary);
+    outline: none;
+  }
+}
+
+.control-toggle-field {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  column-gap: $space-4;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.control-toggle {
+  flex: 0 0 auto;
+  justify-content: center;
+  padding-inline: $space-1;
+}
+
+.control-toggle__track {
+  position: relative;
+  flex: 0 0 28px;
+  block-size: 16px;
+  border: 1px solid var(--border-hover);
+  border-radius: 999px;
+  color: var(--text-secondary);
+}
+
+.control-toggle__track::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.control-toggle[aria-checked='true'] .control-toggle__track {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.control-toggle[aria-checked='true'] .control-toggle__track::after {
+  inset-inline-start: auto;
+  inset-inline-end: 2px;
+}

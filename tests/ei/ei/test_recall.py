@@ -95,7 +95,7 @@ def _planner(
   return DecisionPlanner(
     UnusedModel(),  # type: ignore[arg-type]
     ContextBuilder(queue, prompts),
-    PrimitiveRegistry.from_contracts(["robot-a"]),
+    PrimitiveRegistry.from_contracts("robot-a"),
     UnusedGate(),  # type: ignore[arg-type]
     queue,
     None,

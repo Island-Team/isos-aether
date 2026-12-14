@@ -388,7 +388,7 @@ fn signed_uuid_slots_isolate_same_named_releases_and_pin_center_authority() {
   let bind = |label: &str, center: &str| {
     let file = pool.join(format!("{label}.nodes.json"));
     fs::write(&file, json!({
-      "version":"0.2.1","robots":{"r":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"r"}},
+      "version":"0.2.2","robot":{"id":"r","name":"Robot"},"eos_instances":{"primary":{}},
       "nodes":{"isos/process/service/camera":{"node_type":"isos.process.service.camera@v0.1",
         "package":{"id":"lab/camera","version":"1.0.0"}}},
       "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{"lab/camera":"1.0.0"}}
@@ -783,7 +783,7 @@ fn uuid_removal_protects_exact_dependencies_profiles_and_active_runs() {
   ));
   let graph_path = home.join("camera.nodes.json");
   let graph = json!({
-    "version":"0.2.1","robots":{"r":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"r"}},
+    "version":"0.2.2","robot":{"id":"r","name":"Robot"},"eos_instances":{"primary":{}},
     "nodes":{"isos/process/service/camera":{
       "node_type":"isos.process.service.camera@v0.1","package":{"id":"lab/camera","version":"1.0.0"}
     }},
@@ -1240,8 +1240,8 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
 
   let graph_path = home.join("bound.nodes.json");
   fs::write(&graph_path, json!({
-    "version":"0.2.1","robots":{"r":{"name":"Robot"}},
-    "eos_instances":{"primary":{"robot_id":"r"}},
+    "version":"0.2.2","robot":{"id":"r","name":"Robot"},
+    "eos_instances":{"primary":{}},
     "nodes":{"isos/process/service/root":{"node_type":"isos.process.service.root@v0.1","package":{"id":"lab/root","version":"1.0.0"}}},
     "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{"lab/root":"1.0.0"}}
   }).to_string()).unwrap();
@@ -1550,8 +1550,8 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
 
   let graph_path = home.join("bound.nodes.json");
   fs::write(&graph_path, json!({
-    "version":"0.2.1", "robots":{"r":{"name":"Robot"}},
-    "eos_instances":{"primary":{"robot_id":"r"}},
+    "version":"0.2.2", "robot":{"id":"r","name":"Robot"},
+    "eos_instances":{"primary":{}},
     "nodes":{"isos/process/service/root":{"node_type":"isos.process.service.root@v0.1","package":{"id":"lab/root","version":"1.0.0"}}},
     "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{"lab/root":"1.0.0"}}
   }).to_string()).unwrap();

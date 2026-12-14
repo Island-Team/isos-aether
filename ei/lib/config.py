@@ -29,7 +29,6 @@ __all__ = [
   "AgentPromptConfig",
   "BackendEndpointConfig",
   "ConsoleLogConfig",
-  "CoordinationConfig",
   "DecisionConfig",
   "GatewayConfig",
   "LaunchConfig",
@@ -253,45 +252,6 @@ class ProposerConfig(BaseModel):
   )
 
 
-class CoordinationConfig(BaseModel):
-  """Primitive-market coordination (``[decision.coordination]`` in ei.toml).
-
-  Off by default: the serial dual-model planner path is the mission contract.
-  Enabled, the coordinator replaces the decision subsystem — missions
-  decompose into stored profiles (§3.3), ready steps are auctioned to
-  (backend, part) bidders (§3.5), and each executor serializes its own
-  calls through the execution service — one executing step per executor, many
-  executors in parallel.
-  """
-
-  enabled: bool = Field(
-    default=False, description="replace the serial planner with the §3.5 market"
-  )
-  epsilon: float = Field(
-    default=0.25,
-    gt=0,
-    description="auction epsilon — the optimality/latency dial (§3.5)",
-  )
-  congestion: float = Field(
-    default=0.1,
-    ge=0,
-    description="lambda: price per second of a bidder's committed load",
-  )
-  board_capacity: int = Field(
-    default=8, ge=1, le=1024, description="concurrent job bound on the task board"
-  )
-  rediscovery_interval_s: float = Field(
-    default=30.0,
-    ge=0,
-    description=(
-      "fleet rediscovery cadence: refresh each backend's primitive catalog "
-      "and fold the result into the live market — a robot that "
-      "was down at launch, rebooted with new parts, or disappeared is "
-      "reflected without a restart; 0 keeps launch-time discovery only"
-    ),
-  )
-
-
 class DecisionControllerConfig(BaseModel):
   """Fast non-reasoning controller lane."""
 
@@ -391,7 +351,6 @@ class DecisionConfig(BaseModel):
   reasoner: DecisionReasonerConfig = Field(default_factory=DecisionReasonerConfig)
   priority: PriorityConfig = Field(default_factory=PriorityConfig)
   proposer: ProposerConfig = Field(default_factory=ProposerConfig)
-  coordination: CoordinationConfig = Field(default_factory=CoordinationConfig)
 
   @model_validator(mode="after")
   def _distinct_cognition_bindings(self) -> DecisionConfig:
@@ -617,7 +576,6 @@ class PromptConfig(BaseModel):
   reasoner: AgentPromptConfig
   summarizer: AgentPromptConfig
   proposer: AgentPromptConfig
-  profile_writer: AgentPromptConfig
 
   @model_validator(mode="after")
   def _unique_sections(self) -> PromptConfig:
@@ -628,7 +586,6 @@ class PromptConfig(BaseModel):
         self.reasoner,
         self.summarizer,
         self.proposer,
-        self.profile_writer,
       )
       for section in lane.dynamic_sections
     ]
@@ -641,7 +598,6 @@ class PromptConfig(BaseModel):
         "reasoner",
         "summarizer",
         "proposer",
-        "profile_writer",
       )
       for section in getattr(self, lane).sections
     ]
@@ -718,14 +674,14 @@ class ModeConfig(BaseModel):
   """One resolved [modes.<name>] preset from combined/legacy EI settings.
 
   The backend-facing half of the configuration: external EOS gRPC endpoint,
-  ingest rates, operator policy, and optional fleet endpoint aliases.
+  ingest rates, operator policy, and an optional endpoint alias.
   """
 
   mode: str
   gateway: GatewayConfig
   admission: AdmissionConfig
   primitives: PrimitivesConfig = Field(default_factory=PrimitivesConfig)
-  backends: list[BackendEndpointConfig] = Field(default_factory=list)
+  backend: BackendEndpointConfig | None = None
 
 
 class LaunchConfig(BaseModel):
@@ -744,16 +700,11 @@ class LaunchConfig(BaseModel):
   perception: PerceptionConfig = Field(default_factory=PerceptionConfig)
   prompts: PromptConfig
   missions: MissionTemplateCatalog = Field(default_factory=MissionTemplateCatalog)
-  backends: list[BackendEndpointConfig] = Field(default_factory=list)
+  backend: BackendEndpointConfig | None = None
 
-  def endpoints(self) -> list[BackendEndpointConfig]:
-    """Resolve the backend endpoint list the pipeline wires one client for.
-
-    An empty list synthesizes the default alias for the mode-level endpoint.
-    """
-    if not self.backends:
-      return [BackendEndpointConfig(id="default", gateway=self.gateway)]
-    return list(self.backends)
+  def endpoint(self) -> BackendEndpointConfig:
+    """Resolve the explicit backend or the default alias for the mode gateway."""
+    return self.backend or BackendEndpointConfig(id="default", gateway=self.gateway)
 
 
 def _builtin_settings() -> dict[str, Any]:
@@ -780,26 +731,11 @@ def _builtin_settings() -> dict[str, Any]:
     for name, tokens, effort in lanes
   }
   modes = {
-    name: ModeConfig(
-      mode=name,
+    "live": ModeConfig(
+      mode="live",
       gateway=GatewayConfig(host="127.0.0.1"),
       admission=AdmissionConfig(),
-      backends=backends,
     ).model_dump(exclude={"mode"}, exclude_none=True)
-    for name, backends in (
-      ("live", []),
-      (
-        "fleet",
-        [
-          BackendEndpointConfig(
-            id=f"robot-{index}",
-            name=f"robot {index}",
-            gateway=GatewayConfig(host="127.0.0.1", grpc_port=port),
-          )
-          for index, port in ((1, 17013), (2, 17023))
-        ],
-      ),
-    )
   }
   return {
     "default": "live",
@@ -1082,60 +1018,39 @@ def load_mode_config(
       "legacy modes.toml or selected profile"
     )
 
-  removed = sorted({"tools", "capabilities"}.intersection(mode_entry))
+  removed = sorted({"tools", "capabilities", "backends"}.intersection(mode_entry))
   if removed:
     raise ConfigError(
       f"mode {selected!r} uses removed configuration: {', '.join(removed)}; "
-      "configure [primitives] instead"
+      "review the selected mode profile"
     )
 
   gateway_table = _table(mode_entry, "gateway")
   if not gateway_table:
     raise ConfigError(f"mode {selected!r} missing [gateway] table")
 
-  backends = _parse_backends(mode_entry, selected)
+  backend = _parse_backend(mode_entry, selected)
 
   return ModeConfig(
     mode=selected,
     gateway=GatewayConfig.model_validate(gateway_table),
     admission=AdmissionConfig.model_validate(_table(mode_entry, "admission")),
     primitives=PrimitivesConfig.model_validate(_table(mode_entry, "primitives")),
-    backends=backends,
+    backend=backend,
   )
 
 
-def _parse_backends(
+def _parse_backend(
   mode_entry: dict[str, object],
   mode: str,
-) -> list[BackendEndpointConfig]:
-  """Validate the optional external EOS endpoint list."""
-  raw = mode_entry.get("backends", [])
-  if not isinstance(raw, list):
-    raise ConfigError(
-      f"mode {mode!r}: [[modes.{mode}.backends]] must be a list of tables"
-    )
-  endpoints: list[BackendEndpointConfig] = []
-  seen: set[str] = set()
-  seen_gateways: set[str] = set()
-  for entry in raw:
-    if not isinstance(entry, dict):
-      raise ConfigError(
-        f"mode {mode!r}: each [[modes.{mode}.backends]] entry must be a table"
-      )
-    try:
-      endpoint = BackendEndpointConfig.model_validate(entry)
-    except ValueError as exc:
-      raise ConfigError(f"mode {mode!r}: invalid backends entry: {exc}") from exc
-    if endpoint.id in seen:
-      raise ConfigError(f"mode {mode!r}: duplicate backend id {endpoint.id!r}")
-    if endpoint.gateway.endpoint in seen_gateways:
-      raise ConfigError(
-        f"mode {mode!r}: duplicate backend gateway {endpoint.gateway.endpoint!r}"
-      )
-    seen.add(endpoint.id)
-    seen_gateways.add(endpoint.gateway.endpoint)
-    endpoints.append(endpoint)
-  return endpoints
+) -> BackendEndpointConfig | None:
+  """Validate the optional named external EOS endpoint."""
+  if "backend" not in mode_entry:
+    return None
+  try:
+    return BackendEndpointConfig.model_validate(mode_entry["backend"])
+  except ValueError as exc:
+    raise ConfigError(f"mode {mode!r}: invalid backend: {exc}") from exc
 
 
 def load_launch_config(
@@ -1225,7 +1140,7 @@ def load_launch_config(
     perception=perception,
     prompts=prompts,
     missions=missions,
-    backends=preset.backends,
+    backend=preset.backend,
   )
 
 

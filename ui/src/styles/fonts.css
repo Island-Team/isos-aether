@@ -1,1 +1,14 @@
-/* The shared Noto Sans SC face is self-hosted; the browser synthesizes bold weight. */
+/* Self-hosted fonts (@fontsource). Replaces Google Fonts CDN links in
+   public/index.html so the site makes zero third-party font requests
+   (mainland-safe). CJK families use unicode-range subsets, so browsers
+   only download the glyph ranges a page actually renders. */
+
+/* Mono — JetBrains Mono */
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+/* Primary Latin family — Space Grotesk */
+@import '@fontsource/space-grotesk/300.css';
+@import '@fontsource/space-grotesk/400.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/700.css';

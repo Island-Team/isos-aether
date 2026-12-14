@@ -114,19 +114,13 @@ def test_retired_primitive_names_are_not_resolvable(retired_name: str) -> None:
 
 
 def test_resolution_always_requires_explicit_robot_and_device() -> None:
-  registry = PrimitiveRegistry()
-  registry.extend(
-    PrimitiveRegistry.from_primitives("robot-a", _descriptors("eos-a", "a"))
-  )
-  registry.extend(
-    PrimitiveRegistry.from_primitives("robot-b", _descriptors("eos-b", "b"))
-  )
+  registry = PrimitiveRegistry.from_primitives("robot-a", _descriptors("eos-a", "a"))
 
   with pytest.raises(LookupError, match="explicit target required"):
     registry.resolve("base.velocity")
   with pytest.raises(LookupError, match="explicit target required"):
     registry.resolve("base.velocity", "robot-a")
-  assert registry.resolve("base.velocity", "robot-b", "base-b") is not None
+  assert registry.resolve("base.velocity", "robot-a", "base-a") is not None
   assert registry.resolve("base.velocity", "robot-b", "base-a") is None
 
 
@@ -192,19 +186,13 @@ def test_default_contract_fixture_exposes_relative_navigation_to_planners() -> N
   )
 
 
-def test_atomic_backend_replacement_drops_old_targets_only_for_that_backend() -> None:
-  registry = PrimitiveRegistry()
-  registry.extend(
-    PrimitiveRegistry.from_primitives("robot-a", _descriptors("eos-a", "old"))
-  )
-  registry.extend(
-    PrimitiveRegistry.from_primitives("robot-b", _descriptors("eos-b", "b"))
-  )
+def test_atomic_rediscovery_replaces_targets_for_the_same_robot() -> None:
+  registry = PrimitiveRegistry.from_primitives("robot-a", _descriptors("eos-a", "old"))
+  with pytest.raises(ValueError, match="catalog already belongs to another robot"):
+    registry.replace_primitives("robot-b", _descriptors("eos-b", "other"))
+  assert registry.resolve("base.velocity", "robot-a", "base-old") is not None
 
-  registry.replace_primitives(
-    "robot-a", _descriptors("eos-a2", "new"), expose_operator=False
-  )
+  registry.replace_primitives("robot-a", _descriptors("eos-a2", "new"))
 
   assert registry.resolve("base.velocity", "robot-a", "base-old") is None
   assert registry.resolve("base.velocity", "robot-a", "base-new") is not None
-  assert registry.resolve("base.velocity", "robot-b", "base-b") is not None

@@ -617,7 +617,7 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
       approve_plan,
     } => {
       let bytes = packages::graphs::read(paths, &id, &version, &graph_id)?;
-      let graph = process::normalize_source(std::str::from_utf8(&bytes)?)?;
+      let graph = process::normalize_saved_source(std::str::from_utf8(&bytes)?)?;
       let destination = paths
         .config
         .join("graph-pool")
@@ -647,7 +647,7 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
       graph,
       values,
     } => {
-      let graph = process::normalize_source(&fs::read_to_string(graph)?)?;
+      let graph = process::normalize_saved_source(&fs::read_to_string(graph)?)?;
       let values = values
         .map(
           |file| -> Result<std::collections::BTreeMap<String, String>> {
@@ -656,8 +656,9 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
         )
         .transpose()?
         .unwrap_or_default();
-      let preview = node_sets::compose(paths, &id, &version, &set_id, &graph, &values)?;
+      let mut preview = node_sets::compose(paths, &id, &version, &set_id, &graph, &values)?;
       process::validate_value(paths, &preview["graph"])?;
+      preview["graph"] = crate::domain::graph::graph_contract::to_flat(&preview["graph"])?;
       println!("{}", serde_json::to_string_pretty(&preview)?);
     }
     PackageCommand::Verify { manifest, asset } => {

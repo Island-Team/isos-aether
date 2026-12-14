@@ -85,6 +85,18 @@ class RobotGraphTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "model alias"):
             compose(fragment(), system2_model=" ")
 
+    def test_composition_emits_canonical_single_robot_graph(self):
+        graph = compose(fragment(), system2_model="test")
+        self.assertEqual(graph["version"], "0.2.2")
+        self.assertEqual(
+            graph["robot"],
+            {"id": "default", "name": "Model controlled simulated robot"},
+        )
+        self.assertEqual(
+            set(graph), {"version", "robot", "eos_instances", "nodes", "requirements"}
+        )
+        self.assertNotIn("robot_id", graph["eos_instances"]["primary"])
+
     def test_system2_composition_preserves_selected_service_and_model(self):
         other = json.loads(json.dumps(fragment()).replace("eos/primary/", "eos/other/"))
         nodes = compose(other, system2_model="local-model", model_port=1234)["nodes"]

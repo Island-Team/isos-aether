@@ -1,5 +1,5 @@
-import type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.8';
-export type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.8';
+import type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.9';
+export type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.9';
 import type { ProcessStatus, SystemHealth } from './node-graph';
 import { isosSocketUrl } from './transport';
 import { resolveIsosApiOrigin } from './api-client';
@@ -14,11 +14,28 @@ export function runtimeStatusSocketUrl(origin: string): string {
 }
 
 export function decodeRuntimeStatusSnapshot(raw: unknown): RuntimeStatusSnapshot | null {
-  if (!isRecord(raw) || raw.type !== 'snapshot' || !Number.isSafeInteger(raw.sequence) || !isRecord(raw.process_status) || !isRecord(raw.system_health)) return null;
+  if (
+    !isRecord(raw) ||
+    raw.type !== 'snapshot' ||
+    !Number.isSafeInteger(raw.sequence) ||
+    !isRecord(raw.process_status) ||
+    !isRecord(raw.system_health)
+  )
+    return null;
   const process = raw.process_status;
   const health = raw.system_health;
-  if (process.schema_version !== '0.1.0' || !Array.isArray(process.processes) || health.service !== 'isos' || health.state !== 'ready' || !Array.isArray(health.owners)) return null;
-  return { process_status: process as unknown as ProcessStatus, system_health: health as unknown as SystemHealth };
+  if (
+    process.schema_version !== '0.1.0' ||
+    !Array.isArray(process.processes) ||
+    health.service !== 'isos' ||
+    health.state !== 'ready' ||
+    !Array.isArray(health.owners)
+  )
+    return null;
+  return {
+    process_status: process as unknown as ProcessStatus,
+    system_health: health as unknown as SystemHealth,
+  };
 }
 
 const listeners = new Set<RuntimeStatusListener>();
@@ -35,7 +52,14 @@ function publish(snapshot: RuntimeStatusSnapshot | null): void {
 }
 
 async function connect(): Promise<void> {
-  if (!listeners.size || document.visibilityState !== 'visible' || socket || connecting || typeof WebSocket === 'undefined') return;
+  if (
+    !listeners.size ||
+    document.visibilityState !== 'visible' ||
+    socket ||
+    connecting ||
+    typeof WebSocket === 'undefined'
+  )
+    return;
   connecting = true;
   try {
     const apiOrigin = await resolveIsosApiOrigin(true);
@@ -44,10 +68,21 @@ async function connect(): Promise<void> {
     socket = next;
     next.onmessage = (event) => {
       let raw: unknown;
-      try { raw = JSON.parse(String(event.data)); } catch { next.close(); return; }
-      if (isRecord(raw) && raw.type === 'error') { next.close(); return; }
+      try {
+        raw = JSON.parse(String(event.data));
+      } catch {
+        next.close();
+        return;
+      }
+      if (isRecord(raw) && raw.type === 'error') {
+        next.close();
+        return;
+      }
       const snapshot = decodeRuntimeStatusSnapshot(raw);
-      if (!snapshot || !isRecord(raw)) { next.close(); return; }
+      if (!snapshot || !isRecord(raw)) {
+        next.close();
+        return;
+      }
       if ((raw.sequence as number) <= lastSequence) return;
       lastSequence = raw.sequence as number;
       retryDelay = 500;
@@ -59,21 +94,32 @@ async function connect(): Promise<void> {
       lastSequence = -1;
       publish(null);
       if (listeners.size && document.visibilityState === 'visible') {
-        retry = window.setTimeout(() => { retry = null; connect(); }, retryDelay);
+        retry = window.setTimeout(() => {
+          retry = null;
+          connect();
+        }, retryDelay);
         retryDelay = Math.min(retryDelay * 2, 10_000);
       }
     };
     next.onerror = () => next.close();
   } catch {
     if (listeners.size && document.visibilityState === 'visible') {
-      retry = window.setTimeout(() => { retry = null; void connect(); }, retryDelay);
+      retry = window.setTimeout(() => {
+        retry = null;
+        void connect();
+      }, retryDelay);
       retryDelay = Math.min(retryDelay * 2, 10_000);
     }
-  } finally { connecting = false; }
+  } finally {
+    connecting = false;
+  }
 }
 
 function onVisibilityChange(): void {
-  if (document.visibilityState === 'visible') { void connect(); return; }
+  if (document.visibilityState === 'visible') {
+    void connect();
+    return;
+  }
   socket?.close();
 }
 
@@ -87,7 +133,10 @@ export function subscribeRuntimeStatus(listener: RuntimeStatusListener): () => v
     listeners.delete(listener);
     if (listeners.size) return;
     document.removeEventListener('visibilitychange', onVisibilityChange);
-    if (retry !== null) { window.clearTimeout(retry); retry = null; }
+    if (retry !== null) {
+      window.clearTimeout(retry);
+      retry = null;
+    }
     socket?.close();
     socket = null;
     lastSequence = -1;

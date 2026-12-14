@@ -31,7 +31,6 @@ class ActionExecutor:
     registry: PrimitiveRegistry,
     links: ClientRegistry,
     missions: MissionQueue,
-    running_missions: Callable[[], set[str]] | None = None,
     availability_wait: Callable[[], Awaitable[None]] | None = None,
     operation_ledger: OperationLedger | None = None,
     recovery_pending: bool = False,
@@ -39,20 +38,12 @@ class ActionExecutor:
     self._registry = registry
     self._links = links
     self._missions = missions
-    # Coordination seam (§3.5): with several executors running in parallel,
-    # mission scope widens from "the one RUNNING mission" to "any mission
-    # the set returns". None keeps the serial-planner contract unchanged.
-    self._running_missions = running_missions
     self._availability_wait = availability_wait
     self._operation_ledger = operation_ledger
     self._recovery_pending = recovery_pending
     self._log = get_logger("ei.core.bridge.operations.execution")
     self.admitted_count = 0
     self.rejected_count = 0
-
-  def set_running_missions(self, hook: Callable[[], set[str]] | None) -> None:
-    """Swap the mission-scope hook (composition-root wiring for coordination)."""
-    self._running_missions = hook
 
   @property
   def recovery_pending(self) -> bool:
@@ -97,7 +88,7 @@ class ActionExecutor:
       and self._availability_wait is not None
     ):
       # A barrier that entered before link loss is already bounded by its
-      # existing timeout. New planner barriers wait until the complete fleet
+      # existing timeout. New planner barriers wait until the endpoint
       # has rediscovered resources and primitives.
       await self._availability_wait()
     if self._recovery_pending:
@@ -108,8 +99,7 @@ class ActionExecutor:
         invocation.action, invocation.robot_id, invocation.device_id
       )
     except LookupError:
-      # Multi-backend ambiguity: the same primitive on several endpoints —
-      # the planner must say which backend it means.
+      # Resolve multiple device bindings before sending a command.
       self.rejected_count += 1
       self._log.warning(
         "execution_rejected",
@@ -136,36 +126,23 @@ class ActionExecutor:
       )
       return ExecutionResult(admitted=False, reason="unknown_primitive")
     if context is not None and context.origin == "planner":
-      if self._running_missions is not None:
-        if context.mission_id not in self._running_missions():
-          self._rejected_scope(
-            invocation,
-            f"mission {context.mission_id or '<empty>'} is not a running mission",
-            operation_id,
-          )
-          return ExecutionResult(
-            admitted=False,
-            reason=f"scope_violation: mission {context.mission_id or '<empty>'} "
-            "is not a running mission",
-          )
-      else:
-        running = self._missions.running_mission
-        if running is None:
-          self._rejected_scope(invocation, "no running mission", operation_id)
-          return ExecutionResult(
-            admitted=False, reason="scope_violation: no running mission"
-          )
-        if running.id != context.mission_id:
-          self._rejected_scope(
-            invocation,
-            f"mission {context.mission_id or '<empty>'} is not the running mission",
-            operation_id,
-          )
-          return ExecutionResult(
-            admitted=False,
-            reason=f"scope_violation: mission {context.mission_id or '<empty>'} "
-            "is not the running mission",
-          )
+      running = self._missions.running_mission
+      if running is None:
+        self._rejected_scope(invocation, "no running mission", operation_id)
+        return ExecutionResult(
+          admitted=False, reason="scope_violation: no running mission"
+        )
+      if running.id != context.mission_id:
+        self._rejected_scope(
+          invocation,
+          f"mission {context.mission_id or '<empty>'} is not the running mission",
+          operation_id,
+        )
+        return ExecutionResult(
+          admitted=False,
+          reason=f"scope_violation: mission {context.mission_id or '<empty>'} "
+          "is not the running mission",
+        )
       if primitive.kind in OPERATOR_PRIMITIVE_KINDS or primitive.operator:
         self._rejected_scope(
           invocation, f"{invocation.action} is operator-tier", operation_id

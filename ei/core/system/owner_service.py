@@ -47,6 +47,7 @@ from ei.core.system.owner_transport import (
   _read_body,
   _read_head,
   _set_deadline,
+  eos_route_node,
 )
 from ei.core.system.setup import (
   MAX_SETUP_INPUT_BYTES,
@@ -90,7 +91,8 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     self.terminal: dict[str, Any] | None = None
     self.previous_runs: set[tuple[str, str]] = set()
     self.eos_owner_path: str | None = None
-    self.eos_owner_paths: dict[str, str] = {}
+    self.eos_owner_instance_id: str | None = None
+    self.eos_activation_path: str | None = None
     self.eos_sessions: dict[str, str] = {}
     self.activation_graph: dict[str, Any] | None = None
     self.custom_nodes: dict[str, Node] = {}
@@ -401,13 +403,8 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       for target, input_name, output_name in self.cross_outputs.get(path, []):
         if output != output_name:
           continue
-        pieces = target.split("/")
-        if len(pieces) == 5 and pieces[0] == "eos":
-          owner_path = self.eos_owner_paths.get(pieces[1])
-          target_path = "/".join(["eos", *pieces[2:]])
-        else:
-          owner_path = self.eos_owner_path
-          target_path = target
+        owner_path = self.eos_owner_path
+        target_path = eos_route_node(target, self.eos_owner_instance_id)
         if owner_path is None or self.run_id is None or self.revision is None:
           raise ValueError("EOS owner route is unavailable")
         status, reply = self.post_input(
@@ -1099,48 +1096,49 @@ class _Handler(socketserver.StreamRequestHandler):
       if not verified["ok"]:
         return 422, {"error": "owner_graph_rejected"}
       endpoints = request.get("endpoints")
-      eos_owner = endpoints.get("eos_owner") if isinstance(endpoints, dict) else None
-      eos_path = eos_owner.get("path") if isinstance(eos_owner, dict) else None
-      if eos_owner is not None and (
-        eos_owner.get("transport") != "uds"
-        or not isinstance(eos_path, str)
-        or not Path(eos_path).is_absolute()
-      ):
-        return 400, {"error": "invalid_eos_owner_endpoint"}
-      eos_owners = endpoints.get("eos_owners") if isinstance(endpoints, dict) else None
-      eos_paths: dict[str, str] = {}
-      if eos_owners is not None:
-        if not isinstance(eos_owners, dict) or not eos_owners:
-          return 400, {"error": "invalid_eos_owners_endpoint"}
-        for instance_id, owner in eos_owners.items():
-          owner_path = owner.get("path") if isinstance(owner, dict) else None
-          if (
-            not isinstance(instance_id, str)
-            or re.fullmatch(r"[A-Za-z0-9_-]{1,48}", instance_id) is None
-            or not isinstance(owner, dict)
-            or owner.get("transport") != "uds"
-            or not isinstance(owner_path, str)
-            or not Path(owner_path).is_absolute()
-          ):
-            return 400, {"error": "invalid_eos_owners_endpoint"}
-          eos_paths[instance_id] = owner_path
+      if not isinstance(endpoints, dict):
+        return 400, {"error": "invalid_owner_endpoints"}
+      cross_edges = endpoints.get("ei_to_eos_edges", [])
+      if not isinstance(cross_edges, list):
+        return 400, {"error": "invalid_ei_to_eos_edges"}
+      eos_owner = endpoints.get("eos_owner")
+      if cross_edges and eos_owner is None:
+        return 400, {"error": "missing_eos_owner_endpoint"}
+      eos_path = None
+      eos_instance_id = None
+      eos_activation_path = None
       eos_sessions: dict[str, str] = {}
-      if session_id is not None:
-        endpoint_values = [eos_owner] if isinstance(eos_owner, dict) else []
-        if isinstance(eos_owners, dict):
-          endpoint_values.extend(eos_owners.values())
-        for peer in endpoint_values:
-          peer_id = peer.get("session_id")
+      if eos_owner is not None:
+        if not isinstance(eos_owner, dict):
+          return 400, {"error": "invalid_eos_owner_endpoint"}
+        eos_path = eos_owner.get("path")
+        eos_instance_id = eos_owner.get("instance_id")
+        if (
+          eos_owner.get("transport") != "uds"
+          or not isinstance(eos_path, str)
+          or not Path(eos_path).is_absolute()
+          or (
+            eos_instance_id is not None
+            and (
+              not isinstance(eos_instance_id, str)
+              or re.fullmatch(r"[A-Za-z0-9_-]{1,48}", eos_instance_id) is None
+            )
+          )
+        ):
+          return 400, {"error": "invalid_eos_owner_endpoint"}
+        if session_id is not None:
           try:
-            pair = bridge_session.peer_pair(session_id, peer_id)
+            pair = bridge_session.peer_pair(session_id, eos_owner.get("session_id"))
           except ValueError:
             return 400, {"error": "invalid_eos_owner_session"}
-          if pair and isinstance(peer.get("path"), str):
-            eos_sessions[peer["path"]] = pair[1]
-      if eos_path is None and eos_paths and isinstance(endpoints, dict):
-        from ei.node.bridge.input.trigger.owner import activation_eos_path
+          if pair:
+            eos_sessions[eos_path] = pair[1]
+        if eos_instance_id is not None:
+          from ei.node.bridge.input.trigger.owner import activation_eos_path
 
-        eos_path = activation_eos_path(request["graph"], endpoints, eos_paths)
+          eos_activation_path = activation_eos_path(
+            request["graph"], endpoints, eos_instance_id, eos_path
+          )
       directory = Path(
         os.environ.get("ISOS_EI_BIN_DIR", Path(__file__).parents[2] / "bin")
       )
@@ -1196,15 +1194,11 @@ class _Handler(socketserver.StreamRequestHandler):
       server.processes.mark("ei-runtime", "ready", worker.pid)
       server.data_closed_run = None
       server.eos_owner_path = eos_path
-      server.eos_owner_paths = eos_paths
+      server.eos_owner_instance_id = eos_instance_id
+      server.eos_activation_path = eos_activation_path
       server.eos_sessions = eos_sessions
       server.activation_graph = request["graph"]
       try:
-        cross_edges = (
-          endpoints.get("ei_to_eos_edges", []) if isinstance(endpoints, dict) else []
-        )
-        if not isinstance(cross_edges, list):
-          raise TypeError("invalid EI to EOS edge projection")
         if server.node_logs is None:
           try:
             server.node_logs = NodeLogWriter()
@@ -1250,7 +1244,8 @@ class _Handler(socketserver.StreamRequestHandler):
         server.session_id = None
         server.revision = None
         server.eos_owner_path = None
-        server.eos_owner_paths = {}
+        server.eos_owner_instance_id = None
+        server.eos_activation_path = None
         server.eos_sessions = {}
         server.activation_graph = None
         return 422, {"error": "owner_node_start_failed"}
@@ -1330,7 +1325,8 @@ class _Handler(socketserver.StreamRequestHandler):
     server.revision = None
     server.worker = None
     server.eos_owner_path = None
-    server.eos_owner_paths = {}
+    server.eos_owner_instance_id = None
+    server.eos_activation_path = None
     server.eos_sessions = {}
     server.activation_graph = None
     server.processes.stopped()

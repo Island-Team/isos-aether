@@ -128,7 +128,6 @@ def read_prompt_document(path: Path) -> dict[str, Any]:
     "reasoner",
     "summarizer",
     "proposer",
-    "profile_writer",
   }:
     raise ValueError("missing or unknown prompt lane")
   environment = _environment(lanes.pop("Environment"))

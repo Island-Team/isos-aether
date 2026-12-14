@@ -18,7 +18,8 @@ export function project(sourceText) {
     if (!ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node)) {
       throw new Error('Canonical client contracts may contain only type declarations');
     }
-    if (declarations.has(node.name.text)) throw new Error('Duplicate client type: ' + node.name.text);
+    if (declarations.has(node.name.text))
+      throw new Error('Duplicate client type: ' + node.name.text);
     declarations.set(node.name.text, node);
   }
   const definitions = {};
@@ -29,7 +30,9 @@ export function project(sourceText) {
   function copy(value) {
     if (!value || typeof value !== 'object') return value;
     if (Array.isArray(value)) return value.map(copy);
-    const result = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copy(item)]));
+    const result = Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, copy(item)]),
+    );
     if (indexes.has(value)) indexes.set(result, result.additionalProperties);
     return result;
   }
@@ -37,20 +40,25 @@ export function project(sourceText) {
     const seen = new Set();
     while (schema?.$ref) {
       const name = schema.$ref.slice('#/$defs/'.length);
-      if (!schema.$ref.startsWith('#/$defs/') || seen.has(name)) throw new Error('Unsupported structural client reference');
+      if (!schema.$ref.startsWith('#/$defs/') || seen.has(name))
+        throw new Error('Unsupported structural client reference');
       seen.add(name);
       schema = named(name);
     }
-    if (schema?.type !== 'object') throw new Error('Utility or inheritance target must be an object');
+    if (schema?.type !== 'object')
+      throw new Error('Utility or inheritance target must be an object');
     return schema;
   }
   function inheritIndex(schema, inherited) {
     if (!indexes.has(inherited)) return;
     const incoming = indexes.get(inherited);
     const current = indexes.has(schema) ? indexes.get(schema) : true;
-    const combined = current === true ? copy(incoming)
-      : incoming === true || JSON.stringify(current) === JSON.stringify(incoming) ? copy(current)
-        : { allOf: [copy(current), copy(incoming)] };
+    const combined =
+      current === true
+        ? copy(incoming)
+        : incoming === true || JSON.stringify(current) === JSON.stringify(incoming)
+          ? copy(current)
+          : { allOf: [copy(current), copy(incoming)] };
     schema.additionalProperties = combined;
     indexes.set(schema, combined);
   }
@@ -64,14 +72,19 @@ export function project(sourceText) {
     if (ts.isTypeAliasDeclaration(node)) schema = type(node.type);
     else {
       schema = members(node.members);
-      for (const clause of node.heritageClauses || []) for (const parent of clause.types) {
-        const inherited = structural(parent.typeArguments?.length
-          ? type(ts.factory.createTypeReferenceNode(parent.expression, parent.typeArguments))
-          : named(parent.expression.getText(source)));
-        schema.properties = { ...copy(inherited.properties || {}), ...schema.properties };
-        schema.required = [...new Set([...(inherited.required || []), ...(schema.required || [])])];
-        inheritIndex(schema, inherited);
-      }
+      for (const clause of node.heritageClauses || [])
+        for (const parent of clause.types) {
+          const inherited = structural(
+            parent.typeArguments?.length
+              ? type(ts.factory.createTypeReferenceNode(parent.expression, parent.typeArguments))
+              : named(parent.expression.getText(source)),
+          );
+          schema.properties = { ...copy(inherited.properties || {}), ...schema.properties };
+          schema.required = [
+            ...new Set([...(inherited.required || []), ...(schema.required || [])]),
+          ];
+          inheritIndex(schema, inherited);
+        }
     }
     definitions[name] = schema;
     building.delete(name);
@@ -92,13 +105,21 @@ export function project(sourceText) {
     let indexed = false;
     for (const node of nodes) {
       if (ts.isIndexSignatureDeclaration(node)) {
-        if (indexed || node.parameters.length !== 1 || node.parameters[0].type?.kind !== ts.SyntaxKind.StringKeyword) {
+        if (
+          indexed ||
+          node.parameters.length !== 1 ||
+          node.parameters[0].type?.kind !== ts.SyntaxKind.StringKeyword
+        ) {
           throw new Error('Only one string index signature is supported');
         }
         indexed = true;
         additionalProperties = type(node.type);
       } else if (ts.isPropertySignature(node) && node.type) {
-        if (!ts.isIdentifier(node.name) && !ts.isStringLiteral(node.name) && !ts.isNumericLiteral(node.name)) {
+        if (
+          !ts.isIdentifier(node.name) &&
+          !ts.isStringLiteral(node.name) &&
+          !ts.isNumericLiteral(node.name)
+        ) {
           throw new Error('Unsupported computed client property');
         }
         const name = node.name.text;
@@ -113,16 +134,26 @@ export function project(sourceText) {
   }
   function type(node) {
     switch (node.kind) {
-      case ts.SyntaxKind.StringKeyword: return { type: 'string' };
-      case ts.SyntaxKind.NumberKeyword: return { type: 'number' };
-      case ts.SyntaxKind.BooleanKeyword: return { type: 'boolean' };
-      case ts.SyntaxKind.UnknownKeyword: return true;
-      case ts.SyntaxKind.ParenthesizedType: return type(node.type);
-      case ts.SyntaxKind.LiteralType: return { const: literal(node.literal) };
-      case ts.SyntaxKind.ArrayType: return { type: 'array', items: type(node.elementType) };
-      case ts.SyntaxKind.UnionType: return { anyOf: node.types.map(type) };
-      case ts.SyntaxKind.IntersectionType: return { allOf: node.types.map(type) };
-      case ts.SyntaxKind.TypeLiteral: return members(node.members);
+      case ts.SyntaxKind.StringKeyword:
+        return { type: 'string' };
+      case ts.SyntaxKind.NumberKeyword:
+        return { type: 'number' };
+      case ts.SyntaxKind.BooleanKeyword:
+        return { type: 'boolean' };
+      case ts.SyntaxKind.UnknownKeyword:
+        return true;
+      case ts.SyntaxKind.ParenthesizedType:
+        return type(node.type);
+      case ts.SyntaxKind.LiteralType:
+        return { const: literal(node.literal) };
+      case ts.SyntaxKind.ArrayType:
+        return { type: 'array', items: type(node.elementType) };
+      case ts.SyntaxKind.UnionType:
+        return { anyOf: node.types.map(type) };
+      case ts.SyntaxKind.IntersectionType:
+        return { allOf: node.types.map(type) };
+      case ts.SyntaxKind.TypeLiteral:
+        return members(node.members);
       case ts.SyntaxKind.IndexedAccessType: {
         if (!ts.isTypeReferenceNode(node.objectType) || !ts.isLiteralTypeNode(node.indexType)) {
           throw new Error('Unsupported indexed client type');
@@ -138,18 +169,27 @@ export function project(sourceText) {
       case ts.SyntaxKind.TypeReference: {
         const name = node.typeName.getText(source);
         const args = node.typeArguments || [];
-        if (name === 'Record' && args.length === 2 && args[0].kind === ts.SyntaxKind.StringKeyword) {
+        if (
+          name === 'Record' &&
+          args.length === 2 &&
+          args[0].kind === ts.SyntaxKind.StringKeyword
+        ) {
           const schema = { type: 'object', additionalProperties: type(args[1]) };
           indexes.set(schema, schema.additionalProperties);
           return schema;
         }
-        if ((name === 'Pick' || name === 'Omit') && args.length === 2 && ts.isTypeReferenceNode(args[0])) {
+        if (
+          (name === 'Pick' || name === 'Omit') &&
+          args.length === 2 &&
+          ts.isTypeReferenceNode(args[0])
+        ) {
           const schema = copy(structural(type(args[0])));
           const keys = ts.isUnionTypeNode(args[1]) ? args[1].types : [args[1]];
           const names = keys.map((key) => {
             if (!ts.isLiteralTypeNode(key)) throw new Error('Utility keys must be literals');
             const value = literal(key.literal);
-            if (typeof value !== 'string' && typeof value !== 'number') throw new Error('Utility keys must be strings or numbers');
+            if (typeof value !== 'string' && typeof value !== 'number')
+              throw new Error('Utility keys must be strings or numbers');
             return String(value);
           });
           if (name === 'Omit' && indexes.has(schema)) {
@@ -176,14 +216,17 @@ export function project(sourceText) {
           }
           schema.properties ||= {};
           for (const key of names) delete schema.properties[key];
-          schema.required = (schema.required || []).filter((key) => Object.hasOwn(schema.properties, key));
+          schema.required = (schema.required || []).filter((key) =>
+            Object.hasOwn(schema.properties, key),
+          );
           return schema;
         }
         if (args.length) throw new Error('Unsupported generic client type: ' + name);
         if (!declarations.has(name)) throw new Error('Unresolved client type: ' + name);
         return { $ref: '#/$defs/' + name };
       }
-      default: throw new Error('Unsupported canonical client type: ' + ts.SyntaxKind[node.kind]);
+      default:
+        throw new Error('Unsupported canonical client type: ' + ts.SyntaxKind[node.kind]);
     }
   }
   for (const name of declarations.keys()) named(name);
@@ -207,6 +250,7 @@ function main() {
     ['isos', 'client-models', '0.1.6'],
     ['isos', 'client-models', '0.1.7'],
     ['isos', 'client-models', '0.1.8'],
+    ['isos', 'client-models', '0.1.9'],
     ['packages', 'packages-models', '0.1.5', 'Package installation plans and provenance'],
     ['text-monitor', 'text-monitor', '0.2.0', 'Run-scoped speech messages'],
     ['monitor', 'monitor-models', '0.2.0', 'Monitor camera control and inference contracts'],
@@ -225,7 +269,8 @@ function main() {
     };
     const output = JSON.stringify(value, null, 2) + '\n';
     if (check) {
-      if (readFileSync(target, 'utf8') !== output) throw new Error(`Stale client contract projection: ${target}`);
+      if (readFileSync(target, 'utf8') !== output)
+        throw new Error(`Stale client contract projection: ${target}`);
     } else {
       const temporary = `${target}.${randomUUID()}.tmp`;
       try {
@@ -238,4 +283,5 @@ function main() {
   }
   console.log('Checked canonical client types and JSON Schema projection');
 }
-if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) main();
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url)
+  main();

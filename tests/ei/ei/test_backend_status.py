@@ -1,9 +1,8 @@
-"""Backend link status: tracker, /backend endpoint, context section."""
+"""Backend link status tracking and context rendering."""
 
 from __future__ import annotations
 
 import asyncio
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -108,57 +107,6 @@ async def test_monitor_records_heartbeats() -> None:
   assert up.snapshot().connection is BackendConnection.UP
   down = await _drive_monitor(False)
   assert down.snapshot().connection is BackendConnection.DOWN
-
-
-@pytest.mark.asyncio
-async def test_backend_ws_stream() -> None:
-  import websockets
-  from ei.core.bridge.operator.northbound import BACKEND_PATH, NorthboundServer
-  from ei.core.bridge.operator.state import ServerState
-
-  state = ServerState("test")
-  tracker = BackendStatusTracker("x:18010")
-  tracker.record_success()
-  tracker.update_runtime(
-    SimpleNamespace(
-      robot_id="00000000-0000-7000-8000-000000000000",
-      robot_name="test-robot",
-      robot_model="test-model",
-      robot_description="test robot",
-      state="idle",
-      health="ready",
-      estop=False,
-      power_pct=80.0,
-      version="3.0.0",
-      started_at="2026-09-23T00:00:00Z",
-      devices=(),
-    )
-  )
-  server = NorthboundServer(
-    state,
-    Admission(4),
-    host="127.0.0.1",
-    port=0,
-    status_frequency_hz=50.0,
-    backend=lambda: [tracker.snapshot()],
-  )
-  await server.start()
-  try:
-    _, port = server.address
-    async with websockets.connect(f"ws://127.0.0.1:{port}{BACKEND_PATH}") as ws:
-      frame = json.loads(await asyncio.wait_for(ws.recv(), 2.0))
-      # One frame, one BackendStatus per wired endpoint (northbound.md).
-      assert frame["backends"][0]["connection"] == "up"
-      assert frame["backends"][0]["endpoint"] == "x:18010"
-      assert frame["backends"][0]["backend"] == "default"
-      assert frame["backends"][0]["robot_name"] == "test-robot"
-      assert frame["backends"][0]["robot_state"] == "idle"
-      assert frame["backends"][0]["robot_health"] == "ready"
-      assert frame["backends"][0]["eos_started_at"] == "2026-09-23T00:00:00Z"
-      assert "runtime_health" not in frame["backends"][0]
-      assert "hardware_model" not in frame["backends"][0]
-  finally:
-    await server.stop()
 
 
 def test_tracker_carries_robot_profile() -> None:

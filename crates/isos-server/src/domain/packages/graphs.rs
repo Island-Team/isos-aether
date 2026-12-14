@@ -127,7 +127,7 @@ mod tests {
       qualification_projection: None,
     };
     paths.prepare().unwrap();
-    let bytes = br#"{"version":"0.2.1","nodes":{},"robots":{"robot":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"robot"}},"requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{}}}"#;
+    let bytes = br#"{"version":"0.2.2","nodes":{},"robot":{"id":"robot","name":"Robot"},"eos_instances":{"primary":{}},"requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{}}}"#;
     let path = import(&paths, "demo", bytes).unwrap();
     fs::write(&path, b"user edits").unwrap();
     assert!(import(&paths, "demo", bytes).is_err());

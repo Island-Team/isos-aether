@@ -4,11 +4,21 @@
 
 The Workbench gives operators a browser interface for editing graphs, controlling deployments, and monitoring a live run. The browser owns its draft state and how it presents data. IsOS and runtime owners provide saved, admitted, and live state.
 
+The main panes use a single reading column. Each opens with its purpose or current state, then presents details and editing controls. Buttons use the shared Workbench style.
+
 **UI dependency verification (2026-12-12).** From `ui/`, `npm ci --engine-strict --strict-peer-deps` completed without deprecation warnings and `npm audit` reported zero vulnerabilities. `npm test` passed 426 tests, and `npm run build` verified both browser bundles and built the TUI. A loopback smoke test started `npm run dev` and retrieved the HTML, its entry scripts and favicon, a fallback route with `Accept: text/html`, and `/isosui-runtime.json`.
 
 ## Graph editor
 
 <a id="owner-projections-and-editor-state"></a>
+
+The top-left version display shows the open graph’s format version and the connected IsOS manager version.
+
+Press **Tab** to switch between Graph and Control. Graph contains the canvas and draggable Monitor windows. Control opens as a centered window with a compact sidebar. The Control sidebar buttons open Graph controls, Node library, Wiring guide and Settings in the main pane. Adding an EOS node uses the graph’s existing EOS instance or creates the first one automatically. The Control window toolbar contains the graph and plane picker plus Save, Reload, New and Check. The screen header keeps canvas and deployment tools in view. Left-click operates the foreground layer and right-click operates the background layer. The most recently clicked layer receives keyboard input and middle-button gestures.
+
+**Canvas planes.** Main opens with the current graph. Memory and Pool start empty. Move a node with **Graph plane** in its inspector, or add a node on the destination plane. An existing connection across planes ends at a fixed, unselectable via on each side. Each via names the other plane and shows the remote port on hover. The wire keeps its declared ports and data path. To create a connection across planes, wire the nodes together on one plane and then move one of them. Dragging, arrow-key movement, and cursor placement snap to the 20-unit canvas grid. Save the file to share plane assignments with other browsers.
+
+**Canvas verification.** From `ui/`, `npm test -- --maxWorkers=2` passed 431 tests and `npm run build` built both browser bundles and the TUI. From the repository root, `cargo test -p isos-server --bin isos app::server::routes::graph_pool::` passed six tests for layout round trips, custom planes and revision fencing.
 
 The browser owns unsaved graph drafts and local panel geometry. IsOS owns saved bytes, exact package inventory, revisions, admission and deployment identity. EOS owns live actuator admission and observation. The terminal client consumes the same owner state through shared services. Neither client can redefine readiness or Stop outcomes.
 
@@ -16,9 +26,9 @@ The browser owns unsaved graph drafts and local panel geometry. IsOS owns saved 
 
 **Hardware node IDs.** The editor suggests the next available ID when adding EOS hardware. Manipulators use `arm-0`, `arm-1` and so on across packages. The suggested ID identifies the graph node. The adapter still uses its declared device selector.
 
-**Load current node demo.** The editor opens the software-only `demo` graph and its layout from the graph pool. This graph connects a built-in button to EI activation and requires no external package or EOS instance. Load, save, Apply, and Run remain separate actions.
+**Software demo.** Select `demo` from the graph pool to open the graph and its layout. This graph connects a built-in button to EI activation and requires no external package or EOS instance. Load, save, Apply, and Run remain separate actions.
 
-The Package library can display installed releases while the owner services are offline. If Graph reports `selected_catalog_unavailable`, you can still edit and save the current-format draft. Use the complete node JSON editor to repair fields when guided controls lack definition details. Check the owner health badges and the manager logs if IsOS cannot load the [selected node definitions][doc:interfaces.server.isos.catalog-http-api].
+The Package library can display installed releases while the owner services are offline. If Graph reports `selected_catalog_unavailable`, you can still edit and save the current-format draft. Use the inspector’s authored and undeclared fields to repair a draft when a definition is unavailable. Check the owner health badges and the manager logs if IsOS cannot load the [selected node definitions][doc:interfaces.server.isos.catalog-http-api].
 
 Workbench opens the remembered or default graph-pool file and its saved positions and mirror settings before loading the catalogs. Positions and mirrors can be changed and saved while packages are missing or owners are offline. **Save file** writes only the layout when those are the only changes. **Check graph** can still request diagnostics for a current-format graph. Guided controls that need node definitions wait for the catalog. Check, Apply, and Run submit the draft to the server for validation and admission.
 
@@ -30,15 +40,15 @@ A missing optional metadata array is an empty presentation collection, never inf
 
 <a id="catalog-rates-and-visual-semantics"></a><a id="part-node-cards"></a>
 
-**Part-node cards.** Single-part Dispatcher cards expose hardware and command-input binding plus direct/delta mode without opening the inspector. Their fixed command handles reflect the selected hardware output and configured input representation. Card controls and the inspector edit the same graph draft; binding and mode edits preserve graph revision fencing. Already-owned hardware and hardware from another EOS instance are unavailable for selection. Incompatible producer edges must be corrected when the selected input contract changes. Detailed joint directions remain saved node configuration, not browser-only layout state. The [part-node contract][doc:nodes.eos.dispatcher] defines supported modes and conversion semantics.
+**Single-part Dispatcher configuration.** In the configuration pane in the Control layer, set the hardware, command input, and direct or delta mode. Their fixed command handles reflect the selected hardware output and configured input representation. Binding and mode edits preserve graph revision fencing. Already-owned hardware and hardware from another EOS instance are unavailable for selection. Incompatible producer edges must be corrected when the selected input contract changes. Detailed joint directions remain saved node configuration, not browser-only layout state. The [part-node contract][doc:nodes.eos.dispatcher] defines supported modes and conversion semantics.
 
 <a id="node-settings-and-limit-inspection"></a>
 
-**Node settings and limit inspection.** Every selected node has a settings provenance table and a limits panel. The table distinguishes an authored value, a published catalog default, an undeclared authored field, and an unresolved owner default. Object settings, including inherited EI execution queues, publication deadlines and Stop/task limits, expand from the published default shape. The settings editor shows published numeric bounds, item counts and item schemas. An unavailable selector preserves its authored value and displays the provider’s diagnostic. Inherited defaults stay inherited until the draft changes the field. Missing owner-specific bounds and resolved values remain unavailable; this browser view is the current draft, not a compiled runtime pool plan.
+**Node profile.** The inspector shows the node’s path, type, lifecycle, ports, and runtime information first. The saved profile settings follow in a fixed order: Identity, Node parameters, Hardware configuration, graph placement and connections, Hardware limits, Resources and pools, and Advanced. Groups appear when their fields apply. A guided editor owns the fields it edits, so those fields are omitted from the generic editor. Records and arrays render recursively as fields and lists.
 
-Resource readers expose every field in the shared resource-binding schema, including freshness, leases, copies, borrowed bytes, handles, tasks, waiters, rates and release grace. Related pools expose sample size, capacity, history and freshness; the selected EOS instance exposes its total budget. Editing one value preserves unrecognized fields and other EOS instances. Adapter nodes show observation, health and movement fields even when unset. Camera sampling shows the effective declared setting source and retains the authored legacy adapter rate as read-only provenance; complete JSON can still edit it explicitly. Model image/request budgets appear through their registered settings, without browser defaults.
+Resource readers expose every field in the shared resource-binding schema, including freshness, leases, copies, borrowed bytes, handles, tasks, waiters, rates and release grace. Related pools expose sample size, capacity, history and freshness; the selected EOS instance exposes its total budget. Editing one value preserves unrecognized fields and other EOS instances. Adapter nodes show observation, health and movement fields even when unset. Camera sampling shows the effective declared setting source and retains the authored legacy adapter rate as read-only provenance; the inspector preserves the authored value. Model image/request budgets appear through their registered settings, without browser defaults.
 
-Transport and payload descriptors, including nested schema bounds, are read-only contract data. The complete node JSON editor retains unknown configuration and supports explicit field removal, while identity changes use the normal node controls. Draft changes still require graph validation and Apply; viewing or editing this panel does not change the running owner or grant actuator admission.
+Transport and payload descriptors, including nested schema bounds, are read-only contract data. The inspector uses individual fields for authored values and preserves adjacent configuration when a field is edited or cleared. Identity changes use the node identity controls. Draft changes still require graph validation and Apply; viewing or editing this panel does not change the running owner or grant actuator admission.
 
 <a id="graph-interaction-and-configuration"></a>
 
@@ -48,15 +58,15 @@ The selected file and revision remain bound to the draft. Restoring the last bro
 
 **Inspection.** Hover opens a node information card after about half a second; focus or its information button opens it immediately. Touch uses the same button. Cards separate catalog and instance descriptions and show live health only when reported by its owner. They stay inside the viewport without blocking dragging or wiring. Selecting or dragging raises a node above its neighbors. R swaps the selected node's port sides and wire endpoints as local geometry only.
 
-**Port shapes.** The card shows the slash path as **Node type**. The information card and inspector identify the versioned catalog ID as **Definition**. A **Sub** input cuts into the card edge and a **Pub** output projects from it. A service has one connection point for the request and its reply. An action has one connection point for the goal, result and optional feedback. The card shows response details within the endpoint. A response with an independently wired consumer retains its source handle. Shared handles appear once. Mirroring preserves the bindings.
+**Port shapes.** Each card uses a flat layer color. Compact ports keep wider pointer targets, and wires remain selectable along a wider hit area. The card shows the versioned type using ` > ` between catalog segments, followed by the node ID, label, and ports. A **Sub** input cuts into the card edge and a **Pub** output projects from it. Service ports stack two standard-sized marks and action ports stack three, with one connection anchor per endpoint. The card shows response details within the endpoint. A response with an independently wired consumer retains its source handle. Shared handles appear once. Mirroring preserves the bindings.
 
-Port colors identify payloads. Wire color indicates priority and its pattern indicates the frequency cap. Static declarations have a dashed outline. Hover over a handle to inspect its carrier and delivery mode. If the graph enables a debug endpoint missing from the selected definition, the card names it. These visual cues grant no runtime authority.
+Port colors identify payloads. Wire color indicates priority and its pattern indicates the frequency cap. Static declarations have a dashed outline. Hover over a handle to see its glow, carrier, and delivery mode. Starting a wire highlights candidate cards and handles using the same local compatibility rules as graph editing. IsOS still verifies the route on drop. If the graph enables a debug endpoint missing from the selected definition, the card names it. These visual cues grant no runtime authority.
 
 The node information card and inspector pair each declared service request and reply, and each action goal, result and optional feedback. Port names and payload types come from the exact catalog definition selected for the instance. The endpoint details show the draft's debug opt-in. For an unchanged graph in an active run, the inspector can check availability through the same node-debug API as the CLI. Results are bound to the selected node, run and revision.
 
 **QoS editing.** Selecting a wire and checking the graph obtains owner-confirmed route classification. Only an admitted eligible nonfixed edge offers priority editing. Port rates remain source declarations and destination preferences; the destination inspector edits the latter. Committing a change invalidates route authority, so another check is required before a further QoS edit. Invalid values block saving. Exact ranges and scheduling meaning belong to the graph contract.
 
-**Settings.** Configure opens required fields beside the node; Advanced exposes optional settings and catalog defaults. An override appears only after editing, and resetting removes it. Stale owner choices remain visible but disabled while the current draft resolves. A failed refresh shows a repair reason. Enter/Space operate controls, Escape closes the card, and the full inspector retains ports and diagnostics.
+**Settings.** Select a node to edit required and optional settings in the configuration pane in the Control layer. Simple settings appear as direct controls labeled by their keys. Field notes show the declared defaults, and Boolean settings use toggle buttons. Expand groups to edit structured settings. An override appears only after editing, and resetting removes it. Stale owner choices remain visible but disabled while the current draft resolves. A failed refresh shows a repair reason. Enter/Space operate controls, Escape closes the card, and the full inspector retains ports and diagnostics.
 
 **Package library.** Node and package views share one inspector. Node view groups by core/layer/group/node and exact package pin; package view includes installed releases without nodes and narrows contributions to the selected pin. Switching views does not change inspection. A contributed node carries its exact pin. Package configuration drafts survive other selections; changing pins protects dirty state. Reload rereads saved configuration, while Refresh rereads inventory/catalogs. Typed fields and Raw TOML share the observed configuration revision; saving uses that revision and cannot alter an active run.
 
@@ -70,7 +80,7 @@ The package configuration editor sends a static validation request to IsOS after
 
 ## Client consistency
 
-The editor accepts the current flat saved graph with an empty EOS instance map for software-only deployments. It preserves named EOS paths and pool bindings in hardware graphs. Older graph formats can be inspected where their shape is recognized. Saving requires the current flat format.
+The editor accepts the current flat saved graph with an empty EOS instance map for software-only deployments. It preserves named EOS paths and pool bindings in hardware graphs. Opening and saving require flat graph format 0.2.2.
 
 <a id="client-consistency"></a><a id="command-generations-and-uncertainty"></a>
 
@@ -112,7 +122,7 @@ The workbench keeps a fixed-height message line at the bottom, including when em
 
 <a id="monitor-workspace-and-camera-input"></a><a id="scope-and-current-implementation"></a>
 
-**Scope and current implementation.** Monitor is the unified monitoring workspace, replacing separate Vision, EI, EOS and Logs navigation entries. Each camera monitor node in the graph open in the editor gets a labeled view. Select and open `demo-mujoco` in the Graph Pool to see its Free camera view. The view shows its status before launch, then streams when the selected graph matches the active run and IsOS admits the binding. Logs stay visible with or without camera nodes, before launch and after Stop. Logs, chat and model status use draggable floating panels with 80% background opacity by default. Open Settings to change model panel visibility and panel opacity or reset the floating panel layout. Drag the title to move a panel and the lower corner to resize it. Both controls also accept arrow keys. Position and size are saved in browser storage per robot and fitted to the current canvas. The log window reads persisted core and browser diagnostics through one IsOS stream. Browser diagnostics appear after IsOS writes them to its log files.
+**Scope and current implementation.** Monitor windows sit on the Graph canvas alongside node cards. Press **H** to hide or show all open Monitor windows together. Each camera monitor node in the graph open in the editor gets a labeled view. Select and open `demo-mujoco` in the Graph Pool to see its Free camera view. The view shows its status before launch, then streams when the selected graph matches the active run and IsOS admits the binding. Use the **Windows** list in the Window controls card to show or hide cameras, logs, chat, model status, process status and graph diagnostics. Logs can be opened before launch and after Stop. Windows use the same card styling as graph nodes. Drag a title to move a card or its lower corner to resize it. Both controls accept arrow keys. The browser saves position and size per robot. Open Settings to change card opacity or reset positions and sizes. The log window reads persisted core and browser diagnostics through one IsOS stream. Browser diagnostics appear after IsOS writes them to its log files.
 
 **Chat discovery.** Monitor finds the connected [text nodes][doc:node.isos-ui.text] in the selected graph. A `speak_text` node connected to one Environment enables the composer. A `hear_text` node connected to the speech bridge enables incoming messages. Both appear together in one floating Chat panel when both routes exist. Multiple senders or receivers require a selection for that direction. Sending submits plain text once without a Start request. Response polling runs once per second while visible and deduplicates retained messages by source and message ID. The panel shows up to 64 incoming and locally accepted outgoing messages. Changing endpoints, Run or revision clears the conversation.
 
@@ -122,7 +132,7 @@ Camera viewing retains the admitted camera → Vision egress → `isos.ui.monito
 
 Input integrates monotonic frame time, normalizes diagonals and clamps suspended frame intervals to 50 ms. The browser follows the [camera control source rate bound][doc:nodes.isos.ui.monitor.camera-control-source], retaining one in-flight request and the latest local pose. The IsOS server contract owns the wire and lease rules. Camera sockets resolve the same runtime API origin as HTTP.
 
-**Canvas layout.** One visible camera fills the viewport while preserving aspect ratio; multiple views retain draggable/resizable geometry. Locally stored normalized positions and dimensions are clamped on resize and scoped by robot/binding identity. Disconnect keeps the surface with visible stale state. Fill window and browser fullscreen retain access to deployment Stop; fullscreen and pointer capture require independent user gestures. Layout editing and camera input do not run simultaneously.
+**Canvas layout.** Monitor windows share the graph editor’s dotted canvas. The Control layer stays available through the layer shortcut. Camera windows preserve frame aspect ratio and fit their positions and dimensions to the canvas. Disconnect keeps the surface with visible stale state. Browser fullscreen retains access to deployment Stop; fullscreen and pointer capture require independent user gestures. Layout editing and camera input do not run simultaneously.
 
 **Remaining acceptance.** Automatic view discovery, Orbit, vertical movement, adjustable speed and visible directional controls remain unavailable. Qualify real-browser layout, capture/fullscreen denial, focus loss, reconnect, lease expiry and Stop under image/control saturation. Measure acknowledgement-to-display latency with model execution and verify spectator input leaves physics, sensor poses and actuators unchanged.
 
@@ -168,17 +178,13 @@ poll_interval_ms = 2000
 
 Set overrides in the active configuration directory’s `ui.toml` or select an absolute file with `ISOSUI_CONFIG`. IsOS serves non-secret client settings at `/api/isos/v1/system/ui-config`. The Workbench Settings page stores browser preferences and leaves this file alone.
 
-## Card inputs
+## Graph controls
 
 <a id="card-inputs"></a>
 
-The node card shows a small set of settings so an operator can adjust the usual knobs without opening the inspector. Which settings appear is inferred from what the definition already declares; no new declaration or contract field is involved.
+On a narrow portrait screen, Workbench asks the operator to rotate the device or use a larger display. The prompt retains the deployment Stop control. Fieldsets start collapsed and animate unless reduced motion is enabled. Use **Add node** in the unified library to add nodes. The Control inspector holds node settings, hardware and resource bindings, port rates, and pool writer configuration.
 
-**Primary configuration.** Settings that declare a `selector` (hardware and resource binding) appear in the primary slot, in declaration order, at most three. When the catalog publishes verified choices they render with the same selector control the inspector uses; otherwise the value is shown read-only and the inspector stays the place to change it.
-
-**Environment configuration.** Settings whose `data_type` is `string` or `endpoint` and whose name is on a short allowlist (`service_url`, `endpoint`, `address`, `host`, `url`, `model`, `model_alias`, `model_name`) appear in the environment slot, editable, in declaration order, at most three.
-
-The card and the inspector edit the same graph draft through one `onChange({ settings })` path, so an edit or reset in either place is reflected in the other immediately. Validation, defaults and provenance are the inspector's existing logic; the card adds no rule. A definition with no matching setting renders exactly as before, and no error is reported for the absence. Fixed-value display and rejection of raw overrides remain separate work.
+Drag with the middle button to pan when Graph has keyboard focus. Drag with the left button to select text in the foreground or with the right button to select text behind the grid. Right-click a background text field to type into it, or drag a background Monitor window by its title using the right button. Press Escape to return keyboard focus to the foreground. The lower-right hint shows the layer shortcut.
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>

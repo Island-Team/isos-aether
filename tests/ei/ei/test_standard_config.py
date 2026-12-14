@@ -43,10 +43,9 @@ def test_commented_settings_need_no_active_toml_values(tmp_path):
   local.mkdir()
   (empty_factory / "ei.toml").write_bytes((FACTORY / "ei.toml").read_bytes())
   (empty_factory / "prompt.md").write_bytes((FACTORY / "prompt.md").read_bytes())
-  for mode in ("live", "fleet"):
-    assert load_launch_config(str(local), mode, defaults=empty_factory) == (
-      load_launch_config(str(local), mode, defaults=FACTORY)
-    )
+  assert load_launch_config(str(local), defaults=empty_factory) == (
+    load_launch_config(str(local), defaults=FACTORY)
+  )
 
 
 def test_commented_reference_values_match_the_builtin_preset():
@@ -230,16 +229,17 @@ def test_private_prompt_document_replaces_factory_and_toml_arrays_replace_defaul
   }
 
 
-def test_private_profile_overlays_values_and_replaces_complete_backend_array(tmp_path):
+def test_private_profile_configures_single_named_endpoint(tmp_path):
   profiles = tmp_path / "profiles"
   profiles.mkdir()
-  (profiles / "fleet.toml").write_text(
-    '[[modes.fleet.backends]]\nid="local-robot"\n'
+  (profiles / "live.toml").write_text(
+    '[modes.live.backend]\nid="local-robot"\n'
     'gateway={host="127.0.0.1",grpc_port=17013}\n'
   )
-  config = load_mode_config(tmp_path, "fleet", defaults=FACTORY)
-  assert [backend.id for backend in config.backends] == ["local-robot"]
-  assert config.backends[0].gateway.grpc_port == 17013
+  config = load_mode_config(tmp_path, "live", defaults=FACTORY)
+  assert config.backend is not None
+  assert config.backend.id == "local-robot"
+  assert config.backend.gateway.grpc_port == 17013
   assert config.gateway.grpc_port == 17002
 
 
@@ -265,17 +265,18 @@ def test_missing_selected_factory_or_prompt_source_rejects(tmp_path):
 
 def test_one_private_ei_file_selects_models_modes_and_scalar_settings(tmp_path):
   (tmp_path / "ei.toml").write_text(
-    'default="fleet"\n[server]\nport=17060\n'
+    'default="custom"\n[server]\nport=17060\n'
     '[models.gemma4-fast]\nendpoint="http://127.0.0.1:17011/v1"\n'
-    "[modes.fleet.gateway]\ngrpc_port=17003\n"
-    '[[modes.fleet.backends]]\nid="local-robot"\n'
+    '[modes.custom.gateway]\nhost="127.0.0.1"\ngrpc_port=17003\n'
+    '[modes.custom.backend]\nid="local-robot"\n'
     'gateway={host="127.0.0.1",grpc_port=17013}\n'
   )
   config = load_launch_config(str(tmp_path), defaults=FACTORY)
-  assert config.mode == "fleet"
+  assert config.mode == "custom"
   assert config.server.port == 17060
   assert config.gateway.grpc_port == 17003
-  assert [backend.id for backend in config.backends] == ["local-robot"]
+  assert config.backend is not None
+  assert config.backend.id == "local-robot"
   assert load_model_config(str(tmp_path), "gemma4-fast", defaults=FACTORY).endpoint == (
     "http://127.0.0.1:17011/v1"
   )
@@ -284,7 +285,7 @@ def test_one_private_ei_file_selects_models_modes_and_scalar_settings(tmp_path):
 
 def test_explicit_legacy_module_overrides_combined_local_settings(tmp_path):
   (tmp_path / "ei.toml").write_text(
-    'default="fleet"\n[models.gemma4-fast]\n'
+    'default="custom"\n[models.gemma4-fast]\n'
     'endpoint="http://127.0.0.1:17011/v1"\n'
     "[modes.live.gateway]\ngrpc_port=17003\n"
   )
