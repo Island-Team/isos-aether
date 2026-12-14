@@ -1,4 +1,4 @@
-"""Northbound health and backend frames."""
+"""Northbound health frame."""
 
 from __future__ import annotations
 
@@ -7,19 +7,9 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from ei.core.bridge.status import (
-  BackendStatus,
   HealthState,
   SubsystemStatus,
 )
-
-
-class BackendStatusFrame(BaseModel):
-  """One ``/backend`` stream frame: one status per wired backend endpoint."""
-
-  backends: list[BackendStatus] = Field(
-    default_factory=list,
-    description="one BackendStatus per configured backend, in config order",
-  )
 
 
 class ServerStatus(BaseModel):

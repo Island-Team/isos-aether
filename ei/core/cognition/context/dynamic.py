@@ -30,13 +30,10 @@ _DEFAULT_DYNAMIC_ORDER = {
       "planner_summary",
       "reasoner_summary",
       "proposer_templates",
-      "profile_primitives",
-      "profile_existing",
       "planner_mission",
       "reasoner_mission",
       "summarizer_mission",
       "proposer_missions",
-      "profile_mission",
       "planner_plan",
       "reasoner_plan",
       "summarizer_plan",
@@ -47,7 +44,6 @@ _DEFAULT_DYNAMIC_ORDER = {
       "planner_results",
       "reasoner_results",
       "summarizer_history",
-      "profile_feedback",
       "hearing",
     )
   )

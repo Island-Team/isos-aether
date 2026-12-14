@@ -822,7 +822,7 @@ class MissionQueue:
     mission_id: str,
     executor: Callable[[object], Awaitable[object]],
   ) -> MissionDocument | None:
-    """Execute the next eligible barrier, launching its actions concurrently.
+    """Execute the action in the next eligible barrier.
 
     The executor is the primitive execution boundary. It receives an isolated
     ``MissionAction`` snapshot; a returned value is the action result and an
@@ -837,23 +837,14 @@ class MissionQueue:
       return None
     self.begin_step(mission_id, step.index)
 
-    async def _run(action_index: int) -> tuple[int, object | None, str | None]:
-      action = next(item for item in step.actions if item.index == action_index)
+    if step.actions:
+      action = step.actions[0]
       try:
         result = await executor(action.model_copy(deep=True))
       except Exception as exc:  # noqa: BLE001 — executor boundary becomes result state
-        return action_index, None, str(exc)
-      return action_index, result, None
-
-    outcomes = await asyncio.gather(*[_run(action.index) for action in step.actions])
-    for action_index, result, reason in outcomes:
-      self.complete_action(
-        mission_id,
-        step.index,
-        action_index,
-        result=result,
-        reason=reason,
-      )
+        self.complete_action(mission_id, step.index, action.index, reason=str(exc))
+      else:
+        self.complete_action(mission_id, step.index, action.index, result=result)
     return self.document(mission_id)
 
   def _record_history(

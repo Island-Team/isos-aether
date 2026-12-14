@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from datetime import UTC, datetime
 
 import pytest
@@ -35,22 +34,32 @@ def _document(*, revision: int = 1) -> MissionDocument:
         index=1,
         actions=[
           MissionAction(index=1, robot_id="robot-a", action="base.velocity"),
-          MissionAction(index=2, robot_id="robot-b", action="vision.detect"),
         ],
-      )
+      ),
+      MissionStep(
+        index=2,
+        actions=[MissionAction(index=1, robot_id="robot-a", action="vision.detect")],
+      ),
     ],
   )
 
 
-def test_rejects_duplicate_robot_binding_in_one_step() -> None:
-  with pytest.raises(ValidationError, match="robot_id may appear only once"):
+def test_rejects_multi_action_steps() -> None:
+  with pytest.raises(ValidationError, match="at most 1 item"):
     MissionStep(
       index=1,
       actions=[
         MissionAction(index=1, robot_id="robot-a", action="base.velocity"),
-        MissionAction(index=2, robot_id="robot-a", action="vision.detect"),
+        MissionAction(index=2, robot_id="robot-b", action="vision.detect"),
       ],
     )
+
+
+def test_rejects_cross_robot_missions() -> None:
+  data = _document().model_dump()
+  data["steps"][1]["actions"][0]["robot_id"] = "robot-b"
+  with pytest.raises(ValidationError, match="a mission can target only one robot"):
+    MissionDocument.model_validate(data)
 
 
 def test_completeness_is_terminal_action_fraction() -> None:
@@ -157,7 +166,7 @@ async def test_barriers_and_action_results_drive_completeness() -> None:
 
 
 @pytest.mark.asyncio
-async def test_execute_next_launches_barrier_actions_concurrently() -> None:
+async def test_execute_next_runs_the_barrier_action() -> None:
   queue = MissionQueue(2)
   record = await queue.submit("inspect the bay", source="test")
   assert record is not None
@@ -171,26 +180,20 @@ async def test_execute_next_launches_barrier_actions_concurrently() -> None:
           index=1,
           actions=[
             MissionAction(index=1, robot_id="robot-a", action="base.velocity"),
-            MissionAction(index=2, robot_id="robot-b", action="vision.detect"),
           ],
         )
       ],
     )
   )
-  active = 0
-  maximum = 0
+  called = []
 
   async def execute(action):
-    nonlocal active, maximum
-    active += 1
-    maximum = max(maximum, active)
-    await asyncio.sleep(0.01)
-    active -= 1
+    called.append(action.action)
     return {"action": action.action}
 
   current = await queue.execute_next(record.id, execute)
   assert current is not None
-  assert maximum == 2
+  assert called == ["base.velocity"]
   assert current.state.value == "succeeded"
   assert current.completeness == 1.0
 

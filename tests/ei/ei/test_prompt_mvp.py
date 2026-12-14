@@ -72,7 +72,6 @@ def test_all_sections_are_unique_classified_and_priority_sorted(etc_root: Path) 
     "reasoner",
     "summarizer",
     "proposer",
-    "profile_writer",
   ):
     lane = getattr(prompts, lane_name)
     dynamic.extend(lane.dynamic_sections)
@@ -91,7 +90,6 @@ def test_all_sections_are_unique_classified_and_priority_sorted(etc_root: Path) 
       "reasoner",
       "summarizer",
       "proposer",
-      "profile_writer",
     )
     for section in getattr(prompts, lane_name).sections
   ]
@@ -225,9 +223,6 @@ async def test_complete_dynamic_message_budget_drops_low_priority_context() -> N
     proposer=AgentPromptConfig(
       sections=[static.model_copy(update={"name": "proposer"})]
     ),
-    profile_writer=AgentPromptConfig(
-      sections=[static.model_copy(update={"name": "profile_writer"})]
-    ),
   )
   queue = Admission(4)
   await queue.enqueue(kind="environment", source="test", text="e" * 400)
@@ -290,9 +285,6 @@ async def test_hearing_survives_budget_pressure_by_retention_priority() -> None:
     reasoner=AgentPromptConfig(sections=[static.model_copy(update={"name": "r"})]),
     summarizer=AgentPromptConfig(sections=[static.model_copy(update={"name": "z"})]),
     proposer=AgentPromptConfig(sections=[static.model_copy(update={"name": "p"})]),
-    profile_writer=AgentPromptConfig(
-      sections=[static.model_copy(update={"name": "w"})]
-    ),
   )
   queue = Admission(4)
   await queue.enqueue(kind="environment", source="test", text="e" * 1200)
@@ -324,9 +316,6 @@ async def test_change_frequency_persists_and_ignores_startup_prompt_edits(
     reasoner=AgentPromptConfig(sections=[static.model_copy(update={"name": "r"})]),
     summarizer=AgentPromptConfig(sections=[static.model_copy(update={"name": "z"})]),
     proposer=AgentPromptConfig(sections=[static.model_copy(update={"name": "p"})]),
-    profile_writer=AgentPromptConfig(
-      sections=[static.model_copy(update={"name": "w"})]
-    ),
   )
   queue = Admission(4)
   await queue.enqueue_latest(kind="stable", source="test", text="same")
@@ -373,7 +362,6 @@ def test_every_lane_has_static_system_and_dynamic_user_without_removed_concepts(
     "reasoner",
     "summarizer",
     "proposer",
-    "profile_writer",
   ):
     lane = getattr(prompts, lane_name)
     system = lane.instruction

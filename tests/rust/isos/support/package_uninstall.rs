@@ -126,7 +126,7 @@ fn reviewed_uninstall_rechecks_profile_references_and_exact_receipt() {
   ]));
   let graph_path = home.join("camera.nodes.json");
   let mut graph = json!({
-    "version":"0.2.1","robots":{"r":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"r"}},
+    "version":"0.2.2","robot":{"id":"r","name":"Robot"},"eos_instances":{"primary":{}},
     "nodes":{"isos/process/service/camera":{
       "node_type":"isos.process.service.camera@v0.1","package":{"id":ID,"version":VERSION}
     }},

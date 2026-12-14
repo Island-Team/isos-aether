@@ -25,6 +25,8 @@ class ActivationOwner(Protocol):
   worker: subprocess.Popen[bytes] | None
   activation_graph: dict[str, Any] | None
   eos_owner_path: str | None
+  eos_owner_instance_id: str | None
+  eos_activation_path: str | None
   custom_nodes: dict[str, NodeLifecycle]
   node_outputs: dict[str, list[dict[str, Any]]]
 
@@ -77,7 +79,12 @@ def activate(
   route = _activation_nodes(server.activation_graph, source)
   if route is None:
     return 422, {"error": "activation_path_invalid"}
-  if server.eos_owner_path is None:
+  eos_path = (
+    server.eos_activation_path
+    if server.eos_owner_instance_id is not None
+    else server.eos_owner_path
+  )
+  if eos_path is None:
     return 503, {"error": "eos_owner_unavailable"}
   ingress, egress = route
   if ingress not in server.custom_nodes or egress not in server.custom_nodes:
@@ -99,7 +106,7 @@ def activate(
   forwarded = dict(request)
   forwarded["core"] = "eos"
   try:
-    status, result = post(server.eos_owner_path, "/v1/activate", forwarded)
+    status, result = post(eos_path, "/v1/activate", forwarded)
   except (OSError, TimeoutError, ValueError, TypeError):
     log("error", "EOS activation outcome unknown", run_id=run_id, event_id=event_id)
     return 503, {"error": "eos_outcome_unknown"}
@@ -157,12 +164,15 @@ def result(
     return 409, {"error": "run_identity_mismatch"}
   if server.worker is None or server.worker.poll() is not None:
     return 503, {"error": "owner_worker_unavailable"}
-  if server.eos_owner_path is None:
+  eos_path = (
+    server.eos_activation_path
+    if server.eos_owner_instance_id is not None
+    else server.eos_owner_path
+  )
+  if eos_path is None:
     return 503, {"error": "eos_owner_unavailable"}
   try:
-    status, result = post(
-      server.eos_owner_path, "/v1/result", {**request, "core": "eos"}
-    )
+    status, result = post(eos_path, "/v1/result", {**request, "core": "eos"})
   except (OSError, TimeoutError, ValueError, TypeError):
     return 503, {"error": "eos_result_unavailable"}
   if status != 200 or not isinstance(result, dict):
@@ -251,7 +261,8 @@ def _activation_nodes(
 def activation_eos_path(
   graph: dict[str, Any],
   endpoints: dict[str, Any],
-  eos_paths: dict[str, str],
+  instance_id: str,
+  eos_path: str,
 ) -> str | None:
   """Select the sole EOS owner reached by the intent forwarder."""
   forwarders = _node_paths(graph, "ei.bridge.output.forwarder@v0.2")
@@ -274,6 +285,4 @@ def activation_eos_path(
     parts = target.split("/")
     if len(parts) == 5 and parts[0] == "eos" and parts[2:4] == ["interface", "ingress"]:
       destinations.add(parts[1])
-  if len(destinations) != 1:
-    return None
-  return eos_paths.get(next(iter(destinations)))
+  return eos_path if destinations == {instance_id} else None

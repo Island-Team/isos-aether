@@ -58,7 +58,6 @@ def _prompts(*sections: PromptSectionConfig, token_budget: int = 4096) -> Prompt
     reasoner=_lane("reasoner"),
     summarizer=_lane("summarizer"),
     proposer=_lane("proposer"),
-    profile_writer=_lane("profile_writer"),
   )
 
 

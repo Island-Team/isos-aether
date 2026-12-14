@@ -72,7 +72,7 @@ A resubmitted mission that wins selection again starts a fresh planner run from 
 
 **Plan.** `MissionPlan` — `plan_id`, title, revision, plan state, results/reason, ordered `steps`, and recursive `subplans`. The planner synchronizes its live `PlanRecord` into this graph after every barrier and at termination.
 
-**Step.** `MissionStep` — `index` (>= 1), stable optional `id`, `state` (`StepState`: `pending -> executing -> verifying -> done | failed`), `required`, `after`, `terminal`, `evidence`, `result`/`reason`, and an `actions` list. The validator enforces the one-robot-per-step invariant (a `robot_id` may appear only once within a step), unique action indexes, and actions ordered by index.
+**Step.** `MissionStep` — `index` (>= 1), stable optional `id`, `state` (`StepState`: `pending -> executing -> verifying -> done | failed`), `required`, `after`, `terminal`, `evidence`, `result`/`reason`, and an `actions` list. A step holds at most one action. Every action in a Mission must target the same robot.
 
 **Action.** `MissionAction` — `index` (>= 1), an explicit `robot_id` (non-blank; never inferred from the action name), `action`, `arguments`, `intent`, `state` (`ActionState`: `pending`, `executing`, `done`, or `failed`), `result`, `reason`.
 

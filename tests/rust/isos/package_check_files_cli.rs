@@ -259,8 +259,8 @@ fn package_check_files_cli_preserves_only_the_exact_selected_file_receipt() {
       .unwrap(),
   );
   let graph = json!({
-    "version":"0.2.1", "robots":{"r":{"name":"Robot"}},
-    "eos_instances":{"primary":{"robot_id":"r"}},
+    "version":"0.2.2", "robot":{"id":"r","name":"Robot"},
+    "eos_instances":{"primary":{}},
     "nodes":{"isos/process/service/reference":{
       "node_type":"isos.process.service.reference@v0.1",
       "package":{"id":"test/reference", "version":"1.0.0"}

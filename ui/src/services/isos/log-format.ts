@@ -14,16 +14,25 @@ export function visible(value: string): string {
 }
 
 /** Presentation changes neither the canonical source nor the structured record. */
-export function readableLogParts(line: LogLine): { source: string; level: string; tail: string } {
+export function readableLogParts(line: LogLine): {
+  source: string;
+  level: string;
+  prefix: string;
+  message: string;
+  tail: string;
+} {
   const diagnostic = line.fields?.diagnostic_message;
   const path = line.fields?.diagnostic_path || line.node_path;
   const stage = line.fields?.diagnostic_stage;
   const context = typeof path === 'string' ? path : typeof stage === 'string' ? stage : '';
   const message = typeof diagnostic === 'string' ? diagnostic : line.message;
+  const prefix = `[${visible(line.timestamp)}]: ${context ? `${visible(context)}: ` : ''}`;
   return {
     source: `${visible(line.source.split('@')[0])}@IsOS-aether-v0.2.2`,
     level: `[${visible(line.level.toUpperCase())}]`,
-    tail: `[${visible(line.timestamp)}]: ${context ? `${visible(context)}: ` : ''}${visible(message)}`,
+    prefix,
+    message,
+    tail: prefix + visible(message),
   };
 }
 
@@ -33,13 +42,22 @@ export function readableLogLine(line: LogLine): string {
   return `${source}${level}${tail}`;
 }
 
-export function logLevelColor(level: string): 'red' | 'yellow' | 'green' | 'blue' | 'gray' | undefined {
+export function logLevelColor(
+  level: string,
+): 'red' | 'yellow' | 'green' | 'blue' | 'gray' | undefined {
   switch (level.toLowerCase()) {
-    case 'error': return 'red';
-    case 'warn': case 'warning': return 'yellow';
-    case 'info': return 'green';
-    case 'debug': return 'blue';
-    case 'trace': return 'gray';
-    default: return undefined;
+    case 'error':
+      return 'red';
+    case 'warn':
+    case 'warning':
+      return 'yellow';
+    case 'info':
+      return 'green';
+    case 'debug':
+      return 'blue';
+    case 'trace':
+      return 'gray';
+    default:
+      return undefined;
   }
 }

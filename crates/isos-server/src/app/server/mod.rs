@@ -1007,7 +1007,7 @@ mod tests {
     );
     let candidate = fs::read(graph_path).unwrap();
     let graph: Value = serde_json::from_slice(&candidate).unwrap();
-    assert_eq!(graph["version"], "0.2.1");
+    assert_eq!(graph["version"], graph_contract::SAVED_VERSION);
     config::atomic_write(&app.paths.graph_pool_path("demo"), &candidate).unwrap();
     let revision = graph_contract::revision(&candidate);
     let request = Request::builder()
@@ -1426,7 +1426,10 @@ mod tests {
     let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
     let body: Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(body["data"]["revision"], "");
-    assert_eq!(body["data"]["graph"]["version"], "0.2.1");
+    assert_eq!(
+      body["data"]["graph"]["version"],
+      graph_contract::SAVED_VERSION
+    );
   }
 
   #[tokio::test]
@@ -1997,11 +2000,17 @@ index_schema = 2
     let stored =
       packages::package_config::show(&app.paths, "default", "test/camera", "0.2.3").unwrap();
     assert_eq!(stored.toml, template);
-    let graph = json!({"version":"0.2.1","robot":{},"cores":{"isos":{"layers":{"ui":{"groups":{
-      "test":{"nodes":{"camera":{"node_type":"isos.ui.test.camera@v0.2",
-        "package":{"id":"test/camera","version":"0.2.3"}}}
-    }}}}}}})
-    .to_string();
+    let mut graph = json!({
+      "version": graph_contract::SAVED_VERSION,
+      "robot": {"id":"r","name":"Robot"},
+      "eos_instances": {},
+      "nodes": {"isos/ui/test/camera": {
+        "node_type":"isos.ui.test.camera@v0.2",
+        "package":{"id":"test/camera","version":"0.2.3"}
+      }}
+    });
+    crate::domain::graph::requirements::refresh(&mut graph).unwrap();
+    let graph = graph.to_string();
     config::atomic_write(&app.paths.graph_pool_path("camera-lab"), graph.as_bytes()).unwrap();
     let graph_revision = crate::domain::graph::graph_contract::revision(graph.as_bytes());
     let request = Request::builder()

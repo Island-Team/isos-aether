@@ -289,7 +289,8 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
   }
   with _OwnerServer(str(tmp_path / "ei.sock"), _Handler) as owner:
     owner.run_id, owner.revision = "run", revision
-    owner.eos_owner_paths = {"primary": "mock"}
+    owner.eos_owner_instance_id = "primary"
+    owner.eos_owner_path = "mock"
     owner.post_eos_owner = pool
     owner.post_input = submit
     try:

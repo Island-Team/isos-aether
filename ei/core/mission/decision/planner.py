@@ -81,7 +81,6 @@ from ei.core.mission.decision.context import (
   _reply_kind,
 )
 from ei.core.mission.decision.plan import (
-  _aggregate_step_outcome,
   _apply_plan_edits,
   _describe_plan_edits,
   _has_ready_step,
@@ -145,15 +144,13 @@ class MissionPreemptedError(Exception):
 class _BufferedStep:
   """One model-accepted barrier waiting for model-free execution.
 
-  Every step carries the completion's token, retry, and planning cost. Its
-  primitive lines may run concurrently only after the complete barrier passes
-  primitive and plan validation.
+  A validated invocation carries the completion’s token, retry, and planning cost.
   """
 
-  invocations: list[ActionInvocation]
+  invocation: ActionInvocation
   plan_edits: list[PlanEdit]
   plan_step_id: str | None = None
-  commands: list[str] | None = None
+  command: str = ""
   prompt_tokens: int = 0
   completion_tokens: int = 0
   retries: int = 0
@@ -528,7 +525,7 @@ class DecisionPlanner:
             item.status = PlanStepStatus.PENDING
             item.commands = []
         selected.status = PlanStepStatus.RUNNING
-        selected.commands = list(buffered.commands or [])
+        selected.commands = [buffered.command] if buffered.command else []
       # Write the accepted barrier before egress. If the process dies during
       # the backend call, restart recovery sees RUNNING and treats its outcome
       # as unknown instead of blindly replaying it.
@@ -656,10 +653,10 @@ class DecisionPlanner:
       else:
         pending.append(
           _BufferedStep(
-            invocations=[direct_invocation],
+            invocation=direct_invocation,
             plan_edits=[direct_edit],
             plan_step_id=step_id,
-            commands=[mission.order],
+            command=mission.order,
           )
         )
         self._log.info(
@@ -1398,10 +1395,10 @@ class DecisionPlanner:
         )
         pending.append(
           _BufferedStep(
-            invocations=parsed.actions,
+            invocation=parsed.actions[0],
             plan_edits=parsed.plan_edits,
             plan_step_id=parsed.plan_step_id,
-            commands=parsed.commands,
+            command=parsed.commands[0] if parsed.commands else "",
             prompt_tokens=response.usage.prompt_tokens,
             completion_tokens=response.usage.completion_tokens,
             retries=retries,
@@ -1626,88 +1623,65 @@ class DecisionPlanner:
   ) -> tuple[StepRecord, list[str]]:
     """Execute one accepted barrier without consulting the model."""
     execution_started = self._clock.monotonic()
+    action = buffered.invocation
     self._log.info(
       "step_dispatching",
       mission_id=mission.id,
       step=step_index,
-      action_count=len(buffered.invocations),
-      actions=[action.action for action in buffered.invocations],
-      robots=[action.robot_id for action in buffered.invocations],
+      action_count=1,
+      actions=[action.action],
+      robots=[action.robot_id],
     )
-    action_starts = [self._clock.monotonic() for _ in buffered.invocations]
-    results = await asyncio.gather(
-      *[
-        (
-          self._execute_skill(
-            mission,
-            action,
-            StepContext(mission_id=mission.id, step_index=step_index),
-            action_index=position + 1,
-            active_actions=active_actions,
-            checkpoint=checkpoint,
-          )
-          if action.action_kind == "skill"
-          else self._execute_step(
-            mission,
-            action,
-            StepContext(mission_id=mission.id, step_index=step_index),
-          )
-        )
-        for position, action in enumerate(buffered.invocations)
-      ]
-    )
-    outcome_parts: list[str] = []
-    action_records: list[ActionRecord] = []
-    for position, (action, (step_text, accepted, timed_out, execution)) in enumerate(
-      zip(buffered.invocations, results)
-    ):
-      action_records.append(
-        ActionRecord(
-          index=position + 1,
-          robot_id=action.robot_id or "default",
-          device_id=action.device_id,
-          intent=action.intent,
-          preconditions=action.preconditions,
-          action=action.action,
-          action_kind=action.action_kind,
-          version=action.version,
-          request_id=execution.request_id if execution is not None else None,
-          execution_id=execution.execution_id if execution is not None else None,
-          execution_status=execution.status if execution is not None else None,
-          command=(buffered.commands or [""] * len(buffered.invocations))[position],
-          arguments=action.arguments,
-          outcome=(
-            StepOutcome.ABORTED
-            if timed_out
-            else StepOutcome.SUCCEEDED
-            if accepted
-            else StepOutcome.FAILED
-          ),
-          reason=("step_timeout" if timed_out else None if accepted else step_text),
-          result=step_text if accepted else None,
-          duration_s=self._clock.monotonic() - action_starts[position],
-        )
+    action_started = self._clock.monotonic()
+    context = StepContext(mission_id=mission.id, step_index=step_index)
+    if action.action_kind == "skill":
+      step_text, accepted, timed_out, execution = await self._execute_skill(
+        mission,
+        action,
+        context,
+        action_index=1,
+        active_actions=active_actions,
+        checkpoint=checkpoint,
       )
-      target = f"{action.robot_id or 'default'}/{action.device_id or 'default'}"
-      outcome_parts.append(
-        f"{action.action}@{target}({action.arguments}) -> {step_text}"
-      )
-    if action_records:
-      step_outcome, step_reason = _aggregate_step_outcome(action_records)
     else:
-      step_outcome, step_reason = StepOutcome.SUCCEEDED, None
-    if not outcome_parts:
-      outcome_parts.append(f"plan: {_describe_plan_edits(buffered.plan_edits)}")
+      step_text, accepted, timed_out, execution = await self._execute_step(
+        mission, action, context
+      )
+    action_record = ActionRecord(
+      index=1,
+      robot_id=action.robot_id or "default",
+      device_id=action.device_id,
+      intent=action.intent,
+      preconditions=action.preconditions,
+      action=action.action,
+      action_kind=action.action_kind,
+      version=action.version,
+      request_id=execution.request_id if execution is not None else None,
+      execution_id=execution.execution_id if execution is not None else None,
+      execution_status=execution.status if execution is not None else None,
+      command=buffered.command,
+      arguments=action.arguments,
+      outcome=(
+        StepOutcome.ABORTED
+        if timed_out
+        else StepOutcome.SUCCEEDED
+        if accepted
+        else StepOutcome.FAILED
+      ),
+      reason=("step_timeout" if timed_out else None if accepted else step_text),
+      result=step_text if accepted else None,
+      duration_s=self._clock.monotonic() - action_started,
+    )
+    target = f"{action.robot_id or 'default'}/{action.device_id or 'default'}"
+    step_outcome, step_reason = action_record.outcome, action_record.reason
     execution_duration = self._clock.monotonic() - execution_started
     self._log.info(
       "step_completed",
       mission_id=mission.id,
       step=step_index,
       outcome=step_outcome.value,
-      action_count=len(action_records),
-      accepted=sum(
-        action.outcome is StepOutcome.SUCCEEDED for action in action_records
-      ),
+      action_count=1,
+      accepted=int(accepted),
       duration_s=round(execution_duration, 3),
       reason=step_reason,
     )
@@ -1723,9 +1697,9 @@ class DecisionPlanner:
         completion_tokens=buffered.completion_tokens,
         retries=buffered.retries,
         duration_s=(buffered.planning_duration_s + execution_duration),
-        actions=action_records,
+        actions=[action_record],
       ),
-      outcome_parts,
+      [f"{action.action}@{target}({action.arguments}) -> {step_text}"],
     )
 
   def _publish_exchange(
@@ -2660,8 +2634,7 @@ def _direct_mission_complete(
   return bool(
     direct is not None
     and not pending
-    and len(buffered.invocations) == 1
-    and direct == buffered.invocations[0]
+    and direct == buffered.invocation
     and len(steps) == 1
     and record.outcome is StepOutcome.SUCCEEDED
     and len(record.actions) == 1

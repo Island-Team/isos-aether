@@ -310,7 +310,7 @@ Synchronization is an explicit preparation step; preview and manager Apply do no
 
 ## Configure and compose
 
-Run `isos pkg configure ID@RELEASE` to open the package’s deployment-local TOML in your editor. For a service that declares a verified setup helper, pass `--service SERVICE` to get an interactive setup prompt when required paths are missing. For a field-by-field form, open **Package configuration** in the Workbench. The manager validates both against the package’s verified configuration descriptor.
+Run `isos pkg configure ID@RELEASE` to open the package’s deployment-local TOML in your editor. For a service that declares a verified setup helper, pass `--service SERVICE` to get an interactive setup prompt when required paths are missing. For a field-by-field form, open **Package configuration** in the Workbench. Fields use their configuration keys as titles, show declared defaults in the input notes, and use switches for Boolean settings. The manager validates both against the package’s verified configuration descriptor.
 
 Use the following commands to inspect, validate, or import a saved draft:
 

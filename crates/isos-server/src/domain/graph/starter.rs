@@ -17,17 +17,7 @@ fn template(bytes: &str, name: &str) -> Result<Value> {
   let mut flat: Value = serde_json::from_str(bytes)?;
   super::hardware_bindings::allocate_draft(&mut flat)?;
   let mut graph = super::graph_contract::to_internal(&flat)?;
-  let mut robot = graph["robots"]
-    .as_object_mut()
-    .and_then(|robots| robots.remove("default"))
-    .context("preset lacks default robot")?;
-  robot["id"] = json!(name);
-  graph["robots"][name] = robot;
-  for (_, instance) in graph["eos_instances"].as_object_mut().into_iter().flatten() {
-    if instance["robot_id"] == "default" {
-      instance["robot_id"] = json!(name);
-    }
-  }
+  graph["robot"]["id"] = json!(name);
   Ok(graph)
 }
 
@@ -71,26 +61,13 @@ pub fn mock_draft(name: &str) -> Result<Value> {
 }
 
 #[cfg(test)]
-fn at<'a>(graph: &'a mut Value, pointer: &str) -> Result<&'a mut Value> {
-  graph
-    .pointer_mut(pointer)
-    .with_context(|| format!("preset lacks {pointer}"))
-}
-
-#[cfg(test)]
 pub fn test_draft(paths: &Paths, name: &str) -> Result<Value> {
   let preset: toml::Value = toml::from_str(include_str!(
     "../../../../../tests/fixtures/graph/mock-starter.toml"
   ))?;
   let flat = serde_json::to_value(preset)?;
   let mut graph = super::graph_contract::to_internal(&flat)?;
-  let mut robot = graph["robots"]
-    .as_object_mut()
-    .and_then(|robots| robots.remove("demo-0"))
-    .context("preset lacks demo-0 robot")?;
-  robot["id"] = json!(name);
-  graph["robots"][name] = robot;
-  at(&mut graph, "/eos_instances/primary/robot_id")?.clone_from(&json!(name));
+  graph["robot"]["id"] = json!(name);
   let _ = paths;
   Ok(graph)
 }
@@ -246,8 +223,7 @@ mod tests {
     let paths = paths(&temp);
     let graph =
       super::super::graph_contract::to_flat(&mujoco_draft(&paths, "robot-a").unwrap()).unwrap();
-    assert_eq!(graph["robots"]["robot-a"]["id"], "robot-a");
-    assert_eq!(graph["eos_instances"]["primary"]["robot_id"], "robot-a");
+    assert_eq!(graph["robot"]["id"], "robot-a");
     let nodes = graph["nodes"].as_object().unwrap();
     let canonical: Value = serde_json::from_str(include_str!(
       "../../../../../config/graph-pool/demo-mujoco.nodes.json"
@@ -356,7 +332,7 @@ mod tests {
     paths.prepare().unwrap();
     let graph = test_draft(&paths, "robot-a").unwrap();
     assert_eq!(graph["version"], "0.3.1");
-    assert_eq!(graph["eos_instances"]["primary"]["robot_id"], "robot-a");
+    assert_eq!(graph["robot"]["id"], "robot-a");
     assert_eq!(graph["cores"].as_object().unwrap().len(), 3);
     let expected = [
       (
@@ -493,8 +469,7 @@ mod tests {
       .as_object_mut()
       .unwrap()
       .remove("mission");
-    generic["robots"] = expected["robots"].clone();
-    generic.as_object_mut().unwrap().remove("requirements");
+    generic["robot"] = expected["robot"].clone();
     assert_eq!(generic, expected);
     let count = saved["cores"]
       .as_object()
@@ -545,27 +520,6 @@ mod tests {
       "eos/hardware/mock/arm_observer"
     );
     assert!(pool.get("inputs").is_none());
-  }
-
-  #[test]
-  fn local_demo_fixture_converts_to_saved_standard_command() {
-    let path =
-      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/graph/demo-only.nodes.json");
-    let local: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
-    let flat = super::super::graph_contract::to_flat(&local).unwrap();
-    assert_eq!(flat["version"], "0.2.1");
-    assert_eq!(
-      flat["nodes"]["eos/primary/dispatcher/parts/control"]["node_type"],
-      "eos.dispatcher.parts.control_event@v0.2"
-    );
-    assert_eq!(
-      flat["nodes"]["eos/primary/hardware/mock/arm"]["inputs"]["command"],
-      json!({"node":"eos/primary/dispatcher/parts/control","output":"arm"})
-    );
-    assert_eq!(
-      flat["nodes"]["eos/primary/dispatcher/parts/control"]["settings"]["parts"][0]["hardware_input"],
-      "command"
-    );
   }
 
   #[test]

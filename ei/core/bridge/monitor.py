@@ -20,7 +20,7 @@ and re-arms when a fresh primitive result appears.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 
 from ei.core.bridge.eos import BackendStatusTracker, EosClient
 from ei.core.bridge.observations.admission import Admission
@@ -52,7 +52,7 @@ def _drop_interrupt(source: str, detail: str) -> None:
 
 
 async def monitor_entry(
-  client: EosClient | Mapping[str, EosClient],
+  client: EosClient,
   queue: Admission,
   config: MonitorConfig,
   ready: asyncio.Event,
@@ -62,42 +62,22 @@ async def monitor_entry(
   annotate: Callable[[str, str, str], None] = _drop_annotation,
   interrupt: Callable[[str, str], None] = _drop_interrupt,
   mission_started_monotonic: Callable[[], float | None] = _no_started_at,
-  backend: BackendStatusTracker | Mapping[str, BackendStatusTracker] | None = None,
+  backend: BackendStatusTracker | None = None,
   availability_changed: Callable[[bool], None] | None = None,
   clock: Clock = SYSTEM_CLOCK,
 ) -> None:
-  """Supervisor entry: heartbeat every backend and watch for plan stalls.
-
-  ``client`` is one client or a per-backend mapping; every heartbeat tick
-  probes EVERY client, each into its own tracker (``backend`` — one tracker
-  or a matching mapping) so the northbound ``/backend`` stream and the
-  context ``backend`` section see per-backend link state. Escalation and
-  recovery are tracked per backend id. Monitoring reports connectivity and
-  plan stalls; it does not issue stop or emergency commands.
-  """
+  """Probe the configured endpoint and report connectivity and plan stalls."""
   log = get_logger("ei.core.bridge.monitor")
-  if isinstance(client, Mapping):
-    clients = dict(client)
-  else:
-    # A single client (or test fake): key it by its backend id, "default"
-    # for anything that does not carry one.
-    clients = {getattr(client, "backend", None) or "default": client}
-  trackers: dict[str, BackendStatusTracker] | None
-  if backend is None:
-    trackers = None
-  elif isinstance(backend, Mapping):
-    trackers = dict(backend)
-  else:
-    trackers = {next(iter(clients), "default"): backend}
-  failures = {backend_id: 0 for backend_id in clients}
-  escalated: set[str] = set()
+  backend_id = getattr(client, "backend", None) or "default"
+  failures = 0
+  escalated = False
   stalled = False
   ready.set()
   log.info(
     "monitor_ready",
     interval_s=config.heartbeat_interval_s,
     failure_threshold=config.failure_threshold,
-    backends=sorted(clients),
+    backend=backend_id,
   )
   while not stop.is_set():
     try:
@@ -105,45 +85,41 @@ async def monitor_entry(
       break
     except TimeoutError:
       pass
-    for backend_id, link in clients.items():
-      tracker = trackers.get(backend_id) if trackers is not None else None
-      if await link.health_check():
-        rediscovery_failed = False
-        if backend_id in escalated or failures[backend_id] > 0:
-          initialize = getattr(link, "initialize", None)
-          if initialize is not None:
-            try:
-              discovery = await initialize(force=True)
-            except Exception as exc:  # noqa: BLE001 - heartbeat state handles retry
-              log.warning("eos_rediscovery_failed", backend=backend_id, reason=str(exc))
-              rediscovery_failed = True
-            else:
-              if tracker is not None:
-                tracker.update_runtime(discovery)
-        get_status = getattr(link, "refresh_status", None) or getattr(
-          link, "get_status", None
-        )
-        if not rediscovery_failed and get_status is not None:
+    if await client.health_check():
+      rediscovery_failed = False
+      if escalated or failures > 0:
+        initialize = getattr(client, "initialize", None)
+        if initialize is not None:
           try:
-            runtime_status = await get_status()
-          except Exception as exc:  # noqa: BLE001 - status is part of heartbeat
-            log.warning("eos_status_failed", backend=backend_id, reason=str(exc))
+            discovery = await initialize(force=True)
+          except Exception as exc:  # noqa: BLE001 - heartbeat state handles retry
+            log.warning("eos_rediscovery_failed", backend=backend_id, reason=str(exc))
             rediscovery_failed = True
           else:
-            if tracker is not None:
-              tracker.update_status(runtime_status)
-        if rediscovery_failed:
-          failures[backend_id] += 1
-          if tracker is not None:
-            tracker.record_failure()
-          continue
-        if tracker is not None:
-          tracker.record_success()
-        if backend_id in escalated:
-          escalated.discard(backend_id)
-          log.info(
-            "heartbeat_recovered", backend=backend_id, failures=failures[backend_id]
-          )
+            if backend is not None:
+              backend.update_runtime(discovery)
+      get_status = getattr(client, "refresh_status", None) or getattr(
+        client, "get_status", None
+      )
+      if not rediscovery_failed and get_status is not None:
+        try:
+          runtime_status = await get_status()
+        except Exception as exc:  # noqa: BLE001 - status is part of heartbeat
+          log.warning("eos_status_failed", backend=backend_id, reason=str(exc))
+          rediscovery_failed = True
+        else:
+          if backend is not None:
+            backend.update_status(runtime_status)
+      if rediscovery_failed:
+        failures += 1
+        if backend is not None:
+          backend.record_failure()
+      else:
+        if backend is not None:
+          backend.record_success()
+        if escalated:
+          escalated = False
+          log.info("heartbeat_recovered", backend=backend_id, failures=failures)
           shared_events.emit("ei_monitor_episode", fields={"outcome": "recovered"})
           await queue.enqueue(
             kind=FAULT_KIND,
@@ -155,40 +131,36 @@ async def monitor_entry(
               "backend": backend_id,
             },
           )
-        failures[backend_id] = 0
-      else:
-        failures[backend_id] += 1
-        if tracker is not None:
-          tracker.record_failure()
-        if failures[backend_id] == 1:
-          log.warning("heartbeat_failed", backend=backend_id, consecutive_failures=1)
-        if (
-          failures[backend_id] >= config.failure_threshold
-          and backend_id not in escalated
-        ):
-          escalated.add(backend_id)
-          log.error(
-            "escalation",
-            reason="heartbeat_lost",
-            backend=backend_id,
-            consecutive_failures=failures[backend_id],
-          )
-          shared_events.emit("ei_monitor_episode", fields={"outcome": "fault"})
-          await queue.enqueue(
-            kind=FAULT_KIND,
-            source=MONITOR_SOURCE,
-            text=(
-              f"backend {backend_id} heartbeat lost "
-              f"({failures[backend_id]} consecutive failures)"
-            ),
-            metadata={
-              "reason": "heartbeat_lost",
-              "backend": backend_id,
-              "consecutive_failures": str(failures[backend_id]),
-            },
-          )
+        failures = 0
+    else:
+      failures += 1
+      if backend is not None:
+        backend.record_failure()
+      if failures == 1:
+        log.warning("heartbeat_failed", backend=backend_id, consecutive_failures=1)
+      if failures >= config.failure_threshold and not escalated:
+        escalated = True
+        log.error(
+          "escalation",
+          reason="heartbeat_lost",
+          backend=backend_id,
+          consecutive_failures=failures,
+        )
+        shared_events.emit("ei_monitor_episode", fields={"outcome": "fault"})
+        await queue.enqueue(
+          kind=FAULT_KIND,
+          source=MONITOR_SOURCE,
+          text=(
+            f"backend {backend_id} heartbeat lost ({failures} consecutive failures)"
+          ),
+          metadata={
+            "reason": "heartbeat_lost",
+            "backend": backend_id,
+            "consecutive_failures": str(failures),
+          },
+        )
     if availability_changed is not None:
-      availability_changed(all(value == 0 for value in failures.values()))
+      availability_changed(failures == 0)
     stalled = await _check_stall(
       queue,
       config,

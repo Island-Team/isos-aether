@@ -21,7 +21,6 @@ from ei.core.bridge.status import (
 __all__ = [
   "BackendStatusTracker",
   "backend_section_renderer",
-  "backend_section_renderers",
   "render_backend_status",
 ]
 
@@ -132,11 +131,8 @@ class BackendStatusTracker:
 def render_backend_status(snapshot: BackendStatus) -> str:
   """One-line human/model rendering of a backend status snapshot.
 
-  The default backend keeps the pre-multi-backend line shape; a named
-  backend carries its id so multi-backend prompts attribute each line, and
-  a profiled robot appends its name — the model can then address robots by
-  name instead of endpoint id. The free-text intro stays off this line
-  (prompts stay one line per robot); operators read it on the wire.
+  A named endpoint includes its alias and optional display name. Operators
+  can read its free-text description on the wire.
   """
   label = (
     f"Backend ({snapshot.endpoint})"
@@ -168,23 +164,3 @@ def backend_section_renderer(
 ) -> Callable[[], str]:
   """Return a zero-arg callable rendering the tracker's live status."""
   return lambda: render_backend_status(tracker.snapshot())
-
-
-def backend_section_renderers(
-  trackers: dict[str, BackendStatusTracker] | BackendStatusTracker,
-) -> Callable[[], str]:
-  """Aggregate renderer: one status line per backend tracker, joined by newline.
-
-  A single tracker (or a one-entry mapping) renders exactly the
-  single-backend text — the multi-backend prompt shape collapses to today's
-  when the deployment wires one endpoint.
-  """
-  if isinstance(trackers, BackendStatusTracker):
-    return backend_section_renderer(trackers)
-
-  def _render() -> str:
-    return "\n".join(
-      render_backend_status(tracker.snapshot()) for tracker in trackers.values()
-    )
-
-  return _render

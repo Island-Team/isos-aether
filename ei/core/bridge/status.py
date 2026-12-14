@@ -72,13 +72,10 @@ class BackendDeviceStatus(BaseModel):
 
 
 class BackendStatus(BaseModel):
-  """Backend link snapshot served on the ``/backend`` stream.
+  """The configured EOS endpoint’s monitored link state and robot metadata.
 
-  ``backend`` is the configured endpoint id; ``connection`` derives from the
-  monitor's heartbeat results; ``consecutive_failures`` is the raw probe
-  streak so clients can apply their own thresholds. ``name`` /
-  ``description`` are the endpoint's robot profile (``[[backends]]`` name /
-  intro): additive and null when the deployment profiles nothing.
+  Connection state derives from the latest heartbeat results. The failure
+  count remains visible so consumers can apply their own thresholds.
   """
 
   backend: str = Field(default="default", description="configured backend endpoint id")

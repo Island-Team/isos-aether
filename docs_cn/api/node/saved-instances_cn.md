@@ -2,13 +2,13 @@
 
 [English][doc:sdk.node.saved-instances:en] | [API][doc:interfaces] > 保存的节点实例
 
-工作台将保存的斜线路径显示为**节点类型**，将带版本的点分标识显示为**定义**。图格式 `0.2.1` 仍使用 `node_type` 字段保存定义 ID。已有图和连接可直接使用。保存图也记录部署准入所用的软件包选择和要求。
+工作台将保存的斜线路径显示为**节点路径**，将带版本的点分标识显示为**节点类型**。图格式 `0.2.2` 仍使用 `node_type` 字段保存定义 ID。保存图也记录部署准入所用的软件包选择和要求。
 
 <a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
 ## 保存的节点实例
 
-图格式 `0.2.1` 有一个顶层 `nodes` 对象，以及 `robots`、`eos_instances` 和[需求][doc:sdk.node.requirements]。IsOS 与 EI 键为四个非空路径段；EOS 键为五段，含已声明的 EOS 实例。所有段遵循注册标识符规则。映射键是唯一节点实例身份；提供 `id` 字段或顶层 `cores` 对象会被拒绝。`node_type` 选择在该准确位置注册的 `<core>.<layer>.<group>.<type>@v0.2`。JSON 与 TOML 均以完整路径作为一个键；TOML 写为 `[nodes."eos/primary/dispatcher/parts/control"]`。节点类型和软件包版本独立于图格式。纯软件图将 `eos_instances` 声明为空对象。
+图格式 `0.2.2` 有一个顶层 `nodes` 对象，以及 `robot`、`eos_instances` 和[需求][doc:sdk.node.requirements]。IsOS 与 EI 键为四个非空路径段；EOS 键为五段，含已声明的 EOS 实例。所有段遵循注册标识符规则。映射键是唯一节点实例身份；提供 `id` 字段或顶层 `cores` 对象会被拒绝。`node_type` 选择在该准确位置注册的 `<core>.<layer>.<group>.<type>@v0.2`。JSON 与 TOML 均以完整路径作为一个键；TOML 写为 `[nodes."eos/primary/dispatcher/parts/control"]`。节点类型和软件包版本独立于图格式。纯软件图将 `eos_instances` 声明为空对象。
 
 | 字段 | 含义 |
 | --- | --- |
@@ -31,7 +31,7 @@
 
 ## 图需求
 
-保存图 `0.2.1` 要求顶层 `requirements` 对象，声明支持的 IsOS 产品版本范围，以及每个必需软件包 ID 的一个选择器：精确数字发行版或已登记的开发 `source` 选择器。
+保存图 `0.2.2` 要求顶层 `requirements` 对象，声明支持的 IsOS 产品版本范围，以及每个必需软件包 ID 的一个选择器：精确数字发行版或已登记的开发 `source` 选择器。
 
 ```json
 {
@@ -57,9 +57,9 @@
 
 <a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a>
 
-## 绑定机器人图 `0.2.1`
+## 绑定机器人图 `0.2.2`
 
-图 `0.2.1` 在平铺的 `nodes` 映射旁保留非空 `robots` 和 `eos_instances` 映射。机器人键是 1–48 个字符的规范 ASCII 标识；其值要求非空白 `name`，可带 `id`，但必须与映射键相等。EOS 实例键遵循相同标识规则；其值要求 `robot_id` 字段指向已声明机器人，并可按 [EOS 池契约][doc:sdk.eos.pools]声明 `pools` 和 `pool_budget_bytes`。每个 EOS 节点属于一个实例，每个实例指向一个机器人。当前 Check、Apply 和 Run 每个部署只允许一个 EOS 实例。拓扑边界见 [IsOS 运行时设计][doc:design.isos.runtime]。
+图 `0.2.2` 要求顶层 `robot` 对象。其 `id` 是 1–48 个字符的规范 ASCII 标识，`name` 不可为空白。可选的 `hardware` 映射保存该机器人的硬件绑定。EOS 实例键遵循相同的标识规则，可按 [EOS 池契约][doc:sdk.eos.pools]声明 `pools` 和 `pool_budget_bytes`。每个 EOS 节点属于其声明的实例。Check、Apply 和 Run 每个部署最多准入一个 EOS 实例。拓扑边界见 [IsOS 运行时设计][doc:design.isos.runtime]。
 
 IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<instance>/<layer>/<group>/<id>`。注册类型仍使用 `eos.<layer>.<group>.<type>@v0.2`；实例段不改变类型身份。保存的连接使用完整路径。EOS 本地连接只能连接同一实例中的节点；实例间协作不属于 Dispatcher。图验证器拒绝缺失实例、位置错误、跨实例本地连接和指向其他实例的 Dispatcher 部件。它根据准确注册的硬件命令输入检查具名部件端口，并要求该硬件输入引用所选 Dispatcher 输出。每次运行中，一个硬件节点仅归一个 Dispatcher 所有。 多部件 control Dispatcher 另外声明 `request` 输入和 `receipt` 输出，这两个名称保留，不能作为所选部件名称。request 从本地 EOS 接口或技能消费类型化命令封套，receipt 使用单独准入的跨核心路由。静态端口与硬件派生部件端口共存，保留各自目录契约。单部件 Dispatcher 保持已有 `command` 接口。
 
@@ -67,26 +67,23 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 
 ```json
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "requirements": {
     "isos_min_inclusive": "0.2.2",
     "isos_max_exclusive": "0.2.3",
     "packages": {}
   },
-  "robots": {
-    "robot-a": {
-      "name": "Robot A"
-    }
+  "robot": {
+    "id": "robot-a",
+    "name": "Robot A"
   },
   "eos_instances": {
-    "primary": {
-      "robot_id": "robot-a"
-    }
+    "primary": {}
   }
 }
 ```
 
-选中的 EOS 实例运行在 EOS 归属进程中。一个 Dispatcher 只服务该实例内的部件，因此仅服务一个机器人。多个 Dispatcher 可划分同一机器人的部件；整个机群的调度和协作仍在 Dispatcher 职责之外。
+选中的 EOS 实例运行在 EOS 归属进程中。一个 Dispatcher 只服务该实例内的部件，因此仅服务一个机器人。多个 Dispatcher 可划分同一机器人的部件。
 
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors_cn.md#doc-contract-node-source>

@@ -207,7 +207,6 @@ def test_print_prompt_renders_all_lanes_offline_from_arbitrary_cwd(
     "reasoner",
     "summarizer",
     "proposer",
-    "profile_writer",
   ):
     assert f"=== {lane}: static ===" in result.stdout
     assert f"=== {lane}: final dynamic preview ===" in result.stdout
@@ -247,7 +246,6 @@ def test_print_prompt_json_matches_text_preview_from_arbitrary_cwd(
     "reasoner",
     "summarizer",
     "proposer",
-    "profile_writer",
   }
   planner = snapshot["lanes"]["planner"]
   assert planner["static"]["sections"]
@@ -262,7 +260,6 @@ def test_print_prompt_json_matches_text_preview_from_arbitrary_cwd(
     "planner": "Execution history: none",
     "summarizer": "Detailed execution events: none",
     "proposer": "MISSION_TABLE empty",
-    "profile_writer": "Previous profile validation: none",
   }
   for lane, ending in expected_endings.items():
     rendered = snapshot["lanes"][lane]

@@ -107,8 +107,18 @@ pub(crate) async fn selected_node_types(
   authorized(&app, &headers)?;
   let (graph, graph_revision) = match fs::read(app.paths.node_graph_path(&app.deployment)) {
     Ok(bytes) => {
-      let saved = graph_contract::parse(&bytes)
-        .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+      let saved = graph_contract::parse(&bytes).map_err(|error| {
+        if let Some(diagnostic) = error.downcast_ref::<graph_contract::Diagnostic>() {
+          fail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            diagnostic.code,
+            &diagnostic.message,
+            json!({"graph_revision":graph_contract::revision(&bytes),"diagnostics":[diagnostic]}),
+          )
+        } else {
+          internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error)
+        }
+      })?;
       (saved.value, saved.revision)
     }
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => (
@@ -118,23 +128,6 @@ pub(crate) async fn selected_node_types(
     ),
     Err(error) => return Err(internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error)),
   };
-  if graph["version"] != "0.2.1" && graph["version"] != "0.3.1" {
-    let diagnostic = graph_contract::admission_diagnostic(&graph, None).unwrap_or_else(|| {
-      graph_contract::Diagnostic {
-        path: "/version".into(),
-        code: "selected_catalog_version_unsupported",
-        message: "Selected node catalog requires a supported graph".into(),
-        context: std::collections::BTreeMap::new(),
-      }
-    });
-    let code = diagnostic.code;
-    return Err(fail(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      code,
-      "selected node catalog version is unsupported",
-      json!({"graph_revision":graph_revision,"diagnostics":[diagnostic]}),
-    ));
-  }
   let catalog = selected_catalog_read(app.paths.clone(), app.deployment.clone(), graph.clone())
     .await
     .map_err(|error| {
@@ -189,7 +182,7 @@ pub(crate) async fn node_options_for_graph(
     ));
   }
   let paths = app.paths.clone();
-  let graph = graph_contract::to_internal(&request.graph).map_err(|diagnostic| {
+  let graph = graph_contract::to_saved_internal(&request.graph).map_err(|diagnostic| {
     diagnostic_failure(
       StatusCode::UNPROCESSABLE_ENTITY,
       "invalid graph",
@@ -348,7 +341,7 @@ pub(crate) async fn preview_node_set(
   Json(request): Json<NodeSetPreview>,
 ) -> ApiResult {
   authorized(&app, &headers)?;
-  let graph = graph_contract::to_internal(&request.graph).map_err(|diagnostic| {
+  let graph = graph_contract::to_saved_internal(&request.graph).map_err(|diagnostic| {
     node_set_preview_error("/graph", &anyhow::anyhow!(diagnostic.to_string()))
   })?;
   let mut preview = node_sets::compose(

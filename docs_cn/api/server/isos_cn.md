@@ -51,7 +51,7 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 归属方选择项分组保留 `node_path`、`setting`、草稿的 `selected` 值，以及带可用性和原因字段的有界 `options`。目录 sidecar 选择在每次请求中对每个精确软件包版本锁定只验证一次；当 EOS 或 EI 在草稿中不提供选择器时，跳过该归属方的选项预览。必要的归属方预览仍验证当前草稿。IsOS 在返回前检查归属范围和分组身份。工作台把响应绑定到当前草稿；归属方请求失败时，选择器保持不可用。草稿类型目录与选项使用同一批本地选定的 EOS/EI setup 适配器，即使持久化归属方仍运行较旧的已准入世代。预览可能过期，因此 Apply 会重新验证。存在持久化归属服务的套接字时使用该服务。EOS 实例尚无套接字时，使用已配置的设置适配器。被拒绝的 Apply 无法启动该草稿。
 
-图 `0.2.1` 的适配器节点会收到 `adapter.type` 选项组，按精确软件包版本与设备类别过滤。内置已编译族与已验证可加载族均可选择；不可用实现保留可见并附原因。软件包相机的服务／设备选项仍要求有效服务配置及本机依赖。同一请求内的相机节点复用软件包验证与服务依赖检查；下一请求重新检查。
+图 `0.2.2` 的适配器节点会收到 `adapter.type` 选项组，按精确软件包版本与设备类别过滤。内置已编译族与已验证可加载族均可选择；不可用实现保留可见并附原因。软件包相机的服务／设备选项仍要求有效服务配置及本机依赖。同一请求内的相机节点复用软件包验证与服务依赖检查；下一请求重新检查。
 
 ### GET /api/isos/v1/catalog/node-options
 
@@ -103,21 +103,18 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 {
   "schema_version": "0.1.0",
   "graph": {
-    "version": "0.2.1",
+    "version": "0.2.2",
     "requirements": {
       "isos_min_inclusive": "0.2.2",
       "isos_max_exclusive": "0.2.3",
       "packages": {}
     },
-    "robots": {
-      "robot": {
-        "name": "Robot"
-      }
+    "robot": {
+      "id": "robot",
+      "name": "Robot"
     },
     "eos_instances": {
-      "primary": {
-        "robot_id": "robot"
-      }
+      "primary": {}
     },
     "nodes": {}
   },
@@ -246,7 +243,7 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`、`
 
 ### GET /api/isos/v1/graph-pool
 
-返回按名称排序的 `data.graphs` 数组，条目包含 `name`、准确字节 SHA-256 `revision` 和 `version`。图库最多接受 128 份草稿。不安全或超大条目会被拒绝。
+返回按名称排序的 `data.graphs` 数组，条目包含 `name`、准确字节 SHA-256 `revision` 和 `version`。列表包含可编辑的 `0.2.2` 图。图库最多接受 128 份草稿。不安全或超大条目会被拒绝。
 
 空图库返回：
 
@@ -265,13 +262,13 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`、`
 
 ### GET /api/isos/v1/graph-pool/{name}
 
-返回单份草稿的 `data:{name,revision,graph}`。名称包含 1–48 个 ASCII 字母、数字、连字符或下划线。名称不存在时返回 404。
+返回单份草稿的 `data:{name,revision,graph}`。名称包含 1–48 个 ASCII 字母、数字、连字符或下划线。名称不存在时返回 404，图格式不受支持时返回 422。
 
 <a id="http_graph_pool--put-apiisosv1graph-poolname"></a>
 
 ### PUT /api/isos/v1/graph-pool/{name}
 
-保存 `0.2.1` 图文件。 保存时按具体节点及适配器引用重新生成[图需求][doc:sdk.node.requirements]，保留已编写的产品范围；同一软件包的不同版本会被拒绝。先从 `GET /api/isos/v1/graph/new` 返回的已配置起始图开始，再发送 `{"schema_version":"0.1.0","revision":"","graph":<草稿>}` 创建新名称。替换已有文件时提交 GET 返回的准确修订；编辑器会提示同名保存将替换该文件。修订变化返回 409。编辑期间文件可以不完整；Apply 验证所有保存节点及其注册位置。图的大小上限为 1 MiB。
+保存 `0.2.2` 图文件。 保存时按具体节点及适配器引用重新生成[图需求][doc:sdk.node.requirements]，保留已编写的产品范围；同一软件包的不同版本会被拒绝。先从 `GET /api/isos/v1/graph/new` 返回的已配置起始图开始，再发送 `{"schema_version":"0.1.0","revision":"","graph":<草稿>}` 创建新名称。替换已有文件时提交 GET 返回的准确修订；编辑器会提示同名保存将替换该文件。修订变化返回 409。编辑期间文件可以不完整；Apply 验证所有保存节点及其注册位置。图的大小上限为 1 MiB。
 
 Web 编辑器从图库打开一个命名文件，并合并经修订检查的归属方选定目录与全局目录，使仅在归属方目录中的节点类型仍显示设置和端口。画布位置和端口镜像通过[图布局 API](#graph-layout)保存；上次打开的图库名称仍保存在浏览器本地。该文件缺失时，编辑器在保存时要求输入新名称。
 
@@ -281,7 +278,7 @@ Web 编辑器从图库打开一个命名文件，并合并经修订检查的归�
 
 从 config/graph-pool/web-ui-&lt;name&gt;.json 读取视觉布局，与可执行图分开保存。图文件必须存在；名称遵循图库条目的相同校验。返回 `data:{revision,layout}`。revision 是布局文件准确字节的 SHA-256；布局文件不存在时为空字符串。包括 `demo` 在内，缺失布局均返回空映射；已有文件始终从磁盘读取，不回退到打包布局。GET 不创建文件。图不存在返回 404；不安全路径、无效 JSON 或无效已保存布局返回 422。两个布局接口均遵循普通图 API 的 Host、Origin 及身份准入。
 
-布局必需字段为 `schema_version:"0.1.0"`、`positions` 和 `mirrors`，不接受其他根字段。两个映射均以规范节点路径为键：IsOS/EI 为四段，实例化 EOS 为五段。每个映射最多 2048 项；路径最多 512 个 UTF-8 字节，不允许空段、点段或上级目录段。每个位置准确包含有限数值 `x`、`y`，单位为画布坐标，各自范围为 ±1,000,000。每个镜像值为布尔值；缺失时使用编辑器默认值。布局最多 256 KiB。布局条目不授予节点、路由或执行权限。
+布局需要 `schema_version:"0.1.0"`、`positions` 和 `mirrors`。可选的 `planes` 映射将规范节点路径分配到 `memory`、`pool` 或自定义平面，未列出的节点属于主平面。可选的 `custom_planes` 列表声明自定义平面，包括空平面。平面 ID 以小写 ASCII 字母开头，最多 48 个小写 ASCII 字母、数字、下划线或连字符。包含主平面、记忆和池在内，每个布局最多支持 128 个平面。节点映射各允许 2048 条记录，IsOS/EI 路径为四段，实例级 EOS 路径为五段，最多 512 个 UTF-8 字节且不能包含空段、点或父级路径段。位置必须包含有限数值 `x` 和 `y`，各在 ±1,000,000 以内；镜像值为布尔值，未设置时采用编辑器默认值。布局上限为 256 KiB，布局记录仅影响界面。
 
 ```json
 {
@@ -325,7 +322,7 @@ IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/
 
 `POST /api/isos/v1/graph/connection` 预览一条草稿连接。草稿包含该输入引用后，请求携带 `{schema_version, graph, source, output, target, input}`。`source` 与 `target` 是规范节点路径（IsOS、EI 为四段，EOS 为五段）；`output` 与 `input` 是端口名。响应为包含准确 `source`、`output`、`target`、`input`、路由类别、通道及 QoS 字段的 `{allowed:true, edge}`，或 `{allowed:false, diagnostic}`。预览期间其他必需输入和固定绑定目标可以尚未连接。选定目录不可用时返回 503，API 版本错误返回 400。该读取不保存草稿，Apply 会重新执行完整准入。
 
-当前保存图格式为 `0.2.1`。节点位置及精确的软件包引用见保存的节点实例。纯软件演示不导入软件包、不选择 EOS 实例。init 保留已有图文件。通过部署状态读取工作进程的实时健康。
+当前保存图格式为 `0.2.2`。节点位置及精确的软件包引用见保存的节点实例。纯软件演示不导入软件包、不选择 EOS 实例。init 保留已有图文件。通过部署状态读取工作进程的实时健康。
 
 <a id="ei-eos-projection"></a><a id="doc-interfaces-server-isos-ei-to-eos-projection-compatibility"></a>
 
@@ -335,7 +332,7 @@ IsOS 在保存图、EI 投影和 EOS 所有者投影中均保留激活来源 `ei
 
 **依赖不可用：** 已保存且可解析的图即使缺包、包验证失败或所属进程目录不可用，`GET /api/isos/v1/graph` 仍返回 200，保留原始图和精确修订，设置 `read_only:true` 并提供诊断。包故障保留其安全的错误码、包 ID、版本、阶段与图路径；其他目录故障使用 `selected_catalog_unavailable`。目录不可用时 warnings 为空，不推断连线已准入。所选目录接口仍拒绝不可用的目录；验证、Apply 和 Run 保持完整准入检查。
 
-工作台可打开旧版图库文件供查看。编辑及 Apply 需要当前的平面保存图。要替换旧图，请从当前草稿开始，并以新的图库名称保存。
+打开、保存和 Apply 均要求 0.2.2 扁平保存图。
 
 `POST /api/isos/v1/graph/validate` 除 `valid`、`diagnostics` 和已准入的 `edges` 外还返回 `warnings`。缺少注册的必需输入时，系统在输入指针处给出 `edge_required_input` 警告，并包含目标节点与输入名；图仍然有效且可编辑。已连接边仍须通过完整的类型与路由准入。警告不允许沿断开的路径交付运行时数据。
 
@@ -649,7 +646,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.2`、接收时间及当前服务�
 
 ### GET /api/isos/v1/system/version
 
-返回独立的 API schema、IsOS 包版本及内置的本地版本支持映射。响应示例：`{"schema_version":"0.1.0","ok":true,"data":{"api_schema_version":"0.1.0","isos_version":"0.2.2","version_support":{"schema":"isos.version-support@v2","product_version":"0.2.2","target_graph_format":"0.2.1","isos_http_schema":"0.1.0","package_contract":"isos.package@v1","package_schema":"0.2.4"}},"error":null}`。版本映射由 `contract/version-support.toml` 编入程序，不访问 GitHub。软件包清单和精确发行元数据由 IsOS 软件包管理器提供，不来自此构建映射。客户端拒绝不支持的 `api_schema_version`；产品版本不能替代通信契约兼容检查。Host/Origin 被拒绝时返回安全的结构化 403 错误。
+返回独立的 API schema、IsOS 包版本及内置的本地版本支持映射。响应示例：`{"schema_version":"0.1.0","ok":true,"data":{"api_schema_version":"0.1.0","isos_version":"0.2.2","version_support":{"schema":"isos.version-support@v2","product_version":"0.2.2","target_graph_format":"0.2.2","isos_http_schema":"0.1.0","package_contract":"isos.package@v1","package_schema":"0.2.4"}},"error":null}`。版本映射由 `contract/version-support.toml` 编入程序，不访问 GitHub。软件包清单和精确发行元数据由 IsOS 软件包管理器提供，不来自此构建映射。客户端拒绝不支持的 `api_schema_version`；产品版本不能替代通信契约兼容检查。Host/Origin 被拒绝时返回安全的结构化 403 错误。
 
 | 字段 | 类型／单位 | 用途与验证 | 缺省／默认 |
 | --- | --- | --- | --- |
@@ -657,7 +654,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.2`、接收时间及当前服务�
 | `isos_version` | 字符串／产品 SemVer | 已安装的 IsOS 源包版本；与 HTTP 独立。 | 必需。 |
 | `version_support.schema` | 字符串／身份 | 内置映射契约，`isos.version-support@v2`。 | 必需。 |
 | `version_support.product_version` | 字符串／产品 SemVer | 必须与编译的 IsOS 包版本一致。 | 必需。 |
-| `version_support.target_graph_format` | 字符串／图格式 | 此构建的目标保存图格式，`0.2.1`。 | 必需。 |
+| `version_support.target_graph_format` | 字符串／图格式 | 此构建的目标保存图格式，`0.2.2`。 | 必需。 |
 | `version_support.isos_http_schema` | 字符串／契约版本 | 必须与响应的 HTTP schema 一致。 | 必需。 |
 | `version_support.package_contract`、`.package_schema` | 字符串／软件包契约 | 当前软件包读取器接受的精确清单身份与 schema。 | 必需。 |
 
@@ -699,7 +696,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.2`、接收时间及当前服务�
 
 IsOS CLI 和回环 HTTP 服务器通过 owner 专用 Unix socket 调用 IsOS 管理器。此 wire 为 `isos.manager@v1`，独立于 HTTP schema、图版本和 owner setup。管理器串行化部署写操作。 CLI 和管理器直接使用同一套 Rust 请求与响应类型。
 
-启动和重启先验证已保存的 `0.2.1` 图及其精确字节修订，再准备启动计划；当前归属方读取器接收独立版本化的 `0.2.1` 本地投影。部署计划始终使用受管理的准入流程，包括控制授权和 owner 就绪检查。
+启动和重启先验证已保存的 `0.2.2` 图及其精确字节修订，再准备启动计划；当前归属方读取器接收独立版本化的 `0.2.1` 本地投影。部署计划始终使用受管理的准入流程，包括控制授权和 owner 就绪检查。
 
 <a id="manager_protocol--身份验证与传输"></a>
 
@@ -1028,7 +1025,7 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 `GET /api/isos/v1/vision/bindings` 返回活动 `run_id`、图 `revision`，以及每个监视器的 `{monitor_path,transfer_path,source_path,label,interval_ms,single_frame}` 绑定。已停止、过期或不可用的运行会被拒绝。浏览器读取绑定后打开 `/api/isos/v1/vision/ws`，发送一条文本订阅 `{monitor_path,run_id,revision}`。IsOS 只接受活动保存图中的绑定。每条发出的二进制 WebSocket 消息为 `[u32 大端头部长度][JSON 头部][JPEG 字节]`。头部包含 `{op:"frame",run_id,revision,monitor_path,transfer_path,source_path,output_sequence,sample,width_px,height_px,encoding:"jpeg"}`；头部最多 4096 字节。JPEG 长度遵循活动 EOS 来源明确准入的编码图像上限，按 base64 到原始字节保守换算，并受工作进程无符号 32 位数据包封装限制。IsOS 从受运行栅栏保护的私有所有者订阅凭据取得此有限上限；缺失或无效时在分配帧前拒绝流。此转发不设固定 20 MiB 或分辨率上限。`output_sequence` 是原生图的采集输出序列号；`sample.sequence` 是来源时钟的样本序列号，两者可以独立递增。IsOS 按所选绑定及运行栅栏检查每个数据包；图发生变化、EOS 失败、Stop 或套接字关闭时结束流。浏览器只保留最新输出序列号，并在实时流关闭或运行变化时清空画面。若 `single_frame` 为 true，浏览器保留收到的快照，直至运行或修订变化。
 
-对于保存图 `0.2.1`，相机和传输节点须属于同一个已声明 EOS 实例。绑定响应及 WebSocket 头部保留规范的 `eos/<instance>/...` 路径。IsOS 选择该实例的所有者，仅在私有所有者与工作进程交换中转换为本地 `eos/...` 路径。来自另一实例的来源会被拒绝。
+对于保存图 `0.2.2`，相机和传输节点须属于同一个已声明 EOS 实例。绑定响应及 WebSocket 头部保留规范的 `eos/<instance>/...` 路径。IsOS 选择该实例的所有者，仅在私有所有者与工作进程交换中转换为本地 `eos/...` 路径。来自另一实例的来源会被拒绝。
 
 相机按自身配置的频率采集。EOS 对精确的运行、修订、传输及来源路线准入后，通过独立且有界的工作进程数据连接推送每个新采集的 JPEG。IsOS 发送前按图中声明的交付间隔限速。软件包输出端口可选的官方 `frequency_hz` 不调度采集，也不限制交付。两个下游输入的 `desired_rate_hz.max` 中较低值在存在时限制交付；否则交付不限速。`interval_ms` 仅报告该交付上限（`null` 表示没有可表示的间隔）。低于每年一帧的上限会将 `single_frame` 设为 true。IsOS 交付第一帧后关闭流。较长的交付等待会重新检查活动运行；运行停止或变化时丢弃缓存帧。升级后的套接字必须在五秒内发送订阅。
 

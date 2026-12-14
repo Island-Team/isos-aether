@@ -4,7 +4,7 @@
 
 [中文][doc:design.ei.runtime.bridge:zh] | [Context, inference and mission execution][doc:design.ei] > External discovery and observation admission
 
-Bridge validates observations before Cognition and Mission can use them. It also discovers EOS endpoints, exchanges operations, maintains operator-facing views, and tracks backend health. System composes these services. The shared contracts and server and SDK references define the wire formats.
+Bridge validates observations before Cognition and Mission can use them. It also discovers the EOS endpoint, exchanges operations, maintains operator-facing views, and tracks backend health. System composes these services. The shared contracts and server and SDK references define the wire formats.
 
 **Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
@@ -12,13 +12,13 @@ Bridge validates observations before Cognition and Mission can use them. It also
 
 ## Discovery and registry
 
-Link owns one EOS client per configured stable robot alias. Initialization publishes a complete generation of runtime identity, devices, resources and versioned capabilities. Forced rediscovery replaces that alias atomically while preserving other aliases. Before initialization, discovery-dependent reads fail rather than returning authoritative empty data. Required discovery failure blocks execution; EI never starts an implicit simulator or replaces a failed endpoint. Closing a client invalidates its discovery and registered bindings before releasing the gRPC channel; reuse requires complete fresh discovery.
+Link owns one EOS client under the configured stable robot alias. Initialization publishes a complete generation of runtime identity, devices, resources and versioned capabilities. Forced rediscovery replaces the client’s discovery snapshot atomically. Before initialization, discovery-dependent reads fail rather than returning authoritative empty data. Required discovery failure blocks execution; EI never starts an implicit simulator or replaces a failed endpoint. Closing a client invalidates its discovery and registered bindings before releasing the gRPC channel; reuse requires complete fresh discovery.
 
 The registry joins discovered bindings with canonical action schemas. Only ready bindings enter executable lookup; degraded and unavailable bindings remain available for diagnostics. Unknown versions, malformed targets, missing required limits and duplicate compound identities fail admission. Resolution preserves robot alias, scope and device identity and rejects ambiguity. A canonical schema alone cannot invent a device or executable capability.
 
-Operator visibility and planner visibility are separate filters. Operator-only primitives do not become model guidance. Native EOS skills have their own metadata catalog: unavailable discovery replaces stale claims with a degraded snapshot, malformed metadata rejects, and planner-hidden dependencies keep a skill out of planner guidance. Coordination selects ready candidates from the same current registry.
+Operator visibility and planner visibility are separate filters. Operator-only primitives do not become model guidance. Native EOS skills have their own metadata catalog: unavailable discovery replaces stale claims with a degraded snapshot, malformed metadata rejects, and planner-hidden dependencies keep a skill out of planner guidance.
 
-**Limits.** The first configured endpoint supplies the aggregate scene projection. Discovery does not establish zone or station reachability.
+**Limits.** The configured endpoint supplies the aggregate scene projection. Discovery does not establish zone or station reachability.
 
 <a id="contracts"></a><a id="perception"></a><a id="doc-design-ei-runtime-bridge-observation-admission"></a>
 
@@ -56,7 +56,7 @@ The Ink TUI consumes IsOS process/readiness/log projections and sends lifecycle 
 
 ## Backend and progress monitoring
 
-A supervised heartbeat probes backends sequentially, records one fault per threshold-crossing failure episode and forces complete rediscovery after failure. Recovery clears the counter and emits recovery evidence. For an active Mission, both locally measured result age and Mission age must reach the stall threshold before reporting a stall. Local monotonic durations—not EOS timestamps or wall-clock changes—drive this decision. A fresh result or completed Mission re-arms detection. Monitoring interrupts cognition once per episode and issues no physical Stop.
+A supervised heartbeat probes the configured EOS endpoint, records one fault per threshold-crossing failure episode and forces complete rediscovery after failure. Recovery clears the counter and emits recovery evidence. For an active Mission, both locally measured result age and Mission age must reach the stall threshold before reporting a stall. Local monotonic durations—not EOS timestamps or wall-clock changes—drive this decision. A fresh result or completed Mission re-arms detection. Monitoring interrupts cognition once per episode and issues no physical Stop.
 
 <a id="cpu-owner-data-lane"></a><a id="eos-ei-dataflow-results"></a><a id="doc-design-ei-runtime-bridge-cpu-owner-data-lane"></a>
 

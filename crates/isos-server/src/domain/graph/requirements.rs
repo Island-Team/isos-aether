@@ -82,7 +82,7 @@ pub fn validate(graph: &Value) -> Result<()> {
     graph
       .get("requirements")
       .cloned()
-      .context("graph 0.2.1 requires requirements; refresh requirements before use")?,
+      .context("saved graph requires requirements; refresh requirements before use")?,
   )
   .context("invalid graph requirements")?;
   range(&requirements)?;
@@ -284,7 +284,7 @@ mod tests {
   use serde_json::json;
 
   fn graph() -> Value {
-    json!({"version":"0.2.1","robots":{"r":{"name":"R"}},"eos_instances":{"primary":{"robot_id":"r"}},"nodes":{}})
+    json!({"version":"0.2.2","robot":{"id":"r","name":"R"},"eos_instances":{"primary":{}},"nodes":{}})
   }
 
   #[test]

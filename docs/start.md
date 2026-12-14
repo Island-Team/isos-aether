@@ -53,6 +53,8 @@ The release also includes the [package authoring SDK][doc:sdk.package]. With a l
 
 **`isos upgrade [version]`.** Download the platform bundle and checksum from the configured GitHub repository, verify and stage through the same installer.
 
+Before switching to the graph 0.2.2 release, confirm Stop for every active deployment with the previous IsOS manager. If startup finds an active receipt from the previous format, use that manager to finish Stop.
+
 Restart existing servers and deployments explicitly to use new executables.
 
 <a id="doc-isos-development"></a><a id="development-mode-run-from-source"></a>
@@ -99,7 +101,7 @@ isos deployment stop
 
 In Workbench, open the saved `demo` graph, run Check, select Apply, then select Run to Launch. CLI and Workbench use the same manager operations. Once Launch confirms readiness, use Monitor to inspect the runtime and Stop to end it.
 
-Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to identify the run and the graph revision to identify the exact saved graph. When a bound file goes missing, startup looks for a unique file with the recorded revision. For older bindings it can use a single known applied revision. If there is no unique match, select a graph in the workbench.
+Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to identify the run and the graph revision to identify the exact saved graph. When a bound file goes missing, startup looks for a unique file with the recorded revision. If there is no unique match, select a graph in the workbench.
 
 <a id="doc-isos-cli"></a><a id="clients"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="doc-isos-first-use-debug-graph-nodes"></a><a id="mutable-data-layout"></a><a id="configuration"></a>
 
@@ -122,7 +124,7 @@ Use Home’s **Discover packages** to install another signed release and select 
 The Workbench is the browser client for preparing, running and observing an IsOS deployment. The bundled demo works with the default settings after you install IsOS.
 
 1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then inspect setup and owner readiness in Home.
-2. In Graph, open a pool file, configure its nodes, Check, and save. Unsaved changes remain a draft. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
+2. In the Control sidebar, open a graph-pool file and use Node library to add nodes. Select a node to review its information, then edit its settings below. Then Check and save. Unsaved changes remain a draft. Use Main, Memory, and Pool to organize larger graphs. [Canvas planes][doc:design.isos.ui.webui] explains how vias display cross-plane connections. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
 3. Apply the saved graph and Run.
 4. Inspect the run in [Monitor](#monitor-a-run), then Stop.
 
@@ -130,7 +132,7 @@ The Workbench is the browser client for preparing, running and observing an IsOS
 
 ### Monitor a run
 
-Open Monitor after Run to view the active deployment’s logs. When the graph provides camera or model outputs, select the configured camera or inspect the model output in Monitor. Use the deployment Stop control when finished. Panel and virtual camera controls are covered in the [Workbench guide][doc:design.isos.ui.webui].
+After Run, use the Logs window on the Graph layer to view the active deployment’s logs. When the graph provides camera or model outputs, select the configured camera or inspect the model output in Monitor. Use the deployment Stop control when finished. Panel and virtual camera controls are covered in the [Workbench guide][doc:design.isos.ui.webui].
 
 In `demo-mujoco`, Monitor automatically combines the [two text nodes][doc:node.isos-ui.text] into Chat. Press Enter to send a message to Environment or Shift+Enter for a new line. Model replies arrive through the speech bridge. With one direction connected, Monitor shows only that direction.
 

@@ -322,18 +322,17 @@ pub(crate) fn call_multi_ei_with_verified_packages(
     matches!(op, "validate" | "render" | "options" | "catalog"),
     "invalid EI setup operation"
   );
-  let projection = json!({"version":"0.2.1","robot":{"id":"fleet","name":"Fleet"},
-    "cores":{"ei":graph["cores"]["ei"]}});
+  let projection = crate::domain::graph::multi_eos::ei_owner_projection(graph)?;
   let environment = crate::domain::graph::generated::ei_launch_env(graph)?;
   check_extension_support(paths, "ei", verified, Some(&environment), false)?;
   let mut values = endpoints(paths, name, graph)?;
-  if graph["eos_instances"]
-    .as_object()
-    .is_some_and(|instances| !instances.is_empty())
-  {
-    values["eos_owners"] = Value::Object(graph["eos_instances"].as_object().into_iter().flatten().map(|(id, instance)| {
-      (id.clone(), json!({"transport":"uds","path":super::owner_services::socket(paths,&format!("eos-{id}")),"robot_id":instance["robot_id"]}))
-    }).collect());
+  if let Some(id) = crate::domain::graph::eos_topology::instance(graph)? {
+    values["eos_owner"] = json!({
+      "instance_id": id,
+      "transport": "uds",
+      "path": super::owner_services::socket(paths, &format!("eos-{id}")),
+      "robot_id": projection["robot"]["id"],
+    });
   }
   let request = json!({"schema_version":SETUP_SCHEMA_VERSION,"op":op,"core":"ei",
     "revision":graph_revision,"graph":projection,"endpoints":values,
@@ -1604,8 +1603,8 @@ mod tests {
           let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{"isos":{"layers":{}},"eos":{"layers":{}}}});
           let verified = [extension_package("eos")];
           let result = if instance {
-            let graph = json!({"version":"0.3.1","robots":{"r":{"name":"R"}},
-            "eos_instances":{"arm":{"robot_id":"r","layers":{}}},
+            let graph = json!({"version":"0.3.1","robot":{"id":"r","name":"R"},
+            "eos_instances":{"arm":{"layers":{}}},
             "cores":{"isos":{"layers":{}}}});
             call_instance(
               &paths, "default", "arm", operation, &graph, "revision", &verified,
@@ -1711,10 +1710,11 @@ mod tests {
       json!({"transport":"tcp","host":"127.0.0.1","port":17002})
     );
     assert_eq!(resolved["ei_northbound"]["port"], EI_NORTHBOUND_PORT);
-    let mut fleet = graph.clone();
-    fleet["eos_instances"] = json!({"primary":{}, "secondary":{}});
-    let primary = instance_endpoints(&paths, "default", &fleet, "primary").unwrap();
-    let secondary = instance_endpoints(&paths, "default", &fleet, "secondary").unwrap();
+    let mut multi_instance_draft = graph.clone();
+    multi_instance_draft["eos_instances"] = json!({"primary":{}, "secondary":{}});
+    let primary = instance_endpoints(&paths, "default", &multi_instance_draft, "primary").unwrap();
+    let secondary =
+      instance_endpoints(&paths, "default", &multi_instance_draft, "secondary").unwrap();
     assert_eq!(primary["eos_gateway"]["port"], 17002);
     assert_eq!(secondary["eos_gateway"]["port"], 17501);
     assert_eq!(secondary["eos_control"]["port"], 17302);
@@ -1853,16 +1853,19 @@ mod tests {
     assert!(endpoints(&paths, "default", &graph).is_err());
   }
 
+  fn test_saved_graph_bytes() -> Vec<u8> {
+    let mut graph = json!({"version":graph_contract::SAVED_VERSION,
+      "robot":{"id":"robot","name":"Robot"}, "eos_instances":{}, "nodes":{}});
+    crate::domain::graph::requirements::refresh(&mut graph).unwrap();
+    serde_json::to_vec_pretty(&graph).unwrap()
+  }
+
   #[test]
   fn changed_graph_revision_aborts_without_output() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     paths.prepare().unwrap();
-    config::atomic_write(
-      &paths.node_graph_path("default"),
-      br#"{"version":"0.2.1","robot":{},"cores":{"isos":{"layers":{}}}}"#,
-    )
-    .unwrap();
+    config::atomic_write(&paths.node_graph_path("default"), &test_saved_graph_bytes()).unwrap();
     assert!(prepare_run(&paths, "default", "stale").is_err());
     assert!(!paths.generated("default").exists());
     let revision =
@@ -1880,8 +1883,8 @@ mod tests {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     paths.prepare().unwrap();
-    let graph = json!({"version":"0.1.0","robot":{},"cores":{}});
-    let graph_bytes = serde_json::to_vec_pretty(&graph).unwrap();
+    let graph_bytes = test_saved_graph_bytes();
+    let graph = graph_contract::parse(&graph_bytes).unwrap().value;
     let graph_revision = revision(&graph_bytes);
     config::atomic_write(&paths.node_graph_path("default"), &graph_bytes).unwrap();
     let expected = vec![

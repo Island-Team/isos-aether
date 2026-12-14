@@ -454,7 +454,8 @@ def test_builtin_sdk_owner_output_delivers_actual_unix_input_and_run_fence(
     ],
   )
   server.run_id, server.revision = run_id, revision
-  server.eos_owner_paths = {"primary": eos_path}
+  server.eos_owner_instance_id = "primary"
+  server.eos_owner_path = eos_path
   try:
     runtime = server.custom_nodes[source]
     assert isinstance(runtime, Runtime)

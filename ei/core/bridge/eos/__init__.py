@@ -20,7 +20,6 @@ from ei.core.bridge.eos.registry import DEFAULT_BACKEND_ID, ClientRegistry
 from ei.core.bridge.eos.status import (
   BackendStatusTracker,
   backend_section_renderer,
-  backend_section_renderers,
   render_backend_status,
 )
 
@@ -38,6 +37,5 @@ __all__ = [
   "SkillBinding",
   "SkillExecution",
   "backend_section_renderer",
-  "backend_section_renderers",
   "render_backend_status",
 ]

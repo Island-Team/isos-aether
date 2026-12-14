@@ -2,24 +2,24 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, path::Path};
 
 pub const MAX_GRAPH_BYTES: usize = 1024 * 1024;
-pub const SUPPORTED_VERSIONS: [&str; 2] = ["0.2.1", "0.3.1"];
-pub const SAVED_VERSION: &str = "0.2.1";
+pub const SUPPORTED_VERSIONS: [&str; 3] = ["0.2.1", SAVED_VERSION, "0.3.1"];
+pub const SAVED_VERSION: &str = "0.2.2";
 
 /// Saved documents use flat nodes; owner-local 0.2.1 projections retain cores.
 pub fn is_saved(graph: &Value) -> bool {
   graph["version"] == SAVED_VERSION
-    && (graph.get("nodes").is_some()
-      || graph.get("robots").is_some()
-      || graph.get("requirements").is_some())
 }
 
 pub fn uses_revisioned_generation(graph: &Value) -> bool {
-  matches!(graph["version"].as_str(), Some("0.2.1" | "0.3.1"))
+  matches!(
+    graph["version"].as_str(),
+    Some("0.2.1" | SAVED_VERSION | "0.3.1")
+  )
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
@@ -144,6 +144,17 @@ pub fn revision(bytes: &[u8]) -> String {
   hex::encode(Sha256::digest(bytes))
 }
 
+pub(crate) fn to_saved_internal(graph: &Value) -> Result<Value, Diagnostic> {
+  if !is_saved(graph) {
+    return Err(diagnostic(
+      "/version".into(),
+      "unsupported_graph_version",
+      format!("saved graph must use {SAVED_VERSION}"),
+    ));
+  }
+  to_internal(graph)
+}
+
 /// Expand the flat saved format at the IsOS boundary. Owner and runtime
 /// contracts continue to receive the existing 0.2.1 projection.
 pub fn to_internal(graph: &Value) -> Result<Value, Diagnostic> {
@@ -195,6 +206,7 @@ pub fn to_flat(graph: &Value) -> Result<Value, Diagnostic> {
     let mut projection = graph.clone();
     projection["version"] = json!(super::multi_eos::MULTI_VERSION);
     let mut saved = if projection.get("nodes").is_some() {
+      super::multi_eos::single_robot(&projection)?;
       projection
     } else {
       super::multi_eos::to_multi_flat(&projection)?
@@ -209,144 +221,11 @@ pub fn to_flat(graph: &Value) -> Result<Value, Diagnostic> {
     })?;
     return Ok(saved);
   }
-  if graph["version"] != "0.2.1" {
-    return Err(diagnostic(
-      "/version".into(),
-      "unsupported_graph_version",
-      "conversion requires graph 0.2.1".into(),
-    ));
-  }
-  if let Some(other) = graph.as_object().and_then(|root| {
-    root
-      .keys()
-      .find(|key| !matches!(key.as_str(), "version" | "robot" | "cores"))
-  }) {
-    return Err(diagnostic(
-      format!("/{}", pointer_segment(other)),
-      "invalid_graph",
-      "unknown legacy graph field".into(),
-    ));
-  }
-  let cores = graph["cores"].as_object().ok_or_else(|| {
-    diagnostic(
-      "/cores".into(),
-      "invalid_graph",
-      "cores must be an object".into(),
-    )
-  })?;
-  if cores.len() != 3
-    || !["isos", "ei", "eos"]
-      .iter()
-      .all(|core| cores.contains_key(*core))
-  {
-    return Err(diagnostic(
-      "/cores".into(),
-      "invalid_graph",
-      "conversion requires exactly three cores".into(),
-    ));
-  }
-  let mut nodes = Map::new();
-  for instance in instances(graph) {
-    let id = instance.path.rsplit('/').next().unwrap_or_default();
-    if instance.node["id"] != id {
-      return Err(diagnostic(
-        format!("{}/id", instance.pointer),
-        "conflicting_node_identity",
-        "instance id differs from its map key".into(),
-      ));
-    }
-    let mut node = instance
-      .node
-      .as_object()
-      .ok_or_else(|| {
-        diagnostic(
-          instance.pointer.clone(),
-          "invalid_node",
-          "node must be an object".into(),
-        )
-      })?
-      .clone();
-    node.remove("id");
-    nodes.insert(instance.path, Value::Object(node));
-  }
-  let flat = json!({"version":"0.3.0","robot":graph["robot"],"nodes":nodes});
-  if round_trip_nested_graph(&flat)? != *graph {
-    return Err(diagnostic(
-      "/cores".into(),
-      "conversion_would_lose_data",
-      "legacy graph contains data outside convertible node placements".into(),
-    ));
-  }
-  let migrated = super::multi_eos::migrate_030(&flat)?;
-  to_flat(&migrated)
-}
-
-fn round_trip_nested_graph(graph: &Value) -> Result<Value, Diagnostic> {
-  if !graph["robot"].is_object() {
-    return Err(diagnostic(
-      "/robot".into(),
-      "invalid_graph",
-      "robot must be an object".into(),
-    ));
-  }
-  let nodes = graph
-    .get("nodes")
-    .and_then(Value::as_object)
-    .ok_or_else(|| {
-      diagnostic(
-        "/nodes".into(),
-        "invalid_graph",
-        "nodes must be an object".into(),
-      )
-    })?;
-  let mut internal = json!({"version":"0.2.1","robot":graph["robot"],"cores":{
-    "isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}
-  }});
-  for (path, node) in nodes {
-    let pointer = format!("/nodes/{}", pointer_segment(path));
-    let parts: Vec<_> = path.split('/').collect();
-    if parts.len() != 4
-      || parts.iter().any(|part| {
-        part.is_empty()
-          || !part
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-      })
-    {
-      return Err(diagnostic(
-        pointer,
-        "invalid_node_path",
-        "node key must be a canonical four-part path".into(),
-      ));
-    }
-    let [core, layer, group, id] = [parts[0], parts[1], parts[2], parts[3]];
-    if !matches!(core, "isos" | "ei" | "eos") {
-      return Err(diagnostic(
-        pointer,
-        "unsupported_core",
-        "node owner must be isos, ei, or eos".into(),
-      ));
-    }
-    let Some(object) = node.as_object() else {
-      return Err(diagnostic(
-        pointer,
-        "invalid_node",
-        "node must be an object".into(),
-      ));
-    };
-    if object.contains_key("id") {
-      return Err(diagnostic(
-        format!("{pointer}/id"),
-        "duplicate_node_identity",
-        "instance id comes from the node key".into(),
-      ));
-    }
-    let mut instance = object.clone();
-    instance.insert("id".into(), Value::String(id.into()));
-    internal["cores"][core]["layers"][layer]["groups"][group]["nodes"][id] =
-      Value::Object(instance);
-  }
-  Ok(internal)
+  Err(diagnostic(
+    "/version".into(),
+    "unsupported_graph_version",
+    format!("saved graph must use {SAVED_VERSION}"),
+  ))
 }
 
 pub fn read(path: &Path) -> Result<SavedGraph> {
@@ -356,11 +235,8 @@ pub fn read(path: &Path) -> Result<SavedGraph> {
 
 pub fn parse(bytes: &[u8]) -> Result<SavedGraph> {
   ensure!(bytes.len() <= MAX_GRAPH_BYTES, "node graph exceeds 1 MiB");
-  let mut value: Value = serde_json::from_slice(bytes)?;
-  ensure!(value.is_object(), "node graph must be a JSON object");
-  if is_saved(&value) || value["version"] == super::multi_eos::MULTI_VERSION {
-    value = to_internal(&value)?;
-  }
+  let raw: Value = serde_json::from_slice(bytes)?;
+  let value = to_saved_internal(&raw)?;
   Ok(SavedGraph {
     revision: revision(bytes),
     value,
@@ -650,28 +526,50 @@ mod tests {
 
   #[test]
   fn flat_graph_round_trip_preserves_placement_and_edges() {
-    let legacy = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{
-      "isos":{"layers":{"ui":{"groups":{"button":{"nodes":{"trigger":{"id":"trigger","node_type":"isos.ui.button.trigger@v0.2"}}}}}}},
-      "ei":{"layers":{"bridge":{"groups":{"input":{"nodes":{"trigger":{"id":"trigger","node_type":"ei.bridge.input.trigger@v0.2","inputs":{"activation":{"node":"isos/ui/button/trigger","output":"activation"}}}}}}}}},
-      "eos":{"layers":{}}
+    let mut flat = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"R"},
+    "eos_instances":{},"nodes":{
+      "isos/ui/button/trigger":{"node_type":"isos.ui.button.trigger@v0.2"},
+      "ei/bridge/input/trigger":{"node_type":"ei.bridge.input.trigger@v0.2",
+        "inputs":{"activation":{"node":"isos/ui/button/trigger","output":"activation"}}}
     }});
-    let flat = to_flat(&legacy).unwrap();
+    super::super::requirements::refresh(&mut flat).unwrap();
+    assert_eq!(to_flat(&to_internal(&flat).unwrap()).unwrap(), flat);
     assert_eq!(flat["version"], SAVED_VERSION);
     assert!(flat.get("cores").is_none());
     assert!(flat["nodes"]["ei/bridge/input/trigger"].get("id").is_none());
     let internal = to_internal(&flat).unwrap();
     assert_eq!(internal["version"], super::super::multi_eos::MULTI_VERSION);
-    assert_eq!(internal["eos_instances"]["primary"]["robot_id"], "r");
+    assert_eq!(internal["robot"]["id"], "r");
+    let ei_projection = super::super::multi_eos::ei_owner_projection(&internal).unwrap();
+    assert_eq!(ei_projection["robot"], json!({"id":"r","name":"R"}));
     assert_eq!(
-      internal["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]
+      ei_projection["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]
         ["activation"]["node"],
       "isos/ui/button/trigger"
     );
   }
 
   #[test]
+  fn flat_graph_accepts_only_the_singular_robot_schema() {
+    let mut flat = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"R"},"eos_instances":{"primary":{}},"nodes":{}});
+    super::super::requirements::refresh(&mut flat).unwrap();
+    assert!(to_flat(&graph()).is_err());
+    assert!(to_internal(&flat).is_ok());
+    let mut obsolete = flat.clone();
+    obsolete.as_object_mut().unwrap().remove("robot");
+    obsolete["robots"] = json!({"r":{"name":"R"}});
+    assert!(to_internal(&obsolete).is_err());
+    let mut redundant_binding = flat;
+    redundant_binding["eos_instances"]["primary"]["robot_id"] = json!("r");
+    assert_eq!(
+      to_internal(&redundant_binding).unwrap_err().code,
+      "invalid_eos_instance"
+    );
+  }
+
+  #[test]
   fn flat_graph_rejects_ambiguous_identity_and_bad_path() {
-    let mut graph = json!({"version":SAVED_VERSION,"robots":{"r":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"r"}},"nodes":{"ei/bridge/input/trigger":{"node_type":"ei.bridge.input.trigger@v0.2"}}});
+    let mut graph = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"Robot"},"eos_instances":{"primary":{}},"nodes":{"ei/bridge/input/trigger":{"node_type":"ei.bridge.input.trigger@v0.2"}}});
     graph["nodes"]["ei/bridge/input/trigger"]["id"] = json!("other");
     assert_eq!(to_internal(&graph).unwrap_err().code, "invalid_node");
     graph["nodes"]

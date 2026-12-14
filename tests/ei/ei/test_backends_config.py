@@ -24,18 +24,14 @@ def test_default_listener_ports_use_product_registry() -> None:
   assert GatewayConfig(host="127.0.0.1").grpc_port == 17002
 
 
-_TWO_ENDPOINTS = """
+_SINGLE_ENDPOINT = """
 [modes.sim.gateway]
 host = "127.0.0.1"
 grpc_port = 18010
 
-[[modes.sim.backends]]
+[modes.sim.backend]
 id = "robot-a"
 gateway = { host = "127.0.0.1", grpc_port = 18011 }
-
-[[modes.sim.backends]]
-id = "robot-b"
-gateway = { host = "127.0.0.1", grpc_port = 18012 }
 type = "live"
 """
 
@@ -49,44 +45,39 @@ def _mode_root(tmp_path, text: str):
   return root
 
 
-def test_endpoint_list_preserves_alias_and_grpc_address(tmp_path) -> None:
-  preset = load_mode_config(str(_mode_root(tmp_path, _TWO_ENDPOINTS)))
-  assert [ep.id for ep in preset.backends] == ["robot-a", "robot-b"]
-  assert [ep.gateway.grpc_port for ep in preset.backends] == [18011, 18012]
-  assert preset.backends[1].type == "live"
+def test_endpoint_preserves_alias_and_grpc_address(tmp_path) -> None:
+  preset = load_mode_config(str(_mode_root(tmp_path, _SINGLE_ENDPOINT)))
+  assert preset.backend is not None
+  assert preset.backend.id == "robot-a"
+  assert preset.backend.gateway.grpc_port == 18011
+  assert preset.backend.type == "live"
 
 
-def test_duplicate_aliases_rejected(tmp_path) -> None:
-  text = _TWO_ENDPOINTS.replace('id = "robot-b"', 'id = "robot-a"')
-  with pytest.raises(ConfigError, match="duplicate backend id"):
+def test_legacy_backend_list_is_rejected(tmp_path) -> None:
+  text = _SINGLE_ENDPOINT.replace("[modes.sim.backend]", "[[modes.sim.backends]]")
+  with pytest.raises(ConfigError, match="removed configuration: backends"):
     load_mode_config(str(_mode_root(tmp_path, text)))
 
 
 def test_empty_alias_rejected(tmp_path) -> None:
-  text = _TWO_ENDPOINTS.replace('id = "robot-a"', 'id = ""')
-  with pytest.raises(ConfigError, match="invalid backends entry"):
+  text = _SINGLE_ENDPOINT.replace('id = "robot-a"', 'id = ""')
+  with pytest.raises(ConfigError, match="invalid backend"):
     load_mode_config(str(_mode_root(tmp_path, text)))
 
 
 def test_whitespace_gateway_values_and_unknown_keys_are_rejected(tmp_path) -> None:
-  whitespace = _TWO_ENDPOINTS.replace(
+  whitespace = _SINGLE_ENDPOINT.replace(
     'gateway = { host = "127.0.0.1", grpc_port = 18011 }',
     'gateway = { host = "   ", grpc_port = 18011 }',
   )
-  with pytest.raises(ConfigError, match="invalid backends entry"):
+  with pytest.raises(ConfigError, match="invalid backend"):
     load_mode_config(str(_mode_root(tmp_path, whitespace)))
 
-  misspelled = _TWO_ENDPOINTS.replace(
+  misspelled = _SINGLE_ENDPOINT.replace(
     "grpc_port = 18011", "grpc_port = 18011, grpc_prt = 18011"
   )
-  with pytest.raises(ConfigError, match="invalid backends entry"):
+  with pytest.raises(ConfigError, match="invalid backend"):
     load_mode_config(str(_mode_root(tmp_path, misspelled)))
-
-
-def test_duplicate_gateway_endpoints_are_rejected(tmp_path) -> None:
-  text = _TWO_ENDPOINTS.replace("grpc_port = 18012", "grpc_port = 18011")
-  with pytest.raises(ConfigError, match="duplicate backend gateway"):
-    load_mode_config(str(_mode_root(tmp_path, text)))
 
 
 @pytest.mark.parametrize("removed", ["tools", "capabilities"])
@@ -105,14 +96,13 @@ def test_gateway_accepts_port_as_transition_alias() -> None:
   assert gateway.endpoint == "127.0.0.1:18010"
 
 
-def test_endpoints_empty_list_synthesizes_default(launch_config) -> None:
-  endpoints = launch_config.endpoints()
-  assert [(ep.id, ep.gateway) for ep in endpoints] == [
-    ("default", launch_config.gateway)
-  ]
+def test_endpoint_synthesizes_default_alias(launch_config) -> None:
+  endpoint = launch_config.endpoint()
+  assert endpoint.id == "default"
+  assert endpoint.gateway == launch_config.gateway
 
 
-def test_launch_config_carries_endpoint_list(tmp_path, etc_root) -> None:
+def test_launch_config_carries_named_endpoint(tmp_path, etc_root) -> None:
   for name in ("ei.toml",):
     source = etc_root / name
     target = tmp_path / name
@@ -121,12 +111,12 @@ def test_launch_config_carries_endpoint_list(tmp_path, etc_root) -> None:
     else:
       shutil.copy(source, target)
   (tmp_path / "modes.toml").write_text(
-    'default = "sim"\n[modes.sim]\n' + _TWO_ENDPOINTS, encoding="utf-8"
+    'default = "sim"\n[modes.sim]\n' + _SINGLE_ENDPOINT, encoding="utf-8"
   )
   config = load_launch_config(
     etc=str(tmp_path),
   )
-  assert [ep.id for ep in config.backends] == ["robot-a", "robot-b"]
+  assert config.endpoint().id == "robot-a"
 
 
 @pytest.mark.parametrize("removed", ["tools", "capabilities"])
@@ -162,6 +152,8 @@ def test_launch_rejects_removed_speech_configuration(
 
 
 def test_removed_decision_and_perception_fields_are_rejected() -> None:
+  with pytest.raises(ValueError, match="coordination"):
+    DecisionConfig.model_validate({"coordination": {"enabled": True}})
   with pytest.raises(ValueError, match="plan_execute_mode"):
     DecisionConfig.model_validate({"plan_execute_mode": False})
   with pytest.raises(ValueError, match="theta_frame"):
@@ -198,10 +190,10 @@ def test_removed_sandbox_configuration_is_rejected(
     load_launch_config(etc=str(tmp_path), mode="live", defaults=etc_root)
 
 
-@pytest.mark.parametrize("mode", ["live", "fleet"])
 def test_shipped_ei_note_is_inert_and_defaults_load_without_local_files(
-  tmp_path, etc_root, mode
+  tmp_path, etc_root
 ) -> None:
+  mode = "live"
   repository = Path(__file__).parents[3]
   (tmp_path / "profiles").mkdir()
   note = repository / "config/ei.toml"
@@ -211,7 +203,7 @@ def test_shipped_ei_note_is_inert_and_defaults_load_without_local_files(
   config = load_launch_config(str(tmp_path), mode, defaults=etc_root)
   assert config == baseline
   assert config.mode == mode
-  assert all(endpoint.gateway.grpc_port != 18011 for endpoint in config.endpoints())
+  assert config.endpoint().gateway.grpc_port != 18011
 
 
 def test_installer_staged_profiles_load_with_bundled_defaults(
@@ -235,6 +227,5 @@ def test_installer_staged_profiles_load_with_bundled_defaults(
     check=True,
   )
   factory = stage / "share/isos/config"
-  for mode in ("live", "fleet"):
-    config = load_launch_config(str(factory), mode, defaults=factory)
-    assert config.mode == mode
+  config = load_launch_config(str(factory), defaults=factory)
+  assert config.mode == "live"

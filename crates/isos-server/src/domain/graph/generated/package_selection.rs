@@ -881,7 +881,7 @@ mod tests {
   fn instance_services_cannot_bypass_package_configuration_inventory() {
     let temp = tempfile::tempdir().unwrap();
     let graph = json!({"version":"0.3.1","cores":{},"eos_instances":{"primary":{
-      "robot_id":"robot","layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{
+      "layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{
         "node_type":"eos.hardware.camera.device@v0.2",
         "adapter":{"package":{"id":"vendor/camera","version":"source"},
           "settings":{"service_instance":"camera"}}

@@ -299,7 +299,7 @@ pub(super) fn sync_graph_packages(
   approval: Option<&str>,
 ) -> Result<()> {
   let source = fs::read_to_string(file).context("cannot read package sync graph")?;
-  let graph = process::normalize_source(&source)?;
+  let graph = process::normalize_saved_source(&source)?;
   prepare_graph_packages(paths, &graph, approvals, approval, true)?;
   println!("Prepared graph packages for {}", file.display());
   if let Ok(file) = file.canonicalize()

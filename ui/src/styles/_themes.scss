@@ -21,6 +21,12 @@ $theme-light: (
   'warning': #f59e0b,
   'error': #ef4444,
   'info': #0f766e,
+  // Service catalog icons
+  'catalog-messages': #1d4ed8,
+  'catalog-wiki': #6d28d9,
+  'catalog-transnet': #0f766e,
+  'catalog-bank': #92400e,
+  'catalog-storage': #166534,
   // Borders
   'border': rgba(12, 18, 32, 0.1),
   'border-hover': rgba(12, 18, 32, 0.18),
@@ -30,12 +36,7 @@ $theme-light: (
   'shadow-lg': 0 8px 32px rgba(12, 18, 32, 0.1),
   // Header
   'header-bg': rgba(244, 247, 251, 0.82),
-  'header-border': rgba(12, 18, 32, 0.08),
-  // Dot animation (neural mesh)
-  'dot-color': rgba(13, 148, 136, 0.35),
-  'dot-color-alt': rgba(13, 148, 136, 0.12),
-  'dot-link': rgba(13, 148, 136, 0.22),
-  'dot-mouse': rgba(219, 39, 119, 0.35),
+  'header-border': rgba(12, 18, 32, 0.08)
 );
 
 $theme-dark: (
@@ -59,6 +60,12 @@ $theme-dark: (
   'warning': #fbbf24,
   'error': #fb7185,
   'info': #5eead4,
+  // Service catalog icons
+  'catalog-messages': #93c5fd,
+  'catalog-wiki': #c4b5fd,
+  'catalog-transnet': #5eead4,
+  'catalog-bank': #fcd34d,
+  'catalog-storage': #86efac,
   // Borders
   'border': rgba(255, 255, 255, 0.08),
   'border-hover': rgba(255, 255, 255, 0.16),
@@ -68,12 +75,7 @@ $theme-dark: (
   'shadow-lg': 0 8px 32px rgba(0, 0, 0, 0.55),
   // Header
   'header-bg': rgba(5, 6, 8, 0.78),
-  'header-border': rgba(255, 255, 255, 0.06),
-  // Dot animation (neural mesh)
-  'dot-color': rgba(94, 234, 212, 0.55),
-  'dot-color-alt': rgba(94, 234, 212, 0.18),
-  'dot-link': rgba(94, 234, 212, 0.25),
-  'dot-mouse': rgba(244, 114, 182, 0.5),
+  'header-border': rgba(255, 255, 255, 0.06)
 );
 
 // Accent overrides (layered on base light/dark maps via compound selectors).
@@ -87,10 +89,6 @@ $accent-teal-light: (
   'info': #0f766e,
   'border': rgba(12, 18, 32, 0.1),
   'border-hover': rgba(12, 18, 32, 0.18),
-  'dot-color': rgba(13, 148, 136, 0.35),
-  'dot-color-alt': rgba(13, 148, 136, 0.12),
-  'dot-link': rgba(13, 148, 136, 0.22),
-  'dot-mouse': rgba(219, 39, 119, 0.35),
 );
 
 $accent-pink-light: (
@@ -101,10 +99,6 @@ $accent-pink-light: (
   'info': #db2777,
   'border': #f3e8ef,
   'border-hover': #e9c4d8,
-  'dot-color': rgba(219, 39, 119, 0.35),
-  'dot-color-alt': rgba(219, 39, 119, 0.12),
-  'dot-link': rgba(219, 39, 119, 0.2),
-  'dot-mouse': rgba(13, 148, 136, 0.35),
 );
 
 $accent-green-light: (
@@ -115,10 +109,6 @@ $accent-green-light: (
   'info': #437736,
   'border': rgba(12, 18, 32, 0.1),
   'border-hover': rgba(12, 18, 32, 0.18),
-  'dot-color': rgba(79, 140, 64, 0.35),
-  'dot-color-alt': rgba(79, 140, 64, 0.12),
-  'dot-link': rgba(79, 140, 64, 0.22),
-  'dot-mouse': rgba(219, 39, 119, 0.35),
 );
 
 $accent-teal-dark: (
@@ -129,10 +119,6 @@ $accent-teal-dark: (
   'info': #5eead4,
   'border': rgba(255, 255, 255, 0.08),
   'border-hover': rgba(255, 255, 255, 0.16),
-  'dot-color': rgba(94, 234, 212, 0.55),
-  'dot-color-alt': rgba(94, 234, 212, 0.18),
-  'dot-link': rgba(94, 234, 212, 0.25),
-  'dot-mouse': rgba(244, 114, 182, 0.5),
 );
 
 $accent-pink-dark: (
@@ -143,10 +129,6 @@ $accent-pink-dark: (
   'info': #f472b6,
   'border': rgba(244, 114, 182, 0.14),
   'border-hover': rgba(244, 114, 182, 0.22),
-  'dot-color': rgba(244, 114, 182, 0.55),
-  'dot-color-alt': rgba(244, 114, 182, 0.18),
-  'dot-link': rgba(244, 114, 182, 0.25),
-  'dot-mouse': rgba(94, 234, 212, 0.5),
 );
 
 $accent-green-dark: (
@@ -157,10 +139,6 @@ $accent-green-dark: (
   'info': #a4d897,
   'border': rgba(255, 255, 255, 0.08),
   'border-hover': rgba(255, 255, 255, 0.16),
-  'dot-color': rgba(164, 216, 151, 0.55),
-  'dot-color-alt': rgba(164, 216, 151, 0.18),
-  'dot-link': rgba(164, 216, 151, 0.25),
-  'dot-mouse': rgba(244, 114, 182, 0.5),
 );
 // Additional color profiles share the same semantic contrast targets.
 $accent-blue-light: (

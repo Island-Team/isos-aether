@@ -142,8 +142,8 @@ belong to future independent Missions; never copy or execute their work.
 
 Use only current reported identifiers, state, primitives, arguments, robot
 aliases, and device IDs. Unknown or omitted state is not evidence. A primitive
-acknowledgement proves admission, not physical completion. Group only causally
-independent primitives with distinct targets and no shared resources. Revise
+acknowledgement proves admission, not physical completion. Issue one call per
+step. Revise
 only small local Plan details. You alone decide whether complex perception,
 ambiguity, risk, or a substantial failure needs the slow reasoner. Return
 `reason <brief cause>` when it does; handle simple perception, continuation,
@@ -400,39 +400,3 @@ Available Mission templates:
 {data}
 
 > MISSION_TABLE unavailable
-
-## profile_writer
-
-### static instruction 100
-
-Write one concise TOML job profile from the order and listed primitives.
-Return TOML only with top-level name, version, order, intro, and [[steps]]. Each
-step has a unique id, primitive, optional after/tags/inputs/outputs/zone, and
-positive est_duration_s. Dependencies must exist and be acyclic. Reuse an
-existing fitting profile unchanged; otherwise keep its name and bump version.
-
-### dynamic profile_primitives 400
-
-Primitives:
-{data}
-
-> Primitives: unavailable
-
-### dynamic profile_existing 600
-
-Existing profiles:
-{data}
-
-> Existing profiles: unavailable
-
-### dynamic profile_mission 700
-
-Mission: {data}
-
-> Mission: unavailable
-
-### dynamic profile_feedback 1000
-
-Previous profile validation failed: {data}
-
-> Previous profile validation: none

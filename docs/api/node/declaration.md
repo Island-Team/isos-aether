@@ -95,6 +95,8 @@ For a hardware command port, the selected part binds the upstream representation
 
 ## Settings and selectors
 
+Keep built-in settings shallow. Declare independent values as top-level keys and group related values in a named record only when they share a purpose. Use deeper records when the node’s data genuinely needs that structure. Workbench renders nested fields recursively.
+
 This page is for type publishers and UI authors. IsOS currently validates instance settings against the registered type and projects selector choices from declared sources. A selector is a setting declaration, not a package-specific form or a request-time actuator parameter. [Resources][doc:sdk.package.generic-package-resources] explain verified package choices.
 
 | Field | Type / unit | Meaning and validation | Absence/default |

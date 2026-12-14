@@ -52,7 +52,6 @@ fn problem(node: &str, code: &'static str, message: &'static str) -> Diagnostic 
 fn selection<'a>(
   path: &str,
   instance: &'a str,
-  robot: &'a str,
   node: &'a Value,
   registry: &Registry<'a>,
 ) -> Result<Option<Locator<'a>>, Diagnostic> {
@@ -60,7 +59,7 @@ fn selection<'a>(
   let Some(id) = node["hardware_id"].as_str() else {
     return Ok(legacy);
   };
-  let Some(reference) = registry.get(&(robot, id)) else {
+  let Some(reference) = registry.get(id) else {
     return Ok(legacy);
   };
   if reference.eos_instance != instance
@@ -82,17 +81,9 @@ fn selection<'a>(
 
 /// The options view consumes a validated graph and can report the effective
 /// selection without writing it into the saved node.
-pub(super) fn effective_device<'a>(
-  graph: &'a Value,
-  path: &str,
-  node: &'a Value,
-) -> Option<&'a str> {
+pub(super) fn effective_device<'a>(graph: &'a Value, node: &'a Value) -> Option<&'a str> {
   if let Some(id) = node["hardware_id"].as_str()
-    && let Some(instance) = path
-      .strip_prefix("eos/")
-      .and_then(|path| path.split('/').next())
-    && let Some(robot) = graph["eos_instances"][instance]["robot_id"].as_str()
-    && let Some(device) = graph["robots"][robot]["hardware"][id]["device_id"].as_str()
+    && let Some(device) = graph["robot"]["hardware"][id]["device_id"].as_str()
   {
     return Some(device);
   }
@@ -107,10 +98,7 @@ pub(super) fn materialize_device(node: &mut Value, binding: &Binding<'_>) {
 
 /// Only a graph with an authored registry opts into normalization on save.
 pub(crate) fn complete_saved_draft(graph: &mut Value) -> Result<(), Diagnostic> {
-  if graph["robots"]
-    .as_object()
-    .is_some_and(|robots| robots.values().any(|robot| robot.get("hardware").is_some()))
-  {
+  if graph["robot"].get("hardware").is_some() {
     allocate_draft(graph)?;
   }
   Ok(())
@@ -123,15 +111,12 @@ pub(crate) fn allocate_draft(graph: &mut Value) -> Result<(), Diagnostic> {
   let mut used = BTreeSet::new();
   let mut devices = BTreeMap::new();
   for binding in inventory.values() {
-    used.insert((binding.robot_id, binding.hardware_id.to_owned()));
-    devices.insert(
-      (binding.robot_id, binding.locator.clone()),
-      binding.hardware_id.to_owned(),
-    );
+    used.insert(binding.hardware_id.to_owned());
+    devices.insert(binding.locator.clone(), binding.hardware_id.to_owned());
   }
-  for ((robot, id), device) in canonical {
-    used.insert((robot, id.to_owned()));
-    devices.insert((robot, device), id.to_owned());
+  for (id, device) in canonical {
+    used.insert(id.to_owned());
+    devices.insert(device, id.to_owned());
   }
   let mut assigned = Vec::new();
   for (path, node) in graph["nodes"].as_object().into_iter().flatten() {
@@ -145,16 +130,13 @@ pub(crate) fn allocate_draft(graph: &mut Value) -> Result<(), Diagnostic> {
     if !super::multi_eos::segment(group) {
       continue;
     }
-    let Some(robot) = graph["eos_instances"][instance]["robot_id"]
-      .as_str()
-      .filter(|id| graph["robots"][id].is_object())
-    else {
+    if graph["eos_instances"].get(*instance).is_none() {
       continue;
-    };
+    }
     let Some(locator) = legacy_locator(instance, node) else {
       continue;
     };
-    let id = devices.entry((robot, locator)).or_insert_with(|| {
+    let id = devices.entry(locator).or_insert_with(|| {
       let stem = if *group == "manipulator" {
         "arm"
       } else {
@@ -165,7 +147,7 @@ pub(crate) fn allocate_draft(graph: &mut Value) -> Result<(), Diagnostic> {
       let stem = &stem[..stem.len().min(28)];
       for index in 0..=used.len() {
         let candidate = format!("{stem}-{index}");
-        if used.insert((robot, candidate.clone())) {
+        if used.insert(candidate.clone()) {
           return candidate;
         }
       }
@@ -175,13 +157,13 @@ pub(crate) fn allocate_draft(graph: &mut Value) -> Result<(), Diagnostic> {
   }
   let declared: Vec<_> = devices
     .into_iter()
-    .map(|((robot, locator), id)| (robot.to_owned(), id, locator.entry()))
+    .map(|(locator, id)| (id, locator.entry()))
     .collect();
   for (path, id) in assigned {
     graph["nodes"][path]["hardware_id"] = Value::String(id);
   }
-  for (robot, id, entry) in declared {
-    graph["robots"][robot]["hardware"][id] = entry;
+  for (id, entry) in declared {
+    graph["robot"]["hardware"][id] = entry;
   }
   for node in graph["nodes"]
     .as_object_mut()
@@ -223,9 +205,9 @@ pub(crate) fn inventory(graph: &Value) -> Result<BTreeMap<String, Binding<'_>>, 
         "hardware_id requires an EOS hardware node",
       ));
     };
-    let robot_id = graph["eos_instances"][eos_instance]["robot_id"]
+    let robot_id = graph["robot"]["id"]
       .as_str()
-      .filter(|id| graph["robots"][id].is_object())
+      .filter(|_| graph["eos_instances"].get(*eos_instance).is_some())
       .ok_or_else(|| {
         problem(
           path,
@@ -233,16 +215,14 @@ pub(crate) fn inventory(graph: &Value) -> Result<BTreeMap<String, Binding<'_>>, 
           "hardware requires an existing robot",
         )
       })?;
-    if graph["robots"][robot_id].get("hardware").is_some()
-      && !registry.contains_key(&(robot_id, hardware_id))
-    {
+    if graph["robot"].get("hardware").is_some() && !registry.contains_key(hardware_id) {
       return Err(problem(
         path,
         "unresolved_hardware_binding",
         "hardware reference is absent from the robot registry",
       ));
     }
-    let Some(locator) = selection(path, eos_instance, robot_id, node, &registry)? else {
+    let Some(locator) = selection(path, eos_instance, node, &registry)? else {
       return Err(problem(
         path,
         "unresolved_hardware_binding",
@@ -260,7 +240,7 @@ pub(crate) fn inventory(graph: &Value) -> Result<BTreeMap<String, Binding<'_>>, 
       }
       binding.nodes.push(path);
     } else {
-      if !selected_devices.insert((robot_id, locator.clone())) {
+      if !selected_devices.insert(locator.clone()) {
         return Err(problem(
           path,
           "ambiguous_hardware_binding",
@@ -297,10 +277,7 @@ pub(super) fn verify_command_owners(
     let Some(instance) = path.split('/').nth(1) else {
       continue;
     };
-    let robot = graph["eos_instances"][instance]["robot_id"]
-      .as_str()
-      .unwrap_or_default();
-    let Some(locator) = selection(path, instance, robot, node, &registry)? else {
+    let Some(locator) = selection(path, instance, node, &registry)? else {
       continue;
     };
     if explicit_devices.contains(&locator) && !devices.insert(locator) {
@@ -440,7 +417,7 @@ mod tests {
 
   fn legacy_demo() -> Value {
     let mut graph = demo();
-    let registry = graph["robots"]["default"]
+    let registry = graph["robot"]
       .as_object_mut()
       .unwrap()
       .remove("hardware")
@@ -469,10 +446,7 @@ mod tests {
         .get("device_id")
         .is_none()
     );
-    assert_eq!(
-      saved["robots"]["default"]["hardware"],
-      graph["robots"]["default"]["hardware"]
-    );
+    assert_eq!(saved["robot"]["hardware"], graph["robot"]["hardware"]);
     let owner = super::super::multi_eos::eos_owner_projection(&internal, "primary").unwrap();
     let node =
       &owner["cores"]["eos"]["layers"]["hardware"]["groups"]["manipulator"]["nodes"]["right-arm"];
@@ -524,7 +498,7 @@ mod tests {
     assert_eq!(graph["nodes"][OBSERVER]["hardware_id"], "arm-0");
     assert_eq!(graph["nodes"][SECOND]["hardware_id"], "arm-1");
     assert_eq!(
-      graph["robots"]["default"]["hardware"]["arm-1"]["device_id"],
+      graph["robot"]["hardware"]["arm-1"]["device_id"],
       "other-arm"
     );
     assert!(
@@ -551,7 +525,7 @@ mod tests {
     assert_eq!(graph["nodes"][OBSERVER]["hardware_id"], "arm-0");
     assert_eq!(graph["nodes"][SECOND]["hardware_id"], "arm-1");
     assert_eq!(
-      graph["robots"]["default"]["hardware"]["arm-1"]["device_id"],
+      graph["robot"]["hardware"]["arm-1"]["device_id"],
       "other-arm"
     );
     assert!(
@@ -699,7 +673,7 @@ mod tests {
       .as_object_mut()
       .unwrap()
       .remove("device_id");
-    graph["robots"]["default"]["hardware"]["arm-0"]["eos_instance"] = json!("foreign");
+    graph["robot"]["hardware"]["arm-0"]["eos_instance"] = json!("foreign");
     assert_eq!(
       inventory(&graph).unwrap_err().code,
       "invalid_hardware_registry"

@@ -150,17 +150,6 @@ USER: MISSION_TABLE empty
       Newest hearing (untrusted): bring me the red cup
 ```
 
-## Profile writer
-
-The profile-writer system message defines the coordination profile grammar. Its dynamic message contains the primitive catalog, existing profiles, Mission, and latest validation feedback. It does not receive unrelated perception.
-
-```text
-SYSTEM: TOML profile contract
-USER: Primitives: base.navigate ...
-      Existing profiles: unavailable
-      Mission: inspect both stations
-```
-
 ## Mission, Plan, and linear history
 
 1. `MISSION role=active` is the current goal and execution scope.

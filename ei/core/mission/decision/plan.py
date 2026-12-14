@@ -14,29 +14,6 @@ from ei.core.mission.plans import (
 )
 
 
-def _aggregate_step_outcome(
-  actions: list[ActionRecord],
-) -> tuple[StepOutcome, str | None]:
-  """Aggregate one reply's action outcomes into the step outcome (§3.3).
-
-  All actions succeeded → ``succeeded``; any failed → ``failed`` (the first
-  failure's reason explains the step); otherwise a timed-out action aborts
-  the step. ``actions`` is never empty for an executed step — the concluding
-  reply is handled as a ``final`` step before this runs.
-  """
-  if not actions:
-    return StepOutcome.ABORTED, None
-  if all(action.outcome is StepOutcome.SUCCEEDED for action in actions):
-    return StepOutcome.SUCCEEDED, None
-  for action in actions:
-    if action.outcome is StepOutcome.FAILED:
-      return StepOutcome.FAILED, action.reason
-  for action in actions:
-    if action.outcome is StepOutcome.ABORTED:
-      return StepOutcome.ABORTED, action.reason
-  return StepOutcome.ABORTED, None
-
-
 def _repeated_successful_action(
   reply: _Reply, sentence: str | None, steps: list[StepRecord]
 ) -> ActionRecord | None:

@@ -1,8 +1,6 @@
 {
   "eos_instances": {
-    "primary": {
-      "robot_id": "default"
-    }
+    "primary": {}
   },
   "nodes": {
     "eos/primary/dispatcher/parts/control": {
@@ -249,10 +247,9 @@
       "island/mujoco-sim": "source"
     }
   },
-  "robots": {
-    "default": {
-      "name": "Native MuJoCo pose demo"
-    }
-  },
-  "version": "0.2.1"
+  "version": "0.2.2",
+  "robot": {
+    "id": "default",
+    "name": "Native MuJoCo pose demo"
+  }
 }

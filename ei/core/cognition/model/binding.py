@@ -23,7 +23,7 @@ from ei.lib.observability.logging import get_logger
 
 
 class ModelAvailabilityGate:
-  """Cancel active completions and pause new ones while backends are unavailable."""
+  """Cancel active completions and pause new ones while the endpoint is unavailable."""
 
   def __init__(self, *, available: bool = True) -> None:
     self._available = asyncio.Event()
@@ -46,7 +46,7 @@ class ModelAvailabilityGate:
       self._unavailable.set()
 
   async def wait_available(self) -> None:
-    """Wait until the current backend fleet is safe to use."""
+    """Wait until the configured backend is safe to use."""
     await self._available.wait()
 
   async def run(self, completion) -> ModelResponse:

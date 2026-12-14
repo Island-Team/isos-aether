@@ -1783,8 +1783,9 @@ mod tests {
       "camera":{"node_type":"isos.ui.test.camera@v0.2",
         "package":{"id":"vendor/camera","version":"0.2.3"}}
     }}}});
-    let candidate_revision =
-      graph_contract::revision(&serde_json::to_vec_pretty(&candidate).unwrap());
+    let candidate_bytes = saved_bytes(&candidate);
+    let candidate = graph_contract::parse(&candidate_bytes).unwrap().value;
+    let candidate_revision = graph_contract::revision(&candidate_bytes);
     let error = publish(&paths, "test", &candidate, &candidate_revision, &files).unwrap_err();
     assert!(matches!(
       error.code,
@@ -1926,7 +1927,9 @@ mod tests {
     }
   }
   fn graph() -> Value {
-    json!({"version":"0.2.1","robot":{},"cores":{"isos":{"layers":{}}}})
+    let mut saved = json!({"version":graph_contract::SAVED_VERSION, "robot":{"id":"robot","name":"Robot"},"eos_instances":{},"nodes":{}});
+    super::super::requirements::refresh(&mut saved).unwrap();
+    graph_contract::to_saved_internal(&saved).unwrap()
   }
   fn files(profile: &[u8]) -> Vec<(PathBuf, Vec<u8>)> {
     vec![
@@ -1934,8 +1937,11 @@ mod tests {
       (PathBuf::from("launch-inputs.json"), b"[]".to_vec()),
     ]
   }
+  fn saved_bytes(graph: &Value) -> Vec<u8> {
+    serde_json::to_vec_pretty(&graph_contract::to_flat(graph).unwrap()).unwrap()
+  }
   fn applied(paths: &Paths, graph: &Value) -> String {
-    let bytes = serde_json::to_vec_pretty(graph).unwrap();
+    let bytes = saved_bytes(graph);
     let revision = graph_contract::revision(&bytes);
     crate::app::config::atomic_write(&paths.node_graph_path("test"), &bytes).unwrap();
     revision
@@ -2239,8 +2245,8 @@ mod tests {
     let old_revision = applied(&paths, &old_graph);
     let old_leaf = publish(&paths, "test", &old_graph, &old_revision, &files(b"old")).unwrap();
     let mut new_graph = graph();
-    new_graph["robot"] = json!({"id":"future"});
-    let new_bytes = serde_json::to_vec_pretty(&new_graph).unwrap();
+    new_graph["robot"]["id"] = json!("future");
+    let new_bytes = saved_bytes(&new_graph);
     let new_revision = graph_contract::revision(&new_bytes);
     let new_leaf = publish(&paths, "test", &new_graph, &new_revision, &files(b"new")).unwrap();
     assert_eq!(

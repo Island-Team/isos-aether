@@ -65,8 +65,7 @@
           "source_port": "data",
           "type_id": "joint_channels@v0.1"
         }
-      },
-      "robot_id": "default"
+      }
     }
   },
   "nodes": {
@@ -1119,84 +1118,83 @@
       "island/mujoco-sim": "source"
     }
   },
-  "robots": {
-    "default": {
-      "hardware": {
-        "arm-0": {
-          "device_id": "robocasa/arm/right-arm",
-          "eos_instance": "primary",
-          "package": {
-            "id": "island/mujoco-sim",
-            "version": "source"
-          },
-          "service_instance": "robocasa"
+  "robot": {
+    "id": "default",
+    "hardware": {
+      "arm-0": {
+        "device_id": "robocasa/arm/right-arm",
+        "eos_instance": "primary",
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
         },
-        "base-0": {
-          "device_id": "robocasa/base/mobile-base",
-          "eos_instance": "primary",
-          "package": {
-            "id": "island/mujoco-sim",
-            "version": "source"
-          },
-          "service_instance": "robocasa"
-        },
-        "camera-0": {
-          "device_id": "robocasa/camera/agentview-left",
-          "eos_instance": "primary",
-          "package": {
-            "id": "island/mujoco-sim",
-            "version": "source"
-          },
-          "service_instance": "robocasa"
-        },
-        "camera-1": {
-          "device_id": "robocasa/camera/agentview-right",
-          "eos_instance": "primary",
-          "package": {
-            "id": "island/mujoco-sim",
-            "version": "source"
-          },
-          "service_instance": "robocasa"
-        },
-        "camera-2": {
-          "device_id": "robocasa/camera/eye-in-hand",
-          "eos_instance": "primary",
-          "package": {
-            "id": "island/mujoco-sim",
-            "version": "source"
-          },
-          "service_instance": "robocasa"
-        },
-        "camera-3": {
-          "device_id": "robocasa/camera/free",
-          "eos_instance": "primary",
-          "package": {
-            "id": "island/mujoco-sim",
-            "version": "source"
-          },
-          "service_instance": "robocasa"
-        },
-        "gripper-0": {
-          "device_id": "robocasa/gripper/right-gripper",
-          "eos_instance": "primary",
-          "package": {
-            "id": "island/mujoco-sim",
-            "version": "source"
-          },
-          "service_instance": "robocasa"
-        },
-        "torso-0": {
-          "device_id": "robocasa/torso/torso",
-          "eos_instance": "primary",
-          "package": {
-            "id": "island/mujoco-sim",
-            "version": "source"
-          },
-          "service_instance": "robocasa"
-        }
+        "service_instance": "robocasa"
       },
-      "name": "Model controlled simulated robot"
-    }
+      "base-0": {
+        "device_id": "robocasa/base/mobile-base",
+        "eos_instance": "primary",
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "service_instance": "robocasa"
+      },
+      "camera-0": {
+        "device_id": "robocasa/camera/agentview-left",
+        "eos_instance": "primary",
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "service_instance": "robocasa"
+      },
+      "camera-1": {
+        "device_id": "robocasa/camera/agentview-right",
+        "eos_instance": "primary",
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "service_instance": "robocasa"
+      },
+      "camera-2": {
+        "device_id": "robocasa/camera/eye-in-hand",
+        "eos_instance": "primary",
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "service_instance": "robocasa"
+      },
+      "camera-3": {
+        "device_id": "robocasa/camera/free",
+        "eos_instance": "primary",
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "service_instance": "robocasa"
+      },
+      "gripper-0": {
+        "device_id": "robocasa/gripper/right-gripper",
+        "eos_instance": "primary",
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "service_instance": "robocasa"
+      },
+      "torso-0": {
+        "device_id": "robocasa/torso/torso",
+        "eos_instance": "primary",
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "service_instance": "robocasa"
+      }
+    },
+    "name": "Model controlled simulated robot"
   },
-  "version": "0.2.1"
+  "version": "0.2.2"
 }

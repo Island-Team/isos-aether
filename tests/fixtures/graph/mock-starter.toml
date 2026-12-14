@@ -1,10 +1,15 @@
-version = "0.3.1"
+version = "0.2.2"
 
-[robots."demo-0"]
+[requirements]
+isos_min_inclusive = "0.2.2"
+isos_max_exclusive = "0.2.3"
+packages = {}
+
+[robot]
+id = "demo-0"
 name = "Async control and monitor demo"
 
 [eos_instances.primary]
-robot_id = "demo-0"
 
 [nodes."isos/ui/button/trigger"]
 node_type = "isos.ui.button.trigger@v0.2"

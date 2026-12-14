@@ -74,10 +74,7 @@ from ei.core.bridge.operator.models.skills import (
   SkillStartRequest,
   SkillWatchRequest,
 )
-from ei.core.bridge.operator.models.status import (
-  BackendStatusFrame,
-  ServerStatus,
-)
+from ei.core.bridge.operator.models.status import ServerStatus
 from ei.core.bridge.operator.state import ServerState
 from ei.core.bridge.operator.store import (
   ContextStore,
@@ -86,7 +83,7 @@ from ei.core.bridge.operator.store import (
   PromptsStore,
   SkillsStore,
 )
-from ei.core.bridge.status import BackendStatus, HealthState
+from ei.core.bridge.status import HealthState
 from ei.core.mission.decision.model_io import ModelIOStore
 from ei.core.mission.memory.reference import ReferenceStore
 from ei.core.mission.memory.store import EpisodicStore
@@ -105,7 +102,6 @@ from ei.lib.config import DEFAULT_EI_PORT
 from ei.lib.observability.logging import bind_correlation_id, get_logger, log_once
 
 HEALTH_PATH = "/api/aether/ei/health"
-BACKEND_PATH = "/api/aether/ei/backend"
 CHAT_PATH = "/api/aether/ei/chat"
 MISSIONS_STREAM_PATH = "/api/aether/ei/missions/stream"
 MISSIONS_COMMAND_PATH = "/api/aether/ei/missions/command"
@@ -421,7 +417,6 @@ class NorthboundServer:
     current_plan: Callable[[], PlanRecord | None] | None = None,
     episodic: EpisodicStore | None = None,
     reference: ReferenceStore | None = None,
-    backend: Callable[[], list[BackendStatus]] | None = None,
     model_io_store: ModelIOStore | None = None,
     primitives_store: PrimitivesStore | None = None,
     skills_store: SkillsStore | None = None,
@@ -443,7 +438,6 @@ class NorthboundServer:
     self._current_plan = current_plan
     self._episodic = episodic
     self._reference = reference
-    self._backend = backend
     self._model_io_store = model_io_store
     self._primitives_store = primitives_store
     self._skills_store = skills_store
@@ -487,9 +481,6 @@ class NorthboundServer:
     path = websocket.request.path
     if path == HEALTH_PATH:
       await self._handle_health(websocket)
-      return
-    if path == BACKEND_PATH:
-      await self._handle_backend(websocket)
       return
     if path == CHAT_PATH:
       await self._handle_chat(websocket)
@@ -894,30 +885,6 @@ class NorthboundServer:
           return
         after = state.sequence
         await websocket.send(state.model_dump_json())
-    except ConnectionClosed:
-      return
-
-  async def _handle_backend(self, websocket) -> None:
-    """Stream the per-backend link snapshots at the health push cadence.
-
-    Served even while the pipeline is starting — backend connectivity is
-    exactly what an operator wants to see during that window. One frame
-    carries one :class:`BackendStatus` per wired endpoint; answers the
-    standard ``unavailable`` envelope only when no tracker is wired.
-    """
-    if self._backend is None:
-      await self._reject_unavailable(websocket)
-      return
-    backend_snapshot = self._backend
-
-    def _frame() -> str:
-      return BackendStatusFrame(backends=backend_snapshot()).model_dump_json()
-
-    await websocket.send(_frame())
-    try:
-      while True:
-        await asyncio.sleep(self._status_interval)
-        await websocket.send(_frame())
     except ConnectionClosed:
       return
 

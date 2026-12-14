@@ -1,6 +1,8 @@
 @use 'variables' as *;
 @use 'mixins' as *;
 @use 'themes';
+@use 'controls';
+@use 'workbench-article';
 
 // Light theme (default)
 :root,
@@ -62,33 +64,67 @@
   @include themes.emit-theme(themes.$accent-amber-dark);
 }
 
-// Reset
-*,
-*::before,
-*::after {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+// Keep the reset below shared and component styles in the cascade.
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 // Smooth theme switching for all elements
-button, input, textarea, select, a,
-h1, h2, h3, h4, h5, h6,
-p, li, span, label, small {
+button,
+input,
+textarea,
+select,
+a,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+li,
+span,
+label,
+small {
   transition: color $duration-normal ease;
 }
 
-div, section, article, header, footer, nav,
-main, aside, form, ul, ol, figure,
-button, input, select, textarea,
-.card, [class*='card'],
-[class*='panel'], [class*='shell'],
-[class*='bg-'], [class*='--bg'] {
-  transition: background-color $duration-normal ease, border-color $duration-normal ease, box-shadow $duration-normal ease;
+div,
+section,
+article,
+header,
+footer,
+nav,
+main,
+aside,
+form,
+ul,
+ol,
+figure,
+button,
+input,
+select,
+textarea,
+.card,
+[class*='card'],
+[class*='panel'],
+[class*='shell'],
+[class*='bg-'],
+[class*='--bg'] {
+  transition:
+    background-color $duration-normal ease,
+    border-color $duration-normal ease,
+    box-shadow $duration-normal ease;
 }
 
 html {
-  font-size: 16px;
+  font-size: calc(100% * var(--island-font-scale, 1));
   scroll-behavior: smooth;
   scrollbar-width: none;
   -webkit-tap-highlight-color: transparent; // no gray flash on touch (iOS/Android)
@@ -100,12 +136,18 @@ html::-webkit-scrollbar {
 }
 
 // Prevent horizontal overflow on all pages
-img, video, canvas, svg, iframe {
+img,
+video,
+canvas,
+svg,
+iframe {
   max-width: 100%;
   height: auto;
 }
 
-pre, code, table {
+pre,
+code,
+table {
   max-width: 100%;
   overflow-wrap: break-word;
   word-break: break-word;
@@ -113,6 +155,7 @@ pre, code, table {
 
 body {
   font-family: $font-body;
+  font-size: $font-size-body;
   font-weight: 400;
   background-color: var(--bg);
   color: var(--text);
@@ -122,7 +165,10 @@ body {
   letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color $duration-normal ease, color $duration-normal ease, border-color $duration-normal ease;
+  transition:
+    background-color $duration-normal ease,
+    color $duration-normal ease,
+    border-color $duration-normal ease;
   background-image:
     radial-gradient(ellipse 80% 55% at 18% 0%, var(--primary-glow), transparent 58%),
     radial-gradient(ellipse 65% 45% at 92% 28%, rgba(244, 114, 182, 0.06), transparent 55%),
@@ -164,7 +210,9 @@ body::after {
 }
 
 // Prevent flex children from overflowing their container
-[class*='row'], [class*='field'], [class*='layout'] {
+[class*='row'],
+[class*='field'],
+[class*='layout'] {
   min-width: 0;
 }
 
@@ -188,55 +236,6 @@ a {
   text-decoration: none;
 }
 
-button {
-  min-height: $control-height;
-  font-family: $font-ui;
-  color: inherit;
-  cursor: pointer;
-  border: none;
-  background: none;
-}
-
-// Keep compact desktop controls without shrinking touch targets on coarse pointers.
-@media (pointer: coarse) {
-  button { min-height: $touch-target; min-width: $touch-target; }
-}
-
-input,
-textarea,
-select {
-  font-family: $font-ui;
-  font-size: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  outline: none;
-}
-
-select {
-  min-height: $control-height;
-  padding: 0 40px 0 $control-padding-inline;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background-color: var(--bg-secondary);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
-    linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
-  background-position:
-    calc(100% - 17px) 50%,
-    calc(100% - 12px) 50%;
-  background-repeat: no-repeat;
-  background-size: 5px 5px, 5px 5px;
-  appearance: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 500;
-  line-height: 1.25;
-}
-
-button:focus-visible,
-select:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;

@@ -23,24 +23,16 @@ def test_plan_is_runtime_editable_without_todo_commands() -> None:
   assert reply.plan_edits[0].sentence == "Stage the sheet and guide at their stations."
 
 
-def test_step_lines_are_one_concurrent_independent_barrier() -> None:
-  reply = parse_command_reply(
-    'plan add stage "Stage both required materials."\n'
-    "step stage\n"
-    "gripper.motion@robot-a/gripper-0 action=close\n"
-    "speaker.play@robot-b/speaker-0 text=ready"
+def test_step_rejects_cross_robot_commands() -> None:
+  assert (
+    parse_command_reply(
+      'plan add stage "Stage both required materials."\n'
+      "step stage\n"
+      "gripper.motion@robot-a/gripper-0 action=close\n"
+      "speaker.play@robot-b/speaker-0 text=ready"
+    )
+    is None
   )
-
-  assert reply is not None
-  assert reply.plan_step_id == "stage"
-  assert reply.commands == [
-    "gripper.motion@robot-a/gripper-0 action=close",
-    "speaker.play@robot-b/speaker-0 text=ready",
-  ]
-  assert [action.action for action in reply.actions] == [
-    "gripper.motion",
-    "speaker.play",
-  ]
 
 
 def test_skill_command_requires_exact_version_and_robot() -> None:

@@ -100,14 +100,12 @@ reasoning_effort = "high"
 reasoning_options = ["high"]
 ```
 
-**外部 EOS 配置。** 这些预设为库调用方描述显式选择的 gRPC 端点与稳定别名。live 的后端列表为空时从其 gateway 生成 `default` 别名，fleet 使用列出的两个端点。托管 EOS 使用归属方 Unix 套接字。
+**外部 EOS 配置。** 每个预设为库调用方选择一个 gRPC 端点。网关的别名为 `default`。如需显式指定别名和网关，请添加 `[modes.<name>.backend]` 表。托管 EOS 使用归属方 Unix 套接字。
 
 ```toml
 [modes]
 
 [modes.live]
-backends = []
-
 [modes.live.gateway]
 transport = "tcp"
 host = "127.0.0.1"
@@ -118,29 +116,6 @@ parts_poll_frequency_hz = 10.0
 
 [modes.live.primitives]
 expose_operator = false
-
-[modes.fleet]
-
-[modes.fleet.gateway]
-transport = "tcp"
-host = "127.0.0.1"
-grpc_port = 17002
-
-[modes.fleet.admission]
-parts_poll_frequency_hz = 10.0
-
-[modes.fleet.primitives]
-expose_operator = false
-
-[[modes.fleet.backends]]
-id = "robot-1"
-gateway = { transport = "tcp", host = "127.0.0.1", grpc_port = 17013 }
-name = "robot 1"
-
-[[modes.fleet.backends]]
-id = "robot-2"
-gateway = { transport = "tcp", host = "127.0.0.1", grpc_port = 17023 }
-name = "robot 2"
 ```
 
 ## 选择基础模块
@@ -364,7 +339,7 @@ INFO 日志报告提交、选择、开始、紧凑计划进度变化、结束、
 
 **记录动作结果。** `complete_action(mission_id, step_index, action_index, *, result=None, reason=None)` → `MissionDocument`。有 reason 时动作 `FAILED`，否则 `DONE`；步骤最后动作完成时聚合结果，任一动作失败则步骤失败；所有步骤终结后文档聚合为 `SUCCEEDED` 或 `FAILED`。
 
-**执行下一屏障。** `await execute_next(mission_id, executor)` → `MissionDocument | None`。运行下个合格屏障：先 `begin_step`，用 `asyncio.gather` 并发执行各动作的 `await executor(action_snapshot)`，再逐一 `complete_action`。没有待处理步骤时返回 `None`。`executor` 是执行边界，接收独立的 `MissionAction` 快照，返回值成为结果，异常成为失败原因；每次都重新调用，因此接受修订不能绕过执行验证。
+**执行下一屏障。** `await execute_next(mission_id, executor)` → `MissionDocument | None`。运行下个合格屏障：先 `begin_step`，用 `await executor(action_snapshot)` 执行步骤中的动作，再用 `complete_action` 记录结果。没有待处理步骤时返回 `None`。`executor` 是执行边界，接收独立的 `MissionAction` 快照，返回值成为结果，异常成为失败原因；每次都重新调用，因此接受修订不能绕过执行验证。
 
 `MissionStore(root)` 每个任务保存一份 `<mission-id>.mission.json`。`clear` 为全新启动删除检查点历史；`save_mission` 保存生命周期/文档变化并保留最新计划；`save_plan` 保存计划进度及执行阶段；`load` 读单份检查点；`load_active` 严格验证全部文件并按提交顺序返回待处理/运行记录。未知模式、身份不符、无效修订链、无效 UTF-8 或文件名不符均抛出 `MissionStoreError`，不会静默丢弃。写入和清理执行目录 `fsync`；写入还使用同目录临时文件、文件 `fsync` 和 `os.replace`。
 

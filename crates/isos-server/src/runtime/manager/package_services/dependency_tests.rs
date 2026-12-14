@@ -255,8 +255,8 @@ fn apply_checks_service_dependencies_within_each_eos_owner() {
   let selection = &projection["cores"]["eos"]["layers"]["hardware"]["groups"]["fixture"]["nodes"];
   let mut graph = json!({
     "version":MULTI_VERSION,
-    "robots":{"robot":{"name":"Fixture"}},
-    "eos_instances":{"primary":{"robot_id":"robot"},"other":{"robot_id":"robot"}},
+    "robot":{"id":"robot","name":"Fixture"},
+    "eos_instances":{"primary":{},"other":{}},
     "nodes":{
       "eos/primary/hardware/service_order/dependent":selection[DEPENDENT],
       "eos/other/hardware/service_order/provider":selection[PROVIDER]

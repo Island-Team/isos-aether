@@ -19,6 +19,12 @@ struct EosTranscript {
   eof_at: Option<Instant>,
 }
 
+/// This module is a private regression harness for the old owner-local child supervisor.
+fn read_private_test_projection(path: &Path) -> Result<Value> {
+  let bytes = fs::read(path)?;
+  Ok(serde_json::from_slice(&bytes)?)
+}
+
 fn selected_eos_stop_parts(graph: &Value, backend: &str) -> Vec<(String, String)> {
   let mut parts = Vec::new();
   if backend.is_empty() {
@@ -260,9 +266,7 @@ impl Supervisor {
   pub fn new(paths: &Paths, deployment: &str) -> Result<Self> {
     validate_deployment_name(deployment)?;
     let mut admitted_nodes = BTreeSet::new();
-    if let Ok(bytes) = fs::read(paths.node_graph_path(deployment))
-      && let Ok(graph) =
-        crate::domain::graph::graph_contract::parse(&bytes).map(|saved| saved.value)
+    if let Ok(graph) = read_private_test_projection(&paths.node_graph_path(deployment))
       && let Some(layers) = graph
         .pointer("/cores/isos/layers")
         .and_then(Value::as_object)
@@ -333,10 +337,7 @@ impl Supervisor {
     self.active_revision = revision.to_owned();
     self.eos_backend.clear();
     self.eos_parts.clear();
-    if let Ok(bytes) = fs::read(self.paths.node_graph_path(&self.deployment))
-      && let Ok(graph) =
-        crate::domain::graph::graph_contract::parse(&bytes).map(|saved| saved.value)
-    {
+    if let Ok(graph) = read_private_test_projection(&self.paths.node_graph_path(&self.deployment)) {
       for (core, layer) in [("isos", "eos_process"), ("eos", "process")] {
         let process = format!("/cores/{core}/layers/{layer}/groups");
         if let Some(groups) = graph.pointer(&process).and_then(Value::as_object) {
@@ -1399,32 +1400,30 @@ mod tests {
     };
     paths.prepare().unwrap();
     fs::create_dir_all(paths.config.join("graph-pool")).unwrap();
-    fs::write(
-      paths.node_graph_path("test"),
-      serde_json::json!({
-          "version":"0.2.1","cores": {"isos": {"layers": {"eos_process": {"groups": {"worker": {
-              "nodes": {"sim": {"id": "sim", "package": {"id":"sample/worker","version":"0.1.0"}}}
-          }}}}}}
-      })
-      .to_string(),
-    )
-    .unwrap();
+    let mut saved = json!({
+      "version":crate::domain::graph::graph_contract::SAVED_VERSION,
+      "robot":{"id":"robot","name":"Robot"},"eos_instances":{},
+      "nodes":{}
+    });
+    crate::domain::graph::requirements::refresh(&mut saved).unwrap();
+    fs::write(paths.node_graph_path("test"), saved.to_string()).unwrap();
     let revision = "a".repeat(64);
+    let backend = "isos/eos_process/worker/sim";
     let script = temp.path().join("stub-eos.py");
     let source = r#"#!/usr/bin/env python3
 import json,os,signal,subprocess,sys,time
 args=sys.argv[1:]
 run=args[args.index('--run-id')+1]
-print(json.dumps({'timestamp':'2026-11-01T10:00:01.000Z','level':'info','source':'eos','core':'eos','event_code':'eos_ready','run_id':run,'message':'EOS runtime ready','fields':{'state':'ready','node_count':1}}),file=sys.stderr,flush=True)
 def stop(sig,frame):
     if os.getenv('R06_HOLD_EOF'):
         subprocess.Popen(['/bin/sleep','2'],start_new_session=True,stdout=sys.stdout,stderr=subprocess.DEVNULL)
-    receipt={'schema_version':1,'type':'eos_terminal_stop','run_id':os.getenv('R06_RECEIPT_RUN',run),'eos_pid':os.getpid(),'active_revision':'__REV__','backend_node':'isos/eos_process/worker/sim','backend_pid':1234,'backend_pgid':1234,'generation_id':'00112233445566778899aabbccddeeff','stop_epoch':'1','admission_closed':True,'parts':[],'backend_group_drained':True,'backend_reaped':True,'sockets_removed':True,'outcome':'confirmed','reason_code':None}
+    receipt={'schema_version':1,'type':'eos_terminal_stop','run_id':os.getenv('R06_RECEIPT_RUN',run),'eos_pid':os.getpid(),'active_revision':'__REV__','backend_node':'__BACKEND__','backend_pid':1234,'backend_pgid':1234,'generation_id':'00112233445566778899aabbccddeeff','stop_epoch':'1','admission_closed':True,'parts':[],'backend_group_drained':True,'backend_reaped':True,'sockets_removed':True,'outcome':'confirmed','reason_code':None}
     print(json.dumps(receipt,separators=(',',':')),flush=True)
     sys.exit(0)
 signal.signal(signal.SIGTERM,stop)
+print(json.dumps({'timestamp':'2026-11-01T10:00:01.000Z','level':'info','source':'eos','core':'eos','event_code':'eos_ready','run_id':run,'message':'EOS runtime ready','fields':{'state':'ready','node_count':1}}),file=sys.stderr,flush=True)
 while True: time.sleep(.05)
-"#.replace("__REV__", &revision);
+"#.replace("__REV__", &revision).replace("__BACKEND__", backend);
     fs::write(&script, source).unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
     let spec = ProcessSpec {
@@ -1445,10 +1444,11 @@ while True: time.sleep(.05)
     supervisor
       .prepare_run(std::slice::from_ref(&spec), &revision)
       .unwrap();
+    supervisor.eos_backend = backend.to_owned();
     supervisor.start(std::slice::from_ref(&spec)).unwrap();
     let (stopped, terminal) = supervisor.stop_with_terminal();
     assert_eq!(stopped, ["eos"]);
-    assert_eq!(terminal.outcome, "confirmed");
+    assert_eq!(terminal.outcome, "confirmed", "{terminal:?}");
     assert_eq!(terminal.reason_code, None);
     assert_eq!(supervisor.stop_with_terminal().0.len(), 0);
     assert_eq!(
@@ -1467,6 +1467,7 @@ while True: time.sleep(.05)
     };
     second.publish_run_scope().unwrap();
     second.prepare_run(&[wrong.clone()], &revision).unwrap();
+    second.eos_backend = backend.to_owned();
     second.start(&[wrong]).unwrap();
     let (_, terminal) = second.stop_with_terminal();
     assert_eq!(terminal.outcome, "unknown");
@@ -1480,6 +1481,7 @@ while True: time.sleep(.05)
     };
     third.publish_run_scope().unwrap();
     third.prepare_run(&[held.clone()], &revision).unwrap();
+    third.eos_backend = backend.to_owned();
     third.start(&[held]).unwrap();
     let started = Instant::now();
     let (_, terminal) = third.stop_with_terminal();

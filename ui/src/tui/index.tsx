@@ -5,11 +5,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { render, Box, Text, useApp, useInput } from 'ink';
 import WebSocket from 'ws';
 import { createIsosClient, isLoopbackOrigin, isosSocketUrl } from '../services/isos/transport';
-import type { CoreReadiness, CurrentLogPage, ProcessStatus, SetupStatus } from '../services/isos/node-graph';
+import type {
+  CoreReadiness,
+  CurrentLogPage,
+  ProcessStatus,
+  SetupStatus,
+} from '../services/isos/node-graph';
 
 type Locale = 'en' | 'cn';
 type View = 'home' | 'eos' | 'ei' | 'logs' | 'speech';
-import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.8';
+import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.9';
 const words = {
   en: {
     title: 'IsOS',
@@ -82,7 +87,13 @@ export function parseArgs(args: string[]): { origin: string; locale: Locale } {
   return { origin, locale };
 }
 
-function App({ origin, initialLocale }: { origin: string; initialLocale: Locale }): React.ReactElement {
+function App({
+  origin,
+  initialLocale,
+}: {
+  origin: string;
+  initialLocale: Locale;
+}): React.ReactElement {
   const client = useMemo(() => createIsosClient(origin), [origin]);
   const { exit } = useApp();
   const [locale, setLocale] = useState(initialLocale);
@@ -105,17 +116,23 @@ function App({ origin, initialLocale }: { origin: string; initialLocale: Locale 
       client<SetupStatus>('/cores/setup-status'),
       client<CurrentLogPage>('/runtime/logs?view=current&source=all&level=info&limit=30'),
     ]);
-    if (results[0].status === 'fulfilled') { setStatus(results[0].value); setError(null); }
-    else setError(String(results[0].reason));
+    if (results[0].status === 'fulfilled') {
+      setStatus(results[0].value);
+      setError(null);
+    } else setError(String(results[0].reason));
     if (results[1].status === 'fulfilled') setReadiness(results[1].value);
     if (results[2].status === 'fulfilled') setSetup(results[2].value);
     if (results[3].status === 'fulfilled') setLogs(results[3].value);
   }, [client]);
 
   useEffect(() => {
-    void client<UiConfig>('/system/ui-config').then((config) => {
-      if (config.locale === 'en' || config.locale === 'cn') setLocale(config.locale);
-    }).catch(() => { /* Older IsOS releases can still display the TUI. */ });
+    void client<UiConfig>('/system/ui-config')
+      .then((config) => {
+        if (config.locale === 'en' || config.locale === 'cn') setLocale(config.locale);
+      })
+      .catch(() => {
+        /* Older IsOS releases can still display the TUI. */
+      });
     void refresh();
   }, [client, refresh]);
 
@@ -132,41 +149,89 @@ function App({ origin, initialLocale }: { origin: string; initialLocale: Locale 
       statusSocket = socket;
       socket.onmessage = (event) => {
         try {
-          const message = JSON.parse(String(event.data)) as { type?: string; process_status?: ProcessStatus };
-          if (message.type === 'snapshot' && message.process_status?.schema_version === '0.1.0' && Array.isArray(message.process_status.processes)) {
-            setStatus(message.process_status); setError(null);
+          const message = JSON.parse(String(event.data)) as {
+            type?: string;
+            process_status?: ProcessStatus;
+          };
+          if (
+            message.type === 'snapshot' &&
+            message.process_status?.schema_version === '0.1.0' &&
+            Array.isArray(message.process_status.processes)
+          ) {
+            setStatus(message.process_status);
+            setError(null);
           }
-        } catch { socket.close(); }
+        } catch {
+          socket.close();
+        }
       };
       socket.onerror = () => socket.close();
-      socket.onclose = () => { if (active && statusSocket === socket) { statusSocket = null; statusRetry = setTimeout(connectStatus, 1000); } };
+      socket.onclose = () => {
+        if (active && statusSocket === socket) {
+          statusSocket = null;
+          statusRetry = setTimeout(connectStatus, 1000);
+        }
+      };
     };
     const connectLogs = (): void => {
       if (!active) return;
       const url = isosSocketUrl(origin, '/runtime/logs/ws');
-      url.searchParams.set('source', 'all'); url.searchParams.set('level', 'info'); url.searchParams.set('limit', '30');
+      url.searchParams.set('source', 'all');
+      url.searchParams.set('level', 'info');
+      url.searchParams.set('limit', '30');
       if (cursor) url.searchParams.set('cursor', cursor);
       const socket = new WebSocket(url);
       logSocket = socket;
       socket.onmessage = (event) => {
         try {
-          const message = JSON.parse(String(event.data)) as { type?: string; page?: CurrentLogPage; error?: { code?: string } };
-          if (message.type === 'page' && message.page && Array.isArray(message.page.lines) && typeof message.page.next_cursor === 'string') {
+          const message = JSON.parse(String(event.data)) as {
+            type?: string;
+            page?: CurrentLogPage;
+            error?: { code?: string };
+          };
+          if (
+            message.type === 'page' &&
+            message.page &&
+            Array.isArray(message.page.lines) &&
+            typeof message.page.next_cursor === 'string'
+          ) {
             cursor = message.page.next_cursor;
-            setLogs((previous) => previous?.scope?.run_id === message.page!.scope.run_id
-              ? { ...message.page!, lines: [...previous.lines, ...message.page!.lines].slice(-30) }
-              : message.page!);
-          } else if (message.type === 'error' && (message.error?.code === 'log_cursor_invalid' || message.error?.code === 'log_cursor_filter_mismatch')) {
-            cursor = undefined; socket.close();
+            setLogs((previous) =>
+              previous?.scope?.run_id === message.page!.scope.run_id
+                ? {
+                    ...message.page!,
+                    lines: [...previous.lines, ...message.page!.lines].slice(-30),
+                  }
+                : message.page!,
+            );
+          } else if (
+            message.type === 'error' &&
+            (message.error?.code === 'log_cursor_invalid' ||
+              message.error?.code === 'log_cursor_filter_mismatch')
+          ) {
+            cursor = undefined;
+            socket.close();
           }
-        } catch { socket.close(); }
+        } catch {
+          socket.close();
+        }
       };
       socket.onerror = () => socket.close();
-      socket.onclose = () => { if (active && logSocket === socket) { logSocket = null; logRetry = setTimeout(connectLogs, 1000); } };
+      socket.onclose = () => {
+        if (active && logSocket === socket) {
+          logSocket = null;
+          logRetry = setTimeout(connectLogs, 1000);
+        }
+      };
     };
-    if (typeof WebSocket !== 'undefined') { connectStatus(); connectLogs(); }
+    if (typeof WebSocket !== 'undefined') {
+      connectStatus();
+      connectLogs();
+    }
     return () => {
-      active = false; statusSocket?.close(); logSocket?.close();
+      active = false;
+      statusSocket?.close();
+      logSocket?.close();
       if (statusRetry) clearTimeout(statusRetry);
       if (logRetry) clearTimeout(logRetry);
     };
@@ -215,30 +280,58 @@ function App({ origin, initialLocale }: { origin: string; initialLocale: Locale 
     setNotice(copy.pending);
     try {
       const reply = await client<unknown>('/runtime/control', 'POST', {
-        schema_version: '0.1.0', operation,
-        ...(operation === 'run' && status?.saved_revision ? { revision: status.saved_revision } : {}),
+        schema_version: '0.1.0',
+        operation,
+        ...(operation === 'run' && status?.saved_revision
+          ? { revision: status.saved_revision }
+          : {}),
       });
-      if (operation === 'stop' && reply && typeof reply === 'object' && 'terminal' in reply &&
-          reply.terminal && typeof reply.terminal === 'object' && 'outcome' in reply.terminal && reply.terminal.outcome === 'unknown') {
+      if (
+        operation === 'stop' &&
+        reply &&
+        typeof reply === 'object' &&
+        'terminal' in reply &&
+        reply.terminal &&
+        typeof reply.terminal === 'object' &&
+        'outcome' in reply.terminal &&
+        reply.terminal.outcome === 'unknown'
+      ) {
         setNotice(copy.unknown);
       } else setNotice(`${operation === 'run' ? copy.run : copy.stop}: ${copy.ready}`);
       await refresh();
-    } catch (cause) { setNotice(cause instanceof Error ? cause.message : String(cause)); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
   };
 
   useInput((input) => {
-    if (input === 'q') { exit(); return; }
+    if (input === 'q') {
+      exit();
+      return;
+    }
     if (input >= '1' && input <= '5') {
       setView((['home', 'eos', 'ei', 'logs', 'speech'] as View[])[Number(input) - 1]);
       setConfirm(null);
       return;
     }
-    if (input === 'x') { setConfirm(null); setNotice(copy.cancelled); return; }
-    if (input === 'f') { void refresh(); return; }
+    if (input === 'x') {
+      setConfirm(null);
+      setNotice(copy.cancelled);
+      return;
+    }
+    if (input === 'f') {
+      void refresh();
+      return;
+    }
     if (busy || (input !== 'r' && input !== 's')) return;
     const operation = input === 'r' ? 'run' : 'stop';
-    if (confirm !== operation) { setConfirm(operation); setNotice(operation === 'run' ? copy.confirmRun : copy.confirmStop); return; }
+    if (confirm !== operation) {
+      setConfirm(operation);
+      setNotice(operation === 'run' ? copy.confirmRun : copy.confirmStop);
+      return;
+    }
     void control(operation);
   });
 
@@ -248,21 +341,37 @@ function App({ origin, initialLocale }: { origin: string; initialLocale: Locale 
       <Text bold color="cyan">
         {copy.title} 1 {copy.home} 2 {copy.eos} 3 {copy.ei} 4 {copy.logs} 5 {copy.speech}
       </Text>
-      <Text dimColor>r {copy.run}  s {copy.stop}  f {copy.refresh}  x cancel  q {copy.quit}</Text>
+      <Text dimColor>
+        r {copy.run} s {copy.stop} f {copy.refresh} x cancel q {copy.quit}
+      </Text>
       <Box marginTop={1} flexDirection="column">
-        {view === 'home' && <>
-        <Text>{copy.state}: {status?.state ?? copy.unavailable}</Text>
-        <Text>{copy.saved}: {status?.saved_revision ?? '—'}</Text>
-        <Text>{copy.active}: {status?.active_revision ?? '—'}</Text>
-        <Text>{copy.ready}: {setup?.ready ? 'yes' : copy.blocked}</Text>
-        {setup?.issues?.map((issue, index) => <Text key={index} color="yellow">• {issue}</Text>)}
-      </>}
+        {view === 'home' && (
+          <>
+            <Text>
+              {copy.state}: {status?.state ?? copy.unavailable}
+            </Text>
+            <Text>
+              {copy.saved}: {status?.saved_revision ?? '—'}
+            </Text>
+            <Text>
+              {copy.active}: {status?.active_revision ?? '—'}
+            </Text>
+            <Text>
+              {copy.ready}: {setup?.ready ? 'yes' : copy.blocked}
+            </Text>
+            {setup?.issues?.map((issue, index) => (
+              <Text key={index} color="yellow">
+                • {issue}
+              </Text>
+            ))}
+          </>
+        )}
         {(view === 'eos' || view === 'ei') &&
           (owner?.length ? (
             owner.map((entry, index) => (
               <Text key={index} color={entry.ready ? 'green' : 'yellow'}>
                 {entry.path ?? entry.core}:{' '}
-                {entry.ready ? copy.ready : entry.reason ?? copy.blocked}
+                {entry.ready ? copy.ready : (entry.reason ?? copy.blocked)}
               </Text>
             ))
           ) : (
@@ -288,7 +397,21 @@ function App({ origin, initialLocale }: { origin: string; initialLocale: Locale 
           ) : (
             <Text>{copy.unavailable}</Text>
           ))}
-        {view === 'logs' && (logs?.lines.length ? logs.lines.slice(-20).map((line, index) => { const { source, level, tail } = readableLogParts(line); return <Text key={index}>{source}<Text color={logLevelColor(line.level)}>{level}</Text>{tail}</Text>; }) : <Text>{copy.noLogs}</Text>)}
+        {view === 'logs' &&
+          (logs?.lines.length ? (
+            logs.lines.slice(-20).map((line, index) => {
+              const { source, level, tail } = readableLogParts(line);
+              return (
+                <Text key={index}>
+                  {source}
+                  <Text color={logLevelColor(line.level)}>{level}</Text>
+                  {tail}
+                </Text>
+              );
+            })
+          ) : (
+            <Text>{copy.noLogs}</Text>
+          ))}
       </Box>
       {error && <Text color="red">{error}</Text>}
       {notice && <Text color="yellow">{notice}</Text>}

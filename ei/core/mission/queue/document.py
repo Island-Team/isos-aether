@@ -76,18 +76,10 @@ class MissionStep(BaseModel):
   after: list[str] = Field(default_factory=list)
   terminal: bool = False
   evidence: str | None = None
-  actions: list[MissionAction] = Field(default_factory=list)
+  actions: list[MissionAction] = Field(default_factory=list, max_length=1)
 
   @model_validator(mode="after")
-  def _unique_bindings(self) -> MissionStep:
-    action_indexes = [action.index for action in self.actions]
-    if len(action_indexes) != len(set(action_indexes)):
-      raise ValueError("action indexes must be unique within a step")
-    robot_ids = [action.robot_id for action in self.actions]
-    if len(robot_ids) != len(set(robot_ids)):
-      raise ValueError("a robot_id may appear only once within a step")
-    if action_indexes != sorted(action_indexes):
-      raise ValueError("actions must be ordered by index")
+  def _validate_dependencies(self) -> MissionStep:
     if self.id is not None and self.id in self.after:
       raise ValueError("a step cannot depend on itself")
     if len(self.after) != len(set(self.after)):
@@ -139,6 +131,14 @@ class MissionDocument(BaseModel):
       raise ValueError("step indexes must be unique")
     if indexes != sorted(indexes):
       raise ValueError("steps must be ordered by index")
+    steps = list(self.steps)
+    pending_plans = [self.plan] if self.plan is not None else []
+    while pending_plans:
+      plan = pending_plans.pop()
+      steps.extend(plan.steps)
+      pending_plans.extend(plan.subplans)
+    if len({action.robot_id for step in steps for action in step.actions}) > 1:
+      raise ValueError("a mission can target only one robot")
     return self
 
   @property

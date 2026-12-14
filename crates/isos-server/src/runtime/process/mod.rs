@@ -787,18 +787,28 @@ fn validate_listener_ports(specs: &BTreeMap<String, ProcessSpec>) -> Result<()> 
   Ok(())
 }
 
-pub fn normalize_source(source: &str) -> Result<Value> {
+fn parse_graph_source(source: &str) -> Result<Value> {
   ensure!(
     source.len() as u64 <= MAX_GRAPH_BYTES,
     "node graph exceeds 1 MiB"
   );
-  let graph = if source.trim_start().starts_with('{') {
-    serde_json::from_str(source)?
+  if source.trim_start().starts_with('{') {
+    Ok(serde_json::from_str(source)?)
   } else {
-    let value: toml::Value = toml::from_str(source)?;
-    serde_json::to_value(value)?
-  };
-  let graph = graph_contract::internal_if_flat(graph)?;
+    Ok(serde_json::to_value(toml::from_str::<toml::Value>(
+      source,
+    )?)?)
+  }
+}
+
+pub(crate) fn normalize_saved_source(source: &str) -> Result<Value> {
+  Ok(graph_contract::to_saved_internal(&parse_graph_source(
+    source,
+  )?)?)
+}
+
+pub fn normalize_source(source: &str) -> Result<Value> {
+  let graph = graph_contract::internal_if_flat(parse_graph_source(source)?)?;
   if let Some(diagnostic) = graph_contract::version_diagnostic(&graph) {
     bail!(diagnostic);
   }
@@ -901,8 +911,8 @@ mod projection_tests {
   fn multi_eos_saved_graph_projects_isos_processes_without_legacy_version_gate() {
     let graph = serde_json::json!({
       "version":"0.3.1",
-      "robots":{"robot":{"id":"robot","name":"Robot"}},
-      "eos_instances":{"primary":{"robot_id":"robot"}},
+      "robot":{"id":"robot","name":"Robot"},
+      "eos_instances":{"primary":{}},
       "nodes":{}
     });
     assert!(project(&graph.to_string()).unwrap().is_empty());

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-
 from ei.core.bridge.eos import EosClient
 from ei.core.bridge.eos.primitives import PrimitiveRegistry
 from ei.core.bridge.operator.models.primitives import (
@@ -71,10 +69,10 @@ def primitives_snapshot(registry: PrimitiveRegistry) -> PrimitivesSnapshot:
   return PrimitivesSnapshot(primitives=primitives, count=len(primitives))
 
 
-def skills_snapshot(clients: Mapping[str, EosClient]) -> SkillsSnapshot:
-  unavailable = sorted(
-    alias for alias, client in clients.items() if not client.skills_available
-  )
+def skills_snapshot(client: EosClient | None) -> SkillsSnapshot:
+  if client is None:
+    return SkillsSnapshot(available=False, skills=[], count=0)
+  unavailable = [] if client.skills_available else [client.backend]
   skills = [
     SkillDescriptor(
       backend=item.backend,
@@ -94,11 +92,10 @@ def skills_snapshot(clients: Mapping[str, EosClient]) -> SkillsSnapshot:
         for uri, description in item.resources
       ],
     )
-    for alias in sorted(clients)
-    for item in clients[alias].skills
+    for item in client.skills
   ]
   return SkillsSnapshot(
-    available=bool(clients) and not unavailable,
+    available=not unavailable,
     skills=skills,
     unavailable_backends=unavailable,
     count=len(skills),
@@ -106,10 +103,10 @@ def skills_snapshot(clients: Mapping[str, EosClient]) -> SkillsSnapshot:
 
 
 def render_skills(
-  clients: Mapping[str, EosClient], registry: PrimitiveRegistry | None = None
+  client: EosClient | None, registry: PrimitiveRegistry | None = None
 ) -> str:
   """Render only skills composed entirely from planner-visible primitives."""
-  snapshot = skills_snapshot(clients)
+  snapshot = skills_snapshot(client)
   visible = (
     {(primitive.backend, primitive.name) for primitive in registry.planner_primitives()}
     if registry is not None

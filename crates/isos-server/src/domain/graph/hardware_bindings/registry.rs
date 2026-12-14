@@ -8,7 +8,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) type Registry<'a> = BTreeMap<(&'a str, &'a str), Locator<'a>>;
+pub(super) type Registry<'a> = BTreeMap<&'a str, Locator<'a>>;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub(super) struct Locator<'a> {
@@ -71,37 +71,31 @@ fn canonical_locator(entry: &Value) -> Option<Locator<'_>> {
 pub(super) fn parse(graph: &Value) -> Result<Registry<'_>, Diagnostic> {
   let mut resolved = BTreeMap::new();
   let mut devices = BTreeSet::new();
-  for (robot_id, robot) in graph["robots"].as_object().into_iter().flatten() {
-    let Some(registry) = robot.get("hardware") else {
-      continue;
-    };
-    let invalid = |id: &str, message: &str| Diagnostic {
-      path: format!(
-        "/robots/{}/hardware/{}",
-        pointer_segment(robot_id),
-        pointer_segment(id)
-      ),
-      code: "invalid_hardware_registry",
-      message: message.to_owned(),
-      context: Default::default(),
-    };
-    for (id, entry) in registry
-      .as_object()
-      .ok_or_else(|| invalid("", "hardware must be a map"))?
+  let Some(registry) = graph["robot"].get("hardware") else {
+    return Ok(resolved);
+  };
+  let invalid = |id: &str, message: &str| Diagnostic {
+    path: format!("/robot/hardware/{}", pointer_segment(id)),
+    code: "invalid_hardware_registry",
+    message: message.to_owned(),
+    context: Default::default(),
+  };
+  for (id, entry) in registry
+    .as_object()
+    .ok_or_else(|| invalid("", "hardware must be a map"))?
+  {
+    let locator = canonical_locator(entry)
+      .filter(|_| segment(id))
+      .ok_or_else(|| invalid(id, "invalid hardware reference or package service selector"))?;
+    if graph["eos_instances"].get(locator.eos_instance).is_none()
+      || !devices.insert(locator.clone())
     {
-      let locator = canonical_locator(entry)
-        .filter(|_| segment(id))
-        .ok_or_else(|| invalid(id, "invalid hardware reference or package service selector"))?;
-      if graph["eos_instances"][locator.eos_instance]["robot_id"] != *robot_id
-        || !devices.insert(locator.clone())
-      {
-        return Err(invalid(
-          id,
-          "hardware requires a unique selector in this robot's EOS instance",
-        ));
-      }
-      resolved.insert((robot_id.as_str(), id.as_str()), locator);
+      return Err(invalid(
+        id,
+        "hardware requires a unique selector in this robot's EOS instance",
+      ));
     }
+    resolved.insert(id.as_str(), locator);
   }
   Ok(resolved)
 }

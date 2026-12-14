@@ -1093,66 +1093,25 @@ pub(crate) mod tests {
   }
 
   #[test]
-  fn private_v2_generation_lists_selection_and_rejects_mutation() {
-    let (_temp, paths, _source) = fixture();
-    let value = graph(json!([pin("lib/island/skills/example.skill")]));
-    let bytes = serde_json::to_vec_pretty(&value).unwrap();
-    let revision = crate::domain::graph::graph_contract::revision(&bytes);
-    crate::app::config::atomic_write(&paths.node_graph_path("test"), &bytes).unwrap();
-    let owner = vec![
-      (PathBuf::from("eos/graph.json"), b"projection".to_vec()),
-      (PathBuf::from("launch-inputs.json"), b"[]".to_vec()),
-    ];
-    let root =
-      crate::domain::graph::generated::publish(&paths, "test", &value, &revision, &owner).unwrap();
-    let manifest: Value =
-      serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
+  fn current_saved_graph_rejects_legacy_skill_executable_selection() {
+    let saved = json!({
+      "version": crate::domain::graph::graph_contract::SAVED_VERSION,
+      "robot": {"id":"robot","name":"Robot"},
+      "eos_instances": {},
+      "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{}},
+      "nodes": {"isos/process/component/eos": {
+        "node_type":"isos.process.component@v0.2",
+        "settings":{"role":"eos","skill_executables":[pin("lib/island/skills/example.skill")]}
+      }}
+    });
+    let bytes = serde_json::to_vec_pretty(&saved).unwrap();
+    let error = crate::domain::graph::graph_contract::parse(&bytes).unwrap_err();
     assert_eq!(
-      manifest["files"]
-        .as_array()
+      error
+        .downcast_ref::<crate::domain::graph::graph_contract::Diagnostic>()
         .unwrap()
-        .iter()
-        .filter(|file| file["path"] == RELATIVE_FILE)
-        .count(),
-      1
-    );
-    assert_eq!(manifest["packages"].as_array().unwrap().len(), 1);
-    assert_eq!(
-      fs::metadata(root.join(RELATIVE_FILE))
-        .unwrap()
-        .permissions()
-        .mode()
-        & 0o777,
-      0o600
-    );
-    assert_eq!(
-      crate::domain::graph::generated::selected_v2_root(&paths, "test", &value, &revision).unwrap(),
-      root
-    );
-    let mut specs = vec![crate::runtime::process::ProcessSpec {
-      id: "eos".into(),
-      path: "isos/process/component/eos".into(),
-      settings: serde_json::from_value(json!({"command":["/bin/true"],"role":"eos"})).unwrap(),
-      package: None,
-      fingerprint: None,
-    }];
-    apply_env(&mut specs, Some(&root.join(RELATIVE_FILE)));
-    verify_child_handoff(&paths, "test", &specs[0]).unwrap();
-    specs[0].settings.env.remove(ENV);
-    assert!(
-      verify_child_handoff(&paths, "test", &specs[0])
-        .unwrap_err()
-        .to_string()
-        .contains("handoff is missing")
-    );
-    apply_env(&mut specs, Some(&root.join(RELATIVE_FILE)));
-    fs::write(root.join(RELATIVE_FILE), b"{}").unwrap();
-    assert!(verify_child_handoff(&paths, "test", &specs[0]).is_err());
-    assert_eq!(
-      crate::domain::graph::generated::selected_v2_root(&paths, "test", &value, &revision)
-        .unwrap_err()
         .code,
-      "generated_manifest_mismatch"
+      "node_placement"
     );
   }
 

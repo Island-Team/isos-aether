@@ -69,8 +69,8 @@ pub(crate) mod tests {
   }
 
   pub(crate) fn multi_fixture() -> (Value, Value) {
-    let mut graph = json!({"version":"0.3.1", "robots":{"robot":{"name":"Robot"}},
-      "eos_instances":{"primary":{"robot_id":"robot"},"secondary":{"robot_id":"robot"}}, "nodes":{}});
+    let mut graph = json!({"version":"0.3.1", "robot":{"id":"robot","name":"Robot"},
+      "eos_instances":{"primary":{},"secondary":{}}, "nodes":{}});
     for instance in ["primary", "secondary"] {
       let camera = format!("eos/{instance}/hardware/camera/front");
       let transfer = format!("eos/{instance}/interface/egress/out");

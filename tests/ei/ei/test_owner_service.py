@@ -31,7 +31,12 @@ def _activation_graph(source, input_id, output_id):
                 "nodes": {
                   input_id: {
                     "node_type": "ei.bridge.input.trigger@v0.2",
-                    "inputs": {"activation": {"node": source, "output": "activation"}},
+                    "inputs": {
+                      "activation": {
+                        "node": source,
+                        "output": "activation",
+                      }
+                    },
                   }
                 }
               },
@@ -56,17 +61,15 @@ def _activation_graph(source, input_id, output_id):
   }
 
 
-def test_fleet_cross_edge_routes_to_selected_eos_owner(
+def test_qualified_node_link_routes_to_the_eos_owner(
   tmp_path: Path, monkeypatch
 ) -> None:
   server = _OwnerServer(str(tmp_path / "ei.sock"), _Handler)
   try:
     server.run_id = "run-1"
     server.revision = "a" * 64
-    server.eos_owner_paths = {
-      "left": str(tmp_path / "left.sock"),
-      "right": str(tmp_path / "right.sock"),
-    }
+    server.eos_owner_instance_id = "right"
+    server.eos_owner_path = str(tmp_path / "right.sock")
     source = "ei/bridge/output/step"
     server.node_outputs[source] = []
     server.cross_outputs[source] = [
@@ -76,13 +79,23 @@ def test_fleet_cross_edge_routes_to_selected_eos_owner(
 
     def post(path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
       calls.append((path, body))
-      return 200, {"ok": True, "run_id": server.run_id, "revision": server.revision}
+      return 200, {
+        "ok": True,
+        "run_id": server.run_id,
+        "revision": server.revision,
+      }
 
     monkeypatch.setattr(server, "post_input", post)
     server.emit_node(source, {"port": "command", "payload": {"speed": 1}})
     assert len(calls) == 1
     assert calls[0][0] == str(tmp_path / "right.sock")
     assert calls[0][1]["node"] == "eos/dispatcher/parts/drive"
+    server.cross_outputs[source] = [
+      ("eos/other/dispatcher/parts/drive", "drive", "command")
+    ]
+    with pytest.raises(ValueError, match="selected EOS owner"):
+      server.emit_node(source, {"port": "command", "payload": {"speed": 1}})
+    assert len(calls) == 1
   finally:
     server.server_close()
 
@@ -181,16 +194,16 @@ def test_activation_uses_the_declared_eos_instance_owner() -> None:
     "input": "activation",
   }
   endpoints = {"ei_to_eos_edges": [edge]}
-  owners = {"primary": "/run/eos-primary.sock", "other": "/run/eos-other.sock"}
-  assert _activation_eos_path(graph, endpoints, owners) == owners["primary"]
+  path = "/run/eos-primary.sock"
+  assert _activation_eos_path(graph, endpoints, "primary", path) == path
   endpoints["ei_to_eos_edges"].append(
     {**edge, "target": "eos/other/interface/ingress/trigger"}
   )
-  assert _activation_eos_path(graph, endpoints, owners) is None
+  assert _activation_eos_path(graph, endpoints, "primary", path) is None
   endpoints["ei_to_eos_edges"] = [
     {**edge, "target": "eos/unknown/interface/ingress/trigger"}
   ]
-  assert _activation_eos_path(graph, endpoints, owners) is None
+  assert _activation_eos_path(graph, endpoints, "primary", path) is None
 
 
 def _exchange(path: Path, request: bytes) -> tuple[int, dict[str, object]]:
@@ -421,7 +434,10 @@ def test_activation_follows_bridge_stages_and_fences_run(
       "debug": {
         "node_type": "ei.bridge.input.trigger@v0.2",
         "inputs": {
-          "activation": {"node": "isos/ui/button/debug", "output": "activation"}
+          "activation": {
+            "node": "isos/ui/button/debug",
+            "output": "activation",
+          }
         },
       },
       **group["nodes"],
@@ -607,7 +623,8 @@ def test_real_ei_worker_runs_health_only_without_configuration(
   monkeypatch.setenv("ISOS_EI_BIN_DIR", str(program_dir))
   monkeypatch.setenv("ISOS_LOG_DIR", str(tmp_path / "ei-log"))
   monkeypatch.setenv(
-    "EI_PYTHON", str(Path(__file__).resolve().parents[3] / "ei" / ".venv/bin/python")
+    "EI_PYTHON",
+    str(Path(__file__).resolve().parents[3] / "ei" / ".venv/bin/python"),
   )
   path = tmp_path / "owner.sock"
   server = _OwnerServer(str(path), _Handler)
@@ -694,7 +711,8 @@ def test_two_owner_health_workers_share_state_root_without_lock_collision(
   program = program_dir / "ei"
   monkeypatch.setenv("ISOS_EI_BIN_DIR", str(program_dir))
   monkeypatch.setenv(
-    "EI_PYTHON", str(Path(__file__).resolve().parents[3] / "ei" / ".venv/bin/python")
+    "EI_PYTHON",
+    str(Path(__file__).resolve().parents[3] / "ei" / ".venv/bin/python"),
   )
   monkeypatch.setenv("ISLAND_STATE", str(tmp_path / "shared-state"))
   monkeypatch.setenv("ISOS_LOG_DIR", str(tmp_path / "logs"))

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ei.core.system.owner_transport import _post_owner
+from ei.core.system.owner_transport import _post_owner, eos_route_node
 from ei.node.media import read_frame
 
 _POOL_PENDING = frozenset(
@@ -25,13 +25,8 @@ def observation_routes(
     raise ValueError("observation requires one authored EOS snapshot source")
   source = links["node"]
   pieces = source.split("/")
-  if len(pieces) == 5 and pieces[0] == "eos":
-    path = owner.eos_owner_paths.get(pieces[1])
-    source = "/".join(["eos", *pieces[2:]])
-  elif len(pieces) == 4 and pieces[0] == "eos":
-    path = owner.eos_owner_path
-  else:
-    raise ValueError("robot snapshot source must belong to EOS")
+  source = eos_route_node(source, owner.eos_owner_instance_id)
+  path = owner.eos_owner_path
   if path is None:
     raise ValueError("robot snapshot owner is unavailable")
   run_id, revision = owner.run_id, owner.revision
@@ -87,12 +82,7 @@ def observation_routes(
       return None
     if not isinstance(image_link, dict) or not isinstance(image_link.get("node"), str):
       raise TypeError("invalid robot image source")
-    image_source = image_link["node"]
-    image_pieces = image_source.split("/")
-    if len(image_pieces) == 5 and image_pieces[1] == pieces[1]:
-      image_source = "/".join(["eos", *image_pieces[2:]])
-    elif len(image_pieces) != 4 or len(pieces) != 4:
-      raise ValueError("robot image must belong to the snapshot EOS owner")
+    image_source = eos_route_node(image_link["node"], owner.eos_owner_instance_id)
     status, reply = post(
       path,
       "/v1/vision_subscribe",

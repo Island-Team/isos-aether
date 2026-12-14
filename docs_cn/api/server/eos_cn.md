@@ -30,7 +30,7 @@ IsOS 仅向 EOS 提供已保存图中选定的 `cores.eos` 投影及精确的已
 
 ## EOS 控制准入
 
-当前保存图 `0.2.1` 包含 `isos`、`ei` 及绑定机器人的 EOS 实例，并使用机械臂控制中的所有者激活路线。单部件 `eos.dispatcher.parts.part@v0.2` 节点选择一个类型化硬件命令端口；现有 `eos.dispatcher.parts.control_event@v0.2` 节点选择同一 EOS 实例中的多个端口；每个硬件节点只有一个 Dispatcher 所有者。Dispatcher 仍是唯一执行器准入路线。Rust 技能工作进程经同一代理请求原语；图不编排动作序列。
+当前保存图 `0.2.2` 包含 `isos`、`ei` 及绑定机器人的 EOS 实例，并使用机械臂控制中的所有者激活路线。单部件 `eos.dispatcher.parts.part@v0.2` 节点选择一个类型化硬件命令端口；现有 `eos.dispatcher.parts.control_event@v0.2` 节点选择同一 EOS 实例中的多个端口；每个硬件节点只有一个 Dispatcher 所有者。Dispatcher 仍是唯一执行器准入路线。Rust 技能工作进程经同一代理请求原语；图不编排动作序列。
 
 独立 EOS 控制桥接需要显式启用。随产品提供的按钮到模拟机械臂图通过[机械臂激活接口][doc:interfaces.server.eos.eos-demo-arm-activation]直接调用 EOS 所有者。
 
@@ -144,7 +144,7 @@ EOS 按[共享启动日志布局][doc:design.isos.logger]写入可读及结构�
 
 ## EOS 软件包节点贡献
 
-> 保存图 `0.2.1` 在 EOS 设置和 Run 时使用此注册表；EOS 接收 `0.2.1` 格式的所有者局部投影。内置演示关节位置技能及贡献原生节点使用下述 Linux ABI；模拟机械臂执行器仍由 EOS 适配器实现。
+> 保存图 `0.2.2` 在 EOS 设置和 Run 时使用此注册表；EOS 接收 `0.2.1` 格式的所有者局部投影。内置演示关节位置技能及贡献原生节点使用下述 Linux ABI；模拟机械臂执行器仍由 EOS 适配器实现。
 
 原生回调、工作进程表及保留命令确认由 [SDK 原生工作进程契约][doc:sdk.eos.native-callbacks-and-worker-interface] 定义。
 

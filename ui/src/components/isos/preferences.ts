@@ -5,11 +5,11 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 /** Accent palettes rendered by the theme layer. */
 export type AccentPreference = 'teal' | 'pink' | 'green' | 'blue' | 'violet' | 'amber';
 /** Workbench pages a launch can open. */
-export type StartPage = 'graph' | 'monitor' | 'home';
+export type StartPage = 'graph' | 'home';
 
 export const THEMES: ThemePreference[] = ['system', 'light', 'dark'];
 export const ACCENTS: AccentPreference[] = ['teal', 'pink', 'green', 'blue', 'violet', 'amber'];
-export const START_PAGES: StartPage[] = ['graph', 'monitor', 'home'];
+export const START_PAGES: StartPage[] = ['graph', 'home'];
 
 export const PREFERENCES_VERSION = 1;
 /** The one record every Web preference is stored in. */
@@ -34,7 +34,17 @@ export interface AppPreferences {
 export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function defaultPreferences(): AppPreferences {
-  return { version: PREFERENCES_VERSION, theme: 'system', accent: 'teal', language: null, startPage: 'graph', rememberLastPage: true, lastPage: null, monitorModel: true, monitorOpacity: 80 };
+  return {
+    version: PREFERENCES_VERSION,
+    theme: 'system',
+    accent: 'teal',
+    language: null,
+    startPage: 'graph',
+    rememberLastPage: true,
+    lastPage: null,
+    monitorModel: true,
+    monitorOpacity: 80,
+  };
 }
 
 function oneOf<T extends string>(allowed: readonly T[], value: unknown): value is T {
@@ -52,15 +62,28 @@ export function normalizePreferences(raw: unknown): AppPreferences {
     accent: oneOf(ACCENTS, data.accent) ? data.accent : defaults.accent,
     language: data.language === 'en' || data.language === 'cn' ? data.language : null,
     startPage: oneOf(START_PAGES, data.startPage) ? data.startPage : defaults.startPage,
-    rememberLastPage: typeof data.rememberLastPage === 'boolean' ? data.rememberLastPage : defaults.rememberLastPage,
-    monitorModel: typeof data.monitorModel === 'boolean' ? data.monitorModel : defaults.monitorModel,
-    monitorOpacity: typeof data.monitorOpacity === 'number' && Number.isInteger(data.monitorOpacity) && data.monitorOpacity >= 20 && data.monitorOpacity <= 100 ? data.monitorOpacity : defaults.monitorOpacity,
+    rememberLastPage:
+      typeof data.rememberLastPage === 'boolean'
+        ? data.rememberLastPage
+        : defaults.rememberLastPage,
+    monitorModel:
+      typeof data.monitorModel === 'boolean' ? data.monitorModel : defaults.monitorModel,
+    monitorOpacity:
+      typeof data.monitorOpacity === 'number' &&
+      Number.isInteger(data.monitorOpacity) &&
+      data.monitorOpacity >= 20 &&
+      data.monitorOpacity <= 100
+        ? data.monitorOpacity
+        : defaults.monitorOpacity,
     lastPage: oneOf(START_PAGES, data.lastPage) ? data.lastPage : null,
   };
 }
 
 /** Apply a partial change, keeping the record valid. */
-export function updatePreferences(current: AppPreferences, patch: Partial<Omit<AppPreferences, 'version'>>): AppPreferences {
+export function updatePreferences(
+  current: AppPreferences,
+  patch: Partial<Omit<AppPreferences, 'version'>>,
+): AppPreferences {
   return normalizePreferences({ ...current, ...patch });
 }
 
@@ -69,16 +92,23 @@ export function readPreferences(storage: PreferenceStorage = localStorage): AppP
   try {
     const raw = storage.getItem(PREFERENCES_KEY);
     if (raw !== null) return normalizePreferences(JSON.parse(raw) as unknown);
-  } catch { /* A corrupt record falls back to defaults. */ }
+  } catch {
+    /* A corrupt record falls back to defaults. */
+  }
   return defaultPreferences();
 }
 
 /** Persist the complete preference record. */
-export function writePreferences(preferences: AppPreferences, storage: PreferenceStorage = localStorage): AppPreferences {
+export function writePreferences(
+  preferences: AppPreferences,
+  storage: PreferenceStorage = localStorage,
+): AppPreferences {
   const normalized = normalizePreferences(preferences);
   try {
     storage.setItem(PREFERENCES_KEY, JSON.stringify(normalized));
-  } catch { /* A read-only browser keeps the in-memory preferences. */ }
+  } catch {
+    /* A read-only browser keeps the in-memory preferences. */
+  }
   return normalized;
 }
 
@@ -89,7 +119,11 @@ export function resolveStartPage(preferences: AppPreferences): StartPage {
 }
 
 /** The interface language: an explicit URL prefix wins, then the preference, then the browser. */
-export function resolveLanguage(preferences: AppPreferences, pathname: string, browserLanguage: string): Language {
+export function resolveLanguage(
+  preferences: AppPreferences,
+  pathname: string,
+  browserLanguage: string,
+): Language {
   if (pathname.startsWith('/cn/')) return 'cn';
   if (pathname.startsWith('/en/')) return 'en';
   if (preferences.language) return preferences.language;
@@ -97,16 +131,25 @@ export function resolveLanguage(preferences: AppPreferences, pathname: string, b
 }
 
 /** Resolve `system` against the operating system preference. */
-export function effectiveTheme(preferences: AppPreferences, prefersDark: boolean): 'light' | 'dark' {
+export function effectiveTheme(
+  preferences: AppPreferences,
+  prefersDark: boolean,
+): 'light' | 'dark' {
   if (preferences.theme === 'system') return prefersDark ? 'dark' : 'light';
   return preferences.theme;
 }
 
 /** The document element fields appearance writes; tests pass a plain object. */
-export interface AppearanceTarget { dataset: Record<string, string | undefined> }
+export interface AppearanceTarget {
+  dataset: Record<string, string | undefined>;
+}
 
 /** Paint the theme and accent tokens the stylesheet keys off. */
-export function applyAppearance(preferences: AppPreferences, target: AppearanceTarget = document.documentElement, prefersDark: boolean = window.matchMedia('(prefers-color-scheme: dark)').matches): void {
+export function applyAppearance(
+  preferences: AppPreferences,
+  target: AppearanceTarget = document.documentElement,
+  prefersDark: boolean = window.matchMedia('(prefers-color-scheme: dark)').matches,
+): void {
   target.dataset.theme = effectiveTheme(preferences, prefersDark);
   target.dataset.accent = preferences.accent;
 }

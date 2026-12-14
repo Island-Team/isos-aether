@@ -43,11 +43,9 @@ A `MissionRecord` supplies identity, order text, source/origin, priority, option
 
 A `PlanStep` is a semantic sentence with a stable ID, `pending | running | verifying | done | failed` status, latest command text, optional reason and evidence, dependencies in `after`, and two constraints: `required` steps are protected from edit/removal, while `terminal` steps must succeed before `final` is legal.
 
-A controller reply normalizes to `CommandReply`: zero or more `PlanEdit` values, zero or more independent `ActionInvocation` values forming one barrier, an optional `reason` request, an optional next reasoning effort, and either a selected Plan-step ID or a terminal answer. Parsing is all-or-nothing; malformed lines never create partial execution.
+A controller reply normalizes to `CommandReply`: zero or more `PlanEdit` values, an optional `ActionInvocation`, an optional `reason` request, an optional next reasoning effort, and either a selected Plan-step ID or a terminal answer. Parsing is all-or-nothing; malformed lines never create partial execution.
 
 A `StepRecord` records one executed barrier: 1-based index, aggregate outcome, reason, token counts, parse retries, planning/execution duration, selected semantic step, applied edits, and one `ActionRecord` per primitive. A `PlanRecord` combines Mission metadata, the final semantic Plan, all settled barriers, annotations, result/error, outcome, revision, and schema version. It is the durable plans-as-memory artifact.
-
-Coordination uses a separate `Profile`: a versioned TOML job note containing an unparsed semantic `intro` and a validated DAG of `ProfileStep` values. Each step names a primitive, dependencies, tags, object inputs/outputs, optional zone/station, estimated duration, and arguments.
 
 ## Serial pipeline
 
@@ -56,12 +54,12 @@ Coordination uses a separate `Profile`: a versioned TOML job note containing an 
 3. **Seed the Plan and recall:** A selected Mission template may provide protected initial steps. Recall queries reviewed reference plans first, then episodic plans, vector results when available, and relevant docs excerpts. With memory disabled or no matches, the section is absent and execution continues.
 4. **Recognize the deterministic shortcut:** An untemplated, non-resumed order that is exactly one fully targeted primitive command is parsed and registry-preflighted. If valid, it becomes a checkpointed direct barrier without a controller call; otherwise it fails before egress. Natural language and compound work use the normal loop.
 5. **Build one controller request:** Static prompt sections are the system message. A token-budgeted final user message contains the active Mission, Plan, recall, result ledger, perception, trigger, stale peer reference when present, and newest dynamic context. The controller is always called with reasoning effort `none`.
-6. **Watch while inference runs:** The availability gate cancels a completion when the model fleet becomes unavailable and retries after recovery. Scheduler or backend-health interrupts can cancel inference or cooldown.
+6. **Watch while inference runs:** The availability gate cancels a completion when the configured models become unavailable and retries after recovery. Scheduler or backend-health interrupts can cancel inference or cooldown.
 7. **Fence stale output:** A controller/reasoner reply is discarded if Plan generation changed or action context changed during inference. Continuous `body` telemetry and decision-produced result records do not independently stale a reply; other relevant context does. A stale peer reply may appear once as bounded advisory text, never as executable input.
-8. **Parse and validate atomically:** The command grammar, Plan-edit rules, dependency/readiness rules, required/terminal constraints, primitive registry, explicit target, argument shape, duplicate-success protection, and barrier independence are checked before any action runs. Invalid replies return actionable feedback to the next fast request.
+8. **Parse and validate atomically:** The command grammar, Plan-edit rules, dependency/readiness rules, required/terminal constraints, primitive registry, explicit target, argument shape, duplicate-success protection, and the single-call limit are checked before any action runs. Invalid replies return actionable feedback to the next fast request.
 9. **Optionally start reasoning:** `reason <cause>` is the only route to the slow lane. The controller may request reasoning alone or request it while supplying safe current work. The reasoner receives the same semantic state and returns only a complete Plan-edit set.
 10. **Checkpoint before egress:** The selected Plan step becomes `running`, its exact commands are attached, and working/live state is published before the execution call. A crash at this point therefore recovers an unknown barrier rather than silently replaying it.
-11. **Execute the barrier:** Calls inside one barrier run concurrently only when their explicit resource claims do not overlap; a skill claims its whole robot. Primitive calls pass independently through `ActionExecutor`. Skill calls require an exact discovered version whose dependencies are all planner-visible, validate arguments and results against the advertised schemas, and use the same bounded step timeout (capped at EOS's one-hour maximum).
+11. **Execute the barrier:** Each barrier executes one primitive or skill for the configured robot. Primitive calls pass through `ActionExecutor`. Skill calls require an exact discovered version whose dependencies are all planner-visible, validate arguments and results against the advertised schemas, and use the same bounded step timeout (capped at EOS's one-hour maximum).
 12. **Fold results back:** Each action produces an `ActionRecord`, activity update, and `kind="result"` observation. All success makes an ordinary step `done` and a required step `verifying`; any refusal/failure makes it `failed`; timeout is an aborted, unknown action outcome. A failed barrier invalidates buffered later barriers.
 13. **Continue or finish:** The next controller request sees the settled ledger and fresh context. `final` is accepted only when required steps are settled, terminal steps succeeded, edits are legal, and the answer does not claim unsupported work. Explicitly failing the entire Plan produces Mission failure, not success. Optional final speech is itself a normal primitive invocation and can fail the Mission.
 14. **Persist and settle:** Every exit publishes the final live Plan. With memory enabled, the planner writes episodic/index state and clears working state. The mission entry marks success, failure, suspension, or preemption in the Mission table.
@@ -83,9 +81,9 @@ step inspect
 camera.capture@robot-a/camera-0 mode=rgb intent="collect verification evidence"
 ```
 
-`final <supported outcome>` must be the only terminal command, although preceding legal Plan edits may accompany it. It cannot coexist with `reason`, `step`, or action lines. A `step <id>` must contain at least one action. Primitive syntax is `name@robot/device key=value`; skill syntax is `skill name@version robot=alias key=value`. Skills require an exact version and explicit robot. A primitive target without a device is accepted only where the parser call permits it. Scalar booleans, nulls, integers, floats, comma lists, and the special list fields are normalized deterministically.
+`final <supported outcome>` must be the only terminal command, although preceding legal Plan edits may accompany it. It cannot coexist with `reason`, `step`, or action lines. A `step <id>` must contain exactly one action. Primitive syntax is `name@robot/device key=value`; skill syntax is `skill name@version robot=alias key=value`. Skills require an exact version and explicit robot. A primitive target without a device is accepted only where the parser call permits it. Scalar booleans, nulls, integers, floats, comma lists, and the special list fields are normalized deterministically.
 
-The parser rejects duplicate keys, malformed quoting, multiple terminal forms, edits after execution begins, shared resources inside a concurrent barrier, and provably dependent calls. Registry and execution validation then reject unknown/ambiguous primitives, invalid targets or argument shapes, and unauthorized operator-tier commands.
+The parser rejects duplicate keys, malformed quoting, multiple terminal forms, edits after execution begins, and multiple calls in one step. Registry and execution validation then reject unknown/ambiguous primitives, invalid targets or argument shapes, and unauthorized operator-tier commands.
 
 ## Controller/reasoner concurrency
 
@@ -131,38 +129,21 @@ The proposer is an optional non-reasoning lane that turns perception into candid
 
 The response is one compact JSON object. Proposals are clamped for urgency/value, cost-estimated from recall, checked against pending self-origin capacity, deduplicated by Mission admission, and submitted with origin `self`. When templates are enabled, only an exact whitelisted template ID is accepted and its canonical Mission/Plan replaces model-authored wording. Unknown IDs are dropped. A request exactly satisfied by one advertised primitive may become an exact targeted command and use the deterministic direct path; compound intent remains natural language. Malformed, empty, noisy, duplicate, or unsupported perceptions may yield no proposal. Model errors degrade to the next event/idle opportunity; they do not block operator Missions.
 
-## Profiles and coordination mode
-
-When `[decision.coordination].enabled = true`, the coordinator replaces the serial planner entry; it is not an extra executor beside it.
-
-1. The profile writer sends Mission text, live primitive catalog, and newest valid profile catalog to the reasoner-bound model.
-2. It extracts fenced or raw TOML, forbids unknown fields, validates name/step IDs, non-empty steps, unique IDs, known dependencies, an acyclic dependency graph, positive durations, and registered primitive names.
-3. Invalid output is retried up to the writer attempt limit with the last exact error. Exhaustion fails the Mission and stores nothing. Valid profiles are persisted as `<name>.v<version>.toml`; a same-version save overwrites that file.
-5. A bounded task board instantiates the profile. Root steps start `ready`; dependent steps remain `waiting`. A full board fails admission rather than evicting another job.
-6. EOS discovery compiles one bidder per alive/admitted device advertising primitives. A bidder abstains when unhealthy, missing the primitive, or unable to serve an explicit station. Empty station metadata means unknown/any and leaves final admission to EOS.
-7. Each auction assigns dependency-ready steps to distinct idle bidders using execution duration, zone transition, primitive switch, standing price, and congestion load. Ties are deterministic. No feasible bidder or the 64-round cap leaves a step ready for a later tick; feasibility is never invented.
-8. A zone lease prevents simultaneous shared-workspace use. The current coordinator defers a claimant whenever the zone is held; running-step lease preemption is not enabled on this path. Lease release is idempotent for a non-holder.
-9. Each bidder has one serial executor queue; different bidders and Missions may run concurrently. The coordinator injects `part_id` when needed and sends the call through the same execution interface with `step_timeout_s`.
-10. Acceptance marks the step `done`, releases committed load/zone, opens newly dependency-ready steps, and completes the Mission when all steps are done. Timeout, execution rejection, or backend rejection marks the step and Mission failed; downstream steps never become ready. Every outcome is also admitted as a decision `result` observation.
-11. Rediscovery can add executors, mark missing ones unhealthy, refresh capabilities, and replace a degraded default bidder after recovery. Queued work on a disappearing bidder is allowed to drain; new auctions exclude unhealthy bidders. Rediscovery errors are best-effort and retried on the next interval.
-
-Coordination currently does not persist live board, auction, or lease state for restart and does not use the serial planner's semantic `PlanRecord` recovery path. A process restart therefore rebuilds coordination work from Mission/profile inputs rather than resuming an exact in-flight board.
-
 ## Conditions and outcomes
 
-**Empty or missing data.** No recall, no profile catalog, no ready step is a valid no-op/wait state. An empty model reply, empty profile, empty barrier, or empty final answer is invalid.
+**Empty or missing data.** Missing recall or ready steps is a valid wait state. An empty model reply, empty barrier, or empty final answer is invalid.
 
 **Malformed or oversized data.** Strict Pydantic/TOML/command parsing rejects malformed shapes. Dynamic prompt sections are priority-ordered and token-budgeted; required sections remain authoritative. Provider truncation commonly becomes an invalid reply and follows correction limits.
 
-**Duplicate data.** Duplicate command keys, profile step IDs, Plan no-op edits, repeated successful primitive/target/arguments, and duplicate Mission proposals are rejected or suppressed at their owning boundary. Repeated streaming frames update one exchange rather than incrementing request totals.
+**Duplicate data.** Duplicate command keys, Plan no-op edits, repeated successful primitive/target/arguments, and duplicate Mission proposals are rejected or suppressed at their owning boundary. Repeated streaming frames update one exchange rather than incrementing request totals.
 
 **Stale or partial data.** Changed Plan/context fences model output; failed barriers discard dependent buffered work; partial command parses execute nothing. Continuous body telemetry is intentionally non-invalidating, but execution and registry checks still run at egress.
 
-**Unavailable or degraded dependencies.** Missing optional memory removes recall/persistence only; absent vector indexing falls back to keyword recall; model loss pauses/retries cognition; bidder loss removes new awards.
+**Unavailable or degraded dependencies.** Missing optional memory removes recall/persistence only; absent vector indexing falls back to keyword recall; model loss pauses cognition until retry.
 
 **Cancellation.** Shutdown, availability loss, interrupt, and winning reasoner commits cancel or fence child work and drain tasks. Cancellation before egress creates no action record; cancellation after the pre-egress checkpoint recovers as unknown/verifying.
 
-**Terminal behavior.** Success requires a valid final answer in serial mode or all profile steps done in coordination mode. Validation exhaustion, token/step bounds, explicit all-plan failure, final-speech failure, profile/board failure, or rejected coordination step fails. Shutdown and scheduler preemption abort/suspend rather than falsely succeeding.
+**Terminal behavior.** Success requires a valid final answer. Validation exhaustion, token or step bounds, explicit all-plan failure, or final-speech failure ends the Mission as failed. Shutdown and scheduler preemption abort/suspend rather than falsely succeeding.
 
 ## Configuration and observability
 
@@ -212,66 +193,12 @@ min_proposal_interval_s = 5.0
 max_self_pending = 4
 proposal_token_budget = 0
 proposal_max_tokens = 256
-
-[decision.coordination]
-enabled = false
-epsilon = 0.25
-congestion = 0.1
-board_capacity = 8
-rediscovery_interval_s = 30.0
 ```
 
 `ModelIOStore` retains the latest exchange globally and per agent plus the latest primitive activity per agent. Streaming updates bump its version but one `(agent_id, mission_id, exchange_id)` counts once. Agent status is `thinking`, `working`, `error`, or `idle`. This is an observational projection, not durable execution state.
 
-## Coordinated execution
-
-<a id="ownership-and-data"></a>
-
-**Ownership and data:**
-
-**Bidders.** `bidders.py` compiles one `BidderProfile` per discovered device with at least one primitive. Identity is `backend:device_id`; mutable state is health, committed seconds, current zone and last primitive.
-
-**Auction.** `auction.py` consumes ready `ProfileStep`s and bidder snapshots and returns awards, standing prices, recorded bids and unassigned step IDs.
-
-**Task board.** `board.py` owns bounded jobs and `WAITING -> READY -> RUNNING -> DONE | FAILED` state. Dependencies are local to one job.
-
-**Leases.** `leases.py` owns exclusive in-memory zone claims; it is not a physical lock.
-
-**Coordinator.** `coordinator.py` owns intake, ticks, executor queues, rediscovery, result observations and mission settlement.
-
-<a id="complete-process"></a>
-
-```mermaid
-flowchart TD
-  mq["Mission queue"] --> run["Running"]
-  run --> writer["Profile writer"]
-  writer --> board["Task board"] --> ready["Ready steps"]
-  discovery["EOS discovery"] --> bidders["Bidders"] --> auction
-  ready --> auction["Auction"] --> lease["Zone lease"]
-  lease --> queue["Bidder queue"] --> execution["Executor"]
-  execution --> result["Settlement"] --> ready
-```
-
-`MissionQueue.wait_pending` hands off missions to `ProfileWriter`, which turns each order into a validated DAG held in the bounded `TaskBoard`. Device discovery supplies bidders to the epsilon-raising auction.
-
-Intake pops pending missions, marks each running, and constructs profiles concurrently. Writer failure fails the mission. Board overflow fails it with `coordination board full`. Root steps begin `READY`; other steps wait until all `after` dependencies are `DONE`.
-
-An awarded zoned step must acquire its zone. Current coordinator wiring uses priority `1.0` and accepts only `ACQUIRED`; a held zone defers the claimant even though the general lease type can represent preemption. The bidder commits load, zone and primitive, then its dedicated executor serially drains its FIFO while different bidders run in parallel.
-
-Execution copies arguments, adds `part_id` for a non-fallback device, creates an explicitly targeted invocation, and calls the execution interface under `step_timeout_s`. Success requires execution validation, an acknowledgement, and `ack.accepted=true`. The outcome enters perception as `kind=result`. Success releases the lease, settles load, completes the step and exposes dependents; the final completion succeeds and retires the job. Execution rejection, EOS refusal, missing acknowledgement or timeout fails the step and mission; downstream steps do not run.
-
-<a id="refresh-shutdown-and-edge-conditions"></a>
-
-**Refresh, shutdown and edge conditions.** Forced discovery builds initial bidders; a failed backend contributes none. Periodic refresh is disabled at interval zero. New devices get queues and executors; returning devices preserve load/zone history while capabilities are refreshed; missing devices become unhealthy for new awards. Already queued work is neither killed nor reassigned. Refresh failure retains the prior market.
-
-No missions, no ready work, no available bidder, no feasible bid and a held zone all wait without fabricating an assignment. Unknown or duplicate board transitions raise instead of repairing state. An empty profile cannot satisfy `BoardJob.finished()` and must be rejected by profile validation upstream. Unexpected executor exit is logged but that executor is not individually restarted. Shutdown cancels and drains intake, tick, discovery, executor and mission tasks; cancellation never marks work successful.
-
-See [Missions][doc:design.ei.mission.missions] for admission and priority, [Decision](decision.md) for profile validation, and [Execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation] for operation bookkeeping.
-
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.decision:zh]: <../../../../docs_cn/specs/core/ei/decision_cn.md>
-[doc:design.ei.mission.missions]: <mission-queue.md>
-[doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]: <bridge.md#doc-design-ei-runtime-bridge-operation-identity-and-reconciliation>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 <!-- doc-links:end -->

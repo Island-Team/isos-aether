@@ -1,15 +1,7 @@
 {
-  "version": "0.2.1",
-  "robots": {
-    "default": {
-      "id": "default",
-      "name": "Mock arm control and cognition demo"
-    }
-  },
+  "version": "0.2.2",
   "eos_instances": {
-    "primary": {
-      "robot_id": "default"
-    }
+    "primary": {}
   },
   "nodes": {
     "ei/cognition/model/infer": {
@@ -230,5 +222,9 @@
     "isos_min_inclusive": "0.2.2",
     "isos_max_exclusive": "0.2.3",
     "packages": {}
+  },
+  "robot": {
+    "id": "default",
+    "name": "Mock arm control and cognition demo"
   }
 }
