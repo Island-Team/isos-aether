@@ -1,6 +1,6 @@
 import { StructuredText } from '@/components/ui/StructuredValue';
 import React from 'react';
-import { browserLog } from '@/services/isos/browser-logs';
+import { browserLog } from '@/services/isos/logs';
 import type { Language } from '@/types';
 
 export class GraphErrorBoundary extends React.Component<

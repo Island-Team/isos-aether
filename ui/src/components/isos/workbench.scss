@@ -1,4 +1,5 @@
 @use '../../styles/variables' as *;
+@use '../../styles/mixins';
 
 .isos-workbench {
   display: flex;
@@ -49,9 +50,8 @@
 .isos-workbench__brand:hover {
   color: var(--primary);
 }
-.isos-workbench__brand:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
+.isos-workbench__brand {
+  @include mixins.focus-ring(3px);
 }
 .isos-workbench__toolbar-slot {
   display: flex;
@@ -161,10 +161,7 @@
   max-height: min(60vh, 360px);
   overflow: auto;
   padding: $space-3;
-  border: 1px solid var(--primary);
-  border-radius: $radius-sm;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lg);
+  @include mixins.elevated-panel($radius-sm, var(--primary));
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -383,6 +380,9 @@
   background: var(--bg-elevated);
   border-top: 1px solid var(--border);
   font-size: 0.76rem;
+}
+.isos-ui-messages {
+  display: contents;
 }
 .isos-workbench__notice {
   --notice-accent: var(--success);

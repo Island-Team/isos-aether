@@ -1,20 +1,28 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { NodeGraph, NodeGraphDocument } from '@/services/isos/node-graph';
+import type { FlatNodeGraph } from '../../../../contract/isos/client/isos.v0.1.9';
 import type {
   RuntimeStatusListener,
   RuntimeStatusSnapshot,
 } from '@/services/isos/runtime-status-stream';
-import { subscribeSavedGraph } from '@/services/isos/saved-graph';
+import { subscribeSavedGraph } from '@/services/isos/node-graph';
 
 const mocks = vi.hoisted(() => ({ graph: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() }));
-vi.mock('@/services/isos/node-graph', () => ({ getNodeGraph: mocks.graph }));
+vi.mock('@/services/isos/api-client', () => ({ request: mocks.graph }));
 vi.mock('@/services/isos/runtime-status-stream', () => ({
   subscribeRuntimeStatus: mocks.subscribe,
 }));
 
-const graph: NodeGraph = { version: '0.2.2', robot: { id: 'r', name: 'R' }, cores: {} };
-const documentFor = (revision: string): NodeGraphDocument => ({ revision, graph });
+const wireGraph: FlatNodeGraph = {
+  version: '0.2.2',
+  robot: { id: 'r', name: 'R' },
+  eos_instances: {},
+  nodes: {},
+  requirements: { isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', packages: {} },
+};
+const { nodes: _nodes, ...metadata } = wireGraph;
+const graph = { ...metadata, cores: { isos: { layers: {} }, ei: { layers: {} } } };
+const documentFor = (revision: string) => ({ revision, graph: wireGraph });
 let statusListener: RuntimeStatusListener;
 const statusFor = (revision: string): RuntimeStatusSnapshot => ({
   process_status: {
@@ -73,7 +81,7 @@ it('rereads a changed saved revision once and ignores duplicate status snapshots
   const changed = vi.fn();
   const stop = subscribeSavedGraph(changed);
   await flush();
-  let finish!: (value: NodeGraphDocument) => void;
+  let finish!: (value: ReturnType<typeof documentFor>) => void;
   mocks.graph.mockImplementation(
     () =>
       new Promise((resolve) => {

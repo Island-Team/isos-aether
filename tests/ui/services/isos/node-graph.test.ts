@@ -2,9 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   applyNodeGraph,
   combineNodeTypeCatalogs,
-  controlProcesses,
-  stopProcesses,
-  getCoreReadiness,
   getGraphCatalogSnapshot,
   getNodeDebugCapabilities,
   getNewNodeGraph,
@@ -15,6 +12,17 @@ import {
   putGraphPoolEntry,
   graphCatalogReadOnlyReason,
   graphPackagePins,
+  getNodeOptions,
+  getNodeSets,
+  nodeGraphReadOnlyReason,
+  previewNodeSet,
+  validateNodeGraph,
+  type NodeGraph,
+  type NodeSetDefinition,
+  type NodeTypeDefinition,
+} from '@/services/isos/node-graph';
+import { controlProcesses, stopProcesses, getCoreReadiness } from '@/services/isos/deployment';
+import {
   getPackageConfig,
   putPackageConfig,
   validatePackageConfig,
@@ -24,18 +32,10 @@ import {
   installedPackageMatches,
   installedPackageSelectionCandidate,
   installedPackageKey,
-  getCurrentLogPage,
-  getNodeOptions,
-  getNodeSets,
   installBackend,
   linkBackend,
-  nodeGraphReadOnlyReason,
-  previewNodeSet,
-  validateNodeGraph,
-  type NodeGraph,
-  type NodeSetDefinition,
-  type NodeTypeDefinition,
-} from '@/services/isos/node-graph';
+} from '@/services/isos/packages';
+import { getCurrentLogPage } from '@/services/isos/logs';
 import { request } from '@/services/isos/api-client';
 import demoGraph from '../../../../config/graph-pool/demo.nodes.json';
 

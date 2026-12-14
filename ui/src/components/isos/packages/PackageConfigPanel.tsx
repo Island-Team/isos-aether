@@ -14,7 +14,7 @@ import {
   type PackageConfigCheckStatus,
   type PackageConfigValidation,
   type PackageCheckSelection,
-} from '@/services/isos/node-graph';
+} from '@/services/isos/packages';
 import type { Language } from '@/types';
 
 type Values = Record<string, unknown>;

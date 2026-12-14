@@ -1,14 +1,14 @@
 import React from 'react';
 import { Handle, Position } from 'reactflow';
-import type { Language } from '@/types';
-import type {
-  NodeEndpointDefinition,
-  NodeTypeDefinition,
-  PortDefinition,
+import { type Language } from '@/types';
+import {
+  type NodeEndpointDefinition,
+  type NodeTypeDefinition,
+  type PortDefinition,
+  type PortType,
 } from '@/services/isos/node-graph';
-import type { GraphNode } from './node-graph-edits';
+import { type GraphNode } from './node-graph-edits';
 import { dataTypeColor, portGroups, portVisual } from './node-visuals';
-import { portTypes } from './port-types';
 
 const labels = {
   en: {
@@ -232,4 +232,27 @@ export function GraphPorts({
       })}
     </div>
   );
+}
+
+export type { PortType } from '@/services/isos/node-graph';
+
+/** The catalog owns port roles. When port metadata is omitted, endpoint declarations supply the roles. */
+export function portTypes(
+  definition: NodeTypeDefinition,
+  direction: 'input' | 'output',
+  port: PortDefinition,
+): PortType[] {
+  if (port.port_types?.length) return port.port_types;
+  if (port.port_type) return [port.port_type];
+  const roles = new Set(
+    definition.endpoints
+      ?.filter((endpoint) =>
+        direction === 'input'
+          ? endpoint.input === port.name
+          : endpoint.output === port.name || endpoint.feedback === port.name,
+      )
+      .map((endpoint) => endpoint.role),
+  );
+  if (roles.size) return (['action', 'service'] as const).filter((role) => roles.has(role));
+  return [direction === 'input' ? 'sub' : 'pub'];
 }

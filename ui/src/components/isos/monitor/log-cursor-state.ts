@@ -1,4 +1,11 @@
-import type { CurrentLogPage, LogAnchor, LogDiagnostic, LogDiagnosticCode, LogLine, LogScope } from '../../../services/isos/node-graph';
+import type {
+  CurrentLogPage,
+  LogAnchor,
+  LogDiagnostic,
+  LogDiagnosticCode,
+  LogLine,
+  LogScope,
+} from '../../../services/isos/logs';
 
 export interface CurrentLogState {
   scope: LogScope | null;
@@ -11,7 +18,12 @@ export interface CurrentLogState {
 }
 
 export const emptyCurrentLogState: CurrentLogState = {
-  scope: null, anchor: null, lines: [], diagnostics: [], acknowledgedDiagnostics: {}, boundary: null,
+  scope: null,
+  anchor: null,
+  lines: [],
+  diagnostics: [],
+  acknowledgedDiagnostics: {},
+  boundary: null,
 };
 
 function sameScope(a: LogScope | null, b: LogScope): boolean {
@@ -19,19 +31,30 @@ function sameScope(a: LogScope | null, b: LogScope): boolean {
 }
 
 /** Rotation preserves retained rows; only an owner-reported scope change clears them. */
-export function acceptCurrentLogPage(state: CurrentLogState, page: CurrentLogPage): CurrentLogState {
+export function acceptCurrentLogPage(
+  state: CurrentLogState,
+  page: CurrentLogPage,
+): CurrentLogState {
   const changed = state.scope !== null && !sameScope(state.scope, page.scope);
   const accepted = [...(changed ? [] : state.lines), ...page.lines];
-  const initialization = accepted.filter((line) => line.fields?.log_scope === 'manager_initialization');
+  const initialization = accepted.filter(
+    (line) => line.fields?.log_scope === 'manager_initialization',
+  );
   const runtime = accepted.filter((line) => line.fields?.log_scope !== 'manager_initialization');
   const lines = [...initialization.slice(-1000), ...runtime.slice(-1000)];
   const acknowledgedDiagnostics = changed ? {} : { ...state.acknowledgedDiagnostics };
-  const byCode = new Map<LogDiagnosticCode, LogDiagnostic>((changed ? [] : state.diagnostics).map((item) => [item.code, item]));
+  const byCode = new Map<LogDiagnosticCode, LogDiagnostic>(
+    (changed ? [] : state.diagnostics).map((item) => [item.code, item]),
+  );
   for (const item of page.diagnostics) {
     // The scope boundary already reports a new run; it is not a retention gap.
     if (item.code === 'log_run_changed') continue;
     const acknowledged = acknowledgedDiagnostics[item.code];
-    if (acknowledged !== undefined && (item.count === null || (acknowledged !== null && item.count <= acknowledged))) continue;
+    if (
+      acknowledged !== undefined &&
+      (item.count === null || (acknowledged !== null && item.count <= acknowledged))
+    )
+      continue;
     byCode.set(item.code, item);
   }
   return {
@@ -41,7 +64,9 @@ export function acceptCurrentLogPage(state: CurrentLogState, page: CurrentLogPag
     cursor: page.next_cursor,
     diagnostics: [...byCode.values()],
     acknowledgedDiagnostics,
-    boundary: changed ? { previous: state.scope!.run_id, current: page.scope.run_id } : state.boundary,
+    boundary: changed
+      ? { previous: state.scope!.run_id, current: page.scope.run_id }
+      : state.boundary,
   };
 }
 
@@ -58,7 +83,12 @@ export function resetCurrentLogDetails(state: CurrentLogState): CurrentLogState 
 }
 
 export function validNodeFilter(value: string): boolean {
-  return value.length <= 512 && /^\/cores\/[A-Za-z0-9_-]+\/layers\/[A-Za-z0-9_-]+\/groups\/[A-Za-z0-9_-]+\/nodes\/[A-Za-z0-9_-]+$/.test(value);
+  return (
+    value.length <= 512 &&
+    /^\/cores\/[A-Za-z0-9_-]+\/layers\/[A-Za-z0-9_-]+\/groups\/[A-Za-z0-9_-]+\/nodes\/[A-Za-z0-9_-]+$/.test(
+      value,
+    )
+  );
 }
 
 export function validCorrelationFilter(value: string): boolean {

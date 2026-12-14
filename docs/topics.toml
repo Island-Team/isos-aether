@@ -387,6 +387,11 @@ en = "docs/specs/core/isos/node-host.md"
 zh = "docs_cn/specs/core/isos/node-host_cn.md"
 parent = "design.isos"
 
+[pages."design.isos.ui.source"]
+en = "docs/specs/core/isos/ui.md"
+zh = "docs_cn/specs/core/isos/ui_cn.md"
+parent = "design.isos.ui.webui"
+
 [pages."design.isos.ui.webui"]
 en = "docs/specs/core/isos/workbench.md"
 zh = "docs_cn/specs/core/isos/workbench_cn.md"

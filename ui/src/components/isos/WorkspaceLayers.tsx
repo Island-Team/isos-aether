@@ -1,7 +1,111 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Language } from '@/types';
 import { GRAPH_GRID } from './graph/graph-canvas-state';
-import { extendTextSelection, textAnchor, type TextAnchor } from './workspace-text-selection';
+
+type Caret = { node: Node; offset: number };
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+type TextAnchor =
+  | { kind: 'document'; caret: Caret; layer: HTMLElement }
+  | { kind: 'field'; field: TextField; offset: number };
+
+function caretAt(x: number, y: number): Caret | null {
+  const position = document.caretPositionFromPoint?.(x, y);
+  if (position) return { node: position.offsetNode, offset: position.offset };
+  const range = document.caretRangeFromPoint?.(x, y);
+  return range ? { node: range.startContainer, offset: range.startOffset } : null;
+}
+
+function fieldOffset(field: TextField, x: number, y: number): number | null {
+  // Caret hit testing can expose the field as a single element. Mirror its text
+  // temporarily so the browser can locate the character in the rendered layout.
+  const bounds = field.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return null;
+  const style = getComputedStyle(field);
+  const mirror = document.createElement('div');
+  const multiline = field instanceof HTMLTextAreaElement;
+  Object.assign(mirror.style, {
+    position: 'fixed',
+    left: `${bounds.left}px`,
+    top: `${bounds.top}px`,
+    width: `${bounds.width}px`,
+    height: `${bounds.height}px`,
+    boxSizing: 'border-box',
+    padding: style.padding,
+    border: style.border,
+    font: style.font,
+    letterSpacing: style.letterSpacing,
+    lineHeight: style.lineHeight,
+    direction: style.direction,
+    textAlign: style.textAlign,
+    whiteSpace: multiline ? 'pre-wrap' : 'pre',
+    overflowWrap: multiline ? 'break-word' : 'normal',
+    opacity: '0',
+    overflow: 'hidden',
+    zIndex: '2147483647',
+  });
+  mirror.textContent = field.value + '\u200b';
+  mirror.style.setProperty('pointer-events', 'auto', 'important');
+  (document.fullscreenElement ?? document.body).append(mirror);
+  try {
+    mirror.scrollLeft = field.scrollLeft;
+    mirror.scrollTop = field.scrollTop;
+    const horizontal = Math.max(bounds.left + 1, Math.min(x, bounds.right - 1));
+    const vertical = multiline
+      ? Math.max(bounds.top + 1, Math.min(y, bounds.bottom - 1))
+      : bounds.top + bounds.height / 2;
+    const caret = caretAt(horizontal, vertical);
+    if (!caret || !mirror.contains(caret.node)) return null;
+    if (caret.node === mirror) return caret.offset ? field.value.length : 0;
+    return Math.min(caret.offset, field.value.length);
+  } finally {
+    mirror.remove();
+  }
+}
+
+function textAnchor(target: Element, layer: HTMLElement, x: number, y: number): TextAnchor | null {
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+    if (target.disabled || target.selectionStart === null || target.type === 'password')
+      return null;
+    const offset = fieldOffset(target, x, y);
+    return offset === null ? null : { kind: 'field', field: target, offset };
+  }
+  if (
+    target.matches('.react-flow__pane') ||
+    target.closest('button, a, select, summary, [role="button"]')
+  )
+    return null;
+  const caret = caretAt(x, y);
+  if (
+    caret?.node.nodeType !== Node.TEXT_NODE ||
+    !target.contains(caret.node) ||
+    !caret.node.textContent?.trim() ||
+    getComputedStyle(target).userSelect === 'none'
+  )
+    return null;
+  return { kind: 'document', caret, layer };
+}
+
+function extendTextSelection(anchor: TextAnchor, x: number, y: number): boolean {
+  if (anchor.kind === 'field') {
+    if (!anchor.field.isConnected) return false;
+    const offset = fieldOffset(anchor.field, x, y);
+    if (offset === null) return false;
+    anchor.field.focus({ preventScroll: true });
+    anchor.field.setSelectionRange(
+      Math.min(anchor.offset, offset),
+      Math.max(anchor.offset, offset),
+      offset < anchor.offset ? 'backward' : 'forward',
+    );
+    return true;
+  }
+  if (!anchor.layer.contains(anchor.caret.node)) return false;
+  const focus = caretAt(x, y);
+  if (!focus || !anchor.layer.contains(focus.node)) return false;
+  const selection = document.getSelection();
+  selection?.setBaseAndExtent(anchor.caret.node, anchor.caret.offset, focus.node, focus.offset);
+  return Boolean(selection);
+}
 
 export type WorkspaceModule = 'canvas' | 'details';
 
@@ -15,24 +119,51 @@ interface Props {
   onMiddlePanStart?: (target: Element) => ((dx: number, dy: number) => void) | undefined;
 }
 
-const editable = 'input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [contenteditable="true"]';
+const editable =
+  'input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [contenteditable="true"]';
 const hoverable = '.node-graph-card, .graph-port-handle, .monitor-panel';
 
-export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = true, onMiddlePanStart }: Props): React.ReactElement {
+export function WorkspaceLayers({
+  lang,
+  front,
+  back,
+  modules,
+  onSwap,
+  enabled = true,
+  onMiddlePanStart,
+}: Props): React.ReactElement {
   const stage = useRef<HTMLDivElement>(null);
   const previousFront = useRef(front);
   const hoverTarget = useRef<Element | null>(null);
   const options = useRef<HTMLDivElement>(null);
-  const rightGesture = useRef<{ id: number; x: number; y: number; anchor: TextAnchor | null; grip: Element | null; dragged: boolean; released: boolean; menuSeen: boolean } | null>(null);
+  const rightGesture = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    anchor: TextAnchor | null;
+    grip: Element | null;
+    dragged: boolean;
+    released: boolean;
+    menuSeen: boolean;
+  } | null>(null);
   const textLayer = useRef<HTMLElement | null>(null);
 
-  const monitorDrag = (grip: Element, phase: 'start' | 'move' | 'end' | 'cancel', pointerId: number, x: number, y: number): void => {
-    grip.dispatchEvent(new CustomEvent('isosui:monitor-drag', { detail: { phase, pointerId, x, y } }));
+  const monitorDrag = (
+    grip: Element,
+    phase: 'start' | 'move' | 'end' | 'cancel',
+    pointerId: number,
+    x: number,
+    y: number,
+  ): void => {
+    grip.dispatchEvent(
+      new CustomEvent('isosui:monitor-drag', { detail: { phase, pointerId, x, y } }),
+    );
   };
 
   const cancelRightGesture = (): void => {
     const gesture = rightGesture.current;
-    if (gesture?.grip && gesture.dragged && !gesture.released) monitorDrag(gesture.grip, 'cancel', gesture.id, gesture.x, gesture.y);
+    if (gesture?.grip && gesture.dragged && !gesture.released)
+      monitorDrag(gesture.grip, 'cancel', gesture.id, gesture.x, gesture.y);
     rightGesture.current = null;
   };
 
@@ -44,10 +175,19 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
     if (layer.contains(selection?.anchorNode ?? null)) selection?.removeAllRanges();
     layer.inert = !layer.contains(document.activeElement);
   };
-  const [picker, setPicker] = useState<{ field: HTMLSelectElement; left: number; top: number; width: number } | null>(null);
+  const [picker, setPicker] = useState<{
+    field: HTMLSelectElement;
+    left: number;
+    top: number;
+    width: number;
+  } | null>(null);
   useLayoutEffect(() => {
-    if (picker) (options.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]:not(:disabled)') ??
-      options.current?.querySelector<HTMLButtonElement>('button:not(:disabled)'))?.focus();
+    if (picker)
+      (
+        options.current?.querySelector<HTMLButtonElement>(
+          '[aria-selected="true"]:not(:disabled)',
+        ) ?? options.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+      )?.focus();
   }, [picker]);
 
   const clearHover = (): void => {
@@ -63,7 +203,9 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
     cancelRightGesture();
     setPicker(null);
     const layers = stage.current?.querySelectorAll<HTMLElement>('.workspace-layer');
-    layers?.forEach(layer => { layer.inert = layer.dataset.module !== front; });
+    layers?.forEach((layer) => {
+      layer.inert = layer.dataset.module !== front;
+    });
     if (previousFront.current !== front) {
       stage.current?.querySelector<HTMLElement>('[data-layer="front"]')?.focus();
       previousFront.current = front;
@@ -74,7 +216,15 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
     if (!enabled) return;
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Tab' && event.key !== 'F6') return;
-      if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || !stage.current?.isConnected || stage.current.closest('[hidden]')) return;
+      if (
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.isComposing ||
+        !stage.current?.isConnected ||
+        stage.current.closest('[hidden]')
+      )
+        return;
       event.preventDefault();
       event.stopPropagation();
       if (!event.repeat) onSwap();
@@ -94,14 +244,18 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
     try {
       handle(background);
     } finally {
-      background.inert = textLayer.current !== background && !background.contains(document.activeElement);
+      background.inert =
+        textLayer.current !== background && !background.contains(document.activeElement);
       root.classList.remove('workspace-layers--hit-test');
     }
   };
 
-  const withBackgroundTarget = (event: React.MouseEvent, handle: (target: Element, layer: HTMLElement) => void): void => {
+  const withBackgroundTarget = (
+    event: React.MouseEvent,
+    handle: (target: Element, layer: HTMLElement) => void,
+  ): void => {
     if (typeof document.elementFromPoint !== 'function') return;
-    withBackground(background => {
+    withBackground((background) => {
       const target = document.elementFromPoint(event.clientX, event.clientY);
       if (target && background.contains(target)) handle(target, background);
     });
@@ -109,7 +263,7 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
 
   const closePicker = (): void => {
     if (picker?.field.isConnected) {
-      withBackground(background => {
+      withBackground((background) => {
         if (background.contains(picker.field)) picker.field.focus({ preventScroll: true });
       });
     }
@@ -117,24 +271,44 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
   };
 
   const middleGesture = useRef<{
-    id: number; x: number; y: number; back: boolean; target: Element;
-    pan?: (dx: number, dy: number) => void; dragged: boolean;
+    id: number;
+    x: number;
+    y: number;
+    back: boolean;
+    target: Element;
+    pan?: (dx: number, dy: number) => void;
+    dragged: boolean;
   } | null>(null);
   const emitClick = (event: React.MouseEvent, target: Element): void => {
-    target.dispatchEvent(new MouseEvent('click', {
-      bubbles: true, cancelable: true, button: 0, detail: 1,
-      clientX: event.clientX, clientY: event.clientY,
-      ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey,
-    }));
+    target.dispatchEvent(
+      new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        detail: 1,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        ctrlKey: event.ctrlKey,
+        shiftKey: event.shiftKey,
+        altKey: event.altKey,
+        metaKey: event.metaKey,
+      }),
+    );
   };
 
   const clickBackground = (event: React.MouseEvent): void => {
     setPicker(null);
     withBackgroundTarget(event, (target, background) => {
       const label = target.closest('label');
-      const field = target.closest<HTMLElement>(editable) ??
+      const field =
+        target.closest<HTMLElement>(editable) ??
         (label?.control?.matches(editable) ? label.control : null);
-      if (field instanceof HTMLSelectElement && !field.multiple && field.size <= 1 && stage.current) {
+      if (
+        field instanceof HTMLSelectElement &&
+        !field.multiple &&
+        field.size <= 1 &&
+        stage.current
+      ) {
         const bounds = stage.current.getBoundingClientRect();
         const anchor = field.getBoundingClientRect();
         const width = Math.min(Math.max(anchor.width, 160), Math.max(160, bounds.width - 16));
@@ -149,14 +323,25 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
   };
 
   const startPointer = (event: React.PointerEvent<HTMLDivElement>): void => {
-    if (!(event.target instanceof Element) || event.target.closest('.workspace-select-options')) return;
+    if (!(event.target instanceof Element) || event.target.closest('.workspace-select-options'))
+      return;
     if (event.button === 1) {
-      const back = Boolean(document.activeElement?.closest('[data-layer="back"], [data-keyboard-module]'));
+      const back = Boolean(
+        document.activeElement?.closest('[data-layer="back"], [data-keyboard-module]'),
+      );
       const gesture = {
-        id: event.pointerId, x: event.clientX, y: event.clientY, back,
-        target: event.target, pan: back ? undefined : onMiddlePanStart?.(event.target), dragged: false,
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        back,
+        target: event.target,
+        pan: back ? undefined : onMiddlePanStart?.(event.target),
+        dragged: false,
       };
-      if (back) withBackgroundTarget(event, target => { gesture.pan = onMiddlePanStart?.(target); });
+      if (back)
+        withBackgroundTarget(event, (target) => {
+          gesture.pan = onMiddlePanStart?.(target);
+        });
       middleGesture.current = gesture;
       event.currentTarget.setPointerCapture?.(event.pointerId);
       event.preventDefault();
@@ -167,7 +352,16 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
       clearHover();
       releaseTextSelection();
       setPicker(null);
-      const gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, anchor: null as TextAnchor | null, grip: null as Element | null, dragged: false, released: false, menuSeen: false };
+      const gesture = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        anchor: null as TextAnchor | null,
+        grip: null as Element | null,
+        dragged: false,
+        released: false,
+        menuSeen: false,
+      };
       withBackgroundTarget(event, (target, layer) => {
         gesture.grip = target.closest('.monitor-panel__drag, .monitor-panel__resize');
         if (!gesture.grip) gesture.anchor = textAnchor(target, layer, gesture.x, gesture.y);
@@ -184,19 +378,31 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
     setPicker(null);
     releaseTextSelection();
     clearHover();
-    if (event.target instanceof HTMLElement && event.target.dataset.layer === 'front') event.target.focus();
-    if (document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-layer="back"]')) document.activeElement.blur();
+    if (event.target instanceof HTMLElement && event.target.dataset.layer === 'front')
+      event.target.focus();
+    if (
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest('[data-layer="back"]')
+    )
+      document.activeElement.blur();
   };
 
   const movePointer = (event: React.PointerEvent, released = false): void => {
     const gesture = rightGesture.current;
-    if (!gesture || gesture.id !== event.pointerId || gesture.released || (!released && !(event.buttons & 2))) return;
-    if (!gesture.dragged && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 4) return;
+    if (
+      !gesture ||
+      gesture.id !== event.pointerId ||
+      gesture.released ||
+      (!released && !(event.buttons & 2))
+    )
+      return;
+    if (!gesture.dragged && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 4)
+      return;
     const started = !gesture.dragged;
     gesture.dragged = true;
     if (gesture.grip) {
       if (started) {
-        withBackground(background => background.focus({ preventScroll: true }));
+        withBackground((background) => background.focus({ preventScroll: true }));
         monitorDrag(gesture.grip, 'start', gesture.id, gesture.x, gesture.y);
       }
       monitorDrag(gesture.grip, 'move', gesture.id, event.clientX, event.clientY);
@@ -204,9 +410,11 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
     }
     const anchor = gesture.anchor;
     if (!anchor) return;
-    withBackground(background => {
-      if (anchor.kind === 'document' && document.activeElement !== background) background.focus({ preventScroll: true });
-      if (extendTextSelection(anchor, event.clientX, event.clientY) && anchor.kind === 'document') textLayer.current = background;
+    withBackground((background) => {
+      if (anchor.kind === 'document' && document.activeElement !== background)
+        background.focus({ preventScroll: true });
+      if (extendTextSelection(anchor, event.clientX, event.clientY) && anchor.kind === 'document')
+        textLayer.current = background;
     });
   };
 
@@ -217,133 +425,222 @@ export function WorkspaceLayers({ lang, front, back, modules, onSwap, enabled = 
       return;
     }
     let hovered: Element | null = null;
-    withBackgroundTarget(event, target => { hovered = target.closest(hoverable); });
+    withBackgroundTarget(event, (target) => {
+      hovered = target.closest(hoverable);
+    });
     if (hovered === hoverTarget.current) return;
     clearHover();
     if (!hovered) return;
     const target: Element = hovered;
     hoverTarget.current = target;
     target.setAttribute('data-layer-hover', '');
-    if (!event.target.closest(hoverable)) target.dispatchEvent(new MouseEvent('mouseover', {
-      bubbles: true, clientX: event.clientX, clientY: event.clientY,
-    }));
+    if (!event.target.closest(hoverable))
+      target.dispatchEvent(
+        new MouseEvent('mouseover', {
+          bubbles: true,
+          clientX: event.clientX,
+          clientY: event.clientY,
+        }),
+      );
   };
 
-  return <div ref={stage} className="node-graph-body workspace-layers"
-    style={{ '--layer-grid-x': `${GRAPH_GRID[0]}px`, '--layer-grid-y': `${GRAPH_GRID[1]}px` } as React.CSSProperties}
-    onContextMenuCapture={(event) => {
-      if (event.target instanceof Element && event.target.closest('.workspace-select-options')) return;
-      event.preventDefault();
-      event.stopPropagation();
-      // Pointer gestures dispatch on release, including platforms that open menus on press.
-      const gesture = rightGesture.current;
-      if (!gesture || event.button !== 2) clickBackground(event);
-      else if (gesture.released) rightGesture.current = null;
-      else gesture.menuSeen = true;
-    }}
-    onAuxClickCapture={event => {
-      if (event.button !== 1 || !(event.target instanceof Element)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      // Physical middle clicks are handled on pointer release. Leave an
-      // auxiliary-click path for controls invoked without a pointer sequence.
-      if (middleGesture.current) { middleGesture.current = null; return; }
-      if (!event.target.closest('.workspace-select-options') && document.activeElement?.closest('[data-layer="back"], [data-keyboard-module]')) clickBackground(event);
-      else emitClick(event, event.target);
-    }}
-    onPointerMoveCapture={event => {
-      const middle = middleGesture.current;
-      if (middle && middle.id === event.pointerId && (event.buttons & 4)) {
-        const dx = event.clientX - middle.x;
-        const dy = event.clientY - middle.y;
-        middle.dragged ||= Math.hypot(dx, dy) >= 4;
-        if (middle.dragged) middle.pan?.(dx, dy);
+  return (
+    <div
+      ref={stage}
+      className="node-graph-body workspace-layers"
+      style={
+        {
+          '--layer-grid-x': `${GRAPH_GRID[0]}px`,
+          '--layer-grid-y': `${GRAPH_GRID[1]}px`,
+        } as React.CSSProperties
       }
-      movePointer(event);
-    }}
-    onPointerUpCapture={(event) => {
-      const middle = middleGesture.current;
-      if (event.button === 1 && middle?.id === event.pointerId) {
+      onContextMenuCapture={(event) => {
+        if (event.target instanceof Element && event.target.closest('.workspace-select-options'))
+          return;
         event.preventDefault();
         event.stopPropagation();
-        const dx = event.clientX - middle.x;
-        const dy = event.clientY - middle.y;
-        if (middle.dragged || Math.hypot(dx, dy) >= 4) middle.pan?.(dx, dy);
-        else if (middle.back) clickBackground(event);
-        else if (middle.target.isConnected) emitClick(event, middle.target);
-        return;
-      }
-      const gesture = rightGesture.current;
-      if (!gesture || gesture.id !== event.pointerId || gesture.released || event.button !== 2) return;
-      event.preventDefault();
-      event.stopPropagation();
-      movePointer(event, true);
-      gesture.released = true;
-      if (!gesture.dragged) clickBackground(event);
-      else if (gesture.grip) monitorDrag(gesture.grip, 'end', gesture.id, event.clientX, event.clientY);
-      if (gesture.menuSeen) rightGesture.current = null;
-    }}
-    onPointerCancelCapture={() => { middleGesture.current = null; cancelRightGesture(); releaseTextSelection(); }}
-    onMouseMove={hoverBackground}
-    onMouseLeave={clearHover}
-    onBlurCapture={(event) => {
-      const background = (event.target as HTMLElement).closest<HTMLElement>('[data-layer="back"]');
-      if (background) queueMicrotask(() => {
-        if (background.dataset.layer === 'back') background.inert = textLayer.current !== background && !background.contains(document.activeElement);
-      });
-    }}
-    onPointerDownCapture={startPointer}
-    onClick={(event) => {
-      if (!(event.target instanceof HTMLElement)) return;
-      const layer = event.target.closest<HTMLElement>('[data-layer="front"]');
-      if (layer && !layer.contains(document.activeElement) && document.getSelection()?.isCollapsed !== false) {
-        layer.focus({ preventScroll: true });
-      }
-    }}
-    onKeyDown={(event) => {
-      const layer = (event.target as HTMLElement).closest<HTMLElement>('.workspace-layer');
-      if (!layer || event.defaultPrevented) return;
-      if (event.key === 'Escape' && layer.dataset.layer === 'back') {
+        // Pointer gestures dispatch on release, including platforms that open menus on press.
+        const gesture = rightGesture.current;
+        if (!gesture || event.button !== 2) clickBackground(event);
+        else if (gesture.released) rightGesture.current = null;
+        else gesture.menuSeen = true;
+      }}
+      onAuxClickCapture={(event) => {
+        if (event.button !== 1 || !(event.target instanceof Element)) return;
         event.preventDefault();
-        stage.current?.querySelector<HTMLElement>('[data-layer="front"]')?.focus();
-      }
-    }}>
-    <span className="node-graph-layer-hint"><kbd>Tab</kbd> {lang === 'cn' ? '切换图与控制' : 'switch Graph / Control'} · <kbd>H</kbd> {lang === 'cn' ? '显示或隐藏监控' : 'toggle Monitor windows'}</span>
-    <div className="node-graph-layer-veil" aria-hidden="true" />
-    {picker && <div ref={options} className="workspace-select-options" role="listbox" data-keyboard-module={back}
-      aria-label={picker.field.getAttribute('aria-label') || picker.field.labels?.[0]?.textContent?.trim() || (lang === 'cn' ? '选项' : 'Options')}
-      style={{ left: picker.left, top: picker.top, width: picker.width }}
-      onKeyDown={event => {
-        if (event.key === 'Escape') { event.preventDefault(); closePicker(); return; }
-        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        event.stopPropagation();
+        // Physical middle clicks are handled on pointer release. Leave an
+        // auxiliary-click path for controls invoked without a pointer sequence.
+        if (middleGesture.current) {
+          middleGesture.current = null;
+          return;
+        }
+        if (
+          !event.target.closest('.workspace-select-options') &&
+          document.activeElement?.closest('[data-layer="back"], [data-keyboard-module]')
+        )
+          clickBackground(event);
+        else emitClick(event, event.target);
+      }}
+      onPointerMoveCapture={(event) => {
+        const middle = middleGesture.current;
+        if (middle && middle.id === event.pointerId && event.buttons & 4) {
+          const dx = event.clientX - middle.x;
+          const dy = event.clientY - middle.y;
+          middle.dragged ||= Math.hypot(dx, dy) >= 4;
+          if (middle.dragged) middle.pan?.(dx, dy);
+        }
+        movePointer(event);
+      }}
+      onPointerUpCapture={(event) => {
+        const middle = middleGesture.current;
+        if (event.button === 1 && middle?.id === event.pointerId) {
+          event.preventDefault();
+          event.stopPropagation();
+          const dx = event.clientX - middle.x;
+          const dy = event.clientY - middle.y;
+          if (middle.dragged || Math.hypot(dx, dy) >= 4) middle.pan?.(dx, dy);
+          else if (middle.back) clickBackground(event);
+          else if (middle.target.isConnected) emitClick(event, middle.target);
+          return;
+        }
+        const gesture = rightGesture.current;
+        if (!gesture || gesture.id !== event.pointerId || gesture.released || event.button !== 2)
+          return;
         event.preventDefault();
-        const choices = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
-        const index = choices.indexOf(document.activeElement as HTMLButtonElement);
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1
-          : Math.max(0, Math.min(choices.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
-        choices[next]?.focus();
-      }}>
-      {Array.from(picker.field.options).map((option, index) => {
-        const disabled = option.disabled || option.parentElement instanceof HTMLOptGroupElement && option.parentElement.disabled;
-        const choose = (): void => {
-          if (disabled || !picker.field.isConnected) return;
-          if (index !== picker.field.selectedIndex) {
-            picker.field.selectedIndex = index;
-            picker.field.dispatchEvent(new Event('input', { bubbles: true }));
-            picker.field.dispatchEvent(new Event('change', { bubbles: true }));
+        event.stopPropagation();
+        movePointer(event, true);
+        gesture.released = true;
+        if (!gesture.dragged) clickBackground(event);
+        else if (gesture.grip)
+          monitorDrag(gesture.grip, 'end', gesture.id, event.clientX, event.clientY);
+        if (gesture.menuSeen) rightGesture.current = null;
+      }}
+      onPointerCancelCapture={() => {
+        middleGesture.current = null;
+        cancelRightGesture();
+        releaseTextSelection();
+      }}
+      onMouseMove={hoverBackground}
+      onMouseLeave={clearHover}
+      onBlurCapture={(event) => {
+        const background = (event.target as HTMLElement).closest<HTMLElement>(
+          '[data-layer="back"]',
+        );
+        if (background)
+          queueMicrotask(() => {
+            if (background.dataset.layer === 'back')
+              background.inert =
+                textLayer.current !== background && !background.contains(document.activeElement);
+          });
+      }}
+      onPointerDownCapture={startPointer}
+      onClick={(event) => {
+        if (!(event.target instanceof HTMLElement)) return;
+        const layer = event.target.closest<HTMLElement>('[data-layer="front"]');
+        if (
+          layer &&
+          !layer.contains(document.activeElement) &&
+          document.getSelection()?.isCollapsed !== false
+        ) {
+          layer.focus({ preventScroll: true });
+        }
+      }}
+      onKeyDown={(event) => {
+        const layer = (event.target as HTMLElement).closest<HTMLElement>('.workspace-layer');
+        if (!layer || event.defaultPrevented) return;
+        if (event.key === 'Escape' && layer.dataset.layer === 'back') {
+          event.preventDefault();
+          stage.current?.querySelector<HTMLElement>('[data-layer="front"]')?.focus();
+        }
+      }}
+    >
+      <span className="node-graph-layer-hint">
+        <kbd>Tab</kbd> {lang === 'cn' ? '切换图与控制' : 'switch Graph / Control'} · <kbd>H</kbd>{' '}
+        {lang === 'cn' ? '显示或隐藏监控' : 'toggle Monitor windows'}
+      </span>
+      <div className="node-graph-layer-veil" aria-hidden="true" />
+      {picker && (
+        <div
+          ref={options}
+          className="workspace-select-options"
+          role="listbox"
+          data-keyboard-module={back}
+          aria-label={
+            picker.field.getAttribute('aria-label') ||
+            picker.field.labels?.[0]?.textContent?.trim() ||
+            (lang === 'cn' ? '选项' : 'Options')
           }
-          closePicker();
-        };
-        return <button key={index} type="button" role="option" aria-selected={index === picker.field.selectedIndex} disabled={disabled}
-          onClick={choose} onContextMenu={event => { event.preventDefault(); choose(); }}>{option.label}</button>;
-      })}
-    </div>}
-    {(Object.keys(modules) as WorkspaceModule[]).map(module => (
-      <div key={module} className="workspace-layer" data-module={module}
-        data-layer={module === front ? 'front' : module === back ? 'back' : undefined}
-        hidden={module !== front && module !== back} tabIndex={module === front ? 0 : -1}>
-        {modules[module]}
-      </div>
-    ))}
-  </div>;
+          style={{ left: picker.left, top: picker.top, width: picker.width }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              closePicker();
+              return;
+            }
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const choices = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+            );
+            const index = choices.indexOf(document.activeElement as HTMLButtonElement);
+            const next =
+              event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? choices.length - 1
+                  : Math.max(
+                      0,
+                      Math.min(choices.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)),
+                    );
+            choices[next]?.focus();
+          }}
+        >
+          {Array.from(picker.field.options).map((option, index) => {
+            const disabled =
+              option.disabled ||
+              (option.parentElement instanceof HTMLOptGroupElement &&
+                option.parentElement.disabled);
+            const choose = (): void => {
+              if (disabled || !picker.field.isConnected) return;
+              if (index !== picker.field.selectedIndex) {
+                picker.field.selectedIndex = index;
+                picker.field.dispatchEvent(new Event('input', { bubbles: true }));
+                picker.field.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              closePicker();
+            };
+            return (
+              <button
+                key={index}
+                type="button"
+                role="option"
+                aria-selected={index === picker.field.selectedIndex}
+                disabled={disabled}
+                onClick={choose}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  choose();
+                }}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {(Object.keys(modules) as WorkspaceModule[]).map((module) => (
+        <div
+          key={module}
+          className="workspace-layer"
+          data-module={module}
+          data-layer={module === front ? 'front' : module === back ? 'back' : undefined}
+          hidden={module !== front && module !== back}
+          tabIndex={module === front ? 0 : -1}
+        >
+          {modules[module]}
+        </div>
+      ))}
+    </div>
+  );
 }

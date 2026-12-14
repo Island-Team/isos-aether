@@ -4,6 +4,8 @@
 
 工作台为操作员提供用于编辑图、控制部署和监控运行的浏览器界面。浏览器负责草稿状态和数据显示，IsOS 与运行时归属方提供已保存、已准入及实时状态。
 
+入口文件和新增代码的归属见 [UI 源码结构][doc:design.isos.ui.source]。
+
 主内容区采用单列布局，先说明页面用途或当前状态，再展示详情与编辑控件。按钮使用工作台的共享样式。
 
 **UI 依赖验证（2026-12-12）。** 在 `ui/` 中，`npm ci --engine-strict --strict-peer-deps` 完成且无弃用警告，`npm audit` 报告零个漏洞。`npm test` 通过 426 项测试，`npm run build` 验证两种浏览器构建并完成 TUI 构建。回环冒烟测试启动 `npm run dev` 后，验证了 HTML、入口脚本、站点图标、携带 `Accept: text/html` 的回退路由请求以及 `/isosui-runtime.json`。
@@ -56,7 +58,7 @@
 
 所选文件与修订始终绑定草稿。恢复浏览器上次图库文件，失败时选择 demo 或首个可用文件。切换文件或精确包版本保护未保存工作。保存替换绑定文件；文件已消失时必须另命名。Apply 前先验证并保存精确草稿；验证拒绝或更新草稿会阻止请求。浏览器重新获得焦点或标签页恢复可见时，保留健康目录、草稿选项和图检查结果，不再请求目录。目录不可用时，恢复事件与五秒定时器共用不重叠的重试路径。显式重新载入和软件包变更事件仍刷新目录，在回复通过修订检查前保留当前画布；外部包刷新不替换未保存图。渲染失败保留日志与重试显示入口，不重载页面。
 
-**焦点恢复验证（2026-11-29）。** 在 `ui/` 中运行 `npm test -- --run ../tests/ui/components/isos/NodeGraphManager.selected-catalog.test.tsx`，39 项用例通过，涵盖无变更时恢复焦点或可见性、目录不可用时不重叠恢复，以及软件包变更后失效。保存图订阅另有四项用例，覆盖未变更重连、修订变更和离线恢复。完整 UI 测试共 354 项通过；`npm run build` 通过类型检查、两种浏览器构建及 TUI 构建。
+**焦点恢复验证（2026-11-29）。** 在 `ui/` 中运行 `npm test -- --run ../tests/ui/components/isos/graph/NodeGraphManager.selected-catalog.test.tsx`，39 项用例通过，涵盖无变更时恢复焦点或可见性、目录不可用时不重叠恢复，以及软件包变更后失效。保存图订阅另有四项用例，覆盖未变更重连、修订变更和离线恢复。完整 UI 测试共 354 项通过；`npm run build` 通过类型检查、两种浏览器构建及 TUI 构建。
 
 **检查。** 悬停约半秒打开节点信息卡，焦点或信息按钮立即打开，触屏使用相同按钮。卡片区分目录和实例描述，只显示 owner 报告的实时健康，约束在视口内且不阻挡拖动与连线。选择或拖动将节点置于邻居上方。R 交换所选节点端口左右和连线端点，仅改变本地布局。
 
@@ -190,6 +192,7 @@ poll_interval_ms = 2000
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>
+[doc:design.isos.ui.source]: <ui_cn.md>
 [doc:design.isos.ui.webui:en]: <../../../../docs/specs/core/isos/workbench.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>

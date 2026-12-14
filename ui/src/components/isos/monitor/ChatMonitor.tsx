@@ -1,9 +1,9 @@
 import { StructuredText } from '@/components/ui/StructuredValue';
 import React, { useEffect, useRef, useState } from 'react';
-import { newEventId } from '../../../services/isos/event-identity';
+import { newEventId } from '../../../services/isos/node-events';
 import { getTextMonitorSnapshot } from '../../../services/isos/monitor';
 import type { NodeInstance } from '../../../services/isos/node-graph';
-import { sendTextInput } from '../../../services/isos/text-input';
+import { sendTextInput } from '../../../services/isos/node-events';
 import type { Language } from '../../../types';
 import { MonitorPanel } from './MonitorPanel';
 import { inputSources } from '../graph/node-graph-edits';

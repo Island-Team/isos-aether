@@ -4,6 +4,8 @@
 
 The Workbench gives operators a browser interface for editing graphs, controlling deployments, and monitoring a live run. The browser owns its draft state and how it presents data. IsOS and runtime owners provide saved, admitted, and live state.
 
+See the [UI source structure][doc:design.isos.ui.source] for entry points and where to place new code.
+
 The main panes use a single reading column. Each opens with its purpose or current state, then presents details and editing controls. Buttons use the shared Workbench style.
 
 **UI dependency verification (2026-12-12).** From `ui/`, `npm ci --engine-strict --strict-peer-deps` completed without deprecation warnings and `npm audit` reported zero vulnerabilities. `npm test` passed 426 tests, and `npm run build` verified both browser bundles and built the TUI. A loopback smoke test started `npm run dev` and retrieved the HTML, its entry scripts and favicon, a fallback route with `Accept: text/html`, and `/isosui-runtime.json`.
@@ -54,7 +56,7 @@ Transport and payload descriptors, including nested schema bounds, are read-only
 
 The selected file and revision remain bound to the draft. Restoring the last browser-selected pool file falls back to the demo or first available file. Switching files or exact package pins protects unsaved work. Saving replaces the bound file; a missing file requires a new name. Applying validates and saves the exact draft before requesting Apply. A newer draft or validation refusal prevents that request. Returning browser focus or tab visibility preserves a healthy catalog, draft choices and graph-check results without another catalog request. An unavailable catalog retries on return through the same nonoverlapping recovery path as the five-second timer. Explicit reload and package-change events still refresh the catalog, preserving the canvas until a response passes revision checks; external package refresh does not replace unsaved graph bytes. A rendering failure keeps Logs and Retry display accessible without reloading the page.
 
-**Focus recovery verification (2026-11-29).** From `ui/`, `npm test -- --run ../tests/ui/components/isos/NodeGraphManager.selected-catalog.test.tsx` passed 39 cases, including unchanged focus/visibility, nonoverlapping unavailable-catalog recovery and package-change invalidation. The saved-graph subscription adds four cases for unchanged reconnects, changed revisions and offline recovery. The full UI suite passed 354 tests; `npm run build` passed type checking, both browser builds and the TUI build.
+**Focus recovery verification (2026-11-29).** From `ui/`, `npm test -- --run ../tests/ui/components/isos/graph/NodeGraphManager.selected-catalog.test.tsx` passed 39 cases, including unchanged focus/visibility, nonoverlapping unavailable-catalog recovery and package-change invalidation. The saved-graph subscription adds four cases for unchanged reconnects, changed revisions and offline recovery. The full UI suite passed 354 tests; `npm run build` passed type checking, both browser builds and the TUI build.
 
 **Inspection.** Hover opens a node information card after about half a second; focus or its information button opens it immediately. Touch uses the same button. Cards separate catalog and instance descriptions and show live health only when reported by its owner. They stay inside the viewport without blocking dragging or wiring. Selecting or dragging raises a node above its neighbors. R swaps the selected node's port sides and wire endpoints as local geometry only.
 
@@ -188,6 +190,7 @@ Drag with the middle button to pan when Graph has keyboard focus. Drag with the 
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
+[doc:design.isos.ui.source]: <ui.md>
 [doc:design.isos.ui.webui:zh]: <../../../../docs_cn/specs/core/isos/workbench_cn.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.packages-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-packages-http-api>

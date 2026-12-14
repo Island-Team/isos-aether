@@ -45,9 +45,8 @@ it('loads the graph and selected catalog, starts its revision and reads process 
       };
     }),
   );
-  const { getGraphCatalogSnapshot, getProcessStatus, controlProcesses } = await import(
-    '@/services/isos/node-graph'
-  );
+  const { getGraphCatalogSnapshot } = await import('@/services/isos/node-graph');
+  const { getProcessStatus, controlProcesses } = await import('@/services/isos/deployment');
   const snapshot = await getGraphCatalogSnapshot();
   expect(snapshot.reason).toBeNull();
   expect(snapshot.selected?.types).toEqual([]);

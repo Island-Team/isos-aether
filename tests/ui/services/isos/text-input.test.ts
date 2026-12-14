@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { IsosApiError } from '@/services/isos/transport';
-import { sendTextInput } from '@/services/isos/text-input';
+import { sendTextInput } from '@/services/isos/node-events';
 
 const mocks = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('@/services/isos/api-client', async () => ({ request: mocks.request, IsosApiError: (await import('@/services/isos/transport')).IsosApiError }));

@@ -3,7 +3,14 @@ import type {
   BinaryVisionFrame,
 } from '../../../../contract/isos/client/isos.v0.1.9';
 export type { BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.9';
-import type { FreeCameraCapability } from '../../../../contract/isos/client/monitor.v0.2.0';
+import type {
+  CameraControlReply,
+  CameraControlRequest,
+  FreeCameraCapability,
+} from '../../../../contract/isos/client/monitor.v0.2.0';
+import { IsosApiError, request, resolveIsosApiOrigin } from './api-client';
+import { isosSocketUrl } from './transport';
+
 export interface VisionBinding extends BaseVisionBinding {
   single_frame?: boolean;
   control?: FreeCameraCapability;
@@ -13,8 +20,6 @@ export interface VisionBindings {
   revision: string;
   bindings: VisionBinding[];
 }
-import { request, resolveIsosApiOrigin } from './api-client';
-import { isosSocketUrl } from './transport';
 
 const MONITOR_PATH = /^isos\/ui\/monitor\/[A-Za-z0-9_.-]+$/;
 const TRANSFER_PATH = /^eos\/[A-Za-z0-9_.-]+\/interface\/egress\/[A-Za-z0-9_.-]+$/;
@@ -133,4 +138,20 @@ export function decodeBinaryVisionFrame(
   )
     throw new Error('jpeg_invalid');
   return { value, blob: new Blob([jpeg], { type: 'image/jpeg' }) };
+}
+
+export async function controlCamera(body: CameraControlRequest): Promise<CameraControlReply> {
+  return request<CameraControlReply>('/vision/control', 'POST', body);
+}
+
+/** A rejected pose is replaced by the next local pose, never replayed as a delta. */
+export function cameraRateLimited(error: unknown): boolean {
+  return (
+    error instanceof IsosApiError &&
+    error.status === 409 &&
+    !!error.details &&
+    typeof error.details === 'object' &&
+    'error' in error.details &&
+    error.details.error === 'camera_rate_limited'
+  );
 }

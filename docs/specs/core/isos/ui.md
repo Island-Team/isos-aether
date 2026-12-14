@@ -1,0 +1,146 @@
+# IsOS UI target file structure
+
+[中文][doc:design.isos.ui.source:zh] | [Workbench design][doc:design.isos.ui.webui] > IsOS UI source structure
+
+The browser Workbench and the Ink terminal client share the IsOS manager protocol. The target groups Workbench code by feature and merges small files when they serve the same responsibility.
+
+## Directory tree
+
+The tree lists the target source files, static entry page, and build scripts. Root configuration and dependency files stay at the project root.
+
+```text
+ui/
+├── public/
+│   └── index.html
+├── scripts/
+│   ├── build-tui.mjs
+│   ├── verify-bundles.mjs
+│   └── write-manifest.mjs
+└── src/
+    ├── index.tsx
+    ├── types.ts
+    ├── env.d.ts
+    ├── assets/
+    │   └── brand/
+    │       └── IslandTeam.png
+    ├── tui/
+    │   └── index.tsx
+    ├── components/
+    │   ├── ui/
+    │   │   ├── CollapsibleFieldset.tsx
+    │   │   ├── ControlInput.tsx
+    │   │   ├── ExplorerFolderIcon.tsx
+    │   │   ├── StructuredValue.tsx
+    │   │   └── ToggleButton.tsx
+    │   └── isos/
+    │       ├── IsosHome.tsx
+    │       ├── SettingsPage.tsx
+    │       ├── WorkspaceLayers.tsx
+    │       ├── preferences.ts
+    │       ├── settings-page.scss
+    │       ├── workbench.scss
+    │       ├── graph/
+    │       │   ├── NodeGraphManager.tsx
+    │       │   ├── GraphInspector.tsx
+    │       │   ├── GraphPoolExplorer.tsx
+    │       │   ├── GraphPlanes.tsx
+    │       │   ├── GraphErrorBoundary.tsx
+    │       │   ├── FlowNode.tsx
+    │       │   ├── GraphPorts.tsx
+    │       │   ├── NodeDetails.tsx
+    │       │   ├── NodeLimitsInspector.tsx
+    │       │   ├── SettingEditor.tsx
+    │       │   ├── CatalogSelector.tsx
+    │       │   ├── EdgeInspector.tsx
+    │       │   ├── edge-editing.ts
+    │       │   ├── graph-canvas-state.ts
+    │       │   ├── graph-validation.ts
+    │       │   ├── node-extensions.ts
+    │       │   ├── node-graph-edits.ts
+    │       │   ├── node-visuals.ts
+    │       │   ├── graph-card.scss
+    │       │   └── node-graph-manager.scss
+    │       ├── deployment/
+    │       │   ├── CoreStatusBadge.tsx
+    │       │   ├── deployment-control.ts
+    │       │   └── deployment-feedback.ts
+    │       ├── monitor/
+    │       │   ├── MonitorPanel.tsx
+    │       │   ├── ArmMonitor.tsx
+    │       │   ├── ChatMonitor.tsx
+    │       │   ├── GraphVision.tsx
+    │       │   ├── IsosLogsPanel.tsx
+    │       │   ├── ModelMonitor.tsx
+    │       │   ├── UiMessages.tsx
+    │       │   ├── VisionCanvas.tsx
+    │       │   ├── log-cursor-state.ts
+    │       │   ├── isos-logs-panel.scss
+    │       │   └── monitor-windows.scss
+    │       └── packages/
+    │           ├── CatalogBrowser.tsx
+    │           ├── PackageCenterSources.tsx
+    │           ├── PackageConfigPanel.tsx
+    │           ├── PackageDiscovery.tsx
+    │           └── PackageLibrary.tsx
+    ├── services/
+    │   └── isos/
+    │       ├── api-client.ts
+    │       ├── transport.ts
+    │       ├── node-graph.ts
+    │       ├── node-path.ts
+    │       ├── packages.ts
+    │       ├── deployment.ts
+    │       ├── runtime-status-stream.ts
+    │       ├── logs.ts
+    │       ├── monitor.ts
+    │       ├── node-events.ts
+    │       ├── ui-messages.ts
+    │       └── vision.ts
+    └── styles/
+        ├── global.scss
+        ├── _buttons.scss
+        ├── _canvas-card.scss
+        ├── _controls.scss
+        ├── _mixins.scss
+        ├── _themes.scss
+        ├── _variables.scss
+        ├── _workbench-article.scss
+        ├── css.d.ts
+        └── fonts.css
+```
+
+## Consolidation map
+
+Paths in this table are relative to `ui/src/`. Each destination owns the listed code after the refactor.
+
+| Target | Move or merge |
+| --- | --- |
+| `components/isos/WorkspaceLayers.tsx` | Move workspace text selection into the layer that handles pointer and keyboard events. |
+| `components/isos/graph/NodeGraphManager.tsx` and `GraphInspector.tsx` | Keep revision and draft orchestration in the manager. Move node configuration, part binding, and pool writer editing into the inspector. Keep the reusable setting editor and node limits controls as separate components. |
+| `components/isos/graph/GraphPlanes.tsx`, `FlowNode.tsx`, and `GraphPorts.tsx` | Move the canvas grid into the plane view, card positioning into the flow node, and port role resolution into the port renderer. Reuse the same layout calculation for display and save. |
+| `components/isos/graph/EdgeInspector.tsx` and `edge-editing.ts` | Combine the IDL and QoS panels in one inspector. Give edge lookup, diagnostic matching, and QoS edits one shared module. |
+| `components/isos/graph/CatalogSelector.tsx` and `graph-validation.ts` | Put option selection and refresh state together in the selector module. Keep draft validation stamps and the validate-before-Apply sequence in the validation module. |
+| `components/isos/deployment/deployment-control.ts` and `deployment-feedback.ts` | Merge Run and Stop fences into the shared command module. Keep phase detection and startup, Run, and Stop feedback in one presentation module. |
+| `components/isos/monitor/VisionCanvas.tsx` and `monitor-windows.scss` | Keep the camera input and session hook with the Vision canvas. Fold arm styles into the monitor styles. Keep the shell notification layout in `workbench.scss` so the monitor stylesheet can load with its feature. Keep the log panel styles with the log panel. |
+| `components/isos/packages/PackageDiscovery.tsx` and `PackageLibrary.tsx` | Keep release details with discovery and installed-package update views with the library. Retain separate source management and configuration workflows. |
+| `services/isos/node-graph.ts`, `packages.ts`, and `deployment.ts` | Limit graph requests to graph documents, layouts, catalogs, validation, and Apply. Move package discovery, configuration, acquisition, and removal requests to `packages.ts`. Move Run, Stop, readiness, health, and version requests to `deployment.ts`. Keep saved-revision subscriptions with graph requests. |
+| `services/isos/transport.ts`, `logs.ts`, `monitor.ts`, `node-events.ts`, and `vision.ts` | Put envelope decoding with transport, log requests and formatting with logs, and arm/model observation requests with monitor. Keep event identity and input requests with node events. Keep camera requests and binary frame decoding with Vision. |
+| `styles/_canvas-card.scss` | Move the card styles shared between the graph and monitor to the common styles directory. |
+
+The shared styles own the canvas-card surface, focus rings, elevated panels, and scrollable content. Keep feature layout, sizing, port geometry, and interactive states in their owning stylesheet.
+
+Graph and package calls share the existing exact package identities. Graph reads and writes use the current flat graph format and canonical node paths. Layout saves retain the layout revision, and deployment controls retain their saved-revision and run fences. Remove retired UI format adapters when their callers move, keeping tests for rejected inputs and the current [IsOS server API][doc:interfaces.server.isos].
+
+Mirror the feature folders in `tests/ui/components/isos/`, keep API tests under `tests/ui/services/isos/`, and keep terminal tests under `tests/ui/tui/`. Update imports directly when moving files.
+
+## Verification
+
+From `ui/`, run `npm run typecheck`, `npm test`, and `npm run build`. The build verifies the local and hosted browser bundles and builds the TUI.
+
+**Layout verification (2026-12-15).** The implementation matches the directory tree and reduces `ui/src/` from 100 to 77 files. All 420 UI tests passed, including the selected-edge priority workflow. The production build passed for both browser targets and the TUI. Comparing compiled CSS before and after consolidation matched the declarations and their per-selector order across 487 selectors and media scopes.
+
+<!-- doc-links:start -->
+[doc:design.isos.ui.source:zh]: <../../../../docs_cn/specs/core/isos/ui_cn.md>
+[doc:design.isos.ui.webui]: <workbench.md>
+[doc:interfaces.server.isos]: <../../../api/server/isos.md>
+<!-- doc-links:end -->

@@ -13,9 +13,22 @@
   }
 }
 
-@mixin focus-ring($color: var(--primary)) {
+@mixin focus-ring($offset: 2px) {
   &:focus-visible {
-    outline: 2px solid $color;
-    outline-offset: 2px;
+    outline: 2px solid var(--primary);
+    outline-offset: $offset;
   }
+}
+
+@mixin elevated-panel($radius, $border-color: var(--border)) {
+  border: 1px solid $border-color;
+  border-radius: $radius;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+@mixin scrollable-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }

@@ -3,12 +3,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getGraphCatalogSnapshot,
   graphPackageSlots,
-  getInstalledPackages,
-  getProcessStatus,
-  getSystemHealth,
-  getSetupStatus,
-  getCoreReadiness,
   graphCatalogReadOnlyReason,
+  nodeGraphHasEditableShape,
+  type GraphPackageSlot,
+} from '@/services/isos/node-graph';
+import {
+  getInstalledPackages,
   installedPackageKey,
   installedPackageLabel,
   installedPackageMatches,
@@ -20,31 +20,38 @@ import {
   installBackend,
   linkBackend,
   uninstallBackend,
-  nodeGraphHasEditableShape,
   type SignedPackageUpdateCandidate,
   type SignedPackageUpdate,
-  type GraphPackageSlot,
   type InstalledPackage,
+  type LinkPreview,
+} from '@/services/isos/packages';
+import {
+  getProcessStatus,
+  getSystemHealth,
+  getSetupStatus,
+  getCoreReadiness,
   type ProcessStatus,
   type SystemHealth,
   type SetupStatus,
   type CoreReadiness,
-  type LinkPreview,
-} from '@/services/isos/node-graph';
+} from '@/services/isos/deployment';
 import { IsosLogsPanel } from './monitor/IsosLogsPanel';
 import { PackageConfigPanel } from './packages/PackageConfigPanel';
 import { PackageDiscovery } from './packages/PackageDiscovery';
-import { PackageUpdates } from './packages/PackageUpdates';
+import { PackageUpdates } from './packages/PackageLibrary';
 import {
   deploymentStopEpoch,
   runDeployment,
   stopDeploymentConverged,
 } from './deployment/deployment-control';
 import { IsosApiError } from '@/services/isos/api-client';
-import { stopReplyFeedback, stopFailureFeedback } from './deployment/stop-feedback';
+import {
+  startupPhaseText,
+  stopReplyFeedback,
+  stopFailureFeedback,
+} from './deployment/deployment-feedback';
 import type { Language } from '@/types';
 import { publishUiMessage } from '@/services/isos/ui-messages';
-import { startupPhaseText } from './deployment/startup-phase';
 import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import './workbench.scss';
 

@@ -1,10 +1,7 @@
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useEffect, useRef, useState } from 'react';
-import type {
-  NodeGraph,
-  NodeGraphDiagnostic,
-  ProcessStatus,
-} from '../../../services/isos/node-graph';
+import type { NodeGraph, NodeGraphDiagnostic } from '../../../services/isos/node-graph';
+import type { ProcessStatus } from '../../../services/isos/deployment';
 import {
   decodeBinaryVisionFrame,
   getGraphVisionBindings,
@@ -18,7 +15,7 @@ import { ChatMonitor, chatBindings } from './ChatMonitor';
 import { IsosLogsPanel } from './IsosLogsPanel';
 import type { AppPreferences } from '../preferences';
 import { MonitorPanel, monitorStorageKey } from './MonitorPanel';
-import { CameraControl } from './CameraControl';
+import { CameraControl } from './VisionCanvas';
 import { ModelMonitor } from './ModelMonitor';
 
 export interface VisionMonitor {

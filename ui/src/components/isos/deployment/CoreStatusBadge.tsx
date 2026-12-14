@@ -3,7 +3,7 @@ import {
   type CoreSetupIdentity,
   type CoreReadinessEntry,
   type SystemHealth,
-} from '@/services/isos/node-graph';
+} from '@/services/isos/deployment';
 import type { Language } from '@/types';
 
 const PROCESS_LABELS = {

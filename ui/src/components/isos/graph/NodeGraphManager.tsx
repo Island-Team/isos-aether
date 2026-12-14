@@ -1,4 +1,3 @@
-import { ToggleButton } from '@/components/ui/ToggleButton';
 import Scan from 'lucide-react/icons/scan';
 import Layers from 'lucide-react/icons/layers';
 import Upload from 'lucide-react/icons/upload';
@@ -9,12 +8,10 @@ import FolderPlus from 'lucide-react/icons/folder-plus';
 import FilePlus from 'lucide-react/icons/file-plus';
 import Info from 'lucide-react/icons/info';
 import { WorkspaceLayers, type WorkspaceModule } from '../WorkspaceLayers';
-import { CanvasGrid } from './CanvasGrid';
 import Play from 'lucide-react/icons/play';
 import Square from 'lucide-react/icons/square';
 import Network from 'lucide-react/icons/network';
 import Package from 'lucide-react/icons/package';
-import { ControlInput } from '@/components/ui/ControlInput';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ReactFlow, {
@@ -32,7 +29,6 @@ import {
   GRAPH_VERSION,
   catalogTypeKey,
   combineNodeTypeCatalogs,
-  type NodeOptions,
   getGraphCatalogSnapshot,
   getNodeTypes,
   getGraphPool,
@@ -40,47 +36,53 @@ import {
   putGraphPoolEntry,
   getGraphLayout,
   putGraphLayout,
+  getNodeOptions,
+  graphCatalogReadOnlyReason,
+  graphPackageSlots,
+  nodeGraphHasEditableShape,
+  nodeGraphReadOnlyReason,
+  validateConnection,
+  validateNodeGraph,
+  type DataTypeDefinition,
+  type GraphPoolEntry,
+  type NodeGraph,
+  type NodeGraphDiagnostic,
+  type NodeTypeCatalog,
+  type NodeTypeDefinition,
+  type ValidatedEdge,
+} from '@/services/isos/node-graph';
+import {
   getInstalledPackages,
+  installedPackageKey,
+  installedPackageLabel,
+  installedPackageSelectionCandidate,
+  isUuidInstalledPackage,
+  type InstalledPackage,
+} from '@/services/isos/packages';
+import {
   getProcessStatus,
   getSystemHealth,
   getCoreReadiness,
   getCoreSetupIdentity,
   type CoreSetupIdentity,
-  getNodeOptions,
-  graphCatalogReadOnlyReason,
-  graphPackageSlots,
-  installedPackageKey,
-  installedPackageLabel,
-  installedPackageSelectionCandidate,
-  isUuidInstalledPackage,
-  nodeGraphHasEditableShape,
-  nodeGraphReadOnlyReason,
-  validateConnection,
-  validateNodeGraph,
   type CoreReadiness,
-  type DataTypeDefinition,
-  type GraphPoolEntry,
-  type InstalledPackage,
-  type NodeGraph,
-  type NodeGraphDiagnostic,
-  type NodeInstance,
-  type NodeTypeCatalog,
-  type NodeTypeDefinition,
   type ProcessStatus,
   type SystemHealth,
-  type ValidatedEdge,
-} from '@/services/isos/node-graph';
+} from '@/services/isos/deployment';
 import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
-import type { Language } from '@/types';
-import { hasActiveDeployment } from '../deployment/deployment-phase';
+import { type Language } from '@/types';
 import {
-  isMultiDispatcher,
+  hasActiveDeployment,
+  processRunFeedback,
+  stopReplyFeedback,
+  stopFailureFeedback,
+} from '../deployment/deployment-feedback';
+import {
   addNode,
   eosNodeInstance,
   addableTypes,
   nodeIdPattern,
   admittedConnection,
-  bindPrimitiveTarget,
   connectNodes,
   connectionPorts,
   disconnectInput,
@@ -92,21 +94,10 @@ import {
   portInput,
   removeNode,
   renameNode,
-  dispatcherBindings,
-  poolWriterType,
-  setWriterPool,
-  partNodeType,
-  setPartBinding,
-  setDispatcherParts,
-  updateDesiredRate,
   updateNode,
-  type WriterPoolLimits,
-  type DispatcherPart,
-  type PartBinding,
-  type GraphNode,
 } from './node-graph-edits';
 import { GraphPoolExplorer } from './GraphPoolExplorer';
-import { GraphVia, planeLabel, projectGraphPlane } from './GraphPlanes';
+import { CanvasGrid, GraphVia, planeLabel, projectGraphPlane } from './GraphPlanes';
 import { interfaceVisual, dataTypeColor, portGroups } from './node-visuals';
 import {
   applyNodeDimensions,
@@ -123,30 +114,27 @@ import {
   type NodePositions,
   type NodeSizes,
 } from './graph-canvas-state';
-import { edgeInputDiagnostics } from './edge-idl';
-import { validatedApply } from './validated-apply';
-import { processRunFeedback } from '../deployment/process-run-feedback';
-import { stopReplyFeedback, stopFailureFeedback } from '../deployment/stop-feedback';
-import { requestRunStop } from '../deployment/run-stop-fence';
+import { edgeInputDiagnostics, updateEdgeQos, validatedSource } from './edge-editing';
 import {
+  requestRunStop,
   deploymentStopEpoch,
   runDeployment,
   stopDeploymentConverged,
 } from '../deployment/deployment-control';
-import { browserLog } from '@/services/isos/browser-logs';
+import { browserLog } from '@/services/isos/logs';
 import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
 import {
   draftValidationStamp,
+  validatedApply,
   validationDisplayIsCurrent,
   validationResponseIsCurrent,
   type DraftValidationStamp,
-} from './draft-validation';
-import { CatalogSelector, settingOptionGroup, unavailableSelections } from './CatalogSelector';
+} from './graph-validation';
 import { CatalogBrowser, packageAccent, packagePin } from '../packages/CatalogBrowser';
 import { PackageLibrary } from '../packages/PackageLibrary';
 import { PackageConfigPanel } from '../packages/PackageConfigPanel';
 import { ArmMonitorView, useArmMonitor } from '../monitor/ArmMonitor';
-import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/arm-monitor';
+import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/monitor';
 import {
   catalogErrorIsStable,
   catalogReloadGraph,
@@ -155,31 +143,18 @@ import {
   displayNodeOptions,
   draftAdapterOptions,
   optionResponseIsCurrent,
+  unavailableSelections,
   type OptionSnapshot,
-} from './catalog-options';
-import { nodeExtensionError, nodeExtensionSupport } from './node-extensions';
-import { PoolWriterEditor } from './PoolWriterEditor';
-import {
-  ConfigValues,
-  NodeProfileFields,
-  NodeProfileInfo,
-  ValueEditor,
-} from './NodeLimitsInspector';
+} from './CatalogSelector';
+import { nodeExtensionError } from './node-extensions';
 import { CollapsibleFieldset } from '@/components/ui/CollapsibleFieldset';
-import { PartBindingEditor } from './PartBindingEditor';
 import { IsosApiError } from '@/services/isos/transport';
 import './node-graph-manager.scss';
 import './graph-card.scss';
 import { FlowNode, type FlowData } from './FlowNode';
 import { CoreStatusBadge, type ReadinessCheck } from '../deployment/CoreStatusBadge';
-import {
-  MissingEndpointNotice,
-  NodeEndpointAvailability,
-  NodeEndpointDetails,
-  NodeIdentity,
-} from './NodeDetails';
-import { EdgeIdlPanel } from './EdgeIdlPanel';
-import { adapterSettingDataType, SettingEditor, settingValue } from './SettingEditor';
+import { EdgeInspector } from './EdgeInspector';
+import { GraphInspector } from './GraphInspector';
 
 interface Props {
   monitor?: React.ReactNode;
@@ -309,836 +284,6 @@ function HistoryArrow({ redo = false }: { redo?: boolean }): React.ReactElement 
 }
 
 const nodeTypes = { profile: FlowNode, via: GraphVia };
-function HardwareFields({
-  node,
-  path,
-  definition,
-  options,
-  optionsCurrent = true,
-  adapterPreviewAvailable = false,
-  lang,
-  onChange,
-}: {
-  node: NodeInstance;
-  path: string;
-  definition: NodeTypeDefinition;
-  options: NodeOptions | null;
-  optionsCurrent?: boolean;
-  adapterPreviewAvailable?: boolean;
-  lang: Language;
-  onChange: (change: Partial<NodeInstance>) => void;
-}): React.ReactElement {
-  const adapter = node.adapter || { type: '', settings: {} };
-  const adapterSettings = adapter.settings || {};
-  const registryReference =
-    typeof node.hardware_id === 'string' && adapterSettings.device_id === undefined
-      ? node.hardware_id
-      : undefined;
-  const setAdapter = (key: string, value: unknown): void => {
-    if (key === 'service_instance') {
-      onChange({ adapter: { ...adapter, settings: { service_instance: value } } });
-      return;
-    }
-    if (key === 'device_id') {
-      const choice = settingOptionGroup(options, path, 'adapter.settings.device_id')?.options.find(
-        (item) => item.value === value && item.available,
-      );
-      const profile = choice?.profile;
-      if (profile && (!adapter.type || profile.adapter?.type === adapter.type)) {
-        onChange({
-          adapter: {
-            ...adapter,
-            ...profile.adapter,
-            settings: {
-              ...adapterSettings,
-              ...profile.adapter?.settings,
-              service_instance: adapterSettings.service_instance,
-            },
-          },
-          frame_id: profile.frame_id,
-          capabilities: profile.capabilities,
-          health_timing: profile.health_timing,
-          observation: profile.observation,
-          movement: undefined,
-          joint_names: undefined,
-        });
-        return;
-      }
-    }
-    onChange({ adapter: { ...adapter, settings: { ...adapterSettings, [key]: value } } });
-  };
-  const adapterTypeGroup = settingOptionGroup(options, path, 'adapter.type');
-  const adapterSettingGroups = (options?.setting_options || []).filter(
-    (group) => group.node_path === path && group.setting.startsWith('adapter.settings.'),
-  );
-  const nodeCaptureSetting = definition.settings.some(
-    (field) => field.name === 'capture_frequency_hz',
-  );
-  const adapterSettingNames = [
-    ...new Set([
-      ...Object.keys(adapterSettings).filter((key) => key !== 'socket_path'),
-      ...adapterSettingGroups.map((group) => group.setting.slice('adapter.settings.'.length)),
-      ...(adapter.package ? ['service_instance'] : []),
-      ...(definition.kind === 'camera' && definition.package
-        ? ['service_instance', 'device_id', 'frequency_hz']
-        : []),
-    ]),
-  ]
-    .filter(
-      (key) =>
-        (!registryReference || (key !== 'device_id' && key !== 'service_instance')) &&
-        !(key === 'frequency_hz' && nodeCaptureSetting),
-    )
-    .sort();
-  return (
-    <div className="node-graph-hardware-fields">
-      <h3>Adapter</h3>
-      {registryReference && (
-        <p>
-          {lang === 'cn' ? '机器人硬件引用' : 'Robot hardware reference'}{' '}
-          <code>{registryReference}</code>
-        </p>
-      )}
-      {adapterTypeGroup ? (
-        <CatalogSelector
-          group={adapterTypeGroup}
-          disabled={!!registryReference || (!optionsCurrent && !adapterPreviewAvailable)}
-          label={lang === 'cn' ? '适配器族' : 'Adapter family'}
-          value={adapter.type}
-          lang={lang}
-          onChange={(value) =>
-            onChange({
-              adapter: {
-                ...adapter,
-                type: value,
-                ...(definition.package ? { package: definition.package } : {}),
-              },
-            })
-          }
-        />
-      ) : (
-        <p role="status" className={options ? 'node-graph-error' : undefined}>
-          {options
-            ? lang === 'cn'
-              ? '适配器选项不可用。请检查 EOS 服务。'
-              : 'Adapter options are unavailable. Check the EOS service.'
-            : lang === 'cn'
-              ? '正在加载适配器选项…'
-              : 'Loading adapter choices…'}
-        </p>
-      )}
-      {adapterSettingNames.map((key) => {
-        const group = settingOptionGroup(options, path, `adapter.settings.${key}`);
-
-        const value = adapterSettings[key];
-        if (
-          !group &&
-          value != null &&
-          (typeof value === 'object' ||
-            typeof value === 'boolean' ||
-            (typeof value === 'number' && key !== 'frequency_hz'))
-        ) {
-          return (
-            <ValueEditor
-              key={key}
-              name={key}
-              value={value}
-              lang={lang}
-              onChange={(next) => setAdapter(key, next)}
-            />
-          );
-        }
-        return group ? (
-          <CatalogSelector
-            key={key}
-            group={group}
-            disabled={!optionsCurrent}
-            pin={adapter.package}
-            label={key}
-            value={String(adapterSettings[key] || '')}
-            lang={lang}
-            onChange={(value) => setAdapter(key, value)}
-          />
-        ) : definition.kind === 'camera' &&
-          definition.package &&
-          (key === 'service_instance' || key === 'device_id') ? (
-          <p key={key} role="status" className={options ? 'node-graph-error' : undefined}>
-            {options
-              ? lang === 'cn'
-                ? `${key} 的已验证选项不可用。请检查软件包配置。`
-                : `Verified ${key} choices are unavailable. Check package configuration.`
-              : lang === 'cn'
-                ? `正在加载 ${key} 选项…`
-                : `Loading ${key} choices…`}
-          </p>
-        ) : (
-          <SettingEditor
-            key={key}
-            name={key}
-            dataType={adapterSettingDataType(key)}
-            required={
-              key === 'service_instance' ||
-              (key === 'frequency_hz' && definition.kind === 'camera' && !!definition.package)
-            }
-            max={key === 'frequency_hz' ? 1000 : undefined}
-            value={adapterSettings[key]}
-            onChange={(value) => setAdapter(key, value)}
-          />
-        );
-      })}
-      <SettingEditor
-        name="frame_id"
-        dataType="string"
-        required
-        value={node.frame_id}
-        onChange={(value) => onChange({ frame_id: String(value) })}
-      />
-      {(definition.kind === 'manipulator' || node.joint_names !== undefined) && (
-        <SettingEditor
-          name="joint_names"
-          dataType="string_array"
-          required
-          value={node.joint_names}
-          onChange={(value) => onChange({ joint_names: value as string[] })}
-        />
-      )}
-    </div>
-  );
-}
-
-function PortRateEditor({
-  entry,
-  entries,
-  lang,
-  onChange,
-  onDisconnect,
-}: {
-  entry: GraphNode;
-  entries: GraphNode[];
-  lang: Language;
-  onChange: (input: string, rate: { min?: number; max?: number }) => void;
-  onDisconnect: (input: string, source: string, output: string) => void;
-}): React.ReactElement {
-  const [drafts, setDrafts] = useState<Record<string, { min: string; max: string }>>({});
-  const [error, setError] = useState<Record<string, string>>({});
-  const cn = lang === 'cn';
-  const bindings = Object.entries(entry.node.inputs || {});
-  useEffect(() => {
-    setDrafts(
-      Object.fromEntries(
-        bindings.map(([name, binding]) => {
-          const rate = portInput(binding).desired_rate_hz;
-          return [
-            name,
-            {
-              min: rate?.min === undefined ? '' : String(rate.min),
-              max: rate?.max === undefined ? '' : String(rate.max),
-            },
-          ];
-        }),
-      ),
-    );
-    setError({});
-  }, [entry.node.inputs]);
-  const commit = (name: string): void => {
-    const draft = drafts[name];
-    if (!draft) return;
-    const min = draft.min.trim() ? Number(draft.min) : undefined;
-    const max = draft.max.trim() ? Number(draft.max) : undefined;
-    if (
-      (min !== undefined && (!Number.isFinite(min) || min <= 0)) ||
-      (max !== undefined && (!Number.isFinite(max) || max <= 0)) ||
-      (min !== undefined && max !== undefined && min > max)
-    ) {
-      setError((current) => ({
-        ...current,
-        [name]: cn
-          ? '期望频率必须为有限正数，且最小值不能大于最大值。'
-          : 'Desired rates must be finite and positive, with minimum no greater than maximum.',
-      }));
-      return;
-    }
-    setError((current) => ({ ...current, [name]: '' }));
-    onChange(name, {
-      ...(min === undefined ? {} : { min }),
-      ...(max === undefined ? {} : { max }),
-    });
-  };
-  return (
-    <section className="node-graph-port-rates">
-      <h3>{cn ? '输入端口期望频率' : 'Input port desired rates'}</h3>
-      {bindings.map(([name, binding]) => (
-        <CollapsibleFieldset key={name} title={name}>
-          <ul aria-label={cn ? '输入连接' : 'Input connections'}>
-            {' '}
-            {inputSources(binding).map((source) => {
-              const producer = entries.find((item) => item.path === source.node);
-              const rate = producer?.definition?.outputs.find(
-                (port) => port.name === source.output,
-              )?.frequency_hz;
-              return (
-                <li key={`${source.node}:${source.output}`}>
-                  {source.node}.{source.output} · {typeof rate === 'number' ? `${rate} Hz` : '—'}{' '}
-                  <button
-                    type="button"
-                    aria-label={`${COPY[lang].remove} ${name}`}
-                    onClick={() => onDisconnect(name, source.node, source.output)}
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {(['min', 'max'] as const).map((bound) => (
-            <label key={bound}>
-              {bound === 'min'
-                ? cn
-                  ? '期望最小值（Hz）'
-                  : 'Desired minimum (Hz)'
-                : cn
-                  ? '期望最大值（Hz）'
-                  : 'Desired maximum (Hz)'}
-              <ControlInput
-                type="number"
-                min="0"
-                step="any"
-                value={drafts[name]?.[bound] ?? ''}
-                onChange={(event) =>
-                  setDrafts((current) => ({
-                    ...current,
-                    [name]: { ...current[name], [bound]: event.target.value },
-                  }))
-                }
-                onBlur={() => commit(name)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') event.currentTarget.blur();
-                }}
-              />
-            </label>
-          ))}
-          {error[name] && (
-            <p role="alert" className="node-graph-error">
-              {error[name]}
-            </p>
-          )}
-        </CollapsibleFieldset>
-      ))}
-    </section>
-  );
-}
-
-function DispatcherPartsEditor({
-  entry,
-  entries,
-  lang,
-  onParts,
-}: {
-  entry: GraphNode;
-  entries: GraphNode[];
-  lang: Language;
-  onParts: (parts: DispatcherPart[]) => void;
-}): React.ReactElement {
-  const [nextHardware, setNextHardware] = useState('');
-  const selected = Array.isArray(entry.node.settings?.parts)
-    ? (entry.node.settings.parts as DispatcherPart[])
-    : [];
-  const partsSetting = entry.definition?.settings.find((setting) => setting.name === 'parts');
-  const minimum = partsSetting?.min_items;
-  const maximum = partsSetting?.max_items;
-  const atCapacity = maximum !== undefined && selected.length >= maximum;
-  const instance = entry.path.split('/')[1];
-  const hardware = entries.filter(
-    (candidate) =>
-      candidate.path.startsWith(`eos/${instance}/hardware/`) &&
-      candidate.definition?.inputs.some((port) => port.data_class === 'command'),
-  );
-  const claimedElsewhere = new Set(
-    entries
-      .filter(
-        (candidate) => candidate.path !== entry.path && dispatcherBindings(candidate).length > 0,
-      )
-      .flatMap((candidate) => dispatcherBindings(candidate).map((part) => part.hardware_node)),
-  );
-  const available = hardware.filter(
-    (candidate) =>
-      !selected.some((part) => part.hardware_node === candidate.path) &&
-      !claimedElsewhere.has(candidate.path),
-  );
-  const change = (index: number, update: Partial<DispatcherPart>): void =>
-    onParts(selected.map((part, position) => (position === index ? { ...part, ...update } : part)));
-  return (
-    <section className="node-graph-binding">
-      <h3>{lang === 'cn' ? '硬件部件端口' : 'Hardware part ports'}</h3>
-      <p>
-        {lang === 'cn'
-          ? '每个硬件节点只能由一个 Dispatcher 拥有；端口继承硬件命令输入的数据契约。'
-          : 'One Dispatcher owns each hardware node; ports inherit its command input data contract.'}
-      </p>
-      {(minimum !== undefined || maximum !== undefined) && (
-        <small className="node-graph-setting__metadata">
-          {minimum ?? 0}…{maximum ?? '∞'} {lang === 'cn' ? '个部件' : 'parts'}
-        </small>
-      )}
-      {selected.map((part, index) => {
-        const candidate = hardware.find((item) => item.path === part.hardware_node);
-        const commands =
-          candidate?.definition?.inputs.filter((port) => port.data_class === 'command') || [];
-        return (
-          <fieldset key={`${index}:${part.hardware_node}`}>
-            <legend>{part.port || `${index + 1}`}</legend>
-            <label>
-              {lang === 'cn' ? '端口名称' : 'Port name'}
-              <input
-                value={part.port}
-                onChange={(event) => change(index, { port: event.target.value.toLowerCase() })}
-              />
-            </label>
-            <label>
-              {lang === 'cn' ? '硬件节点' : 'Hardware node'}
-              <select
-                value={part.hardware_node}
-                onChange={(event) => {
-                  const chosen = hardware.find((item) => item.path === event.target.value);
-                  onParts(
-                    selected.map((item, position) =>
-                      position === index
-                        ? {
-                            ...item,
-                            hardware_node: event.target.value,
-                            hardware_input:
-                              chosen?.definition?.inputs.find(
-                                (port) => port.data_class === 'command',
-                              )?.name || '',
-                          }
-                        : item,
-                    ),
-                  );
-                }}
-              >
-                <option value="">—</option>
-                {hardware
-                  .filter(
-                    (item) =>
-                      item.path === part.hardware_node ||
-                      (!selected.some((other) => other.hardware_node === item.path) &&
-                        !claimedElsewhere.has(item.path)),
-                  )
-                  .map((item) => (
-                    <option key={item.path} value={item.path}>
-                      {item.path}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              {lang === 'cn' ? '命令输入' : 'Command input'}
-              <select
-                value={part.hardware_input}
-                onChange={(event) => change(index, { hardware_input: event.target.value })}
-              >
-                {commands.map((port) => (
-                  <option key={port.name} value={port.name}>
-                    {port.name} · {port.data_type}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={() => onParts(selected.filter((_, position) => position !== index))}
-            >
-              {lang === 'cn' ? '移除部件' : 'Remove part'}
-            </button>
-          </fieldset>
-        );
-      })}
-      <label>
-        {lang === 'cn' ? '选择硬件部件' : 'Choose hardware part'}
-        <select
-          value={available.some((item) => item.path === nextHardware) ? nextHardware : ''}
-          onChange={(event) => setNextHardware(event.target.value)}
-        >
-          <option value="">—</option>
-          {available.map((item) => (
-            <option key={item.path} value={item.path}>
-              {item.path}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button
-        type="button"
-        disabled={atCapacity || !available.some((item) => item.path === nextHardware)}
-        onClick={() => {
-          const target = available.find((item) => item.path === nextHardware);
-          const input = target?.definition?.inputs.find((port) => port.data_class === 'command');
-          if (!target || !input) return;
-          const base = target.node.id.replace(/[^a-z0-9_-]/g, '_');
-          let port = base;
-          for (let index = 2; selected.some((part) => part.port === port); index += 1)
-            port = `${base.slice(0, 45)}_${index}`;
-          onParts([...selected, { port, hardware_node: target.path, hardware_input: input.name }]);
-          setNextHardware('');
-        }}
-      >
-        {lang === 'cn' ? '添加部件端口' : 'Add part port'}
-      </button>
-    </section>
-  );
-}
-
-function NodeInspector({
-  entry,
-  graph,
-  onGraphChange,
-  entries,
-  dataTypes,
-  lang,
-  options,
-  optionsCurrent = true,
-  optionsFailed = false,
-  adapterPreviewAvailable = false,
-  runId,
-  activeRevision,
-  currentRun,
-  onChange,
-  onParts,
-  onPart,
-  onBind,
-  onRename,
-  onRemove,
-  profileTools,
-  liveInfo,
-  readOnly,
-}: {
-  entry: GraphNode;
-  graph: NodeGraph;
-  onGraphChange: (edit: (graph: NodeGraph) => NodeGraph) => void;
-  entries: GraphNode[];
-  dataTypes: DataTypeDefinition[];
-  lang: Language;
-  options: NodeOptions | null;
-  optionsCurrent?: boolean;
-  optionsFailed?: boolean;
-  adapterPreviewAvailable?: boolean;
-  runId: string | null;
-  activeRevision: string | null;
-  currentRun: boolean;
-  onChange: (change: Partial<NodeInstance>) => void;
-  onParts?: (parts: DispatcherPart[]) => void;
-  onPart?: (binding: PartBinding) => void;
-  onBind: (target: string) => void;
-  onRename: (id: string) => void;
-  onRemove: () => void;
-  profileTools: React.ReactNode;
-  liveInfo?: React.ReactNode;
-  readOnly: boolean;
-}): React.ReactElement {
-  const copy = COPY[lang];
-  const [id, setId] = useState(entry.node.id);
-  const extensionSupport = entry.definition ? nodeExtensionSupport(entry.definition) : null;
-  const bindingTarget =
-    entries.find((target) => {
-      const value = target.node.inputs?.command;
-      return value && inputSources(value).some((source) => source.node === entry.path);
-    })?.path || '';
-  useEffect(() => setId(entry.node.id), [entry.path, entry.node.id]);
-  return (
-    <article className="node-graph-inspector workbench-article">
-      <header className="workbench-article__intro">
-        <h1>{entry.node.label || entry.node.id}</h1>
-        <p>
-          {entry.definition?.description ||
-            (lang === 'cn'
-              ? '当前目录没有定义说明。'
-              : 'No definition description in this catalog.')}
-        </p>
-      </header>
-      <section
-        className="node-graph-profile-info workbench-article__group"
-        aria-label={lang === 'cn' ? '节点信息' : 'Node information'}
-      >
-        {extensionSupport?.error && (
-          <p role="alert" className="node-graph-error">
-            {extensionSupport.error}
-          </p>
-        )}
-        {(entry.definition?.lifecycle === 'adapter' ||
-          entry.definition?.settings.some((field) => field.selector)) &&
-          !optionsCurrent && (
-            <p role={optionsFailed ? 'alert' : 'status'}>
-              {optionsFailed
-                ? lang === 'cn'
-                  ? '选项刷新失败。请检查拥有方服务并刷新。'
-                  : 'Choice refresh failed. Check the owner service and refresh.'
-                : lang === 'cn'
-                  ? '选项正在刷新；旧选项暂不可用。'
-                  : 'Refreshing choices; previous choices are temporarily unavailable.'}
-            </p>
-          )}
-        <NodeIdentity entry={entry} lang={lang} />
-        <p>
-          <strong>{copy.lifecycle}:</strong> {entry.definition?.lifecycle || '—'}
-        </p>
-        <MissingEndpointNotice entry={entry} lang={lang} />
-        <NodeEndpointDetails entry={entry} lang={lang} />
-        {currentRun && runId && activeRevision && (
-          <NodeEndpointAvailability
-            key={JSON.stringify([entry.path, runId, activeRevision])}
-            path={entry.path}
-            runId={runId}
-            revision={activeRevision}
-            lang={lang}
-          />
-        )}
-        <NodeProfileInfo entry={entry} dataTypes={dataTypes} lang={lang} />
-        {liveInfo}
-      </section>
-      <fieldset
-        className="node-graph-readonly-fieldset node-graph-profile-settings workbench-article__section"
-        disabled={readOnly}
-        aria-label={copy.settings}
-      >
-        <h2>{copy.settings}</h2>
-        <CollapsibleFieldset title={lang === 'cn' ? '节点标识' : 'Node identity'}>
-          <label>
-            {copy.id}
-            <input
-              value={id}
-              onChange={(event) => setId(event.target.value.toLowerCase())}
-              onBlur={() => {
-                if (id !== entry.node.id) onRename(id.trim());
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }}
-            />
-          </label>
-          <label>
-            {copy.label}
-            <input
-              value={entry.node.label}
-              onChange={(event) => onChange({ label: event.target.value })}
-            />
-          </label>
-          <label>
-            {lang === 'cn' ? '实例描述' : 'Instance description'}
-            <textarea
-              rows={2}
-              value={entry.node.description}
-              onChange={(event) => onChange({ description: event.target.value })}
-            />
-          </label>
-        </CollapsibleFieldset>
-        <CollapsibleFieldset title={copy.capabilities}>
-          <div className="node-graph-capabilities">
-            {entry.definition?.capabilities.map((capability) => (
-              <ToggleButton
-                label={capability}
-                key={capability}
-                checked={entry.node.capabilities?.includes(capability) || false}
-                onChange={(checked) =>
-                  onChange({
-                    capabilities: checked
-                      ? [...(entry.node.capabilities || []), capability]
-                      : (entry.node.capabilities || []).filter((item) => item !== capability),
-                  })
-                }
-              />
-            ))}
-          </div>
-        </CollapsibleFieldset>
-        {/^(?:eos\.dispatcher|isos\.eos_dispatcher)\.primitive_/.test(entry.node.node_type) && (
-          <section className="node-graph-binding">
-            <h3>{lang === 'cn' ? '原语绑定' : 'Primitive binding'}</h3>
-            <p className="node-graph-card__command-route">
-              {lang === 'cn'
-                ? 'UI → EOS · 直接类型化命令，经 EOS Dispatcher 准入；此控制端点不是图端口。'
-                : 'UI → EOS · direct typed command through EOS Dispatcher admission; this control endpoint is not a graph port.'}
-            </p>
-            <p>
-              {options?.primitive_bindings.find(
-                (option) => option.node_type === entry.node.node_type,
-              )?.reason || ''}
-            </p>
-            <label>
-              {lang === 'cn' ? '目标硬件' : 'Target hardware'}
-              <select value={bindingTarget} onChange={(event) => onBind(event.target.value)}>
-                <option value="">—</option>
-                {bindingTarget &&
-                  !options?.targets.some((target) => target.path === bindingTarget) && (
-                    <option value={bindingTarget}>{bindingTarget}</option>
-                  )}
-                {options?.targets
-                  .filter(
-                    (target) =>
-                      target.device_kind ===
-                      (entry.node.node_type.includes('_base') ? 'base' : 'manipulator'),
-                  )
-                  .map((target) => (
-                    <option key={target.path} value={target.path} disabled={!target.available}>
-                      {target.path}
-                      {target.available ? '' : ` — ${target.reason || 'unavailable'}`}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            {!options && (
-              <p role="status">
-                {lang === 'cn' ? '节点选项服务不可用' : 'Node options service unavailable'}
-              </p>
-            )}
-          </section>
-        )}
-
-        {!!entry.definition?.settings.length && (
-          <section
-            className="node-graph-settings-fields"
-            aria-label={lang === 'cn' ? '节点参数' : 'Node parameters'}
-          >
-            <h3>{lang === 'cn' ? '节点参数' : 'Node parameters'}</h3>
-            {entry.definition.settings
-              .filter(
-                (field) =>
-                  !(isMultiDispatcher(entry.node.node_type) && field.name === 'parts') &&
-                  !(
-                    entry.node.node_type === partNodeType &&
-                    ['hardware_node', 'hardware_input', 'input_mode', 'directions'].includes(
-                      field.name,
-                    )
-                  ),
-              )
-              .map((field) => {
-                const group = settingOptionGroup(options, entry.path, field.name);
-                const update = (value: unknown): void => {
-                  const settings = { ...entry.node.settings };
-                  if (value === undefined) delete settings[field.name];
-                  else settings[field.name] = value;
-                  onChange({ settings });
-                };
-                const authored = entry.node.settings?.[field.name];
-                const value = authored === undefined ? field.default : authored;
-                const structured = [
-                  'object',
-                  'string_table',
-                  'array',
-                  'object_array',
-                  'endpoint',
-                ].includes(field.data_type);
-                const defaultNote =
-                  field.default === undefined || structured
-                    ? undefined
-                    : `${lang === 'cn' ? '默认值' : 'Default'} ${settingValue(field.default, field.data_type)}`;
-                const browserInput = field.selector?.provider === 'ui';
-                if (group && !browserInput)
-                  return (
-                    <CatalogSelector
-                      key={field.name}
-                      disabled={!optionsCurrent}
-                      group={group}
-                      pin={entry.node.package}
-                      help={[defaultNote, field.description].filter(Boolean).join(' · ')}
-                      label={field.name}
-                      value={String(value ?? '')}
-                      lang={lang}
-                      onChange={(next) => {
-                        if (next || !field.required) update(next || undefined);
-                      }}
-                    />
-                  );
-                if (field.selector)
-                  return (
-                    <div key={field.name} className="node-graph-catalog-selector">
-                      {value !== null && typeof value === 'object' ? (
-                        <>
-                          <strong>{field.name}</strong>
-                          <ConfigValues value={value} />
-                        </>
-                      ) : (
-                        <label>
-                          {field.name}
-                          <input disabled value={value == null ? '' : String(value)} />
-                        </label>
-                      )}
-                      {defaultNote && <small>{defaultNote}</small>}
-                      {field.description && <small>{field.description}</small>}
-                      <p role={browserInput ? 'alert' : 'status'} className="node-graph-error">
-                        {browserInput
-                          ? lang === 'cn'
-                            ? '当前图不支持浏览器输入选择器。'
-                            : 'Browser input selectors are unsupported by the current graph.'
-                          : lang === 'cn'
-                            ? '此节点的可用选项尚未就绪。请检查拥有方服务，然后刷新选项。'
-                            : 'Options for this node are unavailable. Check the owner service, then refresh options.'}
-                      </p>
-                    </div>
-                  );
-                const editor = (
-                  <SettingEditor
-                    key={field.name}
-                    lang={lang}
-                    name={field.name}
-                    dataType={field.data_type}
-                    required={field.required}
-                    description={field.description}
-                    unit={field.unit}
-                    min={field.min}
-                    max={field.max}
-                    minItems={field.min_items}
-                    maxItems={field.max_items}
-                    itemsSchema={field.items_schema}
-                    choices={field.choices}
-                    presentation={extensionSupport?.presentation[field.name]}
-                    constraints={extensionSupport?.constraints[field.name]}
-                    defaultValue={field.default}
-                    value={field.data_type === 'object' ? authored : structured ? value : authored}
-                    onChange={update}
-                  />
-                );
-                return editor;
-              })}
-          </section>
-        )}
-        {entry.node.node_type === partNodeType && onPart && (
-          <CollapsibleFieldset title={lang === 'cn' ? '部件配置' : 'Part configuration'}>
-            <PartBindingEditor entry={entry} entries={entries} lang={lang} onChange={onPart} />
-          </CollapsibleFieldset>
-        )}
-        {isMultiDispatcher(entry.node.node_type) && onParts && (
-          <DispatcherPartsEditor entry={entry} entries={entries} lang={lang} onParts={onParts} />
-        )}
-        {entry.definition?.lifecycle === 'adapter' && (
-          <CollapsibleFieldset title={lang === 'cn' ? '硬件配置' : 'Hardware configuration'}>
-            <HardwareFields
-              node={entry.node}
-              path={entry.path}
-              definition={entry.definition}
-              options={options}
-              optionsCurrent={optionsCurrent}
-              adapterPreviewAvailable={adapterPreviewAvailable}
-              lang={lang}
-              onChange={onChange}
-            />
-          </CollapsibleFieldset>
-        )}
-        {profileTools}
-        <NodeProfileFields
-          entry={entry}
-          graph={graph}
-          lang={lang}
-          onChange={onChange}
-          onGraphChange={onGraphChange}
-          writerSizing={entry.node.node_type === poolWriterType}
-        />
-        <button type="button" className="node-graph-remove" onClick={onRemove}>
-          {copy.remove}
-        </button>
-      </fieldset>
-    </article>
-  );
-}
-
 export function NodeGraphManager({
   monitor,
   settings,
@@ -1711,7 +856,7 @@ export function NodeGraphManager({
     setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes }));
   };
   const savePoolGraph = async (): Promise<void> => {
-    if (!graph || busy || !currentGraphFormat) return;
+    if (!graph || busy || !currentGraphFormat || edgeInputInvalid) return;
     setBusy(true);
     try {
       if (layoutOnlySave) {
@@ -2305,7 +1450,6 @@ export function NodeGraphManager({
   const inspectEdge = (event: React.MouseEvent, edge: Edge): void => {
     event.preventDefault();
     event.stopPropagation();
-    setEdgeInputInvalid(false);
     setSelectedEdge(edge.id);
     setSelected([]);
     setInspectorTarget('edge');
@@ -2776,7 +1920,7 @@ export function NodeGraphManager({
       types,
     ],
   );
-  const edges = useMemo<Edge[]>(
+  const edges = useMemo(
     () =>
       entries.flatMap((entry) =>
         Object.entries(entry.node.inputs || {}).flatMap(([input, sources]) => {
@@ -2786,13 +1930,7 @@ export function NodeGraphManager({
               .find((candidate) => candidate.path === source.node)
               ?.definition?.outputs.find((item) => item.name === source.output);
             const admitted = validationCurrent
-              ? validatedEdges.find(
-                  (candidate) =>
-                    candidate.source === source.node &&
-                    candidate.output === source.output &&
-                    candidate.target === entry.path &&
-                    candidate.input === input,
-                )
+              ? validatedSource(validatedEdges, entry.path, input, source)
               : undefined;
             const visual = interfaceVisual(
               port,
@@ -2806,7 +1944,7 @@ export function NodeGraphManager({
               sourceHandle: `out:${source.output}`,
               target: entry.path,
               targetHandle: `in:${input}`,
-              data: { inputIndex, inputCount: sourceList.length },
+              data: { inputIndex, inputCount: sourceList.length, source, admitted, input },
             };
             const destinationType = entry.definition?.inputs.find(
               (item) => item.name === input,
@@ -2987,7 +2125,7 @@ export function NodeGraphManager({
         className="icon-only"
         aria-label={lang === 'cn' ? '保存当前图' : 'Save current graph'}
         title={lang === 'cn' ? '保存当前图' : 'Save current graph'}
-        disabled={busy || !currentGraphFormat}
+        disabled={busy || !currentGraphFormat || edgeInputInvalid}
         onClick={() => void savePoolGraph()}
       >
         <Save aria-hidden="true" />
@@ -3489,7 +2627,7 @@ export function NodeGraphManager({
                     )}
                     {controlTab === 'graph' && visibleInspectorTarget === 'edge' && edgeDetail ? (
                       <>
-                        <EdgeIdlPanel
+                        <EdgeInspector
                           key={edgeDetail.id}
                           edge={edgeDetail}
                           entries={entries}
@@ -3498,6 +2636,23 @@ export function NodeGraphManager({
                           validated={validationCurrent}
                           processStatus={processStatus}
                           lang={lang}
+                          qos={{
+                            source: edgeDetail.data.source,
+                            authority: edgeDetail.data.admitted,
+                            current: validationCurrent,
+                            readOnly,
+                            onInvalidChange: setEdgeInputInvalid,
+                            onChange: (change) =>
+                              edit((current) =>
+                                updateEdgeQos(
+                                  current,
+                                  edgeDetail.target,
+                                  edgeDetail.data.input,
+                                  edgeDetail.data.inputIndex,
+                                  change,
+                                ),
+                              ),
+                          }}
                         />
                         <button
                           type="button"
@@ -3520,7 +2675,7 @@ export function NodeGraphManager({
                         </button>
                       </>
                     ) : controlTab === 'graph' && visibleInspectorTarget === 'node' && chosen ? (
-                      <NodeInspector
+                      <GraphInspector
                         key={chosen.path}
                         graph={graph!}
                         onGraphChange={edit}
@@ -3544,43 +2699,8 @@ export function NodeGraphManager({
                           processStatus.active_revision === revision &&
                           processStatus.saved_revision === revision
                         }
-                        onPart={(binding) => {
-                          try {
-                            edit((current) => setPartBinding(current, chosen.path, binding, types));
-                            setMessage('');
-                          } catch (error) {
-                            setMessage(
-                              error instanceof Error ? error.message : String(error),
-                              true,
-                            );
-                          }
-                        }}
-                        onParts={(parts) => {
-                          try {
-                            edit((current) =>
-                              setDispatcherParts(current, chosen.path, parts, types),
-                            );
-                            setMessage('');
-                          } catch (error) {
-                            setMessage(
-                              error instanceof Error ? error.message : String(error),
-                              true,
-                            );
-                          }
-                        }}
-                        onBind={(target) => {
-                          try {
-                            edit((current) =>
-                              bindPrimitiveTarget(current, types, chosen.path, target),
-                            );
-                            setMessage('');
-                          } catch (error) {
-                            setMessage(
-                              error instanceof Error ? error.message : String(error),
-                              true,
-                            );
-                          }
-                        }}
+                        types={types}
+                        onEditMessage={setMessage}
                         onChange={(change) =>
                           edit((current) => updateNode(current, chosen.path, change))
                         }
@@ -3620,89 +2740,11 @@ export function NodeGraphManager({
                             </CollapsibleFieldset>
                           )
                         }
-                        profileTools={
-                          <>
-                            <CollapsibleFieldset title={lang === 'cn' ? '图平面' : 'Graph plane'}>
-                              <label>
-                                {lang === 'cn' ? '移动到平面' : 'Move to plane'}
-                                <select
-                                  value={planes[chosen.path] ?? 'main'}
-                                  onChange={(event) => {
-                                    const destination = event.target.value as GraphPlane;
-                                    if (assignPlane(chosen.path, destination))
-                                      openPlane(destination);
-                                  }}
-                                >
-                                  {graphPlanes.map((item) => (
-                                    <option value={item} key={item}>
-                                      {planeLabel(item, lang)}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                            </CollapsibleFieldset>
-                            <PortRateEditor
-                              entry={chosen}
-                              entries={entries}
-                              lang={lang}
-                              onDisconnect={(input, source, output) =>
-                                edit((current) =>
-                                  disconnectInput(current, chosen.path, input, source, output),
-                                )
-                              }
-                              onChange={(input, rate) =>
-                                edit((current) =>
-                                  updateDesiredRate(current, chosen.path, input, rate),
-                                )
-                              }
-                            />
-                            {chosen.node.node_type === poolWriterType && (
-                              <CollapsibleFieldset
-                                title={lang === 'cn' ? '池写入配置' : 'Pool writer configuration'}
-                              >
-                                <PoolWriterEditor
-                                  key={chosen.path}
-                                  entry={chosen}
-                                  pools={
-                                    graph?.eos_instances?.[chosen.path.split('/')[1]]?.pools || {}
-                                  }
-                                  lang={lang}
-                                  disabled={readOnly}
-                                  budget={
-                                    graph?.eos_instances?.[chosen.path.split('/')[1]]
-                                      ?.pool_budget_bytes
-                                  }
-                                  recommendedBytes={
-                                    dataTypes.find(
-                                      (type) =>
-                                        type.id === chosen.definition?.outputs[0]?.data_type,
-                                    )?.max_payload_bytes
-                                  }
-                                  onChange={(id: string, limits?: WriterPoolLimits) => {
-                                    try {
-                                      edit((current) =>
-                                        setWriterPool(
-                                          current,
-                                          chosen.path,
-                                          id,
-                                          types,
-                                          dataTypes,
-                                          limits,
-                                        ),
-                                      );
-                                      setMessage('');
-                                    } catch (error) {
-                                      setMessage(
-                                        error instanceof Error ? error.message : String(error),
-                                        true,
-                                      );
-                                    }
-                                  }}
-                                />
-                              </CollapsibleFieldset>
-                            )}
-                          </>
-                        }
+                        plane={planes[chosen.path] ?? 'main'}
+                        graphPlanes={graphPlanes}
+                        onMoveToPlane={(destination) => {
+                          if (assignPlane(chosen.path, destination)) openPlane(destination);
+                        }}
                       />
                     ) : controlTab === 'graph' &&
                       visibleInspectorTarget === 'multi' &&

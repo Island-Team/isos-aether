@@ -1,0 +1,10 @@
+.canvas-card {
+  --canvas-card-radius: 8px;
+  --canvas-card-surface: color-mix(
+    in srgb,
+    var(--canvas-card-accent, var(--primary)) 15%,
+    var(--bg-elevated)
+  );
+  border-radius: var(--canvas-card-radius);
+  color: var(--text);
+}

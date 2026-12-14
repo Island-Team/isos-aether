@@ -17,26 +17,27 @@ import {
   writePreferences,
   type AppPreferences,
 } from '@/components/isos/preferences';
+import { getIsosVersion, getProcessStatus, type ProcessStatus } from '@/services/isos/deployment';
 import {
-  getIsosVersion,
-  getProcessStatus,
+  subscribeSavedGraph,
   type NodeGraph,
   type NodeGraphDiagnostic,
-  type ProcessStatus,
 } from '@/services/isos/node-graph';
-import { subscribeSavedGraph } from '@/services/isos/saved-graph';
-import { stopDeploymentConverged } from '@/components/isos/deployment/deployment-control';
-import { stopFailureFeedback, stopReplyFeedback } from '@/components/isos/deployment/stop-feedback';
+import {
+  stopFailureFeedback,
+  stopReplyFeedback,
+} from '@/components/isos/deployment/deployment-feedback';
 import {
   beginRunStopFence,
   observeRunStopFence,
   settleRunStopFence,
+  stopDeploymentConverged,
   type RunStopFence,
-} from '@/components/isos/deployment/run-stop-fence';
+} from '@/components/isos/deployment/deployment-control';
 import '@/components/isos/workbench.scss';
-import '@/components/isos/graph/canvas-card.scss';
+import '@/styles/_canvas-card.scss';
 import type { Language } from '@/types';
-import { installBrowserErrorLogging } from '@/services/isos/browser-logs';
+import { installBrowserErrorLogging } from '@/services/isos/logs';
 import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
 import '@/styles/fonts.css';
 import '@/styles/global.scss';

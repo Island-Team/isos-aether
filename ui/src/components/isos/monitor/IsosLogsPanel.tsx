@@ -3,13 +3,12 @@ import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   getCurrentLogPage,
-  getProcessStatus,
   isCurrentLogPage,
   type CurrentLogPage,
   type LogLevel,
   type LogLine,
-  type ProcessStatus,
-} from '../../../services/isos/node-graph';
+} from '../../../services/isos/logs';
+import { getProcessStatus, type ProcessStatus } from '../../../services/isos/deployment';
 import { IsosApiError, resolveIsosApiOrigin } from '../../../services/isos/api-client';
 import { isosSocketUrl } from '../../../services/isos/transport';
 import type { Language } from '@/types';
@@ -22,11 +21,7 @@ import {
   validNodeFilter,
 } from './log-cursor-state';
 import './isos-logs-panel.scss';
-import {
-  logLevelColor,
-  readableLogParts,
-  visible as logText,
-} from '../../../services/isos/log-format';
+import { logLevelColor, readableLogParts, visible as logText } from '../../../services/isos/logs';
 
 const SOURCES = [
   'all',

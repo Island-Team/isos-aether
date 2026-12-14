@@ -2,12 +2,9 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import type {
-  GraphCatalogSnapshot,
-  InstalledPackage,
-  PackageCheckSelection,
-  ProcessStatus,
-} from '@/services/isos/node-graph';
+import type { GraphCatalogSnapshot } from '@/services/isos/node-graph';
+import type { InstalledPackage, PackageCheckSelection } from '@/services/isos/packages';
+import type { ProcessStatus } from '@/services/isos/deployment';
 
 const mocks = vi.hoisted(() => ({
   snapshot: vi.fn(),
@@ -22,13 +19,19 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/services/isos/node-graph', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/isos/node-graph')>()),
   getGraphCatalogSnapshot: mocks.snapshot,
+}));
+vi.mock('@/services/isos/deployment', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/isos/deployment')>()),
   getProcessStatus: mocks.status,
   getSystemHealth: mocks.health,
-  getInstalledPackages: mocks.inventory,
   getSetupStatus: mocks.setup,
   getCoreReadiness: mocks.readiness,
   controlProcesses: mocks.control,
   stopProcesses: mocks.stop,
+}));
+vi.mock('@/services/isos/packages', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/isos/packages')>()),
+  getInstalledPackages: mocks.inventory,
 }));
 vi.mock('@/components/isos/packages/PackageConfigPanel', () => ({
   PackageConfigPanel: ({

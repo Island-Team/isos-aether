@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 import type { TextMonitorSnapshot } from '../../../contract/isos/client/text-monitor.v0.2.0';
-import { logLevelColor, readableLogParts, visible } from '../services/isos/log-format';
+import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.9';
+import {
+  logLevelColor,
+  readableLogParts,
+  visible,
+  type CurrentLogPage,
+} from '../services/isos/logs';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { render, Box, Text, useApp, useInput } from 'ink';
 import WebSocket from 'ws';
 import { createIsosClient, isLoopbackOrigin, isosSocketUrl } from '../services/isos/transport';
-import type {
-  CoreReadiness,
-  CurrentLogPage,
-  ProcessStatus,
-  SetupStatus,
-} from '../services/isos/node-graph';
+import type { CoreReadiness, ProcessStatus, SetupStatus } from '../services/isos/deployment';
 
 type Locale = 'en' | 'cn';
 type View = 'home' | 'eos' | 'ei' | 'logs' | 'speech';
-import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.9';
 const words = {
   en: {
     title: 'IsOS',
