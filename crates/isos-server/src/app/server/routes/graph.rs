@@ -24,20 +24,41 @@ where
   .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?
 }
 
-pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult {
+#[derive(Deserialize)]
+pub(crate) struct NodeGraphQuery {
+  #[serde(default)]
+  include_catalog: bool,
+}
+
+pub(crate) async fn node_graph(
+  State(app): State<Arc<App>>,
+  headers: HeaderMap,
+  query: std::result::Result<Query<NodeGraphQuery>, axum::extract::rejection::QueryRejection>,
+) -> ApiResult {
   authorized(&app, &headers)?;
+  let Query(query) = query.map_err(|_| err(StatusCode::BAD_REQUEST, "invalid graph query"))?;
   process::validate_deployment_name(&app.deployment)
     .map_err(|error| internal_err(StatusCode::BAD_REQUEST, &error))?;
-  let pool_name = app.paths.bound_graph_name(&app.deployment);
-  let bytes = match fs::read(app.paths.node_graph_path(&app.deployment)) {
+  let (pool_name, path) = app.paths.bound_graph_file(&app.deployment);
+  let bytes = match fs::read(path) {
     Ok(bytes) => bytes,
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-      return ok(json!({
-          "revision":"",
-          "graph":crate::domain::graph::starter::draft_flat(&app.paths, &app.deployment)
-              .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?,
-          "read_only":false,"diagnostics":[],"warnings":[],"pool_name":pool_name,"missing_file":true
-      }));
+      let starter = crate::domain::graph::starter::draft(&app.paths, &app.deployment)
+        .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+      let graph = graph_contract::to_flat(&starter)
+        .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+      let mut data = json!({
+        "revision":"","graph":graph,"read_only":false,"diagnostics":[],"warnings":[],
+        "pool_name":pool_name,"missing_file":true
+      });
+      if query.include_catalog {
+        let catalog =
+          selected_catalog_read(app.paths.clone(), app.deployment.clone(), starter.clone())
+            .await
+            .ok();
+        data["selected_catalog"] = projected_catalog(&starter, catalog);
+      }
+      return ok(data);
     }
     Err(error) => return Err(internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error)),
   };
@@ -53,19 +74,18 @@ pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) 
       json!({"path":"/version","code":"unsupported_graph_version","message":"Opening requires a flat saved 0.2.2 graph"}),
     ));
   }
-  let saved = graph_contract::parse(&bytes)
-    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
-  if let Some(diagnostic) = graph_contract::version_diagnostic(&saved.value) {
-    return Err(diagnostic_failure(
+  if bytes.len() > graph_contract::MAX_GRAPH_BYTES {
+    return Err(internal_err(
       StatusCode::UNPROCESSABLE_ENTITY,
-      "saved graph version is unsupported",
-      json!(diagnostic),
+      &anyhow::anyhow!("node graph exceeds 1 MiB"),
     ));
   }
+  let graph = graph_contract::to_saved_internal(&public_graph)
+    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
   let (catalog, unavailable) = match selected_catalog_read(
     app.paths.clone(),
     app.deployment.clone(),
-    saved.value.clone(),
+    graph.clone(),
   )
   .await
   {
@@ -84,22 +104,35 @@ pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) 
       (None, Some(diagnostic))
     }
   };
-  let mut diagnostics: Vec<_> =
-    graph_contract::admission_diagnostic(&saved.value, catalog.as_ref())
-      .into_iter()
-      .map(|diagnostic| graph_apply::public_diagnostic(&diagnostic))
-      .collect();
+  let mut diagnostics: Vec<_> = graph_contract::admission_diagnostic(&graph, catalog.as_ref())
+    .into_iter()
+    .map(|diagnostic| graph_apply::public_diagnostic(&diagnostic))
+    .collect();
   diagnostics.extend(unavailable);
   let warnings = catalog
     .as_ref()
-    .map(|catalog| {
-      crate::domain::graph::edge_admission::missing_input_warnings(&saved.value, catalog)
-    })
+    .map(|catalog| crate::domain::graph::edge_admission::missing_input_warnings(&graph, catalog))
     .unwrap_or_default();
-  ok(
-    json!({"revision":saved.revision,"graph":public_graph,"pool_name":pool_name,"missing_file":false,
-    "read_only":!diagnostics.is_empty(),"diagnostics":diagnostics,"warnings":warnings}),
-  )
+  let mut data = json!({
+    "revision":graph_contract::revision(&bytes),"graph":public_graph,
+    "pool_name":pool_name,"missing_file":false,"read_only":!diagnostics.is_empty(),
+    "diagnostics":diagnostics,"warnings":warnings
+  });
+  if query.include_catalog {
+    data["selected_catalog"] = catalog
+      .filter(|_| diagnostics.is_empty())
+      .map(|catalog| catalog::public_catalog(catalog, graph["version"].as_str().unwrap_or("")))
+      .unwrap_or(Value::Null);
+  }
+  ok(data)
+}
+
+/// A starter has no stored diagnostics; project its catalog only when it admits the draft.
+fn projected_catalog(graph: &Value, catalog: Option<Value>) -> Value {
+  catalog
+    .filter(|catalog| graph_contract::admission_diagnostic(graph, Some(catalog)).is_none())
+    .map(|catalog| catalog::public_catalog(catalog, graph["version"].as_str().unwrap_or("")))
+    .unwrap_or(Value::Null)
 }
 
 pub(crate) async fn new_node_graph(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult {
@@ -141,11 +174,15 @@ mod new_graph_tests {
       paths,
       deployment: "default".into(),
     });
-    for _ in 0..2 {
-      let result = node_graph(State(app.clone()), HeaderMap::new())
-        .await
-        .unwrap()
-        .0;
+    for include_catalog in [false, true] {
+      let result = node_graph(
+        State(app.clone()),
+        HeaderMap::new(),
+        Ok(Query(NodeGraphQuery { include_catalog })),
+      )
+      .await
+      .unwrap()
+      .0;
       assert_eq!(result["data"]["revision"], graph_contract::revision(bytes));
       assert_eq!(
         result["data"]["graph"],
@@ -153,12 +190,55 @@ mod new_graph_tests {
       );
       assert_eq!(result["data"]["read_only"], true);
       assert_eq!(
+        result["data"].get("selected_catalog"),
+        include_catalog.then_some(&Value::Null)
+      );
+      assert_eq!(
         result["data"]["diagnostics"][0]["code"],
         "package_missing_file"
       );
       assert_eq!(result["data"]["diagnostics"][0]["version"], "source");
       assert_eq!(fs::read(app.paths.graph_pool_path("demo")).unwrap(), bytes);
     }
+  }
+
+  #[tokio::test]
+  async fn catalog_snapshot_returns_the_catalog_and_exact_bound_file() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = crate::app::config::Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+      qualification_projection: None,
+    };
+    paths.prepare().unwrap();
+    let mut graph: Value = serde_json::from_str(include_str!(
+      "../../../../../../config/graph-pool/demo.nodes.json"
+    ))
+    .unwrap();
+    graph["nodes"] = json!({});
+    let bytes = serde_json::to_vec(&graph).unwrap();
+    crate::app::config::atomic_write(&paths.graph_pool_path("snapshot"), &bytes).unwrap();
+    paths.bind_graph("default", "snapshot").unwrap();
+    let result = node_graph(
+      State(Arc::new(App {
+        paths,
+        deployment: "default".into(),
+      })),
+      HeaderMap::new(),
+      Ok(Query(NodeGraphQuery {
+        include_catalog: true,
+      })),
+    )
+    .await
+    .unwrap()
+    .0;
+    let data = &result["data"];
+    assert_eq!(data["pool_name"], "snapshot");
+    assert_eq!(data["revision"], graph_contract::revision(&bytes));
+    assert_eq!(data["graph"], graph);
+    assert_eq!(data["read_only"], false);
+    assert!(data["selected_catalog"]["types"].is_array());
   }
 
   #[tokio::test]

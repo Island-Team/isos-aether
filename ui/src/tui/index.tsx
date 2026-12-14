@@ -11,7 +11,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { render, Box, Text, useApp, useInput } from 'ink';
 import WebSocket from 'ws';
 import { createIsosClient, isLoopbackOrigin, isosSocketUrl } from '../services/isos/transport';
-import type { CoreReadiness, ProcessStatus, SetupStatus } from '../services/isos/deployment';
+import {
+  graphRunForRevision,
+  type CoreReadiness,
+  type ProcessStatus,
+  type SetupStatus,
+} from '../services/isos/deployment';
 
 type Locale = 'en' | 'cn';
 type View = 'home' | 'eos' | 'ei' | 'logs' | 'speech';
@@ -237,16 +242,11 @@ function App({
     };
   }, [origin]);
 
-  const runId = status?.run_id;
-  const revision = status?.active_revision;
-  const showSpeech =
-    view === 'speech' &&
-    !!runId &&
-    !!revision &&
-    revision === status?.saved_revision &&
-    status?.run_id_state === 'known' &&
-    (status?.state === 'running' ||
-      (status?.state === 'degraded' && status.data_admission_open === true));
+  const run =
+    view === 'speech' ? graphRunForRevision(status, status?.saved_revision, 'monitor') : null;
+  const runId = run?.runId;
+  const revision = run?.revision;
+  const showSpeech = run !== null;
   useEffect(() => {
     setSpeech(null);
     if (!showSpeech) return;

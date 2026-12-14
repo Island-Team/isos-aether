@@ -1,3 +1,4 @@
+import type { GraphRunIdentity } from '@/services/isos/deployment';
 import type { GraphPlane } from './graph-canvas-state';
 import { planeLabel } from './GraphPlanes';
 import { ToggleButton } from '@/components/ui/ToggleButton';
@@ -536,9 +537,7 @@ export function GraphInspector({
   optionsCurrent = true,
   optionsFailed = false,
   adapterPreviewAvailable = false,
-  runId,
-  activeRevision,
-  currentRun,
+  interactionRun,
   onChange,
   types,
   onEditMessage,
@@ -560,9 +559,7 @@ export function GraphInspector({
   optionsCurrent?: boolean;
   optionsFailed?: boolean;
   adapterPreviewAvailable?: boolean;
-  runId: string | null;
-  activeRevision: string | null;
-  currentRun: boolean;
+  interactionRun: GraphRunIdentity | null;
   onChange: (change: Partial<NodeInstance>) => void;
   types: NodeTypeDefinition[];
   onEditMessage: (text: string, error?: boolean) => void;
@@ -632,12 +629,12 @@ export function GraphInspector({
         </p>
         <MissingEndpointNotice entry={entry} lang={lang} />
         <NodeEndpointDetails entry={entry} lang={lang} />
-        {currentRun && runId && activeRevision && (
+        {interactionRun && (
           <NodeEndpointAvailability
-            key={JSON.stringify([entry.path, runId, activeRevision])}
+            key={JSON.stringify([entry.path, interactionRun.runId, interactionRun.revision])}
             path={entry.path}
-            runId={runId}
-            revision={activeRevision}
+            runId={interactionRun.runId}
+            revision={interactionRun.revision}
             lang={lang}
           />
         )}

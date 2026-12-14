@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyNodeGraph, validateNodeGraph, type NodeGraph } from '@/services/isos/node-graph';
-import { validatedApply } from '@/components/isos/graph/graph-validation';
+import { applyGraphPlan } from '@/components/isos/graph/graph-validation';
 
 vi.mock('@/services/isos/node-graph', () => ({
   validateNodeGraph: vi.fn(),
@@ -22,7 +22,7 @@ describe('IsOS Validate before Apply', () => {
     });
     const save = vi.fn();
     const seen = vi.fn();
-    expect((await validatedApply(graph, save, () => true, seen)).state).toBe('rejected');
+    expect((await applyGraphPlan({ draft: graph, save }, () => true, seen)).state).toBe('rejected');
     expect(seen).toHaveBeenCalledOnce();
     expect(save).not.toHaveBeenCalled();
     expect(applyNodeGraph).not.toHaveBeenCalled();
@@ -30,7 +30,8 @@ describe('IsOS Validate before Apply', () => {
 
   it('does not save when the draft changes during validation', async () => {
     const save = vi.fn();
-    expect((await validatedApply(graph, save, () => false, vi.fn())).state).toBe('stale');
+    const current = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false);
+    expect((await applyGraphPlan({ draft: graph, save }, current, vi.fn())).state).toBe('stale');
     expect(save).not.toHaveBeenCalled();
     expect(applyNodeGraph).not.toHaveBeenCalled();
   });
@@ -41,7 +42,9 @@ describe('IsOS Validate before Apply', () => {
       current = false;
       return saved;
     });
-    expect((await validatedApply(graph, save, () => current, vi.fn())).state).toBe('stale');
+    expect((await applyGraphPlan({ draft: graph, save }, () => current, vi.fn())).state).toBe(
+      'stale',
+    );
     expect(save).toHaveBeenCalledOnce();
     expect(applyNodeGraph).not.toHaveBeenCalled();
   });
@@ -56,9 +59,8 @@ describe('IsOS Validate before Apply', () => {
     vi.mocked(validateNodeGraph).mockResolvedValue(validation);
     vi.mocked(applyNodeGraph).mockResolvedValue({ revision: saved.revision, graph });
     const seen = vi.fn();
-    const result = await validatedApply(
-      graph,
-      async () => saved,
+    const result = await applyGraphPlan(
+      { draft: graph, save: async () => saved },
       () => true,
       seen,
     );
@@ -67,15 +69,29 @@ describe('IsOS Validate before Apply', () => {
     expect(applyNodeGraph).toHaveBeenCalledWith(saved.name, saved.revision);
   });
 
+  it('applies an exact saved revision without validating or rewriting the draft', async () => {
+    vi.mocked(applyNodeGraph).mockResolvedValue({ revision: saved.revision, graph });
+    const seen = vi.fn();
+    expect((await applyGraphPlan({ saved }, () => true, seen)).state).toBe('applied');
+    expect(validateNodeGraph).not.toHaveBeenCalled();
+    expect(seen).not.toHaveBeenCalled();
+    expect(applyNodeGraph).toHaveBeenCalledWith(saved.name, saved.revision);
+  });
+
+  it('uses a passing draft Check as the write guard and still calls manager Apply', async () => {
+    vi.mocked(applyNodeGraph).mockResolvedValue({ revision: saved.revision, graph });
+    const save = vi.fn(async () => saved);
+    const plan = { draft: graph, checked: true, save };
+    expect((await applyGraphPlan(plan, () => true, vi.fn())).state).toBe('applied');
+    expect(save).toHaveBeenCalledOnce();
+    expect(validateNodeGraph).not.toHaveBeenCalled();
+    expect(applyNodeGraph).toHaveBeenCalledWith(saved.name, saved.revision);
+  });
+
   it('propagates a manager revision rejection', async () => {
     vi.mocked(applyNodeGraph).mockRejectedValueOnce(new Error('revision conflict'));
     await expect(
-      validatedApply(
-        graph,
-        async () => saved,
-        () => true,
-        vi.fn(),
-      ),
+      applyGraphPlan({ draft: graph, save: async () => saved }, () => true, vi.fn()),
     ).rejects.toThrow('revision conflict');
     expect(applyNodeGraph).toHaveBeenCalledOnce();
   });

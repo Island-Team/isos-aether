@@ -482,52 +482,56 @@ export async function putGraphPoolEntry(
   return fromWireDocument(entry);
 }
 export function graphCatalogReadOnlyReason(snapshot: GraphCatalogSnapshot): string | null {
-  if (snapshot.graph.read_only)
-    return nodeGraphReadOnlyReason(snapshot.graph, snapshot.selected?.types || null);
   return (
-    snapshot.reason || nodeGraphReadOnlyReason(snapshot.graph, snapshot.selected?.types || null)
+    (!snapshot.graph.read_only && snapshot.reason) ||
+    nodeGraphReadOnlyReason(snapshot.graph, snapshot.selected?.types || null)
   );
+}
+
+/** A catalog snapshot may describe an active graph other than the opened pool file. */
+export function catalogSnapshotMatches(
+  snapshot: GraphCatalogSnapshot,
+  poolName: string,
+  revision: string,
+): boolean {
+  const { graph } = snapshot;
+  return graph.revision === revision && (!graph.pool_name || graph.pool_name === poolName);
 }
 export function getNodeTypes(): Promise<NodeTypeCatalog> {
   return request('/catalog/node-types');
 }
-export function getSelectedNodeTypes(): Promise<{
-  graph_revision: string;
-  catalog: NodeTypeCatalog;
-}> {
-  return request('/catalog/node-types/selected');
+interface CatalogGraphRead {
+  graph: NodeGraphDocument;
+  selected: NodeTypeCatalog | null;
 }
-/** One bounded retry handles Apply between graph and catalog reads without returning a mismatched selected catalog. */
-export async function getGraphCatalogSnapshot(): Promise<GraphCatalogSnapshot> {
-  const [global, initialGraph, initialSelected] = await Promise.all([
-    getNodeTypes().catch(() => null),
-    getNodeGraph(),
-    getSelectedNodeTypes()
-      .then((response) => ({ response, failed: false as const }))
-      .catch(() => ({ response: null, failed: true as const })),
-  ]);
-  let graph = initialGraph;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      if (attempt === 0 && initialSelected.failed) throw new Error('selected catalog unavailable');
-      const response = attempt === 0 ? initialSelected.response! : await getSelectedNodeTypes();
-      if (response.graph_revision === graph.revision)
-        return { graph, selected: response.catalog, global, reason: null };
-    } catch {
-      return {
-        graph,
-        selected: null,
-        global,
-        reason: 'Selected definition catalog is unavailable.',
-      };
-    }
-    if (attempt === 0) graph = await getNodeGraph();
-  }
+
+let catalogGraphInFlight: Promise<CatalogGraphRead> | undefined;
+
+function readCatalogGraph(): Promise<CatalogGraphRead> {
+  const current = request<GraphWireDocument & { selected_catalog: NodeTypeCatalog | null }>(
+    '/graph?include_catalog=true',
+  ).then(({ selected_catalog, ...document }) => ({
+    graph: fromWireDocument(document),
+    selected: selected_catalog ?? null,
+  }));
+  catalogGraphInFlight = current;
+  const clear = () => {
+    if (catalogGraphInFlight === current) catalogGraphInFlight = undefined;
+  };
+  void current.then(clear, clear);
+  return current;
+}
+
+/** The manager returns selected definitions from the same graph read and admission. */
+export async function getGraphCatalogSnapshot(
+  globalCatalog = getNodeTypes().catch(() => null),
+): Promise<GraphCatalogSnapshot> {
+  const [{ graph, selected }, global] = await Promise.all([readCatalogGraph(), globalCatalog]);
   return {
     graph,
-    selected: null,
+    selected,
     global,
-    reason: 'Selected definition catalog revision does not match the saved graph.',
+    reason: selected ? null : 'Selected definition catalog is unavailable.',
   };
 }
 /** Selected owner types describe the applied graph; global types remain available for package discovery. */
@@ -649,7 +653,10 @@ export function subscribeSavedGraph(
   const refresh = async (): Promise<void> => {
     const current = ++request;
     try {
-      const document = await getNodeGraph();
+      const pending =
+        !expectedRevision || expectedRevision === savedRevision ? catalogGraphInFlight : undefined;
+      // A status event announcing a newer revision starts its own fresh graph read.
+      const document = pending ? (await pending).graph : await getNodeGraph();
       if (!disposed && current === request) {
         graphAvailable = true;
         savedRevision = document.revision;

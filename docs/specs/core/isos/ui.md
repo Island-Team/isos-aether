@@ -132,6 +132,32 @@ Mirror the feature folders in `tests/ui/components/isos/`, keep API tests under 
 
 Workbench views share one runtime reader in `deployment-control.ts`. The graph editor records the saved file and revision together and uses one revision-checked write for Save, Apply, and Run. Layout-only saves use the layout revision. The settings inspector uses `SettingEditor.tsx` for ordinary catalog fields and keeps specialized editors for Dispatcher bindings and pool settings.
 
+## Lifecycle dependencies
+
+The lifecycle has a small directed acyclic graph of evidence dependencies. Build runs through the source build or release installation workflow. The browser observes its artifacts through the manager.
+
+```mermaid
+flowchart LR
+    B["Build or install"] --> C["Global catalog"]
+    B --> S["Saved graph + selected catalog"]
+    C --> E["Graph editor"]
+    S --> E
+    E --> D["Changed draft"]
+    D --> K["Draft Check"]
+    K --> W["Revision-checked save"]
+    W --> A["Manager Apply"]
+    S --> A
+    A --> L["Manager Run or Restart"]
+    L --> R["Observed run and revision"]
+    R --> M["Monitor"]
+    R --> I["Interact"]
+```
+
+- **Snapshot.** One manager read pairs the bound pool name, saved revision, graph, and selected catalog. The global catalog loads independently. A failed catalog read leaves the graph available for inspection and editing.
+- **Apply.** An unchanged named graph goes directly to Apply with its saved revision. A changed draft needs a passing Check before it is saved. Reuse a passing Check for the same draft generation and catalog scope. Apply verifies admission against the revision returned by Save. Layout has a separate revision.
+- **Launch.** Run or Restart consumes the applied revision. The manager still checks that its bound graph, build artifacts, verified package inputs, and generated configuration are current. These can change after Apply completes. Stop fences pending startup.
+- **Monitor and interact.** Resolve the selected known run against the exact saved and active revision once per view. Consumers keep their own visibility, data-admission, and port-permission rules. Commands and retained results carry the selected run identity. Refresh and retry update observations through a fresh pass through the graph.
+
 ## Verification
 
 From `ui/`, run `npm run typecheck`, `npm test`, and `npm run build`. The build verifies the local and hosted browser bundles and builds the TUI.
@@ -141,6 +167,8 @@ From `ui/`, run `npm run typecheck`, `npm test`, and `npm run build`. The build 
 The reuse pass reduced `ui/src/` from 77 to 74 files and removed 283 net source lines. It kept Workbench and Settings styling in one stylesheet and consolidated graph and deployment helpers in their service modules.
 
 The workflow refactor removed 144 net source lines and kept the file count at 74. All 422 UI tests passed, including shared status fallback and edits during a pending graph save. Both browser builds and the TUI build passed.
+
+**Lifecycle verification (2026-12-15).** `npm test` passed 425 tests, including the same-read snapshot, Check reuse, saved-revision Apply, and run identity checks. `npm run build` passed for both browser targets and the TUI. From the repository root, `cargo test --locked -p isos-server --bin isos app::server::routes::graph` passed 20 manager route tests.
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.source:zh]: <../../../../docs_cn/specs/core/isos/ui_cn.md>

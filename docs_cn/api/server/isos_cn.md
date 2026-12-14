@@ -308,6 +308,8 @@ IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/
 
 `GET /api/isos/v1/graph` 从绑定的图库文件读取 `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}`，不修改其字节。文件缺失时返回可编辑的平铺节点起始草稿、空修订和 `missing_file:true`。Apply 前先以图库名称保存。 `GET /api/isos/v1/graph/new` 读取所选配置目录的 `graph-pool/demo.nodes.json`，缺失时使用内嵌的纯软件演示。文件不可读、不安全、无效或有冲突时拒绝。
 
+`GET /api/isos/v1/graph?include_catalog=true` 还会返回同一次图读取与归属方准入得到的 `selected_catalog`。目录对象采用所选目录的公开投影，对应响应中的图库名称及修订；绑定文件缺失时，对应响应中的起始草稿。没有已准入的目录时，该字段为 `null`。选项为 false 或省略时不返回该字段。全局目录独立读取。
+
 `POST /api/isos/v1/graph/validate` 接受 `{schema_version, graph}`，返回 `{valid, diagnostics}`。`PUT /api/isos/v1/graph` 接受 `{schema_version, pool_name, revision}`，并返回已应用的 `{revision, graph, pool_name, warnings}`。修订必须等于命名图库文件的精确字节摘要。IsOS 验证节点路径、注册的所有者类型、静态连接、软件包锁定及所有者投影，发布生成配置，并把部署绑定到该图库文件。文件缺失返回 404；修订过期返回 409。
 
 本地 HTTP API 运行时，工作台 Apply 与 `isos apply <name>` 使用同一请求。CLI 提交 `isos graph check <name>` 记录的修订，工作台使用图池返回的已保存修订。下方载荷以 `demo` 为例。

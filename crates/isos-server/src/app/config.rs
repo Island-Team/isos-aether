@@ -933,13 +933,18 @@ impl Paths {
   }
 
   pub fn node_graph_path(&self, name: &str) -> PathBuf {
-    let path = self.graph_pool_path(&self.bound_graph_name(name));
+    self.bound_graph_file(name).1
+  }
+
+  pub(crate) fn bound_graph_file(&self, deployment: &str) -> (String, PathBuf) {
+    let pool_name = self.bound_graph_name(deployment);
+    let mut path = self.graph_pool_path(&pool_name);
     if fs::symlink_metadata(&path)
       .is_ok_and(|metadata| !metadata.file_type().is_file() || metadata.nlink() != 1)
     {
-      return self.config.join("graph-pool/.unsafe-graph.nodes.json");
+      path = self.config.join("graph-pool/.unsafe-graph.nodes.json");
     }
-    path
+    (pool_name, path)
   }
   pub fn graph_pool_path(&self, name: &str) -> PathBuf {
     self

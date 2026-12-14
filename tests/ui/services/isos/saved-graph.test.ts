@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { FlatNodeGraph } from '../../../../contract/isos/client/isos.v0.1.9';
 import type { RuntimeStatusListener, RuntimeStatusSnapshot } from '@/services/isos/deployment';
-import { subscribeSavedGraph } from '@/services/isos/node-graph';
+import { getGraphCatalogSnapshot, subscribeSavedGraph } from '@/services/isos/node-graph';
 
 const mocks = vi.hoisted(() => ({ graph: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() }));
 vi.mock('@/services/isos/api-client', () => ({ request: mocks.graph }));
@@ -110,4 +110,32 @@ it('recovers a failed initial graph read on visibility and retains periodic offl
   await vi.advanceTimersByTimeAsync(30000);
   expect(mocks.graph).toHaveBeenCalledTimes(3);
   expect(mocks.unsubscribe).toHaveBeenCalledOnce();
+});
+
+it('joins a pending catalog snapshot for initial state but reads a newly announced revision', async () => {
+  const changed = vi.fn();
+  const catalog = { types: [] };
+  let finish!: (value: unknown) => void;
+  mocks.graph.mockImplementation((path) => {
+    if (path === '/graph?include_catalog=true')
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    if (path === '/graph') return Promise.resolve(documentFor('b'));
+    throw new Error(path);
+  });
+  const pending = getGraphCatalogSnapshot(Promise.resolve(catalog));
+  const stop = subscribeSavedGraph(changed);
+  try {
+    expect(mocks.graph.mock.calls).toEqual([['/graph?include_catalog=true']]);
+    statusListener(statusFor('b'));
+    await flush();
+    expect(changed).toHaveBeenLastCalledWith({ revision: 'b', graph });
+    finish({ ...documentFor('a'), selected_catalog: catalog });
+    await pending;
+    expect(changed).toHaveBeenCalledOnce();
+    expect(mocks.graph.mock.calls).toEqual([['/graph?include_catalog=true'], ['/graph']]);
+  } finally {
+    stop();
+  }
 });

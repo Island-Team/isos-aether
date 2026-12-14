@@ -22,6 +22,32 @@ export type {
   StopTerminal,
 } from '../../../../contract/isos/client/isos.v0.1.9';
 
+export interface GraphRunIdentity {
+  runId: string;
+  revision: string;
+}
+
+/** Match a saved graph to its run. Monitor sessions can follow admitted degraded runs. */
+export function graphRunForRevision(
+  status: ProcessStatus | null,
+  revision: string | null | undefined,
+  purpose: 'monitor' | 'interaction',
+): GraphRunIdentity | null {
+  if (
+    !revision ||
+    !status?.run_id ||
+    status.run_id_state !== 'known' ||
+    status.saved_revision !== revision ||
+    status.active_revision !== revision
+  )
+    return null;
+  const observingDegraded =
+    purpose === 'monitor' && status.state === 'degraded' && status.data_admission_open === true;
+  return status.state === 'running' || observingDegraded
+    ? { runId: status.run_id, revision }
+    : null;
+}
+
 export function getProcessStatus(signal?: AbortSignal): Promise<ProcessStatus> {
   return request('/runtime/process-status', 'GET', undefined, signal);
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useUpdateNodeInternals, type NodeProps } from 'reactflow';
+import type { GraphRunIdentity } from '@/services/isos/deployment';
 import { type DataTypeDefinition } from '@/services/isos/node-graph';
 import { type Language } from '@/types';
 import { type GraphNode } from './node-graph-edits';
@@ -24,13 +25,14 @@ export interface FlowData {
   mirrored: boolean;
   lang: Language;
   dataTypes: DataTypeDefinition[];
-  currentRun?: boolean;
-  runId?: string | null;
-  activeRevision?: string | null;
+  interactionRun?: GraphRunIdentity | null;
   onSelect?: (path: string) => void;
 }
+const activationPending = ({ status }: ButtonActivationResult): boolean =>
+  status === 'accepted' || status === 'running';
+
 export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.ReactElement {
-  const { entry } = data;
+  const { entry, interactionRun } = data;
   const updateNodeInternals = useUpdateNodeInternals();
   useLayoutEffect(() => {
     updateNodeInternals(id);
@@ -48,10 +50,7 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
   const hoverTimer = useRef<number | null>(null);
   const pointerFocus = useRef(false);
   const cardRef = useRef<HTMLElement | null>(null);
-  const currentFence =
-    data.currentRun && data.runId && data.activeRevision
-      ? `${data.runId}:${data.activeRevision}`
-      : null;
+  const currentFence = interactionRun ? `${interactionRun.runId}:${interactionRun.revision}` : null;
   const currentFenceRef = useRef(currentFence);
   currentFenceRef.current = currentFence;
   const place = (x: number, y: number): void =>
@@ -117,8 +116,7 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
   const component = entry.node.package ? undefined : workbenchComponent(entry.definition);
   const buttonNode = component === 'button';
   const activate = async (): Promise<void> => {
-    if (!buttonNode || !data.currentRun || !data.runId || !data.activeRevision || pendingEvent)
-      return;
+    if (!buttonNode || !interactionRun || !currentFence || pendingEvent) return;
     let eventId: string;
     try {
       eventId = newEventId();
@@ -126,15 +124,16 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
       setEventError(data.lang === 'cn' ? '无法分配事件 ID。' : 'Could not allocate an event ID.');
       return;
     }
-    const fence = `${data.runId}:${data.activeRevision}`;
-    const query = {
+    const fence = currentFence;
+    const identity = {
       schema_version: '0.2.0' as const,
       source_node: entry.path,
-      run_id: data.runId,
-      active_revision: data.activeRevision,
-      event_id: eventId,
+      run_id: interactionRun.runId,
+      active_revision: interactionRun.revision,
     };
+    const query = { ...identity, event_id: eventId };
     const controller = new AbortController();
+    const current = () => !controller.signal.aborted && currentFenceRef.current === fence;
     eventPollAbort.current = controller;
     setSubmittedFence(fence);
     setPendingEvent(eventId);
@@ -144,15 +143,13 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
     setEventUncertain(false);
     try {
       let result = await sendButtonActivation({
-        schema_version: '0.2.0',
-        source_node: entry.path,
+        ...identity,
         output: 'activation',
         data_type: 'button_activation@v0.2',
-        run_id: data.runId,
-        active_revision: data.activeRevision,
         payload: { event_id: eventId, kind: 'activate' },
       });
-      if (currentFenceRef.current === fence) {
+      if (controller.signal.aborted) return;
+      if (current()) {
         setEventResult(result);
         if (result.status === 'outcome_unknown') setEventUncertain(true);
       } else {
@@ -162,29 +159,19 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
             : 'Run changed; the prior result is stale.',
         );
       }
-      for (
-        let attempt = 0;
-        attempt < 100 &&
-        ['accepted', 'running'].includes(result.status) &&
-        currentFenceRef.current === fence &&
-        !controller.signal.aborted;
-        attempt += 1
-      ) {
+      for (let attempt = 0; attempt < 100 && activationPending(result) && current(); attempt += 1) {
         await new Promise<void>((resolve) => window.setTimeout(resolve, 300));
-        if (controller.signal.aborted || currentFenceRef.current !== fence) break;
+        if (!current()) break;
         try {
           result = await getButtonActivationResult(query, controller.signal);
-          if (currentFenceRef.current === fence) setEventResult(result);
+          if (!current()) break;
+          setEventResult(result);
           if (result.status === 'outcome_unknown') setEventUncertain(true);
         } catch (error) {
           if (error instanceof IsosApiError && error.status < 500) throw error;
         }
       }
-      if (
-        ['accepted', 'running'].includes(result.status) &&
-        !controller.signal.aborted &&
-        currentFenceRef.current === fence
-      ) {
+      if (activationPending(result) && current()) {
         setEventUncertain(true);
         setEventError(
           data.lang === 'cn'
@@ -199,23 +186,21 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
         error.status < 500 &&
         error.code !== 'owner_outcome_unknown'
       );
-      if (uncertain && currentFenceRef.current === fence) {
-        for (
-          let attempt = 0;
-          attempt < 100 && !controller.signal.aborted && currentFenceRef.current === fence;
-          attempt += 1
-        ) {
+      if (uncertain) {
+        for (let attempt = 0; attempt < 100 && current(); attempt += 1) {
           try {
             const result = await getButtonActivationResult(query, controller.signal);
+            if (!current()) break;
             setEventResult(result);
             if (result.status === 'outcome_unknown') setEventUncertain(true);
-            if (!['accepted', 'running'].includes(result.status)) return;
+            if (!activationPending(result)) return;
           } catch (resultError) {
             if (resultError instanceof IsosApiError && resultError.status === 409) break;
           }
           await new Promise<void>((resolve) => window.setTimeout(resolve, 300));
         }
       }
+      if (controller.signal.aborted) return;
       setEventUncertain(uncertain);
       setEventError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -294,7 +279,7 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
             </small>
             <button
               type="button"
-              disabled={!data.currentRun || !!pendingEvent}
+              disabled={!interactionRun || !!pendingEvent}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation();

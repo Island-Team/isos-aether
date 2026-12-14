@@ -2,7 +2,11 @@ import { DescriptionFields } from '@/components/ui/StructuredValue';
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useEffect, useRef, useState } from 'react';
 import type { NodeGraph, NodeGraphDiagnostic } from '../../../services/isos/node-graph';
-import type { ProcessStatus } from '../../../services/isos/deployment';
+import {
+  graphRunForRevision,
+  type GraphRunIdentity,
+  type ProcessStatus,
+} from '../../../services/isos/deployment';
 import {
   decodeBinaryVisionFrame,
   getGraphVisionBindings,
@@ -32,19 +36,6 @@ export function graphVisionMonitors(entries: GraphNode[]): VisionMonitor[] {
     }));
 }
 
-function hasMonitorFence(status: ProcessStatus | null, revision: string): boolean {
-  return (
-    !!status &&
-    (status.state === 'running' ||
-      (status.state === 'degraded' && status.data_admission_open === true)) &&
-    status.run_id_state === 'known' &&
-    !!status.run_id &&
-    !!revision &&
-    revision === status.saved_revision &&
-    revision === status.active_revision
-  );
-}
-
 type Phase =
   | 'stopped'
   | 'inactive'
@@ -56,14 +47,14 @@ type Phase =
 function VisionNodeView({
   lang,
   monitor,
-  revision,
-  status,
+  run,
+  stopped,
   visible,
 }: {
   lang: Language;
   monitor: VisionMonitor;
-  revision: string;
-  status: ProcessStatus | null;
+  run: GraphRunIdentity | null;
+  stopped: boolean;
   visible: boolean;
 }): React.ReactElement {
   const copy =
@@ -137,8 +128,9 @@ function VisionNodeView({
   const retryCount = useRef(0);
   const imageRef = useRef('');
   const frameTimes = useRef<number[]>([]);
-  const current = visible && hasMonitorFence(status, revision);
-  const fence = current ? `${status?.run_id}:${revision}:${monitor.path}` : '';
+  const runId = run?.runId ?? '';
+  const revision = run?.revision ?? '';
+  const monitorPath = monitor.path;
   useEffect(() => {
     let disposed = false;
     let socket: WebSocket | null = null;
@@ -166,20 +158,19 @@ function VisionNodeView({
     clearImage();
     setBinding(null);
     setError('');
-    if (!current || !status?.run_id) {
+    if (!runId) {
       retryCount.current = 0;
-      setPhase(!visible || status?.state === 'stopped' ? 'stopped' : 'inactive');
+      setPhase(!visible || stopped ? 'stopped' : 'inactive');
       return () => {
         disposed = true;
       };
     }
-    const runId = status.run_id;
     setPhase('connecting');
     void (async () => {
       try {
         const catalog = await getGraphVisionBindings();
         if (disposed) return;
-        const matches = catalog.bindings.filter((item) => item.monitor_path === monitor.path);
+        const matches = catalog.bindings.filter((item) => item.monitor_path === monitorPath);
         if (catalog.run_id !== runId || catalog.revision !== revision || matches.length !== 1)
           throw new Error('graph_binding_unavailable');
         const binding: VisionBinding = matches[0];
@@ -191,7 +182,7 @@ function VisionNodeView({
         socket = ws;
         ws.onopen = () => {
           if (!disposed) {
-            ws.send(JSON.stringify({ monitor_path: monitor.path, run_id: runId, revision }));
+            ws.send(JSON.stringify({ monitor_path: monitorPath, run_id: runId, revision }));
           }
         };
         ws.onmessage = (event) => {
@@ -277,13 +268,15 @@ function VisionNodeView({
       socket?.close();
       clearImage();
     };
-  }, [fence, attempt, visible]);
+  }, [runId, revision, monitorPath, attempt, visible, stopped]);
   return (
     <section className="eos-vision__node" aria-label={monitor.label}>
       <CameraControl
         lang={lang}
-        capability={phase === 'receiving' && !binding?.single_frame ? binding?.control : undefined}
-        runId={status?.run_id || ''}
+        capability={
+          run && phase === 'receiving' && !binding?.single_frame ? binding?.control : undefined
+        }
+        runId={runId}
         revision={revision}
         uiPath={monitor.path}
         sourcePath={binding?.source_path || ''}
@@ -385,8 +378,8 @@ export function GraphVision({
   const observing = visible && tabVisible;
   const all = graph ? graphNodes(graph, []) : [];
   const monitors = graphVisionMonitors(all);
-  const selectedRun = hasMonitorFence(status, revision);
-  const current = observing && selectedRun;
+  const selectedRun = graphRunForRevision(status, revision, 'monitor');
+  const observedRun = observing ? selectedRun : null;
   const hasModel = all.some((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');
   const storageKey = monitorStorageKey(graph?.robot.id);
   const [localWindows, setLocalWindows] = useState<Record<string, boolean>>({});
@@ -416,9 +409,9 @@ export function GraphVision({
             content: (
               <ModelMonitor
                 lang={lang}
-                runId={status?.run_id}
+                runId={observedRun?.runId}
                 revision={revision}
-                visible={current}
+                visible={!!observedRun}
               />
             ),
           },
@@ -477,8 +470,8 @@ export function GraphVision({
         <VisionNodeView
           lang={lang}
           monitor={monitor}
-          revision={revision}
-          status={status}
+          run={observedRun}
+          stopped={status?.state === 'stopped'}
           visible={observing}
         />
       ),
@@ -527,9 +520,9 @@ export function GraphVision({
           lang={lang}
           storageKey={storageKey}
           bindings={bindings}
-          runId={status?.run_id}
+          runId={selectedRun?.runId}
           revision={revision}
-          active={selectedRun && status?.data_admission_open !== false}
+          active={!!selectedRun && status?.data_admission_open !== false}
           visible={observing}
         />
       )}

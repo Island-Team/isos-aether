@@ -29,6 +29,7 @@ import {
   GRAPH_VERSION,
   catalogTypeKey,
   combineNodeTypeCatalogs,
+  catalogSnapshotMatches,
   getGraphCatalogSnapshot,
   getNodeTypes,
   getGraphPool,
@@ -63,6 +64,7 @@ import {
 } from '@/services/isos/packages';
 import {
   getProcessStatus,
+  graphRunForRevision,
   getCoreReadiness,
   getCoreSetupIdentity,
   type CoreSetupIdentity,
@@ -125,7 +127,8 @@ import { browserLog } from '@/services/isos/logs';
 import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
 import {
   draftValidationStamp,
-  validatedApply,
+  graphApplyDiagnostics,
+  applyGraphPlan,
   validationDisplayIsCurrent,
   validationResponseIsCurrent,
   type DraftValidationStamp,
@@ -364,7 +367,9 @@ export function NodeGraphManager({
   const [redoStack, setRedoStack] = useState<NodeGraph[]>([]);
   const [diagnostics, setDiagnostics] = useState<NodeGraphDiagnostic[]>([]);
   const [warnings, setWarnings] = useState<NodeGraphDiagnostic[]>([]);
-  const [validationStamp, setValidationStamp] = useState<DraftValidationStamp | null>(null);
+  const [validationStamp, setValidationStamp] = useState<
+    (DraftValidationStamp & { passed: boolean; catalogGeneration: number }) | null
+  >(null);
   const [validatedEdges, setValidatedEdges] = useState<ValidatedEdge[]>([]);
   const clearValidation = useCallback(() => {
     setDiagnostics([]);
@@ -378,7 +383,13 @@ export function NodeGraphManager({
   const setMessage = (text: string, error = false): void => {
     publishUiMessage(text, error ? 'error' : 'info');
   };
-  const showApplyError = (error: unknown): void => {
+  const showApplyError = (error: unknown, generation: number): void => {
+    const diagnostics = graphApplyDiagnostics(error);
+    if (diagnostics.length && generation === editGeneration.current) {
+      clearValidation();
+      setDiagnostics(diagnostics);
+      setDiagnosticsOpen(true);
+    }
     const recorded =
       error instanceof IsosApiError &&
       error.code === 'generated_missing_input' &&
@@ -398,10 +409,10 @@ export function NodeGraphManager({
   const openedPoolFile = useRef(false);
   const openingCatalogRequest = useRef<number | null>(null);
   const graphForCatalog = useRef(graph);
-  const revisionForCatalog = useRef(revision);
+  const checkpointForCatalog = useRef(checkpoint);
   const noticeForCatalog = useRef(graphNotice);
   graphForCatalog.current = graph;
-  revisionForCatalog.current = revision;
+  checkpointForCatalog.current = checkpoint;
   noticeForCatalog.current = graphNotice;
   const [packageGeneration, setPackageGeneration] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -497,7 +508,8 @@ export function NodeGraphManager({
     },
     [],
   );
-  const dirty = Boolean(graph && JSON.stringify(graph) !== saved);
+  const draftKey = useMemo(() => (graph ? JSON.stringify(graph) : ''), [graph]);
+  const dirty = !!graph && draftKey !== saved;
   useEffect(() => {
     onMonitorGraphChange?.(graph ? { graph, revision: dirty ? '' : revision } : null);
   }, [graph, dirty, revision, onMonitorGraphChange]);
@@ -511,7 +523,9 @@ export function NodeGraphManager({
   const currentGraphFormat = graph?.version === GRAPH_VERSION;
   const readOnly = !currentGraphFormat;
   const layoutOnlySave = Boolean(poolName && !dirty && layoutDirty && currentGraphFormat);
-  const draftKey = graph ? JSON.stringify(graph) : '';
+  const isCheckCurrent = () =>
+    validationStamp?.catalogGeneration === catalogReloadRequest.current &&
+    validationDisplayIsCurrent(validationStamp, draftKey, editGeneration.current);
   const currentDraft = useRef(draftKey);
   currentDraft.current = draftKey;
   const nodeOptions = optionSnapshot?.draft === draftKey ? optionSnapshot.options : null;
@@ -530,7 +544,7 @@ export function NodeGraphManager({
     const requestId = ++optionRequest.current;
     if (!graph || readOnly || !visible) return;
     optionPendingRequest.current = requestId;
-    const draft = JSON.stringify(graph);
+    const draft = draftKey;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 35000);
     const timer = window.setTimeout(() => {
@@ -566,7 +580,7 @@ export function NodeGraphManager({
       if (optionPendingRequest.current === requestId) optionPendingRequest.current = null;
       optionRequest.current += 1;
     };
-  }, [graph, readOnly, packageGeneration, adapterCatalog, visible]);
+  }, [graph, draftKey, readOnly, packageGeneration, adapterCatalog, visible]);
   useEffect(() => {
     if (!visible || !optionsNeedRetry) return;
     const timer = window.setInterval(() => {
@@ -778,13 +792,8 @@ export function NodeGraphManager({
     snapshot: Awaited<ReturnType<typeof getGraphCatalogSnapshot>> | null,
     global = snapshot?.global || null,
   ): void => {
-    const active = snapshot?.graph;
     const matching =
-      snapshot &&
-      active?.revision === fileRevision &&
-      (!active.pool_name || active.pool_name === name)
-        ? snapshot
-        : null;
+      snapshot && catalogSnapshotMatches(snapshot, name, fileRevision) ? snapshot : null;
     const catalog = combineNodeTypeCatalogs(matching?.selected || null, global);
     const reason =
       (matching && graphCatalogReadOnlyReason(matching)) ||
@@ -794,6 +803,11 @@ export function NodeGraphManager({
       );
     setGraphNotice(reason);
     setCatalog(catalog);
+  };
+  const readPoolCatalog = async () => {
+    const global = getNodeTypes().catch(() => null);
+    const snapshot = await getGraphCatalogSnapshot(global).catch(() => null);
+    return { snapshot, global: snapshot ? snapshot.global : await global };
   };
   const loadPoolGraph = async (
     name: string,
@@ -831,15 +845,10 @@ export function NodeGraphManager({
       setGraphLoadError('');
       updatePoolCatalog(entry.name, entry.revision, entry.graph, null);
       openingCatalogRequest.current = requestId;
-      void getGraphCatalogSnapshot()
-        .then((snapshot) => {
+      void readPoolCatalog()
+        .then(({ snapshot, global }) => {
           if (requestId === catalogReloadRequest.current)
-            updatePoolCatalog(entry.name, entry.revision, entry.graph, snapshot);
-        })
-        .catch(async () => {
-          const global = await getNodeTypes().catch(() => null);
-          if (requestId === catalogReloadRequest.current)
-            updatePoolCatalog(entry.name, entry.revision, entry.graph, null, global);
+            updatePoolCatalog(entry.name, entry.revision, entry.graph, snapshot, global);
         })
         .finally(() => {
           if (openingCatalogRequest.current === requestId) openingCatalogRequest.current = null;
@@ -1085,6 +1094,7 @@ export function NodeGraphManager({
   refreshForCatalog.current = refresh;
   useEffect(() => {
     void (async () => {
+      let checkReadiness = true;
       try {
         const pool = await getGraphPool();
         setPoolEntries(pool.graphs);
@@ -1100,8 +1110,8 @@ export function NodeGraphManager({
           pool.graphs.find((entry) => entry.name === 'demo-mujoco')?.name ||
           pool.graphs[0]?.name;
         if (name) {
-          void refreshReadiness();
-          if (await loadPoolGraph(name)) {
+          checkReadiness = false;
+          if (await loadPoolGraph(name, true)) {
             if (remembered && remembered !== name)
               setFallbackNotice(
                 lang === 'cn'
@@ -1114,7 +1124,7 @@ export function NodeGraphManager({
       } catch {
         /* Try the active graph if the pool cannot be listed. */
       }
-      await refresh();
+      await refresh(false, checkReadiness);
     })();
   }, []);
   useEffect(() => {
@@ -1161,24 +1171,30 @@ export function NodeGraphManager({
       setOptionSnapshot(null);
       setAdapterCatalog(null);
       setPackageGeneration((value) => value + 1);
-      void getGraphCatalogSnapshot()
-        .then((snapshot) => {
+      const namedPool = openedPoolFile.current;
+      const read = namedPool
+        ? readPoolCatalog()
+        : getGraphCatalogSnapshot().then((snapshot) => ({ snapshot, global: snapshot.global }));
+      void read
+        .then(({ snapshot, global }) => {
           if (!catalogReloadIsCurrent(requestId, catalogReloadRequest.current)) return;
-          if (openedPoolFile.current && graphForCatalog.current) {
+          if (namedPool && graphForCatalog.current) {
             updatePoolCatalog(
-              layoutFileRef.current.name,
-              revisionForCatalog.current,
+              checkpointForCatalog.current.poolName,
+              checkpointForCatalog.current.revision,
               graphForCatalog.current,
               snapshot,
+              global,
             );
             return;
           }
+          if (!snapshot) return;
           const { graph: document } = snapshot;
           const catalog = combineNodeTypeCatalogs(snapshot.selected, snapshot.global);
           setCatalog(catalog);
           const currentGraph = catalogReloadGraph(
             document.revision,
-            revisionForCatalog.current,
+            checkpointForCatalog.current.revision,
             graphForCatalog.current,
             document.graph,
           );
@@ -1194,24 +1210,8 @@ export function NodeGraphManager({
                 : 'Saved graph revision changed. Reload before saving if the server reports a conflict.'),
           );
         })
-        .catch(async (error: unknown) => {
+        .catch((error: unknown) => {
           if (!catalogReloadIsCurrent(requestId, catalogReloadRequest.current)) return;
-          if (openedPoolFile.current) {
-            const global = await getNodeTypes().catch(() => null);
-            if (
-              catalogReloadIsCurrent(requestId, catalogReloadRequest.current) &&
-              graphForCatalog.current
-            ) {
-              updatePoolCatalog(
-                layoutFileRef.current.name,
-                revisionForCatalog.current,
-                graphForCatalog.current,
-                null,
-                global,
-              );
-            }
-            return;
-          }
           setGraphNotice('Graph catalog could not be checked.');
           setMessage(error instanceof Error ? error.message : String(error));
         })
@@ -1396,10 +1396,12 @@ export function NodeGraphManager({
         input,
       );
       if (generation !== editGeneration.current) return;
-      if (!result.allowed)
-        throw new Error(result.diagnostic?.message || 'IsOS rejected this connection.');
       if (!admittedConnection(result, connection.source, output, connection.target, input))
-        throw new Error('No owner-supported route delivers this connection.');
+        throw new Error(
+          result.allowed
+            ? 'No owner-supported route delivers this connection.'
+            : result.diagnostic?.message || 'IsOS rejected this connection.',
+        );
       edit(() => candidate);
       setMessage('');
     } catch (error) {
@@ -1455,22 +1457,28 @@ export function NodeGraphManager({
   const recordValidation = (
     snapshot: NodeGraph,
     generation: number,
+    catalogGeneration: number,
     result: NodeGraphValidation,
   ): void => {
     setDiagnostics(result.diagnostics);
     setWarnings(result.warnings || []);
     setValidatedEdges(result.valid && Array.isArray(result.edges) ? result.edges : []);
-    setValidationStamp(draftValidationStamp(snapshot, generation));
+    setValidationStamp({
+      ...draftValidationStamp(snapshot, generation),
+      passed: result.valid,
+      catalogGeneration,
+    });
   };
   const validate = async (): Promise<boolean> => {
     if (!graph || !currentGraphFormat) return false;
     setControlTab('graph');
     const generation = editGeneration.current;
+    const catalogGeneration = catalogReloadRequest.current;
     setBusy(true);
     try {
       const result = await validateNodeGraph(graph);
       if (!validationResponseIsCurrent(generation, editGeneration.current)) return false;
-      recordValidation(graph, generation, result);
+      recordValidation(graph, generation, catalogGeneration, result);
       setMessage(
         result.valid
           ? result.warnings?.length
@@ -1500,11 +1508,15 @@ export function NodeGraphManager({
     const generation = editGeneration.current;
     const current = () =>
       validationResponseIsCurrent(generation, editGeneration.current) && confirmCurrent();
-    const result = await validatedApply(
-      snapshot,
-      () => writeDraft(snapshot, current),
+    const catalogGeneration = catalogReloadRequest.current;
+    const useSaved = !dirty && poolFileExists && !!poolRevision;
+    const checked = isCheckCurrent() && validationStamp?.passed;
+    const result = await applyGraphPlan(
+      useSaved
+        ? { saved: { name: poolName, revision: poolRevision } }
+        : { draft: snapshot, checked, save: () => writeDraft(snapshot, current) },
       current,
-      (checked) => recordValidation(snapshot, generation, checked),
+      (checked) => recordValidation(snapshot, generation, catalogGeneration, checked),
     );
     if (result.state === 'stale') return null;
     if (result.state === 'rejected') {
@@ -1523,12 +1535,16 @@ export function NodeGraphManager({
     recordCheckpoint(document, name);
     setNewEmptyDraft(false);
     void refreshPool();
-    if (editGeneration.current === generation) setGraph(document.graph);
-    await saveLayout(name, snapshot);
+    if (editGeneration.current === generation) {
+      setGraph(document.graph);
+      setDiagnostics([]);
+      setWarnings(document.warnings || []);
+    }
+    if (!useSaved || layoutDirty) await saveLayout(name, snapshot);
     void getGraphCatalogSnapshot()
       .then((selected) => {
         if (catalogRequest !== catalogReloadRequest.current) return;
-        if (selected.graph.revision !== document.revision) return;
+        if (!catalogSnapshotMatches(selected, name, document.revision)) return;
         const reason = graphCatalogReadOnlyReason(selected);
         setGraphNotice(reason);
         const catalog = combineNodeTypeCatalogs(selected.selected, selected.global);
@@ -1547,32 +1563,28 @@ export function NodeGraphManager({
   };
   const apply = async (): Promise<void> => {
     if (!graph || readOnly || busy || edgeInputInvalid) return;
+    const generation = editGeneration.current;
     setBusy(true);
     try {
       await applyDraft(graph);
     } catch (error) {
-      showApplyError(error);
+      showApplyError(error, generation);
     } finally {
       setBusy(false);
     }
   };
   const running = hasActiveDeployment(processStatus);
-  const primaryLabel =
-    lang === 'cn'
-      ? dirty || layoutDirty
-        ? running
-          ? '保存并重启'
-          : '保存并运行'
-        : running
-          ? '重启'
-          : '保存并运行'
-      : dirty || layoutDirty
-        ? running
-          ? 'Save and Restart'
-          : 'Save and Run'
-        : running
-          ? 'Restart'
-          : 'Save and Run';
+  const primaryLabel = !running
+    ? lang === 'cn'
+      ? '保存并运行'
+      : 'Save and Run'
+    : dirty || layoutDirty
+      ? lang === 'cn'
+        ? '保存并重启'
+        : 'Save and Restart'
+      : lang === 'cn'
+        ? '重启'
+        : 'Restart';
   const runPrimary = async (): Promise<void> => {
     if (!graph || readOnly || busy || stopping || edgeInputInvalid) return;
     if (newEmptyDraft) {
@@ -1609,7 +1621,7 @@ export function NodeGraphManager({
       setProcessStatus(status);
       setMessage(processRunFeedback(status, operation, lang));
     } catch (error) {
-      if (stopAtStart === deploymentStopEpoch()) showApplyError(error);
+      if (stopAtStart === deploymentStopEpoch()) showApplyError(error, generation);
     } finally {
       setRunPending(null);
       setBusy(false);
@@ -1636,8 +1648,7 @@ export function NodeGraphManager({
       setStopping(false);
     }
   };
-  const validationCurrent =
-    !!graph && validationDisplayIsCurrent(validationStamp, graph, editGeneration.current);
+  const validationCurrent = !!graph && isCheckCurrent();
   const displayedPositions = useMemo(
     () =>
       preserveNodePositions(
@@ -1690,6 +1701,13 @@ export function NodeGraphManager({
     }
     return matches;
   }, [connectionStart, connectedOutputs, entries, plane, planes, readOnly]);
+  const interactionRun = useMemo(
+    () =>
+      !dirty && currentGraphFormat
+        ? graphRunForRevision(processStatus, revision, 'interaction')
+        : null,
+    [dirty, currentGraphFormat, processStatus, revision],
+  );
   const nodes = useMemo<Node<FlowData>[]>(
     () =>
       entries
@@ -1706,23 +1724,7 @@ export function NodeGraphManager({
             mirrored: mirrors[entry.path] ?? false,
             lang,
             dataTypes,
-            currentRun:
-              !dirty &&
-              currentGraphFormat &&
-              processStatus?.state === 'running' &&
-              processStatus.run_id_state === 'known' &&
-              processStatus.active_revision === revision &&
-              processStatus.saved_revision === revision,
-            runId: !processStatus
-              ? undefined
-              : processStatus.state === 'running' || processStatus.state === 'degraded'
-                ? processStatus.run_id || null
-                : null,
-            activeRevision: !processStatus
-              ? undefined
-              : processStatus.state === 'running' || processStatus.state === 'degraded'
-                ? processStatus.active_revision || null
-                : null,
+            interactionRun,
             onSelect: inspectNode,
           },
           selected: selected.includes(entry.path),
@@ -1741,10 +1743,8 @@ export function NodeGraphManager({
       mirrors,
       lang,
       dataTypes,
-      dirty,
       readOnly,
-      processStatus,
-      revision,
+      interactionRun,
       types,
     ],
   );
@@ -2517,16 +2517,7 @@ export function NodeGraphManager({
                           !optionRefreshing && (!nodeOptions || optionErrorDraft === draftKey)
                         }
                         adapterPreviewAvailable={!!previewOptions}
-                        runId={processStatus?.run_id || null}
-                        activeRevision={processStatus?.active_revision || null}
-                        currentRun={
-                          !dirty &&
-                          currentGraphFormat &&
-                          processStatus?.state === 'running' &&
-                          processStatus.run_id_state === 'known' &&
-                          processStatus.active_revision === revision &&
-                          processStatus.saved_revision === revision
-                        }
+                        interactionRun={interactionRun}
                         types={types}
                         onEditMessage={setMessage}
                         onChange={(change) =>
@@ -2629,7 +2620,7 @@ export function NodeGraphManager({
                         <strong>{copy.diagnostics}</strong>
                         <span>{diagnostics.length + warnings.length || '✓'}</span>
                       </summary>
-                      {validationCurrent || warnings.length ? (
+                      {validationCurrent || diagnostics.length || warnings.length ? (
                         diagnostics.length || warnings.length ? (
                           <ul>
                             {[...diagnostics, ...warnings].map((item, index) => (

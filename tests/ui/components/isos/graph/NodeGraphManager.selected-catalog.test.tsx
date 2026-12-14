@@ -5,6 +5,7 @@ import type { NodeChange, OnConnectStartParams } from 'reactflow';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import demoGraph from '../../../../../config/graph-pool/demo-mujoco.nodes.json';
 import { getBrowserLogs } from '@/services/isos/logs';
+import { IsosApiError } from '@/services/isos/transport';
 import type { GraphCatalogSnapshot, NodeGraph } from '@/services/isos/node-graph';
 import type { ProcessStatus } from '@/services/isos/deployment';
 
@@ -1379,40 +1380,31 @@ it('offers Save As when a bound file disappears during Save', async () => {
   await act(async () => root.unmount());
 });
 
-it('retries Apply with the saved pool revision after Apply fails', async () => {
-  const oldRevision = 'a'.repeat(64);
-  const newRevision = 'b'.repeat(64);
-  mocks.snapshot
-    .mockResolvedValueOnce(snapshot(oldRevision))
-    .mockResolvedValueOnce(snapshot(oldRevision))
-    .mockResolvedValue(snapshot(newRevision));
-  mocks.pool.mockResolvedValue({
-    graphs: [{ name: 'demo', revision: oldRevision, version: '0.3.0' }],
-  });
-  mocks.poolEntry
-    .mockResolvedValueOnce({ name: 'demo', revision: oldRevision, graph })
-    .mockResolvedValue({ name: 'demo', revision: newRevision, graph });
-  mocks.putPool.mockResolvedValue({ name: 'demo', revision: newRevision, graph });
+it('retries Apply on the exact saved revision without checking or rewriting the graph', async () => {
+  const revision = 'a'.repeat(64);
+  mocks.snapshot.mockResolvedValue(snapshot(revision));
+  mocks.pool.mockResolvedValue({ graphs: [{ name: 'demo', revision, version: '0.2.2' }] });
+  mocks.poolEntry.mockResolvedValue({ name: 'demo', revision, graph });
   mocks.apply
     .mockRejectedValueOnce(new Error('generated config failed'))
-    .mockResolvedValue({ pool_name: 'demo', revision: newRevision, graph });
-  mocks.validate.mockResolvedValue({ valid: true, diagnostics: [], edges: [] });
-  mocks.status.mockResolvedValue({
-    ...status,
-    state: 'stopped',
-    run_id: null,
-    active_revision: null,
-  });
+    .mockResolvedValue({ pool_name: 'demo', revision, graph });
   const { container, root } = await mount();
-  const apply = () =>
-    [...container.querySelectorAll('button')].find(
-      (button) => button.textContent === 'Apply graph',
-    )!;
-  await act(async () => apply().click());
-  await act(async () => apply().click());
-  expect(mocks.putPool).toHaveBeenNthCalledWith(1, 'demo', oldRevision, graph);
-  expect(mocks.putPool).toHaveBeenNthCalledWith(2, 'demo', newRevision, graph);
-  await act(async () => root.unmount());
+  try {
+    const apply = () =>
+      [...container.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Apply graph',
+      )!;
+    await act(async () => apply().click());
+    await act(async () => apply().click());
+    expect(mocks.apply).toHaveBeenCalledTimes(2);
+    expect(mocks.apply).toHaveBeenNthCalledWith(1, 'demo', revision);
+    expect(mocks.apply).toHaveBeenNthCalledWith(2, 'demo', revision);
+    expect(mocks.putPool).not.toHaveBeenCalled();
+    expect(mocks.putLayout).not.toHaveBeenCalled();
+    expect(mocks.validate).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+  }
 });
 
 it('lets the operator edit and save a pool draft when a node type is absent from the catalog', async () => {
@@ -2230,20 +2222,22 @@ it('opens and saves a named layout while the package catalog is pending or unava
     }),
   );
   expect(mocks.putPool).not.toHaveBeenCalled();
-  mocks.validate.mockResolvedValue({
-    valid: false,
-    diagnostics: [
-      {
-        path: '/nodes',
-        code: 'package_missing_file',
-        message: 'Install the required package before Apply.',
-      },
-    ],
-  });
+  mocks.apply.mockRejectedValueOnce(
+    new IsosApiError('graph Apply rejected', 422, 'package_missing_file', undefined, {
+      diagnostics: [
+        {
+          path: '/nodes',
+          code: 'package_missing_file',
+          message: 'Install the required package before Apply.',
+        },
+      ],
+    }),
+  );
   await act(async () => button('Save and Run').click());
   expect(container.textContent).toContain('Install the required package before Apply.');
   expect(mocks.putPool).not.toHaveBeenCalled();
-  expect(mocks.apply).not.toHaveBeenCalled();
+  expect(mocks.validate).not.toHaveBeenCalled();
+  expect(mocks.apply).toHaveBeenCalledWith('demo', revision);
   expect(mocks.control).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
@@ -2775,5 +2769,10 @@ it('edits priority only against current edge validation and blocks invalid saves
   expect(
     mocks.validate.mock.lastCall?.[0].cores.isos.layers.ui.groups.demo.nodes.second.inputs.frame,
   ).toEqual({ node: source, output: 'frame', priority: 5 });
+  mocks.validate.mockClear();
+  await act(async () => button('Apply graph').click());
+  expect(mocks.validate).not.toHaveBeenCalled();
+  expect(mocks.putPool).toHaveBeenCalledOnce();
+  expect(mocks.apply).toHaveBeenCalledWith('new-graph', revision);
   await act(async () => root.unmount());
 });

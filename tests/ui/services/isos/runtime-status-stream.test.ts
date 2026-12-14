@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 // @vitest-environment-options {"url": "http://127.0.0.1/"}
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { decodeRuntimeStatusSnapshot, subscribeRuntimeStatus } from '@/services/isos/deployment';
+import {
+  decodeRuntimeStatusSnapshot,
+  graphRunForRevision,
+  subscribeRuntimeStatus,
+  type ProcessStatus,
+} from '@/services/isos/deployment';
 
 const status = { schema_version: '0.1.0', processes: [], state: 'stopped' };
 const health = { service: 'isos', state: 'ready', owners: [] };
@@ -26,6 +31,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   MockSocket.all = [];
+});
+
+it('admits an exact saved run and keeps degraded monitoring separate from graph interactions', () => {
+  const revision = 'a'.repeat(64);
+  const run = { runId: 'run-a', revision };
+  const running: ProcessStatus = {
+    schema_version: '1.0.0',
+    processes: [],
+    state: 'running',
+    run_id_state: 'known',
+    run_id: run.runId,
+    active_revision: revision,
+    saved_revision: revision,
+  };
+  expect(graphRunForRevision(running, revision, 'interaction')).toEqual(run);
+  const degraded = { ...running, state: 'degraded', data_admission_open: true } as const;
+  expect(graphRunForRevision(degraded, revision, 'monitor')).toEqual(run);
+  expect(graphRunForRevision(degraded, revision, 'interaction')).toBeNull();
+  for (const status of [
+    { ...degraded, data_admission_open: false },
+    { ...running, saved_revision: 'b'.repeat(64) },
+    { ...running, active_revision: 'b'.repeat(64) },
+    { ...running, run_id_state: 'unknown' },
+    { ...running, run_id: '' },
+    { ...running, state: 'stopping' },
+  ] satisfies ProcessStatus[]) {
+    expect(graphRunForRevision(status, revision, 'monitor')).toBeNull();
+  }
 });
 
 describe('runtime status stream', () => {
