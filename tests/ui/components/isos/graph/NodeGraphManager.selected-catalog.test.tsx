@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import type { NodeChange, OnConnectStartParams } from 'reactflow';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import demoGraph from '../../../../../config/graph-pool/demo-mujoco.nodes.json';
+import { UiMessages, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
+import { dismissUiMessage, publishUiMessage } from '@/services/isos/ui-messages';
 import { getBrowserLogs } from '@/services/isos/logs';
 import { IsosApiError } from '@/services/isos/transport';
 import type { GraphCatalogSnapshot, NodeGraph } from '@/services/isos/node-graph';
@@ -316,6 +318,7 @@ async function mount(
   onOpenPanel?: (name: 'logs') => void,
   onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void,
   settings?: React.ReactNode,
+  hosted = false,
 ) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal(
@@ -333,16 +336,26 @@ async function mount(
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <NodeGraphManager
-        lang="en"
-        settings={settings}
-        onOpenPanel={onOpenPanel}
-        onMonitorGraphChange={onMonitorGraphChange}
-      />,
-    ),
-  );
+  function Graph() {
+    const [notices, setNotices] = React.useState<WorkbenchNotice[]>([]);
+    return (
+      <>
+        <NodeGraphManager
+          lang="en"
+          settings={settings}
+          onOpenPanel={onOpenPanel}
+          onMonitorGraphChange={onMonitorGraphChange}
+          onNoticesChange={hosted ? setNotices : undefined}
+        />
+        {hosted && (
+          <footer>
+            <UiMessages notices={notices} onOpenLogs={() => onOpenPanel?.('logs')} />
+          </footer>
+        )}
+      </>
+    );
+  }
+  await act(async () => root.render(<Graph />));
   return { container, root };
 }
 
@@ -551,7 +564,7 @@ it('renders a revision checked graph while optional status and readiness are sta
   await act(async () => root.unmount());
 });
 
-it('shows deployment startup and a direct Logs button while the owner is starting', async () => {
+it('shows startup once in the Workbench footer with a direct Logs button', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
   mocks.status.mockResolvedValue({
     ...status,
@@ -562,14 +575,20 @@ it('shows deployment startup and a direct Logs button while the owner is startin
     active_revision: null,
   });
   const openPanel = vi.fn();
-  const { container, root } = await mount(openPanel);
-  expect(container.textContent).toContain('Starting deployment');
+  const message = publishUiMessage('Starting deployment', 'info', false);
+  const { container, root } = await mount(openPanel, undefined, undefined, true);
+  const footer = container.querySelector('footer')!;
+  expect(container.querySelector('main')?.textContent).not.toContain('Starting deployment');
+  expect(footer.textContent?.match(/Starting deployment/g)).toHaveLength(1);
   await act(async () =>
-    [...container.querySelectorAll('button')]
+    [...footer.querySelectorAll('button')]
       .find((button) => button.textContent === 'View Logs')
       ?.click(),
   );
   expect(openPanel).toHaveBeenCalledWith('logs');
+  await act(async () => {
+    if (message) dismissUiMessage(message);
+  });
   await act(async () => root.unmount());
 });
 

@@ -5,7 +5,7 @@ import Square from 'lucide-react/icons/square';
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { GraphErrorBoundary } from '@/components/isos/graph/GraphErrorBoundary';
-import { UiMessages } from '@/components/isos/monitor/UiMessages';
+import { UiMessages, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
 import { SettingsPage } from '@/components/isos/SettingsPage';
 import {
   applyAppearance,
@@ -39,7 +39,7 @@ import '@/components/isos/workbench.scss';
 import '@/styles/_canvas-card.scss';
 import type { Language } from '@/types';
 import { installBrowserErrorLogging } from '@/services/isos/logs';
-import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
+import { publishUiMessage } from '@/services/isos/ui-messages';
 import '@/styles/fonts.css';
 import '@/styles/global.scss';
 
@@ -106,7 +106,8 @@ function App(): React.ReactElement {
     return () => systemTheme.removeEventListener('change', onChange);
   }, [preferences]);
   const [graphDirty, setGraphDirty] = useState(false);
-  const [graphNotices, setGraphNotices] = useState<{ text: string; level: UiMessageLevel }[]>([]);
+  const [graphNotices, setGraphNotices] = useState<WorkbenchNotice[]>([]);
+  const [homeNotices, setHomeNotices] = useState<WorkbenchNotice[]>([]);
   const [monitorDiagnostics, setMonitorDiagnostics] = useState<NodeGraphDiagnostic[]>([]);
   const [layerFocusRequest, setLayerFocusRequest] = useState(0);
   const [monitorWindows, setMonitorWindows] = useState<Record<string, boolean>>({});
@@ -287,10 +288,21 @@ function App(): React.ReactElement {
     openPage('graph');
   };
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
-  const visibleGraphNotices =
-    page !== 'home'
-      ? graphNotices.filter((notice) => !connectionError || !notice.text.includes(connectionError))
-      : [];
+  const notices: (WorkbenchNotice | null)[] = [
+    connectionError ? { text: connectionError, level: 'error' } : null,
+    status?.last_error ? { text: status.last_error, level: 'error' } : null,
+    status?.saved_revision &&
+    status.active_revision &&
+    status.saved_revision !== status.active_revision
+      ? { text: labels.stale, level: 'warn' }
+      : null,
+    status?.run_id_state === 'unavailable' ? { text: labels.unknownRun, level: 'warn' } : null,
+    graphDirty ? { text: labels.draft, level: 'warn' } : null,
+    stopFeedback ? { text: stopFeedback, level: stopAlert ? 'error' : 'info' } : null,
+    ...(page === 'home' ? homeNotices : graphNotices).filter(
+      (notice) => !connectionError || !notice.text.includes(connectionError),
+    ),
+  ];
   return (
     <div className="isos-workbench">
       <main className="isos-workbench__rotate-screen" aria-labelledby="isos-rotate-title">
@@ -381,6 +393,7 @@ function App(): React.ReactElement {
                 onStopIntent={onStopIntent}
                 onStopOutcome={onStopOutcome}
                 graphDirty={graphDirty}
+                onNoticesChange={setHomeNotices}
               />
             </Suspense>
           )}
@@ -450,49 +463,7 @@ function App(): React.ReactElement {
         tabIndex={0}
         aria-label={lang === 'cn' ? '工作台提示' : 'Workbench notices'}
       >
-        {connectionError && (
-          <span className="isos-workbench__notice" data-level="error" role="alert">
-            {connectionError}
-          </span>
-        )}
-        {status?.saved_revision &&
-          status.active_revision &&
-          status.saved_revision !== status.active_revision && (
-            <span className="isos-workbench__notice" data-level="warn" role="alert">
-              {labels.stale}
-            </span>
-          )}
-        {status?.run_id_state === 'unavailable' && (
-          <span className="isos-workbench__notice" data-level="warn" role="alert">
-            {labels.unknownRun}
-          </span>
-        )}
-        {graphDirty && (
-          <span className="isos-workbench__notice" data-level="warn" role="status">
-            {labels.draft}
-          </span>
-        )}
-        {stopFeedback && (
-          <span
-            className="isos-workbench__notice"
-            data-level={stopAlert ? 'error' : 'info'}
-            role={stopAlert ? 'alert' : 'status'}
-          >
-            {stopFeedback}
-          </span>
-        )}
-        {visibleGraphNotices.map((notice, index) => (
-          <span
-            key={`${notice.text}:${index}`}
-            className="isos-workbench__notice"
-            data-level={notice.level}
-            role={notice.level === 'error' ? 'alert' : 'status'}
-            title={notice.text}
-          >
-            {notice.text}
-          </span>
-        ))}
-        <UiMessages lang={lang} />
+        <UiMessages notices={notices.filter((notice) => notice !== null)} onOpenLogs={showLogs} />
       </footer>
     </div>
   );

@@ -124,7 +124,7 @@ import {
   stopDeploymentConverged,
 } from '../deployment/deployment-control';
 import { browserLog } from '@/services/isos/logs';
-import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
+import { publishUiMessage } from '@/services/isos/ui-messages';
 import {
   draftValidationStamp,
   graphApplyDiagnostics,
@@ -136,6 +136,7 @@ import {
 import { CatalogBrowser, packageAccent, packagePin } from '../packages/CatalogBrowser';
 import { PackageLibrary } from '../packages/PackageLibrary';
 import { PackageConfigPanel } from '../packages/PackageConfigPanel';
+import { NoticeItems, type WorkbenchNotice } from '../monitor/UiMessages';
 import { ArmMonitorView, useArmMonitor } from '../monitor/ArmMonitor';
 import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/monitor';
 import {
@@ -169,7 +170,7 @@ interface Props {
   onDirtyChange?: (dirty: boolean) => void;
   onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void;
   onMonitorDiagnostics?: (items: NodeGraphDiagnostic[]) => void;
-  onNoticesChange?: (notices: { text: string; level: UiMessageLevel }[]) => void;
+  onNoticesChange?: (notices: WorkbenchNotice[]) => void;
   onOpenPanel?: (name: 'logs') => void;
   toolbarHost?: HTMLElement | null;
   onStopIntent?: (runId: string | null) => void;
@@ -626,8 +627,30 @@ export function NodeGraphManager({
   const catalogNotice = stableCatalogError
     ? `${lang === 'cn' ? '当前草稿的目录选项不可用。可继续编辑和保存。正在自动重试。' : 'Catalog options for this draft are unavailable. You can still edit and save the draft. Retrying automatically.'}${optionRepairReason ? ` ${optionRepairReason}` : ''}`
     : null;
-  useEffect(() => {
-    const notices: ({ text: string; level: UiMessageLevel } | null)[] = [
+  const startupNotice =
+    processStatus?.state === 'stopping'
+      ? lang === 'cn'
+        ? '正在停止启动…'
+        : 'Stopping startup…'
+      : processStatus?.state === 'starting' || runPending === 'requesting'
+        ? lang === 'cn'
+          ? '正在启动部署'
+          : 'Starting deployment'
+        : runPending === 'preparing'
+          ? lang === 'cn'
+            ? '正在准备要启动的图'
+            : 'Preparing the graph for launch'
+          : null;
+
+  const notices = useMemo(() => {
+    const items: (WorkbenchNotice | null)[] = [
+      startupNotice
+        ? {
+            text: startupNotice,
+            level: 'info',
+            logsLabel: lang === 'cn' ? '查看日志' : 'View Logs',
+          }
+        : null,
       extensionNotice ? { text: extensionNotice, level: 'warn' } : null,
       catalogNotice ? { text: catalogNotice, level: 'warn' } : null,
       fallbackNotice ? { text: fallbackNotice, level: 'warn' } : null,
@@ -644,19 +667,40 @@ export function NodeGraphManager({
             level: 'warn',
           }
         : null,
+      ownerHealthStale
+        ? {
+            text:
+              lang === 'cn'
+                ? '暂时无法更新 EI 和 EOS 状态。'
+                : 'Waiting for an updated EI and EOS status.',
+            level: 'warn',
+          }
+        : null,
+      graphLoadError
+        ? {
+            text:
+              lang === 'cn'
+                ? '无法打开已保存的节点图。请在图库中选择图。'
+                : 'The saved graph cannot be opened. Choose a graph from the pool.',
+            level: 'error',
+          }
+        : null,
       processStatus?.last_error ? { text: processStatus.last_error, level: 'error' } : null,
     ];
-    onNoticesChange?.(notices.filter((notice) => notice !== null));
+    return items.filter((notice) => notice !== null);
   }, [
+    startupNotice,
     extensionNotice,
     catalogNotice,
     fallbackNotice,
     graphNotice,
     viewLost,
+    ownerHealthStale,
+    graphLoadError,
     processStatus?.last_error,
     lang,
-    onNoticesChange,
   ]);
+  useEffect(() => onNoticesChange?.(notices), [notices, onNoticesChange]);
   useEffect(() => () => onNoticesChange?.([]), [onNoticesChange]);
   useEffect(() => {
     if (graphNotice) {
@@ -1857,21 +1901,6 @@ export function NodeGraphManager({
       });
     }
   };
-  const startupNotice =
-    processStatus?.state === 'stopping'
-      ? lang === 'cn'
-        ? '正在停止启动…'
-        : 'Stopping startup…'
-      : processStatus?.state === 'starting' || runPending === 'requesting'
-        ? lang === 'cn'
-          ? '正在启动部署'
-          : 'Starting deployment'
-        : runPending === 'preparing'
-          ? lang === 'cn'
-            ? '正在准备要启动的图'
-            : 'Preparing the graph for launch'
-          : null;
-
   const swapLayers = useCallback(
     (): void => setFront((active) => (active === 'canvas' ? 'details' : 'canvas')),
     [],
@@ -2130,71 +2159,6 @@ export function NodeGraphManager({
         {toolbarHost === undefined
           ? toolbar
           : toolbarHost && visible && createPortal(toolbar, toolbarHost)}
-        {!onNoticesChange && (
-          <>
-            {extensionNotice && (
-              <p className="node-graph-error" role="alert">
-                {extensionNotice}
-              </p>
-            )}
-            {catalogNotice && (
-              <p className="node-graph-error" role="alert">
-                {catalogNotice}
-              </p>
-            )}
-            {fallbackNotice && (
-              <p className="node-graph-note" role="status">
-                {fallbackNotice}
-              </p>
-            )}
-            {graphNotice && (
-              <p className="node-graph-error" role="alert">
-                {lang === 'cn' ? '节点图提示：' : 'Graph notice: '}
-                {graphNotice}
-              </p>
-            )}
-            {viewLost && (
-              <p className="node-graph-note" role="status">
-                {lang === 'cn'
-                  ? '节点可能在视野之外。使用“显示全图”恢复。'
-                  : 'Nodes may be outside the view. Use Fit graph to recover.'}
-              </p>
-            )}
-            {processStatus?.last_error && (
-              <p className="node-graph-error" role="alert">
-                {processStatus.last_error}
-              </p>
-            )}
-          </>
-        )}
-        {startupNotice && (
-          <p className="node-graph-note" role="status">
-            {startupNotice}
-            {onOpenPanel && (
-              <>
-                {' '}
-                ·{' '}
-                <button type="button" onClick={() => onOpenPanel('logs')}>
-                  {lang === 'cn' ? '查看日志' : 'View Logs'}
-                </button>
-              </>
-            )}
-          </p>
-        )}
-        {ownerHealthStale && (
-          <p className="node-graph-note" role="status">
-            {lang === 'cn'
-              ? '暂时无法更新 EI 和 EOS 状态。'
-              : 'Waiting for an updated EI and EOS status.'}
-          </p>
-        )}
-        {graphLoadError && (
-          <p className="node-graph-error" role="alert">
-            {lang === 'cn'
-              ? '无法打开已保存的节点图。请在图库中选择图。'
-              : 'The saved graph cannot be opened. Choose a graph from the pool.'}
-          </p>
-        )}
         <WorkspaceLayers
           lang={lang}
           enabled={visible}
@@ -2756,6 +2720,12 @@ export function NodeGraphManager({
             ),
           }}
         />
+        {!onNoticesChange && (
+          <NoticeItems
+            notices={notices}
+            onOpenLogs={onOpenPanel ? () => onOpenPanel('logs') : undefined}
+          />
+        )}
       </main>
     </ReactFlowProvider>
   );

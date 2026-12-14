@@ -1,22 +1,57 @@
 import React, { useSyncExternalStore } from 'react';
-import type { Language } from '@/types';
-import { getUiMessages, subscribeUiMessages } from '@/services/isos/ui-messages';
+import {
+  getUiMessages,
+  subscribeUiMessages,
+  type UiMessageLevel,
+} from '@/services/isos/ui-messages';
 
-export function UiMessages({ lang }: { lang: Language }): React.ReactElement {
-  const messages = useSyncExternalStore(subscribeUiMessages, getUiMessages);
+export interface WorkbenchNotice {
+  text: string;
+  level: UiMessageLevel;
+  logsLabel?: string;
+}
+
+export function NoticeItems({
+  notices,
+  onOpenLogs,
+}: {
+  notices: readonly WorkbenchNotice[];
+  onOpenLogs?: () => void;
+}): React.ReactElement {
+  const unique = new Map<string, WorkbenchNotice>();
+  for (const notice of notices) {
+    const text = notice.text.trim();
+    if (text && !unique.has(text)) unique.set(text, notice);
+  }
   return (
-    <div className="isos-ui-messages" aria-label={lang === 'cn' ? '通知' : 'Notifications'}>
-      {messages.map((message) => (
+    <>
+      {[...unique].map(([text, notice]) => (
         <div
-          key={message.id}
-          role={message.level === 'error' ? 'alert' : 'status'}
+          key={text}
+          role={notice.level === 'error' ? 'alert' : 'status'}
           className="isos-workbench__notice"
-          data-level={message.level}
-          title={message.text}
+          data-level={notice.level}
+          title={text}
         >
-          <span>{message.text}</span>
+          {text}
+          {notice.logsLabel && onOpenLogs && (
+            <button type="button" onClick={onOpenLogs}>
+              {notice.logsLabel}
+            </button>
+          )}
         </div>
       ))}
-    </div>
+    </>
   );
+}
+
+export function UiMessages({
+  notices,
+  onOpenLogs,
+}: {
+  notices: readonly WorkbenchNotice[];
+  onOpenLogs: () => void;
+}): React.ReactElement {
+  const messages = useSyncExternalStore(subscribeUiMessages, getUiMessages);
+  return <NoticeItems notices={[...notices, ...messages]} onOpenLogs={onOpenLogs} />;
 }

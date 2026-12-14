@@ -1,5 +1,5 @@
 import { ToggleButton } from '@/components/ui/ToggleButton';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getGraphCatalogSnapshot,
   graphPackageSlots,
@@ -33,6 +33,7 @@ import {
   type SetupStatus,
   type CoreReadiness,
 } from '@/services/isos/deployment';
+import { NoticeItems, type WorkbenchNotice } from './monitor/UiMessages';
 import { IsosLogsPanel } from './monitor/IsosLogsPanel';
 import { PackageConfigPanel } from './packages/PackageConfigPanel';
 import { PackageDiscovery } from './packages/PackageDiscovery';
@@ -106,7 +107,6 @@ const COPY = {
     saved: 'Saved revision',
     active: 'Active revision',
     state: 'State',
-    lastError: 'Last error',
     graph: 'Edit graph',
     pending: 'A saved revision differs from the active deployment. Restart to activate it.',
     unsaved: 'Graph edits are not applied. Apply them on the Graph page before running.',
@@ -163,7 +163,6 @@ const COPY = {
     saved: '已保存修订',
     active: '运行中修订',
     state: '状态',
-    lastError: '最近错误',
     graph: '编辑节点图',
     pending: '已保存修订与运行中修订不同。重启后生效。',
     unsaved: '节点图有未应用的修改。请先在节点图页面应用，再运行。',
@@ -204,6 +203,7 @@ interface Props {
   lang: Language;
   onOpenGraph: () => void;
   graphDirty: boolean;
+  onNoticesChange?: (notices: WorkbenchNotice[]) => void;
   onOpenLogs?: () => void;
   onStopIntent?: (runId: string | null) => void;
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
@@ -212,6 +212,7 @@ export function IsosHome({
   lang,
   onOpenGraph,
   graphDirty,
+  onNoticesChange,
   onOpenLogs,
   onStopIntent,
   onStopOutcome,
@@ -465,6 +466,30 @@ export function IsosHome({
   };
   const startup = startupPhaseText(status, lang, operation === 'deployment');
   const savedRevision = status?.saved_revision || revision;
+  const notices = useMemo(() => {
+    const items: WorkbenchNotice[] = [];
+    for (const text of graphNotice?.split('\n') ?? [])
+      items.push({
+        text: `${lang === 'cn' ? '节点图提示：' : 'Graph notice: '}${text}`,
+        level: 'warn',
+      });
+    if (startup) items.push({ text: startup, level: 'info', logsLabel: copy.logs });
+    if (!onNoticesChange && status?.active_revision && status.active_revision !== savedRevision)
+      items.push({ text: copy.pending, level: 'warn' });
+    if (!onNoticesChange && graphDirty) items.push({ text: copy.unsaved, level: 'warn' });
+    return items;
+  }, [
+    graphNotice,
+    lang,
+    startup,
+    copy,
+    onNoticesChange,
+    status?.active_revision,
+    savedRevision,
+    graphDirty,
+  ]);
+  useEffect(() => onNoticesChange?.(notices), [notices, onNoticesChange]);
+  useEffect(() => () => onNoticesChange?.([]), [onNoticesChange]);
   const configurablePackages = installed.filter((entry) => entry.configurable);
   const configEntry = configurablePackages.find(
     (entry) => installedPackageKey(entry) === selectedConfig,
@@ -475,12 +500,6 @@ export function IsosHome({
         <h1>{copy.title}</h1>
         <p>{copy.subtitle}</p>
       </header>
-      {graphNotice && (
-        <p role="alert" className="isos-home__notice">
-          {lang === 'cn' ? '节点图提示：' : 'Graph notice: '}
-          {graphNotice}
-        </p>
-      )}
       <dl className="isos-home__overview" aria-label={copy.state}>
         <div>
           <dt>{copy.state}</dt>
@@ -503,24 +522,6 @@ export function IsosHome({
           </dd>
         </div>
       </dl>
-      {startup && (
-        <p role="status" className="isos-home__notice">
-          {startup} ·{' '}
-          <button type="button" onClick={() => (onOpenLogs ? onOpenLogs() : setLogsOpen(true))}>
-            {copy.logs}
-          </button>
-        </p>
-      )}
-      {status?.active_revision && status.active_revision !== savedRevision && (
-        <p role="status" className="isos-home__notice">
-          {copy.pending}
-        </p>
-      )}
-      {graphDirty && (
-        <p role="status" className="isos-home__notice">
-          {copy.unsaved}
-        </p>
-      )}
       <section className="workbench-article__actions" aria-label={copy.processes}>
         <button
           type="button"
@@ -652,11 +653,6 @@ export function IsosHome({
           </ul>
         ) : (
           <p>{setup ? copy.noIssues : '—'}</p>
-        )}
-        {status?.last_error && (
-          <p role="alert">
-            {copy.lastError}: {status.last_error}
-          </p>
         )}
       </section>
       <section className="workbench-article__section" aria-label={copy.packages}>
@@ -938,6 +934,9 @@ export function IsosHome({
             onClose={() => setLogsOpen(false)}
           />
         </div>
+      )}
+      {!onNoticesChange && (
+        <NoticeItems notices={notices} onOpenLogs={onOpenLogs ?? (() => setLogsOpen(true))} />
       )}
     </main>
   );

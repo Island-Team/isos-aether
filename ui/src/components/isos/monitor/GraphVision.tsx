@@ -423,7 +423,6 @@ export function GraphVision({
       content: (
         <div className="monitor-readout">
           <p>{status?.state || '—'}</p>
-          {status?.last_error && <p role="alert">{status.last_error}</p>}
           {!!status?.processes?.length && (
             <ul>
               {status.processes.map((process) => (
