@@ -130,6 +130,8 @@ Graph and package calls share the existing exact package identities. Graph reads
 
 Mirror the feature folders in `tests/ui/components/isos/`, keep API tests under `tests/ui/services/isos/`, and keep terminal tests under `tests/ui/tui/`. Update imports directly when moving files.
 
+Workbench views share one runtime reader in `deployment-control.ts`. The graph editor records the saved file and revision together and uses one revision-checked write for Save, Apply, and Run. Layout-only saves use the layout revision. The settings inspector uses `SettingEditor.tsx` for ordinary catalog fields and keeps specialized editors for Dispatcher bindings and pool settings.
+
 ## Verification
 
 From `ui/`, run `npm run typecheck`, `npm test`, and `npm run build`. The build verifies the local and hosted browser bundles and builds the TUI.
@@ -137,6 +139,8 @@ From `ui/`, run `npm run typecheck`, `npm test`, and `npm run build`. The build 
 **Layout verification (2026-12-15).** The first layout refactor reduced `ui/src/` from 100 to 77 files. All 420 UI tests passed, including the selected-edge priority workflow. The production build passed for both browser targets and the TUI. Comparing compiled CSS before and after consolidation matched the declarations and their per-selector order across 487 selectors and media scopes.
 
 The reuse pass reduced `ui/src/` from 77 to 74 files and removed 283 net source lines. It kept Workbench and Settings styling in one stylesheet and consolidated graph and deployment helpers in their service modules.
+
+The workflow refactor removed 144 net source lines and kept the file count at 74. All 422 UI tests passed, including shared status fallback and edits during a pending graph save. Both browser builds and the TUI build passed.
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.source:zh]: <../../../../docs_cn/specs/core/isos/ui_cn.md>

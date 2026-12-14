@@ -1,66 +1,82 @@
-import { describe, expect, it, vi } from 'vitest';
-import {
-  applyNodeGraph,
-  putGraphPoolEntry,
-  validateNodeGraph,
-  type NodeGraph,
-} from '@/services/isos/node-graph';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { applyNodeGraph, validateNodeGraph, type NodeGraph } from '@/services/isos/node-graph';
 import { validatedApply } from '@/components/isos/graph/graph-validation';
 
 vi.mock('@/services/isos/node-graph', () => ({
   validateNodeGraph: vi.fn(),
-  putGraphPoolEntry: vi.fn(),
   applyNodeGraph: vi.fn(),
 }));
 const graph: NodeGraph = { version: '0.2.2', robot: { id: 'r', name: 'r' }, cores: {} };
+const saved = { name: 'demo', revision: 'new-r1' };
 
 describe('IsOS Validate before Apply', () => {
-  it('does not PUT a rejected graph', async () => {
-    vi.mocked(applyNodeGraph).mockClear();
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(validateNodeGraph).mockResolvedValue({ valid: true, diagnostics: [], edges: [] });
+  });
+
+  it('does not save a rejected graph', async () => {
     vi.mocked(validateNodeGraph).mockResolvedValue({
       valid: false,
       diagnostics: [{ path: '/inputs/frame', code: 'edge_priority', message: 'Invalid nice' }],
     });
+    const save = vi.fn();
     const seen = vi.fn();
-    expect((await validatedApply(graph, 'demo', 'r1', () => true, seen)).state).toBe('rejected');
+    expect((await validatedApply(graph, save, () => true, seen)).state).toBe('rejected');
     expect(seen).toHaveBeenCalledOnce();
+    expect(save).not.toHaveBeenCalled();
     expect(applyNodeGraph).not.toHaveBeenCalled();
   });
-  it('does not PUT when the draft changes during validation', async () => {
-    vi.mocked(applyNodeGraph).mockClear();
-    vi.mocked(validateNodeGraph).mockResolvedValue({ valid: true, diagnostics: [], edges: [] });
-    expect((await validatedApply(graph, 'demo', 'r1', () => false, vi.fn())).state).toBe('stale');
+
+  it('does not save when the draft changes during validation', async () => {
+    const save = vi.fn();
+    expect((await validatedApply(graph, save, () => false, vi.fn())).state).toBe('stale');
+    expect(save).not.toHaveBeenCalled();
     expect(applyNodeGraph).not.toHaveBeenCalled();
   });
-  it('saves and applies a graph with a missing input warning', async () => {
+
+  it('fences Apply when the draft changes during the save', async () => {
+    let current = true;
+    const save = vi.fn(async () => {
+      current = false;
+      return saved;
+    });
+    expect((await validatedApply(graph, save, () => current, vi.fn())).state).toBe('stale');
+    expect(save).toHaveBeenCalledOnce();
+    expect(applyNodeGraph).not.toHaveBeenCalled();
+  });
+
+  it('applies the revision returned by the save when validation reports a warning', async () => {
     const warning = {
       path: '/cores/ei/layers/bridge/groups/input/nodes/trigger/inputs/activation',
       code: 'edge_required_input',
       message: 'required input activation is not connected',
     };
-    vi.mocked(validateNodeGraph).mockResolvedValue({
-      valid: true,
-      diagnostics: [],
-      warnings: [warning],
-      edges: [],
-    });
-    vi.mocked(putGraphPoolEntry).mockResolvedValue({ name: 'demo', revision: 'new-r2', graph });
-    vi.mocked(applyNodeGraph).mockResolvedValue({ revision: 'new-r2', graph });
-    const result = await validatedApply(graph, 'demo', 'r1', () => true, vi.fn());
-    expect(result.state).toBe('applied');
-    if (result.state === 'applied') expect(result.validation.warnings).toEqual([warning]);
-    expect(applyNodeGraph).toHaveBeenCalledWith('demo', 'new-r2');
-  });
-  it('uses the captured revision for an accepted graph and propagates a stale revision rejection', async () => {
-    vi.mocked(applyNodeGraph).mockClear();
-    vi.mocked(validateNodeGraph).mockResolvedValue({ valid: true, diagnostics: [], edges: [] });
-    vi.mocked(putGraphPoolEntry).mockResolvedValue({ name: 'demo', revision: 'new-r1', graph });
-    vi.mocked(applyNodeGraph).mockRejectedValueOnce(new Error('revision conflict'));
-    await expect(validatedApply(graph, 'demo', 'stale-r1', () => true, vi.fn())).rejects.toThrow(
-      'revision conflict',
+    const validation = { valid: true, diagnostics: [], warnings: [warning], edges: [] };
+    vi.mocked(validateNodeGraph).mockResolvedValue(validation);
+    vi.mocked(applyNodeGraph).mockResolvedValue({ revision: saved.revision, graph });
+    const seen = vi.fn();
+    const result = await validatedApply(
+      graph,
+      async () => saved,
+      () => true,
+      seen,
     );
-    expect(putGraphPoolEntry).toHaveBeenCalledWith('demo', 'stale-r1', graph);
+    expect(seen).toHaveBeenCalledWith(validation);
+    expect(result.state).toBe('applied');
+    expect(applyNodeGraph).toHaveBeenCalledWith(saved.name, saved.revision);
+  });
+
+  it('propagates a manager revision rejection', async () => {
+    vi.mocked(applyNodeGraph).mockRejectedValueOnce(new Error('revision conflict'));
+    await expect(
+      validatedApply(
+        graph,
+        async () => saved,
+        () => true,
+        vi.fn(),
+      ),
+    ).rejects.toThrow('revision conflict');
     expect(applyNodeGraph).toHaveBeenCalledOnce();
-    expect(applyNodeGraph).toHaveBeenCalledWith('demo', 'new-r1');
   });
 });

@@ -77,9 +77,7 @@ it('renders multiline strings and preserves exact whitespace and intentional emp
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
-      name="prompt"
-      dataType="string"
-      required={false}
+      field={{ name: 'prompt', data_type: 'string', required: false }}
       value="old"
       presentation={support.presentation.prompt}
       onChange={change}
@@ -100,9 +98,7 @@ it('counts Unicode code points and retains the previous value for invalid editor
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
-      name="prompt"
-      dataType="string"
-      required
+      field={{ name: 'prompt', data_type: 'string', required: true }}
       value="😀a"
       constraints={{ max_length: 2 }}
       onChange={change}
@@ -155,11 +151,8 @@ it('keeps selectors and fixed choices authoritative over presentation', () => {
   expect(nodeExtensionSupport(descriptor).error).toContain('presentation');
   const html = renderToStaticMarkup(
     <SettingEditor
-      name="prompt"
-      dataType="string"
-      required
+      field={{ name: 'prompt', data_type: 'string', required: true, choices: ['one', 'two'] }}
       value="one"
-      choices={['one', 'two']}
       presentation={{ widget: 'multiline' }}
       onChange={() => undefined}
     />,
@@ -178,13 +171,15 @@ it('shows catalog item limits and keeps collection edits within those limits', a
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
-      name="skills"
-      dataType="object_array"
-      required={false}
+      field={{
+        name: 'skills',
+        data_type: 'object_array',
+        required: false,
+        min_items: 1,
+        max_items: 2,
+        items_schema: { type: 'object', required: ['id'] },
+      }}
       value={[{ id: 'initial' }]}
-      minItems={1}
-      maxItems={2}
-      itemsSchema={{ type: 'object', required: ['id'] }}
       onChange={change}
     />,
   );
@@ -202,9 +197,7 @@ it('uses shared step buttons to update a numeric setting', async () => {
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
-      name="capacity"
-      dataType="positive_integer"
-      required
+      field={{ name: 'capacity', data_type: 'positive_integer', required: true }}
       value={8}
       onChange={change}
     />,
@@ -222,17 +215,12 @@ it('preserves an inherited default on blur and clears optional booleans without 
   const container = await mount(
     <>
       <SettingEditor
-        name="capacity"
-        dataType="positive_integer"
-        required={false}
+        field={{ name: 'capacity', data_type: 'positive_integer', required: false, default: 8 }}
         value={undefined}
-        defaultValue={8}
         onChange={change}
       />
       <SettingEditor
-        name="enabled"
-        dataType="boolean"
-        required={false}
+        field={{ name: 'enabled', data_type: 'boolean', required: false }}
         value={true}
         onChange={change}
       />
@@ -279,9 +267,7 @@ it('preserves legacy optional-string clearing while extensions retain explicit e
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
-      name="prompt"
-      dataType="string"
-      required={false}
+      field={{ name: 'prompt', data_type: 'string', required: false }}
       value="old"
       onChange={change}
     />,
@@ -294,11 +280,8 @@ it('resets an optional extended string to its declared default independently of 
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
-      name="prompt"
-      dataType="string"
-      required={false}
+      field={{ name: 'prompt', data_type: 'string', required: false, default: 'declared' }}
       value="edited"
-      defaultValue="declared"
       presentation={{ widget: 'text' }}
       onChange={change}
     />,

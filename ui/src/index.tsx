@@ -16,12 +16,7 @@ import {
   writePreferences,
   type AppPreferences,
 } from '@/components/isos/preferences';
-import {
-  getIsosVersion,
-  getProcessStatus,
-  subscribeRuntimeStatus,
-  type ProcessStatus,
-} from '@/services/isos/deployment';
+import { getIsosVersion, getProcessStatus } from '@/services/isos/deployment';
 import {
   subscribeSavedGraph,
   type NodeGraph,
@@ -36,6 +31,8 @@ import {
   observeRunStopFence,
   settleRunStopFence,
   stopDeploymentConverged,
+  setWorkbenchProcessStatus,
+  useWorkbenchStatus,
   type RunStopFence,
 } from '@/components/isos/deployment/deployment-control';
 import '@/components/isos/workbench.scss';
@@ -113,7 +110,7 @@ function App(): React.ReactElement {
   const [monitorDiagnostics, setMonitorDiagnostics] = useState<NodeGraphDiagnostic[]>([]);
   const [layerFocusRequest, setLayerFocusRequest] = useState(0);
   const [monitorWindows, setMonitorWindows] = useState<Record<string, boolean>>({});
-  const [status, setStatus] = useState<ProcessStatus | null>(null);
+  const { process: status, statusError } = useWorkbenchStatus();
   const [savedGraph, setSavedGraph] = useState<{ revision: string; graph: NodeGraph } | null>(null);
   useEffect(() => subscribeSavedGraph(setSavedGraph), []);
   const [editorGraph, setEditorGraph] = useState<{ revision: string; graph: NodeGraph } | null>(
@@ -132,58 +129,19 @@ function App(): React.ReactElement {
       active = false;
     };
   }, []);
-  const [connectionError, setConnectionError] = useState('');
+  const connectionError =
+    statusError === null
+      ? ''
+      : statusError || (lang === 'cn' ? 'IsOS 连接失败' : 'IsOS connection unavailable');
   useEffect(() => {
     if (connectionError) publishUiMessage(connectionError, 'error');
   }, [connectionError]);
   const [stopFeedback, setStopFeedback] = useState('');
   const [stopAlert, setStopAlert] = useState(false);
-  const statusRef = useRef<ProcessStatus | null>(null);
+  const statusRef = useRef(status);
+  statusRef.current = status;
   const stopFence = useRef<RunStopFence | null>(null);
   const [stopFenceEpoch, setStopFenceEpoch] = useState(0);
-  const onStatus = useCallback(
-    (next: ProcessStatus | null): void => {
-      statusRef.current = next;
-      setStatus(next);
-      setConnectionError(
-        next ? '' : lang === 'cn' ? 'IsOS 连接失败' : 'IsOS connection unavailable',
-      );
-    },
-    [lang],
-  );
-  useEffect(() => {
-    const controller = new AbortController();
-    let streamReady = false;
-    let pending = false;
-    const unsubscribe = subscribeRuntimeStatus((snapshot) => {
-      streamReady = snapshot !== null;
-      if (snapshot) onStatus(snapshot.process_status);
-    });
-    const refresh = async (): Promise<void> => {
-      if (streamReady || pending) return;
-      pending = true;
-      try {
-        const next = await getProcessStatus(controller.signal);
-        if (!controller.signal.aborted && !streamReady) onStatus(next);
-      } catch (error) {
-        if (!controller.signal.aborted && !streamReady) {
-          onStatus(null);
-          if (error instanceof Error) setConnectionError(error.message);
-        }
-      } finally {
-        pending = false;
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh();
-    }, 1500);
-    return () => {
-      controller.abort();
-      unsubscribe();
-      window.clearInterval(timer);
-    };
-  }, [onStatus]);
   const onStopIntent = useCallback(
     (runId: string | null): void => {
       stopFence.current = beginRunStopFence(runId, statusRef.current, stopFence.current);
@@ -230,7 +188,7 @@ function App(): React.ReactElement {
       try {
         const fresh = await getProcessStatus();
         if (disposed || stopFence.current !== fence) return;
-        onStatus(fresh);
+        setWorkbenchProcessStatus(fresh);
         const next = observeRunStopFence(fence, fresh);
         stopFence.current = next;
         if (!next) {
@@ -259,7 +217,7 @@ function App(): React.ReactElement {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [stopFenceEpoch, onStatus]);
+  }, [stopFenceEpoch]);
   const stopDeployment = async (): Promise<void> => {
     const before = status;
     onStopIntent(before?.run_id || null);
@@ -269,7 +227,7 @@ function App(): React.ReactElement {
       const feedback = stopReplyFeedback(reply, before, lang, after);
       publishUiMessage(feedback.text, feedback.alert ? 'error' : 'info');
       onStopOutcome(feedback, reply.terminal?.run_id || null);
-      onStatus(after);
+      if (after) setWorkbenchProcessStatus(after);
     } catch (error) {
       const feedback = stopFailureFeedback(error, lang);
       publishUiMessage(feedback.text, 'error');

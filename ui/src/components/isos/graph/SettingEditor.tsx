@@ -2,6 +2,8 @@ import { ToggleButton } from '@/components/ui/ToggleButton';
 import { ControlInput } from '@/components/ui/ControlInput';
 import React, { useEffect, useState } from 'react';
 import type { Language } from '@/types';
+import type { SettingDefinition, SettingOptionGroup } from '@/services/isos/node-graph';
+import { CatalogSelector } from './CatalogSelector';
 import {
   stringConstraintError,
   type StringPresentation,
@@ -94,44 +96,48 @@ export function adapterSettingDataType(name: string): 'positive_number' | 'strin
 }
 
 interface SettingEditorProps {
-  name: string;
-  dataType: string;
-  required: boolean;
+  field: SettingDefinition;
   value: unknown;
   onChange: (value: unknown) => void;
-  description?: string;
-  unit?: string;
-  min?: number;
-  max?: number;
-  minItems?: number;
-  maxItems?: number;
-  itemsSchema?: Record<string, unknown>;
-  choices?: string[];
   presentation?: StringPresentation;
   constraints?: StringConstraints;
-  defaultValue?: unknown;
+  optionGroup?: SettingOptionGroup;
+  optionsCurrent?: boolean;
+  pin?: { id: string; version: string };
   lang?: Language;
 }
 
 export function SettingEditor({
-  name,
-  dataType,
-  required,
-  value,
+  field,
+  value: authored,
   onChange,
-  description,
-  unit,
-  min,
-  max,
-  minItems,
-  maxItems,
-  itemsSchema,
-  choices,
   presentation,
   constraints,
-  defaultValue,
+  optionGroup,
+  optionsCurrent,
+  pin,
   lang = 'en',
 }: SettingEditorProps): React.ReactElement {
+  const {
+    name,
+    data_type: dataType,
+    required,
+    description,
+    unit,
+    min,
+    max,
+    min_items: minItems,
+    max_items: maxItems,
+    items_schema: itemsSchema,
+    choices,
+    default: defaultValue,
+    selector,
+  } = field;
+  const cn = lang === 'cn';
+  const collection = ['string_table', 'array', 'object_array', 'object'].includes(dataType);
+  const structured = collection || dataType === 'endpoint';
+  const effective = authored === undefined ? defaultValue : authored;
+  const value = structured && dataType !== 'object' ? effective : authored;
   const helpId = React.useId();
   const baseline = settingValue(value, dataType);
   const [draft, setDraft] = useState(baseline);
@@ -184,7 +190,6 @@ export function SettingEditor({
   };
 
   const invalid = error || stringConstraintError(value, constraints);
-  const effectiveChoices = choices;
   const multiline =
     dataType === 'string_array' || (dataType === 'string' && presentation?.widget === 'multiline');
   const decimal = dataType === 'positive_number' || dataType === 'number';
@@ -201,7 +206,6 @@ export function SettingEditor({
       setDraft(event.target.value),
     onBlur: commit,
   };
-  const cn = lang === 'cn';
   const resetLabel =
     defaultValue !== undefined ? (cn ? '重置' : 'Reset') : cn ? '取消设置' : 'Unset';
   const canReset =
@@ -210,7 +214,55 @@ export function SettingEditor({
     (defaultValue !== undefined ||
       dataType === 'boolean' ||
       (dataType === 'string' && (presentation || constraints)));
-  if (['string_table', 'array', 'object_array', 'object'].includes(dataType)) {
+  const browserInput = selector?.provider === 'ui';
+  if ((optionGroup && !browserInput) || selector) {
+    const defaultNote =
+      defaultValue === undefined || structured
+        ? undefined
+        : `${cn ? '默认值' : 'Default'} ${settingValue(defaultValue, dataType)}`;
+    if (optionGroup && !browserInput)
+      return (
+        <CatalogSelector
+          disabled={!optionsCurrent}
+          group={optionGroup}
+          pin={pin}
+          help={[defaultNote, description].filter(Boolean).join(' · ')}
+          label={name}
+          value={String(effective ?? '')}
+          lang={lang}
+          onChange={(next) => {
+            if (next || !required) onChange(next || undefined);
+          }}
+        />
+      );
+    return (
+      <div className="node-graph-catalog-selector">
+        {effective !== null && typeof effective === 'object' ? (
+          <>
+            <strong>{name}</strong>
+            <ConfigValues value={effective} />
+          </>
+        ) : (
+          <label>
+            {name}
+            <input disabled value={String(effective ?? '')} />
+          </label>
+        )}
+        {defaultNote && <small>{defaultNote}</small>}
+        {description && <small>{description}</small>}
+        <p role={browserInput ? 'alert' : 'status'} className="node-graph-error">
+          {browserInput
+            ? cn
+              ? '当前图不支持浏览器输入选择器。'
+              : 'Browser input selectors are unsupported by the current graph.'
+            : cn
+              ? '此节点的可用选项尚未就绪。请检查拥有方服务，然后刷新选项。'
+              : 'Options for this node are unavailable. Check the owner service, then refresh options.'}
+        </p>
+      </div>
+    );
+  }
+  if (collection) {
     const schema =
       dataType === 'string_table'
         ? { type: 'object', additionalProperties: { type: 'string' } }
@@ -255,7 +307,7 @@ export function SettingEditor({
                   : 'Owner-managed endpoint; edit the owning configuration.'}
               </small>
             </>
-          ) : effectiveChoices?.length ? (
+          ) : choices?.length ? (
             <select
               aria-describedby={helpId}
               value={draft}
@@ -272,8 +324,8 @@ export function SettingEditor({
               <option value="" disabled={required}>
                 —
               </option>
-              {!effectiveChoices.includes(draft) && draft && <option value={draft}>{draft}</option>}
-              {effectiveChoices.map((choice) => (
+              {!choices.includes(draft) && draft && <option value={draft}>{draft}</option>}
+              {choices.map((choice) => (
                 <option key={choice} value={choice}>
                   {choice}
                 </option>

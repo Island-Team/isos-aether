@@ -47,6 +47,7 @@ import {
   type GraphPoolEntry,
   type NodeGraph,
   type NodeGraphDiagnostic,
+  type NodeGraphValidation,
   type NodeTypeCatalog,
   type NodeTypeDefinition,
   type ValidatedEdge,
@@ -62,14 +63,10 @@ import {
 } from '@/services/isos/packages';
 import {
   getProcessStatus,
-  subscribeRuntimeStatus,
-  getSystemHealth,
   getCoreReadiness,
   getCoreSetupIdentity,
   type CoreSetupIdentity,
   type CoreReadiness,
-  type ProcessStatus,
-  type SystemHealth,
 } from '@/services/isos/deployment';
 import { type Language } from '@/types';
 import {
@@ -119,6 +116,8 @@ import { edgeInputDiagnostics, updateEdgeQos, validatedSource } from './edge-edi
 import {
   requestRunStop,
   deploymentStopEpoch,
+  setWorkbenchProcessStatus as setProcessStatus,
+  useWorkbenchStatus,
   runDeployment,
   stopDeploymentConverged,
 } from '../deployment/deployment-control';
@@ -304,8 +303,24 @@ export function NodeGraphManager({
   const copy = COPY[lang];
   const [connectionStart, setConnectionStart] = useState<OnConnectStartParams | null>(null);
   const [graph, setGraph] = useState<NodeGraph | null>(null);
-  const [saved, setSaved] = useState('');
-  const [revision, setRevision] = useState('');
+  const [checkpoint, setCheckpoint] = useState({
+    saved: '',
+    revision: '',
+    poolName: '',
+    poolRevision: '',
+  });
+  const { saved, revision, poolName, poolRevision } = checkpoint;
+  const recordCheckpoint = useCallback(
+    ({ graph, revision }: { graph: NodeGraph; revision: string }, poolName = '') => {
+      setCheckpoint({
+        saved: JSON.stringify(graph),
+        revision,
+        poolName,
+        poolRevision: poolName ? revision : '',
+      });
+    },
+    [],
+  );
   const [graphNotice, setGraphNotice] = useState<string | null>(null);
   const [types, setTypes] = useState<NodeTypeDefinition[]>([]);
   const [adapterCatalog, setAdapterCatalog] = useState<NodeTypeCatalog | null>(null);
@@ -315,7 +330,11 @@ export function NodeGraphManager({
     setDataTypes(catalog?.data_types || []);
     setAdapterCatalog(catalog);
   }, []);
-  const [processStatus, setProcessStatus] = useState<ProcessStatus | null>(null);
+  const {
+    process: processStatus,
+    health: ownerHealth,
+    healthStale: ownerHealthStale,
+  } = useWorkbenchStatus(visible);
   const [selected, setSelected] = useState<string[]>([]);
   const [inspectedNode, setInspectedNode] = useState('');
   const [inspectorTarget, setInspectorTarget] = useState<InspectorTarget>('none');
@@ -373,11 +392,8 @@ export function NodeGraphManager({
   const optionRequest = useRef(0);
   const optionPendingRequest = useRef<number | null>(null);
   const catalogReloadRequest = useRef(0);
-  const statusRequest = useRef(0);
-  const statusStreamReady = useRef(false);
   const readinessRequest = useRef(0);
   const readinessRevision = useRef<string | null>(null);
-  const [ownerHealth, setOwnerHealth] = useState<SystemHealth | null>(null);
   const lastDeploymentFailure = useRef('');
   const openedPoolFile = useRef(false);
   const openingCatalogRequest = useRef<number | null>(null);
@@ -390,7 +406,6 @@ export function NodeGraphManager({
   const [packageGeneration, setPackageGeneration] = useState(0);
   const [busy, setBusy] = useState(false);
   const [runPending, setRunPending] = useState<'preparing' | 'requesting' | null>(null);
-  const [ownerHealthStale, setOwnerHealthStale] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [readiness, setReadiness] = useState<CoreReadiness | null>(null);
   const [readinessCheck, setReadinessCheck] = useState<ReadinessCheck>('checking');
@@ -450,8 +465,6 @@ export function NodeGraphManager({
   const [graphLoadError, setGraphLoadError] = useState('');
   const [newEmptyDraft, setNewEmptyDraft] = useState(false);
   const [poolEntries, setPoolEntries] = useState<GraphPoolEntry[]>([]);
-  const [poolName, setPoolName] = useState('');
-  const [poolRevision, setPoolRevision] = useState('');
   const [fallbackNotice, setFallbackNotice] = useState('');
   const poolFileExists = poolEntries.some((entry) => entry.name === poolName);
   const [viewLost, setViewLost] = useState(false);
@@ -813,8 +826,7 @@ export function NodeGraphManager({
       editGeneration.current += 1;
       openedPoolFile.current = true;
       setGraph(entry.graph);
-      setRevision(entry.revision);
-      setSaved(JSON.stringify(entry.graph));
+      recordCheckpoint(entry, entry.name);
       setNewEmptyDraft(false);
       setGraphLoadError('');
       updatePoolCatalog(entry.name, entry.revision, entry.graph, null);
@@ -840,8 +852,6 @@ export function NodeGraphManager({
       setRedoStack([]);
       loadLayout(name, layout, destinationPlane);
       setOptionSnapshot(null);
-      setPoolRevision(entry.revision);
-      setPoolName(entry.name);
       setFallbackNotice('');
       localStorage.setItem('isosui-graph-pool-last-name', entry.name);
       setMessage(
@@ -863,33 +873,69 @@ export function NodeGraphManager({
     layoutFileRef.current = { name, revision: document.revision };
     setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes }));
   };
-  const selectSaveTarget = async () => {
+  const listSaveTargets = async () => {
     const { graphs } = await getGraphPool();
     setPoolEntries(graphs);
-    if (graphs.some((entry) => entry.name === poolName))
-      return { name: poolName, revision: poolRevision, bound: true };
+    return graphs;
+  };
+  const newSaveTarget = (
+    entries: GraphPoolEntry[],
+    suggestion: string,
+    deleted: boolean,
+  ): string | undefined => {
     const name = window
       .prompt(
-        lang === 'cn'
-          ? '原文件不存在。请输入新文件名：'
-          : 'The original file is missing. Name a new graph file:',
-        poolName,
+        deleted
+          ? lang === 'cn'
+            ? '原文件已删除。请输入新文件名：'
+            : 'The file was deleted. Name a new graph file:'
+          : lang === 'cn'
+            ? '原文件不存在。请输入新文件名：'
+            : 'The original file is missing. Name a new graph file:',
+        suggestion,
       )
       ?.trim();
-    if (!name) return null;
-    if (graphs.some((entry) => entry.name === name)) {
+    if (!name) return;
+    if (entries.some((entry) => entry.name === name)) {
       setMessage(
         lang === 'cn'
           ? '该文件名已存在。请选择其他名称。'
           : 'That file name already exists. Choose another name.',
         true,
       );
-      return null;
+      return;
     }
-    return { name, revision: '', bound: false };
+    return name;
   };
+  const writeDraft = async (snapshot: NodeGraph, current: () => boolean) => {
+    const entries = await listSaveTargets();
+    if (!current()) return null;
+    const bound = entries.some((entry) => entry.name === poolName);
+    const name = bound ? poolName : newSaveTarget(entries, poolName, false);
+    if (!name) return null;
+    let entry;
+    try {
+      entry = await putGraphPoolEntry(name, bound ? poolRevision : '', snapshot);
+    } catch (error) {
+      if (!bound || !current()) throw error;
+      const latest = await listSaveTargets();
+      if (!current() || latest.some((entry) => entry.name === name)) throw error;
+      const retry = newSaveTarget(latest, name, true);
+      if (!retry) return null;
+      entry = await putGraphPoolEntry(retry, '', snapshot);
+    }
+    // Record the saved revision even when the subsequent Apply fails or the draft changes.
+    recordCheckpoint(entry, entry.name);
+    localStorage.setItem('isosui-graph-pool-last-name', entry.name);
+    return entry;
+  };
+  const earlierDraftSaved =
+    lang === 'cn'
+      ? '已保存先前版本，新的修改仍未保存。'
+      : 'Earlier draft saved; newer edits remain unsaved.';
   const savePoolGraph = async (): Promise<void> => {
     if (!graph || busy || !currentGraphFormat || edgeInputInvalid) return;
+    const generation = editGeneration.current;
     setBusy(true);
     try {
       if (layoutOnlySave) {
@@ -897,38 +943,16 @@ export function NodeGraphManager({
         setMessage(lang === 'cn' ? '已保存节点布局。' : 'Saved graph layout.');
         return;
       }
-      const target = await selectSaveTarget();
-      if (!target) return;
-      const { name, bound } = target;
-      let savedEntry;
-      try {
-        savedEntry = await putGraphPoolEntry(name, target.revision, graph);
-      } catch (error) {
-        const afterFailure = (await getGraphPool()).graphs;
-        setPoolEntries(afterFailure);
-        if (!bound || afterFailure.some((entry) => entry.name === name)) throw error;
-        const newName = window
-          .prompt(
-            lang === 'cn'
-              ? '原文件已删除。请输入新文件名：'
-              : 'The file was deleted. Name a new graph file:',
-            name,
-          )
-          ?.trim();
-        if (!newName || afterFailure.some((entry) => entry.name === newName)) return;
-        savedEntry = await putGraphPoolEntry(newName, '', graph);
-      }
-      setPoolRevision(savedEntry.revision);
-      setPoolName(savedEntry.name);
-      setRevision(savedEntry.revision);
-      setSaved(JSON.stringify(savedEntry.graph));
-      localStorage.setItem('isosui-graph-pool-last-name', savedEntry.name);
-      await saveLayout(savedEntry.name, graph);
-      setPoolEntries((await getGraphPool()).graphs);
+      const entry = await writeDraft(graph, () => generation === editGeneration.current);
+      if (!entry) return;
+      await saveLayout(entry.name, graph);
+      await refreshPool();
       setMessage(
-        lang === 'cn'
-          ? `已保存图库文件“${savedEntry.name}”。`
-          : `Saved graph file “${savedEntry.name}”.`,
+        generation !== editGeneration.current
+          ? earlierDraftSaved
+          : lang === 'cn'
+            ? `已保存图库文件“${entry.name}”。`
+            : `Saved graph file “${entry.name}”.`,
       );
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error), true);
@@ -946,10 +970,7 @@ export function NodeGraphManager({
       catalogReloadRequest.current += 1;
       openedPoolFile.current = false;
       setGraph(packageGraphDraft());
-      setRevision('');
-      setSaved('');
-      setPoolName('');
-      setPoolRevision('');
+      setCheckpoint({ saved: '', revision: '', poolName: '', poolRevision: '' });
       setNewEmptyDraft(true);
       setCatalog(catalog);
       setGraphNotice(null);
@@ -979,7 +1000,6 @@ export function NodeGraphManager({
       const generation = editGeneration.current;
       const geometryGeneration = layoutGeneration.current;
       const catalogRequestId = ++catalogReloadRequest.current;
-      const statusRequestId = ++statusRequest.current;
       if (checkReadiness) void refreshReadiness();
       setBusy(true);
       clearValidation();
@@ -1011,33 +1031,14 @@ export function NodeGraphManager({
             )
               return;
             loadLayout(document.pool_name, layout);
-          } else {
-            loadLayout();
-            setPoolName('');
-            setPoolRevision('');
-          }
+          } else loadLayout();
         }
         openedPoolFile.current = false;
         setGraph(shaped ? document.graph : null);
         setNewEmptyDraft(false);
-        setSaved(JSON.stringify(document.graph));
-        setRevision(document.revision);
-        if (document.pool_name) {
-          setPoolName(document.pool_name);
-          setPoolRevision(document.revision);
-        }
+        recordCheckpoint(document, document.pool_name);
         setCatalog(catalog);
         setOptionSnapshot(null);
-        void getProcessStatus()
-          .then((status) => {
-            if (
-              !statusStreamReady.current &&
-              catalogRequestId === catalogReloadRequest.current &&
-              statusRequestId === statusRequest.current
-            )
-              setProcessStatus(status);
-          })
-          .catch(() => undefined);
         setTypeId('');
         setSelected((current) =>
           shaped
@@ -1077,6 +1078,7 @@ export function NodeGraphManager({
       loadLayout,
       clearValidation,
       setCatalog,
+      recordCheckpoint,
     ],
   );
   const refreshForCatalog = useRef(refresh);
@@ -1089,8 +1091,7 @@ export function NodeGraphManager({
         const remembered = localStorage.getItem('isosui-graph-pool-last-name');
         if (remembered && !pool.graphs.length) {
           await refresh();
-          setPoolName(remembered);
-          setPoolRevision('');
+          setCheckpoint((saved) => ({ ...saved, poolName: remembered, poolRevision: '' }));
           return;
         }
         const name =
@@ -1100,13 +1101,6 @@ export function NodeGraphManager({
           pool.graphs[0]?.name;
         if (name) {
           void refreshReadiness();
-          const statusId = ++statusRequest.current;
-          void getProcessStatus()
-            .then((status) => {
-              if (!statusStreamReady.current && statusId === statusRequest.current)
-                setProcessStatus(status);
-            })
-            .catch(() => undefined);
           if (await loadPoolGraph(name)) {
             if (remembered && remembered !== name)
               setFallbackNotice(
@@ -1126,7 +1120,6 @@ export function NodeGraphManager({
   useEffect(() => {
     if (!visible) return;
     let active = true;
-    let statusPending = false;
     let identityPending = false;
     const identified = new Set<'ei' | 'eos'>();
     const pollIdentity = (): void => {
@@ -1149,63 +1142,12 @@ export function NodeGraphManager({
       });
     };
     pollIdentity();
-    let healthPending = false;
-    let healthRequest = 0;
-    const pollHealth = (): void => {
-      if (!active || document.visibilityState !== 'visible' || healthPending) return;
-      healthPending = true;
-      const requestId = ++healthRequest;
-      void getSystemHealth()
-        .then((health) => {
-          if (active && requestId === healthRequest) {
-            setOwnerHealth(health);
-            setOwnerHealthStale(false);
-          }
-        })
-        .catch(() => {
-          if (active && requestId === healthRequest) setOwnerHealthStale(true);
-        })
-        .finally(() => {
-          healthPending = false;
-        });
-    };
-    const unsubscribe = subscribeRuntimeStatus((snapshot) => {
-      statusStreamReady.current = snapshot !== null;
-      if (snapshot) {
-        ++statusRequest.current;
-        ++healthRequest;
-        setProcessStatus(snapshot.process_status);
-        setOwnerHealth(snapshot.system_health);
-        setOwnerHealthStale(false);
-      }
-    });
-    pollHealth();
-    const healthTimer = window.setInterval(() => {
-      pollHealth();
+    const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') pollIdentity();
-    }, 1500);
-    const statusTimer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible' || statusPending || statusStreamReady.current)
-        return;
-      statusPending = true;
-      const requestId = ++statusRequest.current;
-      void getProcessStatus()
-        .then((status) => {
-          if (active && !statusStreamReady.current && requestId === statusRequest.current)
-            setProcessStatus(status);
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          statusPending = false;
-        });
     }, 1500);
     return () => {
       active = false;
-      statusStreamReady.current = false;
-      unsubscribe();
-      ++statusRequest.current;
-      window.clearInterval(statusTimer);
-      window.clearInterval(healthTimer);
+      window.clearInterval(timer);
     };
   }, [visible]);
   useEffect(() => {
@@ -1510,6 +1452,16 @@ export function NodeGraphManager({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [graph, undoStack, redoStack, selected, visible, front, readOnly]);
+  const recordValidation = (
+    snapshot: NodeGraph,
+    generation: number,
+    result: NodeGraphValidation,
+  ): void => {
+    setDiagnostics(result.diagnostics);
+    setWarnings(result.warnings || []);
+    setValidatedEdges(result.valid && Array.isArray(result.edges) ? result.edges : []);
+    setValidationStamp(draftValidationStamp(snapshot, generation));
+  };
   const validate = async (): Promise<boolean> => {
     if (!graph || !currentGraphFormat) return false;
     setControlTab('graph');
@@ -1518,10 +1470,7 @@ export function NodeGraphManager({
     try {
       const result = await validateNodeGraph(graph);
       if (!validationResponseIsCurrent(generation, editGeneration.current)) return false;
-      setDiagnostics(result.diagnostics);
-      setWarnings(result.warnings || []);
-      setValidatedEdges(result.valid && Array.isArray(result.edges) ? result.edges : []);
-      setValidationStamp(draftValidationStamp(graph, generation));
+      recordValidation(graph, generation, result);
       setMessage(
         result.valid
           ? result.warnings?.length
@@ -1544,65 +1493,19 @@ export function NodeGraphManager({
       setBusy(false);
     }
   };
-  const saveSnapshot = async (snapshot: NodeGraph): Promise<string | null> => {
-    if (edgeInputInvalid) {
-      setMessage(lang === 'cn' ? '请修复连线服务质量字段。' : 'Repair the edge QoS fields.', true);
-      return null;
-    }
+  const applyDraft = async (
+    snapshot: NodeGraph,
+    confirmCurrent = () => true,
+  ): Promise<string | null> => {
     const generation = editGeneration.current;
-    const target = await selectSaveTarget();
-    if (!target) return null;
-    let name = target.name;
-    const applyChecked = (targetName: string, targetRevision: string) =>
-      validatedApply(
-        snapshot,
-        targetName,
-        targetRevision,
-        () => validationResponseIsCurrent(generation, editGeneration.current),
-        (checked) => {
-          setDiagnostics(checked.diagnostics);
-          setWarnings(checked.warnings || []);
-          setValidatedEdges(checked.valid && Array.isArray(checked.edges) ? checked.edges : []);
-          setValidationStamp(draftValidationStamp(snapshot, generation));
-        },
-      );
-    let result;
-    try {
-      result = await applyChecked(name, target.revision);
-    } catch (error) {
-      const afterFailure = (await getGraphPool()).graphs;
-      setPoolEntries(afterFailure);
-      if (!target.bound || afterFailure.some((entry) => entry.name === name)) {
-        const savedFile = await getGraphPoolEntry(name).catch(() => null);
-        if (savedFile && JSON.stringify(savedFile.graph) === JSON.stringify(snapshot)) {
-          setPoolRevision(savedFile.revision);
-          setRevision(savedFile.revision);
-          setSaved(JSON.stringify(savedFile.graph));
-          setPoolName(savedFile.name);
-        }
-        throw error;
-      }
-      const newName = window
-        .prompt(
-          lang === 'cn'
-            ? '原文件已删除。请输入新文件名：'
-            : 'The file was deleted. Name a new graph file:',
-          name,
-        )
-        ?.trim();
-      if (!newName) return null;
-      if (afterFailure.some((entry) => entry.name === newName)) {
-        setMessage(
-          lang === 'cn'
-            ? '该文件名已存在。请选择其他名称。'
-            : 'That file name already exists. Choose another name.',
-          true,
-        );
-        return null;
-      }
-      name = newName;
-      result = await applyChecked(name, '');
-    }
+    const current = () =>
+      validationResponseIsCurrent(generation, editGeneration.current) && confirmCurrent();
+    const result = await validatedApply(
+      snapshot,
+      () => writeDraft(snapshot, current),
+      current,
+      (checked) => recordValidation(snapshot, generation, checked),
+    );
     if (result.state === 'stale') return null;
     if (result.state === 'rejected') {
       setMessage(
@@ -1613,19 +1516,14 @@ export function NodeGraphManager({
       setDiagnosticsOpen(true);
       return null;
     }
-    const document = result.document;
+    const { document, name } = result;
     readinessRevision.current = document.revision;
     void refreshReadiness();
     const catalogRequest = ++catalogReloadRequest.current;
-    const newerDraft = editGeneration.current !== generation;
-    setSaved(JSON.stringify(document.graph));
+    recordCheckpoint(document, name);
     setNewEmptyDraft(false);
-    setRevision(document.revision);
-    setPoolName(name);
-    setPoolRevision(document.revision);
-    localStorage.setItem('isosui-graph-pool-last-name', name);
     void refreshPool();
-    if (!newerDraft) setGraph(document.graph);
+    if (editGeneration.current === generation) setGraph(document.graph);
     await saveLayout(name, snapshot);
     void getGraphCatalogSnapshot()
       .then((selected) => {
@@ -1643,20 +1541,15 @@ export function NodeGraphManager({
           );
         }
       });
-    setMessage(
-      newerDraft
-        ? lang === 'cn'
-          ? '已保存先前版本，新的修改仍未保存。'
-          : 'Earlier draft saved; newer edits remain unsaved.'
-        : copy.saved,
-    );
+    const newerDraft = editGeneration.current !== generation;
+    setMessage(newerDraft ? earlierDraftSaved : copy.saved);
     return newerDraft ? null : document.revision;
   };
   const apply = async (): Promise<void> => {
     if (!graph || readOnly || busy || edgeInputInvalid) return;
     setBusy(true);
     try {
-      await saveSnapshot(graph);
+      await applyDraft(graph);
     } catch (error) {
       showApplyError(error);
     } finally {
@@ -1691,28 +1584,22 @@ export function NodeGraphManager({
     onOpenPanel?.('logs');
     const generation = editGeneration.current;
     const stopAtStart = deploymentStopEpoch();
+    const stopUnchanged = () => stopAtStart === deploymentStopEpoch();
+    const canLaunch = (): boolean => {
+      if (generation === editGeneration.current && stopUnchanged()) return true;
+      setMessage(
+        lang === 'cn'
+          ? '运行前节点图或停止状态已更改，请再次检查。'
+          : 'Graph or Stop state changed before run. Check again.',
+        true,
+      );
+      return false;
+    };
     try {
-      const nextRevision = await saveSnapshot(graph);
-      if (!nextRevision) return;
-      if (generation !== editGeneration.current || stopAtStart !== deploymentStopEpoch()) {
-        setMessage(
-          lang === 'cn'
-            ? '运行前节点图或停止状态已更改，请再次检查。'
-            : 'Graph or Stop state changed before run. Check again.',
-          true,
-        );
-        return;
-      }
+      const nextRevision = await applyDraft(graph, stopUnchanged);
+      if (!nextRevision || !canLaunch()) return;
       const latestStatus = await getProcessStatus();
-      if (generation !== editGeneration.current || stopAtStart !== deploymentStopEpoch()) {
-        setMessage(
-          lang === 'cn'
-            ? '运行前节点图或停止状态已更改，请再次检查。'
-            : 'Graph or Stop state changed before run. Check again.',
-          true,
-        );
-        return;
-      }
+      if (!canLaunch()) return;
       const operation = hasActiveDeployment(latestStatus) ? 'restart' : 'run';
       setRunPending('requesting');
       await runDeployment(operation, nextRevision);

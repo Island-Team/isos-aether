@@ -28,12 +28,8 @@ import {
 } from '@/services/isos/packages';
 import {
   getProcessStatus,
-  subscribeRuntimeStatus,
-  getSystemHealth,
   getSetupStatus,
   getCoreReadiness,
-  type ProcessStatus,
-  type SystemHealth,
   type SetupStatus,
   type CoreReadiness,
 } from '@/services/isos/deployment';
@@ -43,6 +39,9 @@ import { PackageDiscovery } from './packages/PackageDiscovery';
 import { PackageUpdates } from './packages/PackageLibrary';
 import {
   deploymentStopEpoch,
+  refreshWorkbenchStatus,
+  setWorkbenchProcessStatus,
+  useWorkbenchStatus,
   runDeployment,
   stopDeploymentConverged,
 } from './deployment/deployment-control';
@@ -220,9 +219,7 @@ export function IsosHome({
   const copy = COPY[lang];
   const packageCopy = PACKAGE_VIEW_COPY[lang];
   const [revision, setRevision] = useState('');
-  const [status, setStatus] = useState<ProcessStatus | null>(null);
-  const [health, setHealth] = useState<SystemHealth | null>(null);
-  const [healthUnavailable, setHealthUnavailable] = useState(false);
+  const { process: status, health, healthStale: healthUnavailable } = useWorkbenchStatus();
   const [installed, setInstalled] = useState<InstalledPackage[]>([]);
   const [packageView, setPackageView] = useState<(typeof PACKAGE_VIEWS)[number]>('discover');
   const [selectedConfig, setSelectedConfig] = useState('');
@@ -246,49 +243,8 @@ export function IsosHome({
   const busy = operation !== null;
   const [stopping, setStopping] = useState(false);
   const refreshRequest = useRef(0);
-  const statusRequest = useRef(0);
-  const healthRequest = useRef(0);
-  const statusPollInFlight = useRef(false);
-  const healthPollInFlight = useRef(false);
-  const streamLive = useRef(false);
   const refresh = useCallback(async (): Promise<void> => {
     const requestId = ++refreshRequest.current;
-    const processRequestId = ++statusRequest.current;
-    const ownerRequestId = ++healthRequest.current;
-    void getSystemHealth()
-      .then((next) => {
-        if (
-          !streamLive.current &&
-          requestId === refreshRequest.current &&
-          ownerRequestId === healthRequest.current
-        ) {
-          setHealth(next);
-          setHealthUnavailable(false);
-        }
-      })
-      .catch(() => {
-        if (
-          !streamLive.current &&
-          requestId === refreshRequest.current &&
-          ownerRequestId === healthRequest.current
-        ) {
-          setHealth(null);
-          setHealthUnavailable(true);
-        }
-      });
-    void getProcessStatus()
-      .then((process) => {
-        if (
-          !streamLive.current &&
-          requestId === refreshRequest.current &&
-          processRequestId === statusRequest.current
-        )
-          setStatus(process);
-      })
-      .catch((error: unknown) => {
-        if (requestId === refreshRequest.current)
-          publishUiMessage(error instanceof Error ? error.message : copy.unavailable, 'error');
-      });
     void getInstalledPackages(true)
       .then((receipts) => {
         if (requestId !== refreshRequest.current) return;
@@ -364,63 +320,8 @@ export function IsosHome({
 
   useEffect(() => {
     void refresh();
-    let active = true;
-    const unsubscribe = subscribeRuntimeStatus((snapshot) => {
-      if (!active) return;
-      streamLive.current = snapshot !== null;
-      if (snapshot) {
-        ++statusRequest.current;
-        ++healthRequest.current;
-        setStatus(snapshot.process_status);
-        setHealth(snapshot.system_health);
-        setHealthUnavailable(false);
-      }
-    });
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible' || streamLive.current) return;
-      if (!statusPollInFlight.current) {
-        statusPollInFlight.current = true;
-        const requestId = ++statusRequest.current;
-        void getProcessStatus()
-          .then((next) => {
-            if (active && requestId === statusRequest.current) setStatus(next);
-          })
-          .catch(() => {
-            if (active && requestId === statusRequest.current) setStatus(null);
-          })
-          .finally(() => {
-            statusPollInFlight.current = false;
-          });
-      }
-      if (!healthPollInFlight.current) {
-        healthPollInFlight.current = true;
-        const ownerRequestId = ++healthRequest.current;
-        void getSystemHealth()
-          .then((next) => {
-            if (active && ownerRequestId === healthRequest.current) {
-              setHealth(next);
-              setHealthUnavailable(false);
-            }
-          })
-          .catch(() => {
-            if (active && ownerRequestId === healthRequest.current) {
-              setHealth(null);
-              setHealthUnavailable(true);
-            }
-          })
-          .finally(() => {
-            healthPollInFlight.current = false;
-          });
-      }
-    }, 1500);
     return () => {
-      active = false;
-      streamLive.current = false;
-      unsubscribe();
       ++refreshRequest.current;
-      ++statusRequest.current;
-      ++healthRequest.current;
-      window.clearInterval(timer);
     };
   }, [refresh]);
   const control = async (operation: 'run' | 'stop' | 'restart'): Promise<void> => {
@@ -428,8 +329,6 @@ export function IsosHome({
     if (operation !== 'stop' && (busy || stopping)) return;
     if (operation === 'stop') onStopIntent?.(status?.run_id || null);
     refreshRequest.current += 1;
-    statusRequest.current += 1;
-    healthRequest.current += 1;
     const stopAtStart = deploymentStopEpoch();
     if (operation === 'stop') {
       setStopping(true);
@@ -441,7 +340,7 @@ export function IsosHome({
         const feedback = stopReplyFeedback(reply, before, lang, after);
         publishUiMessage(feedback.text, feedback.alert ? 'error' : 'info');
         onStopOutcome?.(feedback, reply.terminal?.run_id || null);
-        if (after) setStatus(after);
+        if (after) setWorkbenchProcessStatus(after);
       } catch (error) {
         const feedback = stopFailureFeedback(error, lang);
         publishUiMessage(feedback.text, feedback.alert ? 'error' : 'info');
@@ -497,8 +396,6 @@ export function IsosHome({
     const uuidStore =
       source === 'catalog' && Boolean(centerId) && (update?.row.uuid_store ?? installByUuid);
     refreshRequest.current += 1;
-    statusRequest.current += 1;
-    healthRequest.current += 1;
     await performPackageOperation(async () => {
       if (source === 'link')
         await linkBackend(id, version, bundlePath.trim(), manifestPath.trim() || undefined);
@@ -644,7 +541,14 @@ export function IsosHome({
         </button>
       </section>
       <div className="workbench-article__actions">
-        <button type="button" onClick={() => void refresh()} disabled={busy}>
+        <button
+          type="button"
+          onClick={() => {
+            refreshWorkbenchStatus();
+            void refresh();
+          }}
+          disabled={busy}
+        >
           {copy.refresh}
         </button>
         <button type="button" onClick={onOpenGraph}>
@@ -665,7 +569,9 @@ export function IsosHome({
         <h2>{lang === 'cn' ? '归属方服务' : 'Owner services'}</h2>
         <div>
           {(['eos', 'ei'] as const).map((core) => {
-            const owner = health?.owners.find((entry) => entry.core === core);
+            const owner = healthUnavailable
+              ? undefined
+              : health?.owners.find((entry) => entry.core === core);
             const mismatch =
               !!owner?.run_id &&
               !!status &&

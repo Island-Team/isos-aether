@@ -1,6 +1,5 @@
 import {
   applyNodeGraph,
-  putGraphPoolEntry,
   validateNodeGraph,
   type NodeGraph,
   type NodeGraphDocument,
@@ -39,13 +38,12 @@ export function validationDisplayIsCurrent(
 export type CheckedApplyResult =
   | { state: 'stale' }
   | { state: 'rejected'; validation: NodeGraphValidation }
-  | { state: 'applied'; validation: NodeGraphValidation; document: NodeGraphDocument };
+  | { state: 'applied'; name: string; document: NodeGraphDocument };
 
 /** Keep the UI's draft fence between exact IsOS Validate and revision checked Apply. */
 export async function validatedApply(
   graph: NodeGraph,
-  poolName: string,
-  poolRevision: string,
+  save: () => Promise<{ name: string; revision: string } | null>,
   current: () => boolean,
   onValidation: (validation: NodeGraphValidation) => void,
 ): Promise<CheckedApplyResult> {
@@ -53,7 +51,8 @@ export async function validatedApply(
   if (!current()) return { state: 'stale' };
   onValidation(validation);
   if (!validation.valid) return { state: 'rejected', validation };
-  const saved = await putGraphPoolEntry(poolName, poolRevision, graph);
-  const document = await applyNodeGraph(poolName, saved.revision);
-  return { state: 'applied', validation, document };
+  const saved = await save();
+  if (!saved || !current()) return { state: 'stale' };
+  const document = await applyNodeGraph(saved.name, saved.revision);
+  return { state: 'applied', name: saved.name, document };
 }

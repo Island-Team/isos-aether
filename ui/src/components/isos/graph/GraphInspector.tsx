@@ -35,12 +35,7 @@ import {
 import { parseFrequency } from './edge-editing';
 import { CatalogSelector, settingOptionGroup } from './CatalogSelector';
 import { nodeExtensionSupport } from './node-extensions';
-import {
-  ConfigValues,
-  NodeProfileFields,
-  NodeProfileInfo,
-  ValueEditor,
-} from './NodeLimitsInspector';
+import { NodeProfileFields, NodeProfileInfo, ValueEditor } from './NodeLimitsInspector';
 import { CollapsibleFieldset } from '@/components/ui/CollapsibleFieldset';
 import {
   MissingEndpointNotice,
@@ -48,7 +43,7 @@ import {
   NodeEndpointDetails,
   NodeIdentity,
 } from './NodeDetails';
-import { adapterSettingDataType, SettingEditor, settingValue } from './SettingEditor';
+import { adapterSettingDataType, SettingEditor } from './SettingEditor';
 
 const COPY = {
   en: {
@@ -234,30 +229,27 @@ function HardwareFields({
         ) : (
           <SettingEditor
             key={key}
-            name={key}
-            dataType={adapterSettingDataType(key)}
-            required={
-              key === 'service_instance' ||
-              (key === 'frequency_hz' && definition.kind === 'camera' && !!definition.package)
-            }
-            max={key === 'frequency_hz' ? 1000 : undefined}
+            field={{
+              name: key,
+              data_type: adapterSettingDataType(key),
+              required:
+                key === 'service_instance' ||
+                (key === 'frequency_hz' && definition.kind === 'camera' && !!definition.package),
+              max: key === 'frequency_hz' ? 1000 : undefined,
+            }}
             value={adapterSettings[key]}
             onChange={(value) => setAdapter(key, value)}
           />
         );
       })}
       <SettingEditor
-        name="frame_id"
-        dataType="string"
-        required
+        field={{ name: 'frame_id', data_type: 'string', required: true }}
         value={node.frame_id}
         onChange={(value) => onChange({ frame_id: String(value) })}
       />
       {(definition.kind === 'manipulator' || node.joint_names !== undefined) && (
         <SettingEditor
-          name="joint_names"
-          dataType="string_array"
-          required
+          field={{ name: 'joint_names', data_type: 'string_array', required: true }}
           value={node.joint_names}
           onChange={(value) => onChange({ joint_names: value as string[] })}
         />
@@ -773,95 +765,25 @@ export function GraphInspector({
                     )
                   ),
               )
-              .map((field) => {
-                const group = settingOptionGroup(options, entry.path, field.name);
-                const update = (value: unknown): void => {
-                  const settings = { ...entry.node.settings };
-                  if (value === undefined) delete settings[field.name];
-                  else settings[field.name] = value;
-                  onChange({ settings });
-                };
-                const authored = entry.node.settings?.[field.name];
-                const value = authored === undefined ? field.default : authored;
-                const structured = [
-                  'object',
-                  'string_table',
-                  'array',
-                  'object_array',
-                  'endpoint',
-                ].includes(field.data_type);
-                const defaultNote =
-                  field.default === undefined || structured
-                    ? undefined
-                    : `${lang === 'cn' ? '默认值' : 'Default'} ${settingValue(field.default, field.data_type)}`;
-                const browserInput = field.selector?.provider === 'ui';
-                if (group && !browserInput)
-                  return (
-                    <CatalogSelector
-                      key={field.name}
-                      disabled={!optionsCurrent}
-                      group={group}
-                      pin={entry.node.package}
-                      help={[defaultNote, field.description].filter(Boolean).join(' · ')}
-                      label={field.name}
-                      value={String(value ?? '')}
-                      lang={lang}
-                      onChange={(next) => {
-                        if (next || !field.required) update(next || undefined);
-                      }}
-                    />
-                  );
-                if (field.selector)
-                  return (
-                    <div key={field.name} className="node-graph-catalog-selector">
-                      {value !== null && typeof value === 'object' ? (
-                        <>
-                          <strong>{field.name}</strong>
-                          <ConfigValues value={value} />
-                        </>
-                      ) : (
-                        <label>
-                          {field.name}
-                          <input disabled value={value == null ? '' : String(value)} />
-                        </label>
-                      )}
-                      {defaultNote && <small>{defaultNote}</small>}
-                      {field.description && <small>{field.description}</small>}
-                      <p role={browserInput ? 'alert' : 'status'} className="node-graph-error">
-                        {browserInput
-                          ? lang === 'cn'
-                            ? '当前图不支持浏览器输入选择器。'
-                            : 'Browser input selectors are unsupported by the current graph.'
-                          : lang === 'cn'
-                            ? '此节点的可用选项尚未就绪。请检查拥有方服务，然后刷新选项。'
-                            : 'Options for this node are unavailable. Check the owner service, then refresh options.'}
-                      </p>
-                    </div>
-                  );
-                const editor = (
-                  <SettingEditor
-                    key={field.name}
-                    lang={lang}
-                    name={field.name}
-                    dataType={field.data_type}
-                    required={field.required}
-                    description={field.description}
-                    unit={field.unit}
-                    min={field.min}
-                    max={field.max}
-                    minItems={field.min_items}
-                    maxItems={field.max_items}
-                    itemsSchema={field.items_schema}
-                    choices={field.choices}
-                    presentation={extensionSupport?.presentation[field.name]}
-                    constraints={extensionSupport?.constraints[field.name]}
-                    defaultValue={field.default}
-                    value={field.data_type === 'object' ? authored : structured ? value : authored}
-                    onChange={update}
-                  />
-                );
-                return editor;
-              })}
+              .map((field) => (
+                <SettingEditor
+                  key={field.name}
+                  field={field}
+                  lang={lang}
+                  value={entry.node.settings?.[field.name]}
+                  optionGroup={settingOptionGroup(options, entry.path, field.name)}
+                  optionsCurrent={optionsCurrent}
+                  pin={entry.node.package}
+                  presentation={extensionSupport?.presentation[field.name]}
+                  constraints={extensionSupport?.constraints[field.name]}
+                  onChange={(value) => {
+                    const settings = { ...entry.node.settings };
+                    if (value === undefined) delete settings[field.name];
+                    else settings[field.name] = value;
+                    onChange({ settings });
+                  }}
+                />
+              ))}
           </section>
         )}
         {entry.node.node_type === partNodeType && (

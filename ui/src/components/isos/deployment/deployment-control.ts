@@ -1,10 +1,15 @@
-/** One page-wide coordinator for IsOS launch and Stop ordering across workbench surfaces. */
+/** Shared runtime observation and command ordering across Workbench views. */
+import { useSyncExternalStore } from 'react';
 import {
   controlProcesses,
+  getProcessStatus,
+  getSystemHealth,
+  subscribeRuntimeStatus,
   stopProcesses,
   type ProcessStatus,
   type RunControlReply,
   type StopControlReply,
+  type SystemHealth,
 } from '@/services/isos/deployment';
 
 let epoch = 0;
@@ -129,4 +134,131 @@ export async function requestRunStop<T>(
 ): Promise<T> {
   onIntent?.(before?.run_id || null);
   return request();
+}
+
+interface WorkbenchStatus {
+  process: ProcessStatus | null;
+  health: SystemHealth | null;
+  healthStale: boolean;
+  statusError: string | null;
+}
+
+const emptyStatus: WorkbenchStatus = {
+  process: null,
+  health: null,
+  healthStale: false,
+  statusError: null,
+};
+let workbenchStatus = emptyStatus;
+const statusListeners = new Set<() => void>();
+let disconnectStatus: (() => void) | undefined;
+let streaming = false;
+
+function publishStatus(update: Partial<WorkbenchStatus>): void {
+  workbenchStatus = { ...workbenchStatus, ...update };
+  for (const listener of statusListeners) listener();
+}
+
+function runtimePoll<T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  received: (value: T) => void,
+  failed: (error: unknown) => void,
+) {
+  let pending: AbortController | undefined;
+  return {
+    cancel() {
+      pending?.abort();
+      pending = undefined;
+    },
+    async refresh() {
+      if (pending) return;
+      const request = new AbortController();
+      pending = request;
+      try {
+        const value = await read(request.signal);
+        if (!request.signal.aborted) received(value);
+      } catch (error) {
+        if (!request.signal.aborted) failed(error);
+      } finally {
+        if (pending === request) pending = undefined;
+      }
+    },
+  };
+}
+
+const processPoll = runtimePoll(
+  getProcessStatus,
+  (process) => publishStatus({ process, statusError: null }),
+  (error) =>
+    publishStatus({ process: null, statusError: error instanceof Error ? error.message : '' }),
+);
+const healthPoll = runtimePoll(
+  getSystemHealth,
+  (health) => publishStatus({ health, healthStale: false }),
+  () => publishStatus({ healthStale: true }),
+);
+
+/** A fresh command observation supersedes any older HTTP process read. */
+export function setWorkbenchProcessStatus(process: ProcessStatus | null): void {
+  processPoll.cancel();
+  publishStatus({ process, statusError: process ? null : '' });
+}
+
+export function refreshWorkbenchStatus(): void {
+  if (!statusListeners.size || streaming || document.visibilityState !== 'visible') return;
+  void processPoll.refresh();
+  void healthPoll.refresh();
+}
+
+function startWorkbenchStatus(): () => void {
+  const unsubscribe = subscribeRuntimeStatus((snapshot) => {
+    streaming = snapshot !== null;
+    if (!snapshot) {
+      refreshWorkbenchStatus();
+      return;
+    }
+    processPoll.cancel();
+    healthPoll.cancel();
+    publishStatus({
+      process: snapshot.process_status,
+      health: snapshot.system_health,
+      statusError: null,
+      healthStale: false,
+    });
+  });
+  refreshWorkbenchStatus();
+  const timer = window.setInterval(refreshWorkbenchStatus, 1500);
+  document.addEventListener('visibilitychange', refreshWorkbenchStatus);
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener('visibilitychange', refreshWorkbenchStatus);
+    unsubscribe();
+    streaming = false;
+    processPoll.cancel();
+    healthPoll.cancel();
+  };
+}
+
+function observeWorkbenchStatus(listener: () => void): () => void {
+  statusListeners.add(listener);
+  disconnectStatus ??= startWorkbenchStatus();
+  return () => {
+    statusListeners.delete(listener);
+    if (statusListeners.size) return;
+    disconnectStatus?.();
+    disconnectStatus = undefined;
+    workbenchStatus = emptyStatus;
+  };
+}
+
+const readWorkbenchStatus = () => workbenchStatus;
+const readInitialStatus = () => emptyStatus;
+const ignoreStatus = () => () => undefined;
+
+export function useWorkbenchStatus(visible = true): WorkbenchStatus {
+  return useSyncExternalStore(
+    visible ? observeWorkbenchStatus : ignoreStatus,
+    readWorkbenchStatus,
+    readInitialStatus,
+  );
 }
