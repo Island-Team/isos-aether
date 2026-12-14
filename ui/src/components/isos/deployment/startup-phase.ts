@@ -1,5 +1,5 @@
-import type { ProcessStatus } from '../../services/isos/node-graph';
-import type { Language } from '../../types';
+import type { ProcessStatus } from '../../../services/isos/node-graph';
+import type { Language } from '../../../types';
 
 const PHASES = {
   building_source: { en: 'Building linked source package', cn: '正在构建本机源码软件包' },

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { acceptCurrentLogPage, emptyCurrentLogState } from '@/components/isos/log-cursor-state';
+import { acceptCurrentLogPage, emptyCurrentLogState } from '@/components/isos/monitor/log-cursor-state';
 
 const envelope = (data: unknown, status = 200, error: string | null = null) => ({
   ok: status < 400, status,

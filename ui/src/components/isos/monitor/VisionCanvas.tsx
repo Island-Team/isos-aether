@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { Language } from '../../types';
-import { stopReplyFeedback } from './stop-feedback';
-import { getProcessStatus, stopProcesses } from '../../services/isos/node-graph';
+import type { Language } from '../../../types';
+import { stopReplyFeedback } from '../deployment/stop-feedback';
+import { getProcessStatus, stopProcesses } from '../../../services/isos/node-graph';
 import { MonitorPanel } from './MonitorPanel';
 
 export function VisionCanvas({

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { defaultPreferences } from '@/components/isos/preferences';
 import type { NodeGraph } from '@/services/isos/node-graph';
-import { GraphVision, graphVisionMonitors } from '@/components/isos/GraphVision';
+import { GraphVision, graphVisionMonitors } from '@/components/isos/monitor/GraphVision';
 
 const monitorProps = { preferences: defaultPreferences(), onChange: () => undefined };
 const graph = {

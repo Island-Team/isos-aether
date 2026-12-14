@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftValidationStamp, validationDisplayIsCurrent, validationResponseIsCurrent } from '@/components/isos/draft-validation';
+import { draftValidationStamp, validationDisplayIsCurrent, validationResponseIsCurrent } from '@/components/isos/graph/draft-validation';
 
 describe('draft validation generation', () => {
   it('ignores a late response after edit, undo, or redo and accepts the newly checked draft', () => {

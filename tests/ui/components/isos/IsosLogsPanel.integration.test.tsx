@@ -49,7 +49,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       ? reply({ state: 'running', run_id: 'r7', run_id_state: 'known', processes: [] })
       : reply(page('r7', 'eos_ready', [event('deployment_ready', 'r7')])));
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(Socket.all).toHaveLength(1);
@@ -69,7 +69,7 @@ describe('P07 mounted panel with stub IsOS', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/process-status')
       ? reply({ state: 'running', run_id: 'r7', run_id_state: 'known', processes: [] })
       : reply(page('r7', 'eos_ready', [event('owner_warning', 'r7'), stored]))));
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" />));
     const logs = container.querySelectorAll('[role=log]');
     expect(logs).toHaveLength(1);
@@ -83,7 +83,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       ? reply({ state: 'stopped', run_id: null, run_id_state: 'none', processes: [] })
       : reply(page('m7', 'package_load_failed', [], 'manager_session')));
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} initialSource="eos" />));
     expect(container.textContent).toContain('package_load_failed');
     expect(container.textContent).toContain('manager_session: m7');
@@ -101,7 +101,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       return url.includes('/process-status') ? reply({ state: 'running', run_id: 'r7', run_id_state: 'known', processes: [] }) : reply(page('r7', 'eos_ready'));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" visible onClose={() => undefined} />));
     expect(urls.filter((url) => url.includes('/logs'))).toHaveLength(1);
     await act(async () => root.render(<IsosLogsPanel lang="en" visible={false} onClose={() => undefined} />));
@@ -130,7 +130,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       ? reply({ state: 'stopped', run_id: 'r7', run_id_state: 'known', processes: [] })
       : reply(pages.shift()));
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     expect(container.textContent).toContain('deployment_ready');
     await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
@@ -151,7 +151,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       return reply(page('r7', 'eos_ready', logCalls === 1 ? [event('deployment_ready', 'r7')] : [event('deployment_stopped', 'r7')]));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
     expect(container.textContent).toContain('deployment_ready');
@@ -174,7 +174,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       return reply(page('r7', 'eos_ready', [event('eos_reattached', 'r7')]));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     expect(logCalls).toBe(1);
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
@@ -196,7 +196,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       return logCalls === 1 ? stalled : Promise.resolve(reply(page('r7', 'eos_ready', [event('eos_reattached', 'r7')])));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
     await act(async () => document.dispatchEvent(new Event('visibilitychange')));
@@ -219,7 +219,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       return reply({ diagnostics: [{ path: '/scope', code: 'log_scope_unavailable', message: 'Current log scope unavailable' }] }, 503, 'log scope unavailable');
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     expect(container.textContent).toContain('deployment_ready');
     await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
@@ -238,7 +238,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       return reply(page('r7', 'eos_ready', logCalls === 1 ? [event('deployment_ready', 'r7')] : [event('deployment_stopped', 'r7')]));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
     expect(container.textContent).toContain('Cursor invalid');
@@ -264,7 +264,7 @@ describe('P07 mounted panel with stub IsOS', () => {
       return logCalls === 1 ? oldLog : Promise.resolve(reply(page('r8', 'eos_start_failed')));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     expect(logCalls).toBe(1);
     await act(async () => window.dispatchEvent(new Event('isosui:log-scope-recheck')));
@@ -285,7 +285,7 @@ describe('P07 mounted panel with stub IsOS', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/process-status')
       ? reply({ state: 'running', run_id: 'r7', run_id_state: 'known', processes: [] })
       : reply(pages.shift())));
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     expect(container.textContent).toContain('Waiting for the first ready or failure event');
     expect(container.textContent).not.toContain('First event is available in this scope');
@@ -303,7 +303,7 @@ describe('P07 mounted panel with stub IsOS', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/process-status')
       ? reply({ state: 'failed', run_id: null, run_id_state: 'unavailable', processes: [] })
       : reply({ diagnostics: [{ path: '/scope', code: 'log_scope_unavailable', message: 'Scope unavailable' }] }, 503, 'Scope unavailable')));
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     expect(container.textContent).toContain('IsOS cannot confirm the current run identity');
     expect(container.textContent).not.toContain('First event unavailable; a log gap was detected');
@@ -317,7 +317,7 @@ describe('P07 mounted panel with stub IsOS', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/process-status')
       ? reply({ state: 'running', run_id: 'r7', run_id_state: 'known', processes: [] })
       : reply(gapPage)));
-    const { IsosLogsPanel } = await import('@/components/isos/IsosLogsPanel');
+    const { IsosLogsPanel } = await import('@/components/isos/monitor/IsosLogsPanel');
     await act(async () => root.render(<IsosLogsPanel lang="en" onClose={() => undefined} />));
     expect(container.textContent).toContain('log_collector_gap (4)');
     const acknowledge = [...container.querySelectorAll('button')].find((item) => item.textContent === 'Acknowledge gap');

@@ -5,7 +5,7 @@ import {
   validateNodeGraph,
   type NodeGraph,
 } from '@/services/isos/node-graph';
-import { validatedApply } from '@/components/isos/validated-apply';
+import { validatedApply } from '@/components/isos/graph/validated-apply';
 
 vi.mock('@/services/isos/node-graph', () => ({
   validateNodeGraph: vi.fn(),

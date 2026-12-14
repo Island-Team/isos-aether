@@ -30,7 +30,7 @@ vi.mock('@/services/isos/node-graph', async (importOriginal) => ({
   controlProcesses: mocks.control,
   stopProcesses: mocks.stop,
 }));
-vi.mock('@/components/isos/PackageConfigPanel', () => ({
+vi.mock('@/components/isos/packages/PackageConfigPanel', () => ({
   PackageConfigPanel: ({
     packageUuid,
     selection,
@@ -337,7 +337,9 @@ it('fences Home Run when the workspace Stop arrives from another surface', async
     stopped: [],
     terminal: { run_id: 'run-a', outcome: 'confirmed', reason_code: null, processes: [] },
   });
-  const { stopDeploymentConverged } = await import('@/components/isos/deployment-control');
+  const { stopDeploymentConverged } = await import(
+    '@/components/isos/deployment/deployment-control'
+  );
   const { IsosHome } = await import('@/components/isos/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);

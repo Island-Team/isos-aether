@@ -4,15 +4,15 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defaultPreferences } from '@/components/isos/preferences';
 import type { NodeGraph, ProcessStatus } from '@/services/isos/node-graph';
-import { GraphVision } from '@/components/isos/GraphVision';
-vi.mock('@/components/isos/IsosLogsPanel', () => ({
+import { GraphVision } from '@/components/isos/monitor/GraphVision';
+vi.mock('@/components/isos/monitor/IsosLogsPanel', () => ({
   IsosLogsPanel: ({ visible }: { visible: boolean }) => <div role="log" data-visible={visible} />,
 }));
 const revision = 'a'.repeat(64);
 const binding = {
   monitor_path: 'isos/ui/monitor/front',
-  transfer_path: 'eos/interface/egress/front',
-  source_path: 'eos/hardware/camera/front',
+  transfer_path: 'eos/primary/interface/egress/front',
+  source_path: 'eos/primary/hardware/camera/front',
   label: 'Front',
   interval_ms: 200,
 };

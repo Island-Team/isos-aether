@@ -3,19 +3,19 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
-import { SettingEditor, parseSetting, settingValue } from '@/components/isos/NodeGraphManager';
+import { SettingEditor, parseSetting, settingValue } from '@/components/isos/graph/SettingEditor';
 import {
   nodeExtensionSupport,
   nodeExtensionError,
   stringConstraintError,
-} from '@/components/isos/node-extensions';
-import { catalogSelectionBlocks } from '@/components/isos/catalog-options';
+} from '@/components/isos/graph/node-extensions';
+import { catalogSelectionBlocks } from '@/components/isos/graph/catalog-options';
 import {
   combineNodeTypeCatalogs,
   type NodeTypeDefinition,
   type NodeExtension,
 } from '@/services/isos/node-graph';
-import type { GraphNode } from '@/components/isos/node-graph-edits';
+import type { GraphNode } from '@/components/isos/graph/node-graph-edits';
 import cases from '../../../fixtures/node_extensions/cases.json';
 
 const extension = (

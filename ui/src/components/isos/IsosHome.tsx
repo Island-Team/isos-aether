@@ -31,16 +31,20 @@ import {
   type CoreReadiness,
   type LinkPreview,
 } from '@/services/isos/node-graph';
-import { IsosLogsPanel } from './IsosLogsPanel';
-import { PackageConfigPanel } from './PackageConfigPanel';
-import { PackageDiscovery } from './PackageDiscovery';
-import { PackageUpdates } from './PackageUpdates';
-import { deploymentStopEpoch, runDeployment, stopDeploymentConverged } from './deployment-control';
+import { IsosLogsPanel } from './monitor/IsosLogsPanel';
+import { PackageConfigPanel } from './packages/PackageConfigPanel';
+import { PackageDiscovery } from './packages/PackageDiscovery';
+import { PackageUpdates } from './packages/PackageUpdates';
+import {
+  deploymentStopEpoch,
+  runDeployment,
+  stopDeploymentConverged,
+} from './deployment/deployment-control';
 import { IsosApiError } from '@/services/isos/api-client';
-import { stopReplyFeedback, stopFailureFeedback } from './stop-feedback';
+import { stopReplyFeedback, stopFailureFeedback } from './deployment/stop-feedback';
 import type { Language } from '@/types';
 import { publishUiMessage } from '@/services/isos/ui-messages';
-import { startupPhaseText } from './startup-phase';
+import { startupPhaseText } from './deployment/startup-phase';
 import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import './workbench.scss';
 

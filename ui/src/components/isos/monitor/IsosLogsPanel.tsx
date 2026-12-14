@@ -9,9 +9,9 @@ import {
   type LogLevel,
   type LogLine,
   type ProcessStatus,
-} from '../../services/isos/node-graph';
-import { IsosApiError, resolveIsosApiOrigin } from '../../services/isos/api-client';
-import { isosSocketUrl } from '../../services/isos/transport';
+} from '../../../services/isos/node-graph';
+import { IsosApiError, resolveIsosApiOrigin } from '../../../services/isos/api-client';
+import { isosSocketUrl } from '../../../services/isos/transport';
 import type { Language } from '@/types';
 import {
   acceptCurrentLogPage,
@@ -26,7 +26,7 @@ import {
   logLevelColor,
   readableLogParts,
   visible as logText,
-} from '../../services/isos/log-format';
+} from '../../../services/isos/log-format';
 
 const SOURCES = [
   'all',

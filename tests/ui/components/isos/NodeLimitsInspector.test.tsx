@@ -9,7 +9,7 @@ import {
   ValueEditor,
   defaultSchema,
   settingProvenance,
-} from '@/components/isos/NodeLimitsInspector';
+} from '@/components/isos/graph/NodeLimitsInspector';
 
 const path = 'eos/primary/hardware/camera/agent';
 const definition: NodeTypeDefinition = {
@@ -165,7 +165,7 @@ async function change(label: string, value: string): Promise<void> {
   });
   await act(async () => field.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
 }
-it('shows declared defaults, authored overrides, legacy provenance, absent hardware limits and inherited execution fields', () => {
+it('shows declared defaults, authored overrides, absent hardware limits and inherited execution fields', () => {
   const values = settingProvenance(currentNode, definition);
   expect(values.find((field) => field.name === 'jpeg_quality')).toMatchObject({
     value: 25,
@@ -178,7 +178,7 @@ it('shows declared defaults, authored overrides, legacy provenance, absent hardw
   expect(values.find((field) => field.name === 'unresolved')?.source).toBe(
     'owner default unavailable',
   );
-  expect(container.textContent).toContain('Retained legacy adapter.settings.frequency_hz');
+  expect(container.textContent).not.toContain('adapter.settings.frequency_hz');
   for (const name of [
     'observation.max_rate_hz',
     'observation.max_payload_bytes',
@@ -245,7 +245,7 @@ it('keeps unknown node fields while editing individual settings', async () => {
   expect(currentNode.id).toBe('agent');
 });
 
-it('does not promote retained legacy cadence when a declared capture setting has no value or default', async () => {
+it('reports unavailable cadence when the declared setting has no value or default', async () => {
   const noDefault = {
     ...definition,
     settings: [{ name: 'capture_frequency_hz', data_type: 'number' as const, required: false }],
@@ -267,9 +267,6 @@ it('does not promote retained legacy cadence when a declared capture setting has
       />,
     ),
   );
-  expect(container.textContent).toContain(
-    'Declared setting has no authored value or default; owner cadence unavailable',
-  );
-  expect(container.textContent).toContain('Retained legacy adapter.settings.frequency_hz');
-  expect(container.textContent).not.toContain('Legacy adapter fallback');
+  expect(container.textContent).toContain('Not authored; owner default unavailable');
+  expect(container.textContent).not.toContain('adapter.settings.frequency_hz');
 });

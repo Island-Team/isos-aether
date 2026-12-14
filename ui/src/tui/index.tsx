@@ -131,7 +131,7 @@ function App({
         if (config.locale === 'en' || config.locale === 'cn') setLocale(config.locale);
       })
       .catch(() => {
-        /* Older IsOS releases can still display the TUI. */
+        /* Keep the startup locale if the preference read fails. */
       });
     void refresh();
   }, [client, refresh]);

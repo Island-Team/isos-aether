@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { ModelMonitor } from '@/components/isos/ModelMonitor';
+import { ModelMonitor } from '@/components/isos/monitor/ModelMonitor';
 const api = vi.hoisted(() => ({ getModelMonitorSnapshot: vi.fn() }));
 vi.mock('@/services/isos/monitor', () => api);
 it('renders matching request text and metrics and clears data on a stale revision', async () => {

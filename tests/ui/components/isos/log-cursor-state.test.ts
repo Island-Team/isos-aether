@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptCurrentLogPage, acknowledgeCurrentLogDiagnostics, emptyCurrentLogState, resetCurrentLogDetails, validCorrelationFilter, validNodeFilter } from '@/components/isos/log-cursor-state';
+import { acceptCurrentLogPage, acknowledgeCurrentLogDiagnostics, emptyCurrentLogState, resetCurrentLogDetails, validCorrelationFilter, validNodeFilter } from '@/components/isos/monitor/log-cursor-state';
 import type { CurrentLogPage, LogLine } from '@/services/isos/node-graph';
 
 const event = (code: string, run_id = 'r7'): LogLine => ({ timestamp: '2026-11-01T10:00:00.000Z', level: 'info', source: 'eos', core: 'eos', event_code: code, run_id, message: code });

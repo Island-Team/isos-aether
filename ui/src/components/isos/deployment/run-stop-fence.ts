@@ -1,4 +1,4 @@
-import type { ProcessStatus } from '../../services/isos/node-graph';
+import type { ProcessStatus } from '../../../services/isos/node-graph';
 
 export interface RunStopFence {
   phase: 'pending' | 'settled';

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Language } from '@/types';
-import { GRAPH_GRID } from './graph-canvas-state';
+import { GRAPH_GRID } from './graph/graph-canvas-state';
 import { extendTextSelection, textAnchor, type TextAnchor } from './workspace-text-selection';
 
 export type WorkspaceModule = 'canvas' | 'details';

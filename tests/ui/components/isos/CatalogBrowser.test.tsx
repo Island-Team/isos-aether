@@ -2,8 +2,8 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
-import { CatalogBrowser, packageAccent, TypeTree } from '@/components/isos/CatalogBrowser';
-import { PackageLibrary } from '@/components/isos/PackageLibrary';
+import { CatalogBrowser, packageAccent, TypeTree } from '@/components/isos/packages/CatalogBrowser';
+import { PackageLibrary } from '@/components/isos/packages/PackageLibrary';
 import { catalogTypeKey, type InstalledPackage, type NodeTypeDefinition } from '@/services/isos/node-graph';
 
 const definition = (core: string, pkg?: { id: string; version: string }, group = 'camera'): NodeTypeDefinition => ({

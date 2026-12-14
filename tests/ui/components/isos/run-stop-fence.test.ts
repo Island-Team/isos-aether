@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ProcessStatus } from '@/services/isos/node-graph';
-import { beginRunStopFence, observeRunStopFence, requestRunStop, settleRunStopFence } from '@/components/isos/run-stop-fence';
+import { beginRunStopFence, observeRunStopFence, requestRunStop, settleRunStopFence } from '@/components/isos/deployment/run-stop-fence';
 
 function owner(runId: string | null, state: 'running' | 'stopped' = 'running', identity: ProcessStatus['run_id_state'] = runId ? 'known' : 'none'): ProcessStatus {
   return { schema_version: '1.0.0', state, run_id: runId, run_id_state: identity, processes: [] };

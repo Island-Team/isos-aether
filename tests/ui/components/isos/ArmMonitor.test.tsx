@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { ArmMonitorView, useArmMonitor } from '@/components/isos/ArmMonitor';
+import { ArmMonitorView, useArmMonitor } from '@/components/isos/monitor/ArmMonitor';
 
 it('receives live arm observations over WebSocket without polling HTTP', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

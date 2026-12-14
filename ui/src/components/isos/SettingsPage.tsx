@@ -11,7 +11,7 @@ import {
   type StartPage,
   type ThemePreference,
 } from './preferences';
-import { resetMonitorLayout } from './MonitorPanel';
+import { resetMonitorLayout } from './monitor/MonitorPanel';
 import './settings-page.scss';
 
 const defaults = defaultPreferences();

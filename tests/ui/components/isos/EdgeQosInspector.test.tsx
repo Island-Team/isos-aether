@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ValidatedEdge } from '@/services/isos/node-graph';
-import { EdgeQosInspector } from '@/components/isos/EdgeQosInspector';
+import { EdgeQosInspector } from '@/components/isos/graph/EdgeQosInspector';
 
 const admitted: ValidatedEdge = { path: '/inputs/frame', source: 'a', target: 'b', input: 'frame', route_class: 'eos_local', fixed: false, routed: true, qos_eligible: true, priority: 0, data_type: 'camera_frame', transport: 'in_process' };
 let host: HTMLDivElement;

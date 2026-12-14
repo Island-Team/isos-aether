@@ -5,8 +5,8 @@ import Settings from 'lucide-react/icons/settings';
 import Square from 'lucide-react/icons/square';
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { GraphErrorBoundary } from '@/components/isos/GraphErrorBoundary';
-import { UiMessages } from '@/components/isos/UiMessages';
+import { GraphErrorBoundary } from '@/components/isos/graph/GraphErrorBoundary';
+import { UiMessages } from '@/components/isos/monitor/UiMessages';
 import { SettingsPage } from '@/components/isos/SettingsPage';
 import {
   applyAppearance,
@@ -25,16 +25,16 @@ import {
   type ProcessStatus,
 } from '@/services/isos/node-graph';
 import { subscribeSavedGraph } from '@/services/isos/saved-graph';
-import { stopDeploymentConverged } from '@/components/isos/deployment-control';
-import { stopFailureFeedback, stopReplyFeedback } from '@/components/isos/stop-feedback';
+import { stopDeploymentConverged } from '@/components/isos/deployment/deployment-control';
+import { stopFailureFeedback, stopReplyFeedback } from '@/components/isos/deployment/stop-feedback';
 import {
   beginRunStopFence,
   observeRunStopFence,
   settleRunStopFence,
   type RunStopFence,
-} from '@/components/isos/run-stop-fence';
+} from '@/components/isos/deployment/run-stop-fence';
 import '@/components/isos/workbench.scss';
-import '@/components/isos/canvas-card.scss';
+import '@/components/isos/graph/canvas-card.scss';
 import type { Language } from '@/types';
 import { installBrowserErrorLogging } from '@/services/isos/browser-logs';
 import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
@@ -48,10 +48,10 @@ void import('@fontsource/noto-serif-sc/400.css');
 void import('@fontsource/noto-serif-sc/700.css');
 
 const GraphVision = lazy(async () => ({
-  default: (await import('@/components/isos/GraphVision')).GraphVision,
+  default: (await import('@/components/isos/monitor/GraphVision')).GraphVision,
 }));
 const NodeGraphManager = lazy(async () => ({
-  default: (await import('@/components/isos/NodeGraphManager')).NodeGraphManager,
+  default: (await import('@/components/isos/graph/NodeGraphManager')).NodeGraphManager,
 }));
 const IsosHome = lazy(async () => ({
   default: (await import('@/components/isos/IsosHome')).IsosHome,

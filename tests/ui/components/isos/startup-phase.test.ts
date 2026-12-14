@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ProcessStatus } from '@/services/isos/node-graph';
-import { startupPhaseText } from '@/components/isos/startup-phase';
+import { startupPhaseText } from '@/components/isos/deployment/startup-phase';
 
 const status = (state: ProcessStatus['state'], startup_phase: string | null): ProcessStatus => ({ schema_version: '1.0.0', state, startup_phase, processes: [] });
 

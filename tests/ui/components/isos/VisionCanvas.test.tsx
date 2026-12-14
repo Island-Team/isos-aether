@@ -3,9 +3,9 @@ import React, { act } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { VisionCanvas } from '@/components/isos/VisionCanvas';
+import { VisionCanvas } from '@/components/isos/monitor/VisionCanvas';
 import { ToggleButton } from '@/components/ui/ToggleButton';
-import { MonitorPanel } from '@/components/isos/MonitorPanel';
+import { MonitorPanel } from '@/components/isos/monitor/MonitorPanel';
 
 it('renders a movable single-camera card with window toggles and deployment Stop', () => {
   const html = renderToStaticMarkup(

@@ -14,7 +14,7 @@ const stoppedB: StopControlReply = { stopped: ['eos'], terminal: { run_id: 'B', 
 afterEach(() => { vi.clearAllMocks(); });
 
 it('sends a final Stop for late Run B even if the first Stop transport fails', async () => {
-  const { runDeployment, stopDeploymentConverged } = await import('@/components/isos/deployment-control');
+  const { runDeployment, stopDeploymentConverged } = await import('@/components/isos/deployment/deployment-control');
   let finishRun!: (status: RunControlReply) => void;
   mocks.run.mockImplementation(() => new Promise((resolve) => { finishRun = resolve; }));
   mocks.stop.mockRejectedValueOnce(new Error('connection lost')).mockResolvedValueOnce(stoppedB);
@@ -29,7 +29,7 @@ it('sends a final Stop for late Run B even if the first Stop transport fails', a
 });
 
 it('uses the final Stop for Run B after the first Stop observed no run', async () => {
-  const { runDeployment, stopDeploymentConverged } = await import('@/components/isos/deployment-control');
+  const { runDeployment, stopDeploymentConverged } = await import('@/components/isos/deployment/deployment-control');
   let finishRun!: (status: RunControlReply) => void;
   mocks.run.mockImplementation(() => new Promise((resolve) => { finishRun = resolve; }));
   mocks.stop.mockResolvedValueOnce({ stopped: [], terminal: null }).mockResolvedValueOnce(stoppedB);
@@ -43,7 +43,7 @@ it('uses the final Stop for Run B after the first Stop observed no run', async (
 });
 
 it('does not replay an uncertain standalone Stop with no pending Run', async () => {
-  const { stopDeploymentConverged } = await import('@/components/isos/deployment-control');
+  const { stopDeploymentConverged } = await import('@/components/isos/deployment/deployment-control');
   mocks.stop.mockRejectedValueOnce(new Error('connection lost'));
   await expect(stopDeploymentConverged()).rejects.toThrow('connection lost');
   expect(mocks.stop).toHaveBeenCalledTimes(1);

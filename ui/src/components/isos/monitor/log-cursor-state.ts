@@ -1,4 +1,4 @@
-import type { CurrentLogPage, LogAnchor, LogDiagnostic, LogDiagnosticCode, LogLine, LogScope } from '../../services/isos/node-graph';
+import type { CurrentLogPage, LogAnchor, LogDiagnostic, LogDiagnosticCode, LogLine, LogScope } from '../../../services/isos/node-graph';
 
 export interface CurrentLogState {
   scope: LogScope | null;

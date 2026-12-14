@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { portTypes } from '@/components/isos/port-types';
+import { portTypes } from '@/components/isos/graph/port-types';
 import type { NodeTypeDefinition } from '@/services/isos/node-graph';
 
 const port = { name: 'move', data_type: 'motion', required: true };

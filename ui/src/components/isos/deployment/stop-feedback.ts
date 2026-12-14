@@ -1,6 +1,6 @@
-import type { Language } from '../../types';
-import type { ProcessStatus, StopControlReply, StopTerminal } from '../../services/isos/node-graph';
-import { IsosApiError } from '../../services/isos/api-client';
+import type { Language } from '../../../types';
+import type { ProcessStatus, StopControlReply, StopTerminal } from '../../../services/isos/node-graph';
+import { IsosApiError } from '../../../services/isos/api-client';
 
 const reasons = new Set([
   'child_exit_unexpected', 'stop_signal_failed', 'stop_deadline_exceeded', 'stop_forced_kill',

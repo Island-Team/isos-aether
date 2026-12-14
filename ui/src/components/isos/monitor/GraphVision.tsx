@@ -1,18 +1,22 @@
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useEffect, useRef, useState } from 'react';
-import type { NodeGraph, NodeGraphDiagnostic, ProcessStatus } from '../../services/isos/node-graph';
+import type {
+  NodeGraph,
+  NodeGraphDiagnostic,
+  ProcessStatus,
+} from '../../../services/isos/node-graph';
 import {
   decodeBinaryVisionFrame,
   getGraphVisionBindings,
   graphVisionSocketUrl,
   type VisionBinding,
-} from '../../services/isos/vision';
-import type { Language } from '../../types';
+} from '../../../services/isos/vision';
+import type { Language } from '../../../types';
 import './monitor-windows.scss';
 import { VisionCanvas } from './VisionCanvas';
 import { ChatMonitor, chatBindings } from './ChatMonitor';
 import { IsosLogsPanel } from './IsosLogsPanel';
-import type { AppPreferences } from './preferences';
+import type { AppPreferences } from '../preferences';
 import { MonitorPanel, monitorStorageKey } from './MonitorPanel';
 import { CameraControl } from './CameraControl';
 import { ModelMonitor } from './ModelMonitor';

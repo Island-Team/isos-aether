@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { adapterSettingDataType, parseSetting, settingValue } from '@/components/isos/NodeGraphManager';
+import { adapterSettingDataType, parseSetting, settingValue } from '@/components/isos/graph/SettingEditor';
 
 it('round trips selected EI numeric settings as JSON numbers', () => {
   expect(parseSetting(settingValue(8, 'positive_integer'), 'positive_integer')).toBe(8);

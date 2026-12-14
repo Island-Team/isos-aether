@@ -62,7 +62,7 @@ it('renders package-described fields and saves values against the exact config r
   });
   mocks.validate.mockResolvedValue({ valid: true, diagnostics: [] });
   mocks.put.mockResolvedValue({ revision: 'def', toml: '[host]\nroot = "/srv/robot"\n' });
-  const { PackageConfigPanel } = await import('@/components/isos/PackageConfigPanel');
+  const { PackageConfigPanel } = await import('@/components/isos/packages/PackageConfigPanel');
   const onDirtyChange = vi.fn();
   const container = document.createElement('div');
   document.body.appendChild(container);
@@ -134,7 +134,7 @@ it('asks before discarding edits when switching between form and TOML', async ()
       ],
     },
   });
-  const { PackageConfigPanel } = await import('@/components/isos/PackageConfigPanel');
+  const { PackageConfigPanel } = await import('@/components/isos/packages/PackageConfigPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -204,7 +204,7 @@ it('renders verified enum options and saves the selected value', async () => {
     revision: 'def',
     toml: '[services.native]\nscene = "navigation"\n',
   });
-  const { PackageConfigPanel } = await import('@/components/isos/PackageConfigPanel');
+  const { PackageConfigPanel } = await import('@/components/isos/packages/PackageConfigPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -270,7 +270,7 @@ it('debounces static checks and displays only the latest draft diagnostic', asyn
         }),
     )
     .mockResolvedValueOnce({ valid: false, diagnostics: [diagnostic] });
-  const { PackageConfigPanel } = await import('@/components/isos/PackageConfigPanel');
+  const { PackageConfigPanel } = await import('@/components/isos/packages/PackageConfigPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -347,7 +347,7 @@ it.each([
       graph_revision: selection?.revision,
       config_revision: 'abc',
     });
-    const { PackageConfigPanel } = await import('@/components/isos/PackageConfigPanel');
+    const { PackageConfigPanel } = await import('@/components/isos/packages/PackageConfigPanel');
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -440,7 +440,7 @@ it('loads history on demand for the exact UUID slot and updates it after Check',
     diagnostics: [],
     package_check: { state: 'rejected', message: 'Selection rejected.' },
   });
-  const { PackageConfigPanel } = await import('@/components/isos/PackageConfigPanel');
+  const { PackageConfigPanel } = await import('@/components/isos/packages/PackageConfigPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -537,7 +537,7 @@ it.each([
         { timestamp: '2026-12-07T02:00:00Z', scope: 'draft', state: 'failed' },
       ],
     });
-    const { PackageConfigPanel } = await import('@/components/isos/PackageConfigPanel');
+    const { PackageConfigPanel } = await import('@/components/isos/packages/PackageConfigPanel');
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);

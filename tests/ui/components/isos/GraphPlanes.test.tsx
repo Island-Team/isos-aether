@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Edge, Node } from 'reactflow';
-import { projectGraphPlane } from '@/components/isos/GraphPlanes';
-import { GRAPH_GRID } from '@/components/isos/graph-canvas-state';
+import { projectGraphPlane } from '@/components/isos/graph/GraphPlanes';
+import { GRAPH_GRID } from '@/components/isos/graph/graph-canvas-state';
 
 describe('graph planes', () => {
   const source: Node = { id: 'source', position: { x: 50, y: 50 }, data: {} };

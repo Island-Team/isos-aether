@@ -1,12 +1,12 @@
 import { StructuredText } from '@/components/ui/StructuredValue';
 import React, { useEffect, useRef, useState } from 'react';
-import { newEventId } from '../../services/isos/event-identity';
-import { getTextMonitorSnapshot } from '../../services/isos/monitor';
-import type { NodeInstance } from '../../services/isos/node-graph';
-import { sendTextInput } from '../../services/isos/text-input';
-import type { Language } from '../../types';
+import { newEventId } from '../../../services/isos/event-identity';
+import { getTextMonitorSnapshot } from '../../../services/isos/monitor';
+import type { NodeInstance } from '../../../services/isos/node-graph';
+import { sendTextInput } from '../../../services/isos/text-input';
+import type { Language } from '../../../types';
 import { MonitorPanel } from './MonitorPanel';
-import { inputSources } from './node-graph-edits';
+import { inputSources } from '../graph/node-graph-edits';
 
 interface Endpoint {
   path: string;

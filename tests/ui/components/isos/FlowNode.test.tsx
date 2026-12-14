@@ -12,7 +12,7 @@ vi.mock('reactflow', async (importOriginal) => ({
 }));
 it('recalculates connected handle anchors when the node is mirrored', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -74,7 +74,7 @@ it('recalculates connected handle anchors when the node is mirrored', async () =
 });
 it('opens node details by focus and hover without card action buttons covering handles', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -194,7 +194,7 @@ it('opens node details by focus and hover without card action buttons covering h
 
 it('labels a health-only node without creating graph ports', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -240,7 +240,7 @@ it('labels a health-only node without creating graph ports', async () => {
 
 it('renders one integrated handle per endpoint and keeps independent response wires', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -323,7 +323,7 @@ it('renders one integrated handle per endpoint and keeps independent response wi
 
 it('shows selected catalog endpoint contracts and distinguishes graph debug opt-in', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const { combineNodeTypeCatalogs } = await import('@/services/isos/node-graph');
   const container = document.createElement('div');
   document.body.appendChild(container);
@@ -425,7 +425,7 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
 
 it('shows graph placement and a catalog error when a definition is unavailable', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -462,7 +462,7 @@ it('shows graph placement and a catalog error when a definition is unavailable',
 
 it('keeps the runtime Activate action while removing Info and Configure card buttons', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);

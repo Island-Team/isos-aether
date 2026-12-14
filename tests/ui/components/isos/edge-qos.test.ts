@@ -4,11 +4,10 @@ import {
   edgeSource,
   parseFrequency,
   parsePriority,
-  sourcePointer,
   updateEdgeQos,
   validatedSource,
-} from '@/components/isos/edge-qos';
-import { inputSources, updateDesiredRate } from '@/components/isos/node-graph-edits';
+} from '@/components/isos/graph/edge-qos';
+import { inputSources, updateDesiredRate } from '@/components/isos/graph/node-graph-edits';
 
 const target = 'isos/ui/monitor/front';
 const graph: NodeGraph = {
@@ -48,7 +47,7 @@ const graph: NodeGraph = {
   },
 };
 const admitted: ValidatedEdge[] = [0, 1].map((index) => ({
-  path: sourcePointer(target, 'frame', index, true),
+  path: `/cores/isos/layers/ui/groups/monitor/nodes/front/inputs/frame/${index}`,
   source: `isos/eos_hardware/camera/${index}`,
   target,
   input: 'frame',
@@ -63,19 +62,19 @@ const admitted: ValidatedEdge[] = [0, 1].map((index) => ({
 
 describe('selected edge QoS', () => {
   it('matches exact IsOS source pointers for object and array shapes', () => {
-    expect(sourcePointer(target, 'frame', 1, true)).toBe(
-      '/cores/isos/layers/ui/groups/monitor/nodes/front/inputs/frame/1',
-    );
-    expect(sourcePointer(target, 'single', 0, false)).toBe(
-      '/cores/isos/layers/ui/groups/monitor/nodes/front/inputs/single',
-    );
+    const single = { ...admitted[0], path: '/nodes/isos~1ui~1monitor~1front/inputs/single' };
     expect(validatedSource(admitted, target, 'frame', 1, true)).toBe(admitted[1]);
     expect(validatedSource(admitted, target, 'single', 0, false)).toBeUndefined();
+    expect(validatedSource([...admitted, single], target, 'single', 0, false)).toBe(single);
   });
-  it('addresses a 0.3.1 EOS instance input through its flat node key', () => {
-    expect(sourcePointer('eos/primary/dispatcher/parts/control', 'left_arm', 0, false)).toBe(
-      '/nodes/eos~1primary~1dispatcher~1parts~1control/inputs/left_arm',
-    );
+  it('matches a wrapped source in a flat EOS node', () => {
+    const edge = {
+      ...admitted[0],
+      path: '/nodes/eos~1primary~1dispatcher~1parts~1control/inputs/left_arm/sources/0',
+    };
+    expect(
+      validatedSource([edge], 'eos/primary/dispatcher/parts/control', 'left_arm', 0, true, true),
+    ).toBe(edge);
   });
   it('edits one source and preserves siblings, unknown fields, and omitted optional values', () => {
     const next = updateEdgeQos(graph, target, 'frame', 1, { priority: -20 });

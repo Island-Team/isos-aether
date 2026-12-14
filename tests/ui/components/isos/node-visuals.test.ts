@@ -9,7 +9,7 @@ import {
   portVisual,
   nodeSummary,
   priorityColor,
-} from '@/components/isos/node-visuals';
+} from '@/components/isos/graph/node-visuals';
 import type { NodeTypeDefinition } from '@/services/isos/node-graph';
 
 const definition = (core: string, layer: string, group: string): NodeTypeDefinition => ({ id: `${core}.${layer}.${group}@v0.2`, core, layer, group, kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] });

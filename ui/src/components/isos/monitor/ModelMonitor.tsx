@@ -1,9 +1,9 @@
 import { StructuredText } from '@/components/ui/StructuredValue';
 import React, { useEffect, useState } from 'react';
-import { getModelMonitorSnapshot } from '../../services/isos/monitor';
-import type { Language } from '../../types';
+import { getModelMonitorSnapshot } from '../../../services/isos/monitor';
+import type { Language } from '../../../types';
 
-import type { ModelMonitorSnapshot as ModelSnapshot } from '../../../../contract/isos/client/monitor.v0.2.0';
+import type { ModelMonitorSnapshot as ModelSnapshot } from '../../../../../contract/isos/client/monitor.v0.2.0';
 export function ModelMonitor({
   lang,
   runId,

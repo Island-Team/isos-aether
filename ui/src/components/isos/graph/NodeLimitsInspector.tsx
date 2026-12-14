@@ -10,8 +10,8 @@ import type {
   NodeTypeDefinition,
 } from '@/services/isos/node-graph';
 import type { Language } from '@/types';
-import nodeSchema from '../../../../contract/foundation/schemas/graph/node-instance.v3.schema.json';
-import poolsSchema from '../../../../contract/foundation/schemas/graph/pools.schema.json';
+import nodeSchema from '../../../../../contract/foundation/schemas/graph/node-instance.v3.schema.json';
+import poolsSchema from '../../../../../contract/foundation/schemas/graph/pools.schema.json';
 import { CollapsibleFieldset } from '@/components/ui/CollapsibleFieldset';
 import type { GraphNode } from './node-graph-edits';
 
@@ -475,10 +475,6 @@ export function NodeProfileInfo({
   const capture = settingProvenance(entry.node, entry.definition).find(
     (item) => item.name === 'capture_frequency_hz',
   );
-  const legacy = entry.node.adapter?.settings?.frequency_hz;
-  const declaresCapture = entry.definition?.settings.some(
-    (field) => field.name === 'capture_frequency_hz',
-  );
   const sourceNames = {
     authored: cn ? '图中显式值' : 'Authored',
     'catalog default': cn ? '类型目录默认值' : 'Catalog default',
@@ -489,28 +485,10 @@ export function NodeProfileInfo({
   };
   return (
     <section className="node-limits-inspector">
-      {(capture || legacy !== undefined) && (
+      {capture && (
         <p role="status">
           {cn ? '有效采集频率来源' : 'Effective capture cadence source'}:{' '}
-          <code>{show(declaresCapture ? capture?.value : legacy)}</code> ·{' '}
-          {declaresCapture
-            ? capture?.value !== undefined
-              ? sourceNames[capture!.source]
-              : cn
-                ? '类型已声明但未提供值或默认值；owner 无可用频率'
-                : 'Declared setting has no authored value or default; owner cadence unavailable'
-            : cn
-              ? '旧版适配器后备值'
-              : 'Legacy adapter fallback'}
-          .{' '}
-          {cn
-            ? '保留的旧版 adapter.settings.frequency_hz'
-            : 'Retained legacy adapter.settings.frequency_hz'}
-          : <code>{show(legacy)}</code>
-          {declaresCapture &&
-            (cn
-              ? '（类型已声明采集设置；旧值不生效）'
-              : ' (inactive: type declares capture cadence)')}
+          <code>{show(capture.value)}</code> · {sourceNames[capture.source]}
         </p>
       )}
       <details className="node-graph-port-details">

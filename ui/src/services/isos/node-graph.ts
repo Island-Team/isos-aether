@@ -1,3 +1,4 @@
+import { nodePathParts } from './node-path';
 import type {
   InstalledPackage,
   PackageDownloadPreview,
@@ -20,62 +21,32 @@ export type {
 } from '../../../../contract/isos/client/web-ui-layout.v0.1.0';
 import { request } from './api-client';
 import type {
-  NodeExtension,
-  ServiceDefinition,
   ServiceBinding,
-  SettingDefinition,
-  PortDefinition,
-  DataSchema,
   DataTypeDefinition,
   NodeSource,
-  DesiredRate,
-  PortInput,
   InputBinding,
-  EosPoolDefinition,
-  EosResourceBinding,
-  EosInstance,
   NodeInstance,
   NodeGraph,
   FlatNodeGraph,
   NodeGraphDocument,
-  NodeGraphDiagnostic,
-  ValidatedEdge,
   NodeGraphValidation,
   ConnectionPreviewResult,
   ProcessStatus,
   RunControlReply,
-  StopTerminal,
   StopControlReply,
   NodeSetDefinition,
   NodeSetPreview,
   SetupStatus,
   LogLine,
-  LogPage,
-  LogLevel,
-  LogScope,
-  LogAnchor,
-  LogDiagnosticCode,
-  LogDiagnostic,
   CurrentLogPage,
   CurrentLogQuery,
-  CoreReadinessEntry,
   CoreReadiness,
   LinkPreview,
-  AdapterFamilyOption,
-  PrimitiveBindingOption,
-  HardwareTargetOption,
-  SettingOption,
-  SettingOptionGroup,
   NodeOptions,
-  PrimitiveSpec,
   GraphPoolEntry,
-  PackageConfigField,
-  PackageConfigSection,
-  PackageConfigDescriptor,
   PackageConfigDocument,
   PackageConfigValidation,
   UuidGraphPackageLineageBinding,
-  OwnerServiceHealth,
   SystemHealth,
 } from '../../../../contract/isos/client/isos.v0.1.9';
 export type {
@@ -212,20 +183,10 @@ function fromWireGraph(graph: GraphWire): NodeGraph {
   const { nodes, ...rest } = graph;
   const result: NodeGraph = { ...rest, cores: { isos: { layers: {} }, ei: { layers: {} } } };
   for (const [path, value] of Object.entries(nodes)) {
-    const parts = path.split('/');
-    const expectedLength = parts[0] === 'eos' ? 5 : 4;
-    if (
-      parts.length !== expectedLength ||
-      parts.some((part) => !part) ||
-      !isObject(value) ||
-      typeof value.node_type !== 'string' ||
-      'id' in value
-    )
+    const parts = nodePathParts(path);
+    if (!parts || !isObject(value) || typeof value.node_type !== 'string' || 'id' in value)
       throw new Error('Invalid saved node path or declaration.');
-    const [coreId, layerId, groupId, id] =
-      parts[0] === 'eos' && parts.length === 5
-        ? [`eos/${parts[1]}`, parts[2], parts[3], parts[4]]
-        : parts;
+    const [coreId, layerId, groupId, id] = parts;
     const core = (result.cores[coreId] ||= { layers: {} });
     const layer = (core.layers[layerId] ||= { groups: {} });
     const group = (layer.groups[groupId] ||= { nodes: {} });
@@ -562,7 +523,7 @@ export function installedPackageLabel(entry: InstalledPackage): string {
 export async function getNodeGraph(): Promise<NodeGraphDocument> {
   return fromWireDocument(await request('/graph'));
 }
-/** A fresh draft fenced by the current saved revision, including an obsolete graph. */
+/** Read the configured starter draft and its replacement fence. */
 export async function getNewNodeGraph(): Promise<NodeGraphDocument> {
   return fromWireDocument(await request('/graph/new'));
 }

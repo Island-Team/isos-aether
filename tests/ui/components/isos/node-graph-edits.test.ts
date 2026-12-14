@@ -5,7 +5,6 @@ import {
   addableTypes,
   admittedConnection,
   bindPrimitiveTarget,
-  canonicalNodePath,
   connectNodes,
   disconnectInput,
   graphNodes,
@@ -18,7 +17,7 @@ import {
   renameNode,
   setDispatcherParts,
   updateNode,
-} from '@/components/isos/node-graph-edits';
+} from '@/components/isos/graph/node-graph-edits';
 
 it('keeps legacy types for graph resolution but hides them from new additions', () => {
   const current = { ...camera, id: 'isos.ui.workbench.health@v0.2' };
@@ -339,9 +338,6 @@ describe('current node graph edits', () => {
     const graph = addNode(empty(), camera, 'front');
     const entry = graphNodes(graph, [camera])[0];
     expect(entry.path).toBe('isos/eos_hardware/camera/front');
-    expect(canonicalNodePath('cores/isos/layers/eos_hardware/groups/camera/nodes/front')).toBe(
-      entry.path,
-    );
     expect(entry.node.node_type).toBe('isos.eos_hardware.camera@v0.2');
     expect(entry.node.capabilities).toBeUndefined();
     expect(entry.node.movement).toBeUndefined();

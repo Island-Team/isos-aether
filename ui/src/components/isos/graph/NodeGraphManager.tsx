@@ -8,26 +8,24 @@ import Save from 'lucide-react/icons/save';
 import FolderPlus from 'lucide-react/icons/folder-plus';
 import FilePlus from 'lucide-react/icons/file-plus';
 import Info from 'lucide-react/icons/info';
-import { WorkspaceLayers, type WorkspaceModule } from './WorkspaceLayers';
+import { WorkspaceLayers, type WorkspaceModule } from '../WorkspaceLayers';
 import { CanvasGrid } from './CanvasGrid';
 import Play from 'lucide-react/icons/play';
 import Square from 'lucide-react/icons/square';
 import Network from 'lucide-react/icons/network';
 import Package from 'lucide-react/icons/package';
 import { ControlInput } from '@/components/ui/ControlInput';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ReactFlow, {
   MiniMap,
   ReactFlowProvider,
   SelectionMode,
-  useUpdateNodeInternals,
   type Connection,
   type Edge,
   type Node,
   type NodeChange,
   type OnConnectStartParams,
-  type NodeProps,
   type ReactFlowInstance,
 } from 'reactflow';
 import {
@@ -36,14 +34,12 @@ import {
   combineNodeTypeCatalogs,
   type NodeOptions,
   getGraphCatalogSnapshot,
-  getNodeDebugCapabilities,
   getNodeTypes,
   getGraphPool,
   getGraphPoolEntry,
   putGraphPoolEntry,
   getGraphLayout,
   putGraphLayout,
-  getNodeGraph,
   getInstalledPackages,
   getProcessStatus,
   getSystemHealth,
@@ -62,7 +58,6 @@ import {
   validateConnection,
   validateNodeGraph,
   type CoreReadiness,
-  type CoreReadinessEntry,
   type DataTypeDefinition,
   type GraphPoolEntry,
   type InstalledPackage,
@@ -77,7 +72,7 @@ import {
 } from '@/services/isos/node-graph';
 import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import type { Language } from '@/types';
-import { hasActiveDeployment } from './deployment-phase';
+import { hasActiveDeployment } from '../deployment/deployment-phase';
 import {
   isMultiDispatcher,
   addNode,
@@ -86,7 +81,6 @@ import {
   nodeIdPattern,
   admittedConnection,
   bindPrimitiveTarget,
-  canonicalNodePath,
   connectNodes,
   connectionPorts,
   disconnectInput,
@@ -98,7 +92,6 @@ import {
   portInput,
   removeNode,
   renameNode,
-  sameNodePath,
   dispatcherBindings,
   poolWriterType,
   setWriterPool,
@@ -112,14 +105,12 @@ import {
   type PartBinding,
   type GraphNode,
 } from './node-graph-edits';
-import { GraphPorts, portLabel } from './GraphPorts';
 import { GraphPoolExplorer } from './GraphPoolExplorer';
 import { GraphVia, planeLabel, projectGraphPlane } from './GraphPlanes';
-import { interfaceVisual, nodeVisualStyle, dataTypeColor, portGroups } from './node-visuals';
+import { interfaceVisual, dataTypeColor, portGroups } from './node-visuals';
 import {
   applyNodeDimensions,
   applyNodeSelection,
-  asyncDemoLayout,
   GRAPH_GRID,
   planeIds,
   type GraphPlane,
@@ -132,21 +123,18 @@ import {
   type NodePositions,
   type NodeSizes,
 } from './graph-canvas-state';
-import { edgeContracts, edgeInputDiagnostics } from './edge-idl';
+import { edgeInputDiagnostics } from './edge-idl';
 import { validatedApply } from './validated-apply';
-import { clampInfoCard } from './node-info-card';
-import { processRunFeedback } from './process-run-feedback';
-import { stopReplyFeedback, stopFailureFeedback } from './stop-feedback';
-import { requestRunStop } from './run-stop-fence';
-import { deploymentStopEpoch, runDeployment, stopDeploymentConverged } from './deployment-control';
+import { processRunFeedback } from '../deployment/process-run-feedback';
+import { stopReplyFeedback, stopFailureFeedback } from '../deployment/stop-feedback';
+import { requestRunStop } from '../deployment/run-stop-fence';
+import {
+  deploymentStopEpoch,
+  runDeployment,
+  stopDeploymentConverged,
+} from '../deployment/deployment-control';
 import { browserLog } from '@/services/isos/browser-logs';
 import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
-import { newEventId } from '@/services/isos/event-identity';
-import {
-  getButtonActivationResult,
-  sendButtonActivation,
-  type ButtonActivationResult,
-} from '@/services/isos/node-events';
 import {
   draftValidationStamp,
   validationDisplayIsCurrent,
@@ -154,10 +142,10 @@ import {
   type DraftValidationStamp,
 } from './draft-validation';
 import { CatalogSelector, settingOptionGroup, unavailableSelections } from './CatalogSelector';
-import { CatalogBrowser, packageAccent, packagePin } from './CatalogBrowser';
-import { PackageLibrary } from './PackageLibrary';
-import { PackageConfigPanel } from './PackageConfigPanel';
-import { ArmMonitorView, useArmMonitor } from './ArmMonitor';
+import { CatalogBrowser, packageAccent, packagePin } from '../packages/CatalogBrowser';
+import { PackageLibrary } from '../packages/PackageLibrary';
+import { PackageConfigPanel } from '../packages/PackageConfigPanel';
+import { ArmMonitorView, useArmMonitor } from '../monitor/ArmMonitor';
 import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/arm-monitor';
 import {
   catalogErrorIsStable,
@@ -169,18 +157,10 @@ import {
   optionResponseIsCurrent,
   type OptionSnapshot,
 } from './catalog-options';
-import {
-  nodeExtensionError,
-  nodeExtensionSupport,
-  stringConstraintError,
-  workbenchComponent,
-  type StringPresentation,
-  type StringConstraints,
-} from './node-extensions';
+import { nodeExtensionError, nodeExtensionSupport } from './node-extensions';
 import { PoolWriterEditor } from './PoolWriterEditor';
 import {
   ConfigValues,
-  defaultSchema,
   NodeProfileFields,
   NodeProfileInfo,
   ValueEditor,
@@ -190,6 +170,16 @@ import { PartBindingEditor } from './PartBindingEditor';
 import { IsosApiError } from '@/services/isos/transport';
 import './node-graph-manager.scss';
 import './graph-card.scss';
+import { FlowNode, type FlowData } from './FlowNode';
+import { CoreStatusBadge, type ReadinessCheck } from '../deployment/CoreStatusBadge';
+import {
+  MissingEndpointNotice,
+  NodeEndpointAvailability,
+  NodeEndpointDetails,
+  NodeIdentity,
+} from './NodeDetails';
+import { EdgeIdlPanel } from './EdgeIdlPanel';
+import { adapterSettingDataType, SettingEditor, settingValue } from './SettingEditor';
 
 interface Props {
   monitor?: React.ReactNode;
@@ -208,19 +198,6 @@ interface Props {
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
 }
 type InspectorTarget = 'none' | 'package' | 'type' | 'node' | 'edge' | 'multi';
-interface FlowData {
-  connectedOutputs?: string[];
-  entry: GraphNode;
-  compatibleHandles?: ReadonlySet<string>;
-  error: boolean;
-  mirrored: boolean;
-  lang: Language;
-  dataTypes: DataTypeDefinition[];
-  currentRun?: boolean;
-  runId?: string | null;
-  activeRevision?: string | null;
-  onSelect?: (path: string) => void;
-}
 const COPY = {
   en: {
     title: 'Node graph',
@@ -310,43 +287,6 @@ const COPY = {
   },
 } as const;
 
-const PROCESS_LABELS = {
-  en: {
-    setup: 'Setup server',
-    'ei-runtime': 'EI runtime',
-    'eos-runtime': 'EOS runtime',
-    'mock-runtime': 'Mock runtime',
-    'package-worker': 'Package worker',
-    queued: 'Queued',
-    starting: 'Starting',
-    ready: 'Ready',
-    failed: 'Failed',
-    exited: 'Exited',
-    stopped: 'Stopped',
-  },
-  cn: {
-    setup: '设置服务器',
-    'ei-runtime': 'EI 运行进程',
-    'eos-runtime': 'EOS 运行进程',
-    'mock-runtime': '模拟运行进程',
-    'package-worker': '软件包工作进程',
-    queued: '排队中',
-    starting: '正在启动',
-    ready: '就绪',
-    failed: '失败',
-    exited: '已退出',
-    stopped: '已停止',
-  },
-} as const;
-
-function processLabel(id: string, lang: Language): string {
-  const labels = PROCESS_LABELS[lang];
-  if (Object.prototype.hasOwnProperty.call(labels, id)) return labels[id as keyof typeof labels];
-  if (id.startsWith('dispatcher:'))
-    return `${lang === 'cn' ? '调度器' : 'Dispatcher'} ${id.slice('dispatcher:'.length)}`;
-  return id;
-}
-
 function HistoryArrow({ redo = false }: { redo?: boolean }): React.ReactElement {
   return (
     <svg
@@ -368,1264 +308,7 @@ function HistoryArrow({ redo = false }: { redo?: boolean }): React.ReactElement 
   );
 }
 
-type ReadinessCheck = 'checking' | 'unavailable' | 'complete';
-
-export function CoreStatusBadge({
-  name,
-  core,
-  health,
-  identity,
-  readinessCheck,
-  lang,
-}: {
-  identity?: CoreSetupIdentity;
-  readinessCheck?: ReadinessCheck;
-  name: 'EI' | 'EOS';
-  core?: CoreReadinessEntry;
-  health?: SystemHealth | null;
-  lang: Language;
-}): React.ReactElement {
-  const owners = health?.owners.filter((owner) => owner.core === name.toLowerCase());
-  const liveState = owners
-    ? !owners.length ||
-      owners.some((owner) => ['unavailable', 'failed', 'exited', 'degraded'].includes(owner.state))
-      ? 'unavailable'
-      : owners.some((owner) => owner.state === 'starting')
-        ? 'starting'
-        : owners.some((owner) => owner.state === 'running' || owner.state === 'ready')
-          ? 'running'
-          : 'idle'
-    : null;
-  const state =
-    liveState ??
-    (!core ? 'unknown' : core.enabled === false ? 'disabled' : core.ready ? 'ready' : 'attention');
-  const labels =
-    lang === 'cn'
-      ? {
-          starting: '正在启动',
-          idle: '空闲',
-          unavailable: '不可用',
-          ready: '就绪',
-          attention: '需处理',
-          disabled: '未启用',
-          unknown: '未知',
-          running: '运行中',
-          stopped: '已停止',
-          path: '程序路径',
-          version: '版本',
-          reason: '原因',
-          action: '建议',
-        }
-      : {
-          starting: 'Starting',
-          idle: 'Idle',
-          unavailable: 'Unavailable',
-          ready: 'Ready',
-          attention: 'Attention',
-          disabled: 'Disabled',
-          unknown: 'Unknown',
-          running: 'Running',
-          stopped: 'Stopped',
-          path: 'Binary path',
-          version: 'Version',
-          reason: 'Reason',
-          action: 'Action',
-        };
-  const processes = owners?.flatMap((owner) => owner.processes ?? []) ?? [];
-  const runtime = processes.filter(
-    (process) => process.id !== 'setup' && process.state !== 'stopped',
-  );
-  const targets = runtime.length ? runtime : processes.filter((process) => process.id === 'setup');
-  const current =
-    owners
-      ?.map((owner) => owner.processes?.find((process) => process.id === owner.current_process))
-      .find(Boolean) ??
-    targets.find((process) => process.state === 'starting') ??
-    (state === 'starting' ? targets.find((process) => process.state === 'queued') : undefined) ??
-    targets.find((process) => process.state === 'failed' || process.state === 'exited');
-  const checkingText = lang === 'cn' ? '正在检查部署就绪状态' : 'Checking deployment readiness';
-  const unavailableText = lang === 'cn' ? '无法检查部署就绪状态' : 'Readiness check unavailable';
-  const readinessText =
-    readinessCheck === 'checking'
-      ? checkingText
-      : readinessCheck === 'unavailable'
-        ? unavailableText
-        : core
-          ? labels[core.enabled === false ? 'disabled' : core.ready ? 'ready' : 'attention']
-          : null;
-  let statusText: string = labels[state];
-  if (current) {
-    statusText = `${PROCESS_LABELS[lang][current.state]} · ${processLabel(current.id, lang)}`;
-  } else if (state === 'idle' || state === 'unknown') {
-    if (readinessCheck !== 'complete' && readinessText) statusText = readinessText;
-    else if (core?.reason) statusText = labels.attention;
-  }
-  const identityPlaceholder = identity || core ? '—' : lang === 'cn' ? '正在获取' : 'Loading…';
-  const hasLaunchTargets =
-    targets.length > 0 &&
-    !(
-      state === 'starting' &&
-      !runtime.length &&
-      targets.every((process) => process.state === 'ready')
-    );
-  const percent = hasLaunchTargets
-    ? Math.min(
-        state === 'starting' || state === 'unavailable' ? 99 : 100,
-        Math.floor(
-          (100 * targets.filter((process) => process.state === 'ready').length) / targets.length,
-        ),
-      )
-    : 0;
-  const hoverTimer = useRef<number>();
-  const [hover, setHover] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const cancelHover = (): void => {
-    window.clearTimeout(hoverTimer.current);
-    setHover(false);
-  };
-  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
-  return (
-    <details
-      open={hover || pinned}
-      onPointerEnter={(event) => {
-        if (event.pointerType === 'mouse')
-          hoverTimer.current = window.setTimeout(() => setHover(true), 500);
-      }}
-      onPointerLeave={cancelHover}
-      onFocus={(event) => {
-        if (event.target.matches(':focus-visible')) setHover(true);
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) cancelHover();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          cancelHover();
-          setPinned(false);
-        }
-      }}
-      className={`node-graph-core-status node-graph-core-status--${state}`}
-    >
-      <summary
-        aria-label={`${name}: ${statusText}`}
-        onClick={(event) => {
-          event.preventDefault();
-          cancelHover();
-          setPinned(!pinned);
-        }}
-      >
-        <span className="node-graph-core-status__dot" aria-hidden="true" />
-        <strong>{name}</strong>
-      </summary>
-      <div className="node-graph-core-status__detail" role="note">
-        <strong>
-          {name} · {statusText}
-        </strong>
-        <p>
-          {labels[state]}
-          {!liveState && (
-            <> · {core ? (core.running ? labels.running : labels.stopped) : labels.unknown}</>
-          )}
-        </p>
-        {(runtime.length > 0 || state === 'starting') && targets.length > 0 && (
-          <span className="node-graph-core-status__progress">
-            <progress
-              value={percent}
-              max={100}
-              aria-label={lang === 'cn' ? `${name} 启动进度` : `${name} launch progress`}
-            />
-            {percent}%
-          </span>
-        )}
-        {owners
-          ?.filter((owner) => owner.reason)
-          .map((owner, index) => (
-            <p key={index}>
-              {labels.reason}: {owner.reason}
-            </p>
-          ))}
-        {owners?.map(
-          (owner, index) =>
-            !!owner.processes?.length && (
-              <div className="node-graph-core-status__processes" key={owner.id ?? index}>
-                <strong>
-                  {lang === 'cn' ? '进程和托管节点' : 'Processes and hosted nodes'}
-                  {owners.length > 1 && owner.id ? ` · ${owner.id}` : ''}
-                </strong>
-                <ul>
-                  {owner.processes.map((process) => (
-                    <li key={process.id}>
-                      <span>
-                        {processLabel(process.id, lang)}
-                        {process.pid ? ` · PID ${process.pid}` : ''}
-                      </span>
-                      <span>{PROCESS_LABELS[lang][process.state] ?? process.state}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ),
-        )}
-        {readinessText && <p role="status">{readinessText}</p>}
-        <p>
-          {labels.version}: {core?.version ?? identity?.version ?? identityPlaceholder}
-        </p>
-        <p>
-          {labels.path}: <code>{core?.path ?? identity?.path ?? identityPlaceholder}</code>
-        </p>
-        {!core?.version && identity?.reason && (
-          <p>
-            {labels.reason}: {identity.reason}
-          </p>
-        )}
-        {core?.reason && (
-          <p>
-            {labels.reason}:{' '}
-            {core.reason === 'pending_apply'
-              ? lang === 'cn'
-                ? '图库文件已保存，等待应用以更新部署配置'
-                : 'Graph file saved; Apply to update deployment configuration'
-              : core.reason}
-          </p>
-        )}
-        {core?.action && (
-          <p>
-            {labels.action}: {core.action}
-          </p>
-        )}
-      </div>
-    </details>
-  );
-}
-
-function MissingEndpointNotice({
-  entry,
-  lang,
-}: {
-  entry: GraphNode;
-  lang: Language;
-}): React.ReactElement | null {
-  if (!entry.definition || !Array.isArray(entry.node.debug_endpoints)) return null;
-  const missing = entry.node.debug_endpoints.filter(
-    (name) => !entry.definition?.endpoints?.some((endpoint) => endpoint.name === name),
-  );
-  if (!missing.length) return null;
-  return (
-    <p className="node-graph-card__endpoint-warning" role="alert">
-      {lang === 'cn'
-        ? '所选定义缺少图中启用的端点'
-        : 'Selected definition lacks endpoints enabled in the graph'}{' '}
-      · <code>{missing.join(', ')}</code>
-    </p>
-  );
-}
-
-function NodeEndpointDetails({
-  entry,
-  lang,
-}: {
-  entry: GraphNode;
-  lang: Language;
-}): React.ReactElement | null {
-  const definition = entry.definition;
-  if (!definition?.endpoints?.length) return null;
-  const cn = lang === 'cn';
-  const debugEndpoints = entry.node.debug_endpoints;
-  return (
-    <section className="node-graph-port-details">
-      <h4>{cn ? '服务与动作端点' : 'Service and action endpoints'}</h4>
-      <ul>
-        {definition.endpoints.map((endpoint) => {
-          const service = endpoint.role === 'service';
-          const fields = [
-            {
-              name: endpoint.input,
-              ports: definition.inputs,
-              label: service ? (cn ? '请求' : 'Request') : cn ? '目标' : 'Goal',
-            },
-            {
-              name: endpoint.output,
-              ports: definition.outputs,
-              label: service ? (cn ? '应答' : 'Reply') : cn ? '结果' : 'Result',
-            },
-            { name: endpoint.feedback, ports: definition.outputs, label: cn ? '反馈' : 'Feedback' },
-          ];
-          const optedIn = Array.isArray(debugEndpoints) && debugEndpoints.includes(endpoint.name);
-          return (
-            <li key={endpoint.name}>
-              <strong>{service ? (cn ? '服务' : 'Service') : cn ? '动作' : 'Action'}</strong>{' '}
-              <code>{endpoint.name}</code>
-              <ul>
-                {fields.map(
-                  ({ name, ports, label }) =>
-                    name && (
-                      <li key={label}>
-                        {label} <code>{name}</code> ·{' '}
-                        {ports.find((port) => port.name === name)?.data_type ??
-                          (cn ? '端口不可用' : 'Port unavailable')}
-                      </li>
-                    ),
-                )}
-              </ul>
-              <small>
-                {optedIn
-                  ? cn
-                    ? '图已允许调试 · 由归属方准入'
-                    : 'Debug enabled in graph · subject to owner admission'
-                  : cn
-                    ? '图未开启调试'
-                    : 'Debug disabled in graph'}
-              </small>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function NodeEndpointAvailability({
-  path,
-  runId,
-  revision,
-  lang,
-}: {
-  path: string;
-  runId: string;
-  revision: string;
-  lang: Language;
-}): React.ReactElement {
-  const [reply, setReply] = useState<Awaited<ReturnType<typeof getNodeDebugCapabilities>>>();
-  const [state, setState] = useState<'idle' | 'pending' | 'error'>('idle');
-  const pending = useRef<AbortController>();
-  const cn = lang === 'cn';
-  useEffect(() => () => pending.current?.abort(), []);
-  async function check(): Promise<void> {
-    const controller = new AbortController();
-    pending.current = controller;
-    setState('pending');
-    setReply(undefined);
-    try {
-      const operations = await getNodeDebugCapabilities(path, runId, revision, controller.signal);
-      if (controller.signal.aborted) return;
-      setReply(operations);
-      setState('idle');
-    } catch {
-      if (!controller.signal.aborted) setState('error');
-    }
-  }
-  return (
-    <div>
-      <button type="button" onClick={() => void check()} disabled={state === 'pending'}>
-        {cn ? '检查实时调试可用性' : 'Check live debug availability'}
-      </button>
-      {state === 'pending' && <p role="status">{cn ? '正在检查' : 'Checking availability'}</p>}
-      {state === 'error' && (
-        <p role="alert">
-          {cn
-            ? '无法获取当前运行的调试可用性'
-            : 'Debug availability could not be verified for the current run'}
-        </p>
-      )}
-      {reply && (
-        <ul>
-          {reply.map((operation) => (
-            <li key={JSON.stringify([operation.role, operation.name, operation.op])}>
-              <code>
-                {operation.name} · {operation.op}
-              </code>{' '}
-              ·{' '}
-              {operation.available
-                ? cn
-                  ? '检查时可用'
-                  : 'Available when checked'
-                : cn
-                  ? '不可用'
-                  : 'Unavailable'}
-              {operation.reason && (
-                <>
-                  {' '}
-                  · <code>{operation.reason}</code>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function NodeIdentity({ entry, lang }: { entry: GraphNode; lang: Language }): React.ReactElement {
-  return (
-    <dl className="node-graph-identity">
-      <dt>{lang === 'cn' ? '节点路径' : 'Node path'}</dt>
-      <dd>
-        <code>{entry.path}</code>
-      </dd>
-      <dt>{lang === 'cn' ? '节点类型' : 'Node type'}</dt>
-      <dd>
-        <code>{entry.node.node_type}</code>
-      </dd>
-    </dl>
-  );
-}
-
-export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.ReactElement {
-  const { entry } = data;
-  const updateNodeInternals = useUpdateNodeInternals();
-  useLayoutEffect(() => {
-    updateNodeInternals(id);
-  }, [id, data.mirrored, entry.definition, data.connectedOutputs, updateNodeInternals]);
-  const [open, setOpen] = useState(false);
-  const [pendingEvent, setPendingEvent] = useState<string | null>(null);
-  const [lastEventId, setLastEventId] = useState<string | null>(null);
-  const [eventResult, setEventResult] = useState<ButtonActivationResult | null>(null);
-  const [eventError, setEventError] = useState('');
-  const [eventUncertain, setEventUncertain] = useState(false);
-  const [submittedFence, setSubmittedFence] = useState<string | null>(null);
-  const eventPollAbort = useRef<AbortController | null>(null);
-  const [location, setLocation] = useState({ left: 8, top: 8 });
-  const hideTimer = useRef<number | null>(null);
-  const hoverTimer = useRef<number | null>(null);
-  const pointerFocus = useRef(false);
-  const cardRef = useRef<HTMLElement | null>(null);
-  const currentFence =
-    data.currentRun && data.runId && data.activeRevision
-      ? `${data.runId}:${data.activeRevision}`
-      : null;
-  const currentFenceRef = useRef(currentFence);
-  currentFenceRef.current = currentFence;
-  const place = (x: number, y: number): void =>
-    setLocation(clampInfoCard(x + 16, y + 16, 340, 340, window.innerWidth, window.innerHeight));
-  const cancelHover = (): void => {
-    if (hoverTimer.current !== null) {
-      window.clearTimeout(hoverTimer.current);
-      hoverTimer.current = null;
-    }
-  };
-  const show = (x: number, y: number): void => {
-    cancelHover();
-    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
-    place(x, y);
-    setOpen(true);
-  };
-  const showAfterPause = (x: number, y: number): void => {
-    if (open || pointerFocus.current) return;
-    cancelHover();
-    hoverTimer.current = window.setTimeout(() => show(x, y), 550);
-  };
-  const hideSoon = (): void => {
-    cancelHover();
-    hideTimer.current = window.setTimeout(() => setOpen(false), 120);
-  };
-  useEffect(
-    () => () => {
-      cancelHover();
-      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
-    },
-    [],
-  );
-  useEffect(() => () => eventPollAbort.current?.abort(), []);
-  useEffect(() => {
-    if (!open) return;
-    const clamp = (): void =>
-      setLocation((value) =>
-        clampInfoCard(value.left, value.top, 340, 340, window.innerWidth, window.innerHeight),
-      );
-    window.addEventListener('resize', clamp);
-    return () => window.removeEventListener('resize', clamp);
-  }, [open]);
-  const labels =
-    data.lang === 'cn'
-      ? {
-          info: '节点信息',
-          type: '定义说明',
-          instance: '实例描述',
-          input: '输入',
-          output: '输出',
-          missing: '目录无描述',
-          close: '关闭',
-        }
-      : {
-          info: 'Node information',
-          type: 'Definition description',
-          instance: 'Instance description',
-          input: 'Inputs',
-          output: 'Outputs',
-          missing: 'No catalog description',
-          close: 'Close',
-        };
-  const component = entry.node.package ? undefined : workbenchComponent(entry.definition);
-  const buttonNode = component === 'button';
-  const activate = async (): Promise<void> => {
-    if (!buttonNode || !data.currentRun || !data.runId || !data.activeRevision || pendingEvent)
-      return;
-    let eventId: string;
-    try {
-      eventId = newEventId();
-    } catch {
-      setEventError(data.lang === 'cn' ? '无法分配事件 ID。' : 'Could not allocate an event ID.');
-      return;
-    }
-    const fence = `${data.runId}:${data.activeRevision}`;
-    const query = {
-      schema_version: '0.2.0' as const,
-      source_node: entry.path,
-      run_id: data.runId,
-      active_revision: data.activeRevision,
-      event_id: eventId,
-    };
-    const controller = new AbortController();
-    eventPollAbort.current = controller;
-    setSubmittedFence(fence);
-    setPendingEvent(eventId);
-    setLastEventId(eventId);
-    setEventResult(null);
-    setEventError('');
-    setEventUncertain(false);
-    try {
-      let result = await sendButtonActivation({
-        schema_version: '0.2.0',
-        source_node: entry.path,
-        output: 'activation',
-        data_type: 'button_activation@v0.2',
-        run_id: data.runId,
-        active_revision: data.activeRevision,
-        payload: { event_id: eventId, kind: 'activate' },
-      });
-      if (currentFenceRef.current === fence) {
-        setEventResult(result);
-        if (result.status === 'outcome_unknown') setEventUncertain(true);
-      } else {
-        setEventError(
-          data.lang === 'cn'
-            ? '运行已改变；旧结果仅用于排查。'
-            : 'Run changed; the prior result is stale.',
-        );
-      }
-      for (
-        let attempt = 0;
-        attempt < 100 &&
-        ['accepted', 'running'].includes(result.status) &&
-        currentFenceRef.current === fence &&
-        !controller.signal.aborted;
-        attempt += 1
-      ) {
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 300));
-        if (controller.signal.aborted || currentFenceRef.current !== fence) break;
-        try {
-          result = await getButtonActivationResult(query, controller.signal);
-          if (currentFenceRef.current === fence) setEventResult(result);
-          if (result.status === 'outcome_unknown') setEventUncertain(true);
-        } catch (error) {
-          if (error instanceof IsosApiError && error.status < 500) throw error;
-        }
-      }
-      if (
-        ['accepted', 'running'].includes(result.status) &&
-        !controller.signal.aborted &&
-        currentFenceRef.current === fence
-      ) {
-        setEventUncertain(true);
-        setEventError(
-          data.lang === 'cn'
-            ? '结果仍在处理中；请用同一事件 ID 查询。'
-            : 'Result still pending; query with the same event ID.',
-        );
-      }
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      const uncertain = !(
-        error instanceof IsosApiError &&
-        error.status < 500 &&
-        error.code !== 'owner_outcome_unknown'
-      );
-      if (uncertain && currentFenceRef.current === fence) {
-        for (
-          let attempt = 0;
-          attempt < 100 && !controller.signal.aborted && currentFenceRef.current === fence;
-          attempt += 1
-        ) {
-          try {
-            const result = await getButtonActivationResult(query, controller.signal);
-            setEventResult(result);
-            if (result.status === 'outcome_unknown') setEventUncertain(true);
-            if (!['accepted', 'running'].includes(result.status)) return;
-          } catch (resultError) {
-            if (resultError instanceof IsosApiError && resultError.status === 409) break;
-          }
-          await new Promise<void>((resolve) => window.setTimeout(resolve, 300));
-        }
-      }
-      setEventUncertain(uncertain);
-      setEventError(error instanceof Error ? error.message : String(error));
-    } finally {
-      eventPollAbort.current = null;
-      setPendingEvent(null);
-    }
-  };
-  return (
-    <div
-      className={`canvas-card node-graph-card${data.compatibleHandles?.size ? ' node-graph-card--compatible' : ''}${selected ? ' node-graph-card--selected' : ''}${data.error ? ' node-graph-card--error' : ''}${data.mirrored ? ' node-graph-card--mirrored' : ''}`}
-      style={nodeVisualStyle(entry.definition) as React.CSSProperties}
-      tabIndex={0}
-      role="group"
-      aria-label={`${entry.node.label || entry.node.id}: ${entry.path}. ${entry.node.node_type}. ${data.lang === 'cn' ? '按 Enter 编辑' : 'Press Enter to edit'}`}
-      onMouseEnter={(event) => {
-        if (!(event.target as Element).closest('.graph-port-handle'))
-          showAfterPause(event.clientX, event.clientY);
-      }}
-      onMouseMove={(event) => {
-        if (
-          (event.target as Element).closest('.graph-port-handle') ||
-          data.compatibleHandles?.size
-        ) {
-          cancelHover();
-          setOpen(false);
-        } else showAfterPause(event.clientX, event.clientY);
-      }}
-      onMouseLeave={() => {
-        pointerFocus.current = false;
-        hideSoon();
-      }}
-      onPointerDown={() => {
-        pointerFocus.current = true;
-        cancelHover();
-        setOpen(false);
-      }}
-      onPointerUp={() => {
-        pointerFocus.current = false;
-      }}
-      onPointerCancel={() => {
-        pointerFocus.current = false;
-      }}
-      onFocus={(event) => {
-        if (pointerFocus.current || event.target !== event.currentTarget) return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        show(bounds.right, bounds.top);
-      }}
-      onBlur={(event) => {
-        if (!cardRef.current?.contains(event.relatedTarget as globalThis.Node)) hideSoon();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          setOpen(false);
-          event.stopPropagation();
-        } else if (
-          event.target === event.currentTarget &&
-          (event.key === 'Enter' || event.key === ' ')
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          setOpen(false);
-          data.onSelect?.(entry.path);
-        }
-      }}
-    >
-      <div className="node-graph-card__body">
-        <code className="node-graph-card__path">
-          {entry.node.node_type.replace(/^[^@]+/, (catalog) => catalog.split('.').join(' > '))}
-        </code>
-        <strong>{entry.node.id}</strong>
-        <MissingEndpointNotice entry={entry} lang={data.lang} />
-        {buttonNode && (
-          <div className="node-graph-card__actions nodrag nowheel">
-            <small className="node-graph-card__command-route">
-              {data.lang === 'cn' ? 'IsOS → EI · 激活事件' : 'IsOS → EI · activation event'}
-            </small>
-            <button
-              type="button"
-              disabled={!data.currentRun || !!pendingEvent}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation();
-                void activate();
-              }}
-            >
-              {pendingEvent
-                ? data.lang === 'cn'
-                  ? '发送中…'
-                  : 'Sending…'
-                : data.lang === 'cn'
-                  ? '触发'
-                  : 'Activate'}
-            </button>
-          </div>
-        )}
-        {buttonNode && (eventResult || eventError) && (
-          <small
-            className="node-graph-card__result"
-            role={
-              eventError || eventUncertain || submittedFence !== currentFence ? 'alert' : 'status'
-            }
-          >
-            {lastEventId && <code>{lastEventId}</code>} ·{' '}
-            {submittedFence !== currentFence
-              ? data.lang === 'cn'
-                ? '旧运行的结果；当前状态已改变'
-                : 'Prior run result; current state changed'
-              : eventError
-                ? `${eventUncertain ? (data.lang === 'cn' ? '结果不确定；请勿自动重试' : 'Outcome uncertain; do not retry automatically') : ''} · ${eventError}`
-                : eventResult
-                  ? `${eventResult.status}${eventResult.joint_positions_rad ? ` · ${eventResult.joint_positions_rad.join(', ')} rad` : ''}${eventUncertain ? (data.lang === 'cn' ? ' · 结果不确定；请勿自动重试' : ' · Outcome uncertain; do not retry automatically') : ''}`
-                  : ''}
-          </small>
-        )}
-        <div className="node-graph-card__badges">
-          {entry.node.label && entry.node.label !== entry.node.id && (
-            <span>{entry.node.label}</span>
-          )}
-          {entry.definition?.kind && <span>{entry.definition.kind}</span>}
-          {entry.node.package && (
-            <span>
-              {entry.node.package.id}@{entry.node.package.version}
-            </span>
-          )}
-        </div>
-      </div>
-      <GraphPorts
-        connectedOutputs={data.connectedOutputs}
-        compatibleHandles={data.compatibleHandles}
-        entry={entry}
-        mirrored={data.mirrored}
-        lang={data.lang}
-      />
-      {open &&
-        createPortal(
-          <aside
-            ref={cardRef}
-            className="node-graph-info-card nodrag nowheel"
-            role="note"
-            aria-label={`${labels.info}: ${entry.node.label || entry.node.id}`}
-            style={location}
-            onMouseEnter={(event) => {
-              event.stopPropagation();
-              if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
-            }}
-            onMouseLeave={(event) => {
-              event.stopPropagation();
-              hideSoon();
-            }}
-            onPointerDown={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                setOpen(false);
-                event.stopPropagation();
-              }
-            }}
-          >
-            <button
-              type="button"
-              className="icon-only"
-              onClick={() => setOpen(false)}
-              aria-label={labels.close}
-            >
-              ×
-            </button>
-            <h3>{entry.node.label || entry.node.id}</h3>
-            <NodeIdentity entry={entry} lang={data.lang} />
-            <p>
-              <strong>{labels.type}:</strong> {entry.definition?.description || labels.missing}
-            </p>
-            <p>
-              <strong>{labels.instance}:</strong> {entry.node.description || '—'}
-            </p>
-            <NodeEndpointDetails entry={entry} lang={data.lang} />
-            {(
-              [
-                ['input', entry.definition?.inputs],
-                ['output', entry.definition?.outputs],
-              ] as const
-            ).map(([direction, ports]) => (
-              <section key={direction}>
-                <h4>{labels[direction]}</h4>
-                <ul>
-                  {ports?.map((port) => {
-                    const payload = data.dataTypes.find((item) => item.id === port.data_type);
-                    const schema = payload?.schema;
-                    const units = [
-                      ...new Set(
-                        Object.values(schema?.properties || {})
-                          .map((field) => field['x-unit'])
-                          .filter(Boolean),
-                      ),
-                    ];
-                    return (
-                      <li key={port.name}>
-                        <code>{port.name}</code> ·{' '}
-                        {portLabel(entry.definition!, direction, port, data.lang)} ·{' '}
-                        {port.data_type}
-                        {units.length ? ` · ${units.join(', ')}` : ''}
-                        {port.description ? ` · ${port.description}` : ''}
-                        {port.transport ? ` · ${port.transport}` : ''}
-                        {port.delivery_mode ? ` · ${port.delivery_mode}` : ''}
-                        {port.contract
-                          ? ` · ${port.contract.owner}/${port.contract.id}@${port.contract.version}`
-                          : ' · static declaration'}
-                        {payload
-                          ? ` · ${payload.codec} · ${payload.media_type} · ${payload.max_payload_bytes} bytes · fields: ${Object.keys(schema?.properties || {}).join(', ') || '—'}`
-                          : ''}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </aside>,
-          document.body,
-        )}
-    </div>
-  );
-}
 const nodeTypes = { profile: FlowNode, via: GraphVia };
-export function EdgeIdlPanel({
-  edge,
-  entries,
-  dataTypes = [],
-  diagnostics,
-  validated,
-  processStatus,
-  lang,
-}: {
-  edge: Edge;
-  entries: GraphNode[];
-  dataTypes?: DataTypeDefinition[];
-  diagnostics: NodeGraphDiagnostic[];
-  validated: boolean;
-  processStatus: ProcessStatus | null;
-  lang: Language;
-}): React.ReactElement {
-  const { sourceType, targetType, sourcePort, targetPort, sourceIdl } = edgeContracts(
-    entries,
-    edge,
-    dataTypes,
-  );
-  const binding = entries.find((item) => sameNodePath(item.path, edge.target))?.node.inputs?.[
-    String(edge.targetHandle).replace(/^in:/, '')
-  ];
-  const desired = binding ? portInput(binding).desired_rate_hz : undefined;
-  const declaration =
-    sourcePort?.delivery_mode === 'declaration' && targetPort?.delivery_mode === 'declaration';
-  const protocol = sourcePort?.contract;
-  const units = [
-    ...new Set(
-      Object.values(sourceIdl?.schema?.properties || {})
-        .map((field) => field['x-unit'])
-        .filter(Boolean),
-    ),
-  ];
-  const issues = validated
-    ? edgeInputDiagnostics(
-        { ...edge, inputIndex: edge.data?.inputIndex, inputCount: edge.data?.inputCount },
-        diagnostics,
-      )
-    : [];
-  return (
-    <article className="node-graph-edge-idl workbench-article">
-      <header className="workbench-article__intro">
-        <h1>
-          {declaration
-            ? lang === 'cn'
-              ? '静态拓扑连接'
-              : 'Static topology link'
-            : lang === 'cn'
-              ? '实时数据连接'
-              : 'Live data connection'}
-        </h1>
-        <p>
-          <code>
-            {edge.source}.{sourcePort?.name || '—'}
-          </code>{' '}
-          →{' '}
-          <code>
-            {edge.target}.{targetPort?.name || '—'}
-          </code>
-        </p>
-      </header>
-      <section className="workbench-article__group">
-        {declaration ? (
-          <p>
-            {lang === 'cn'
-              ? '此连接只声明节点顺序，不传输数据。'
-              : 'This link declares node order and carries no data.'}
-          </p>
-        ) : (
-          <>
-            <p>
-              {lang === 'cn' ? '通道' : 'Channel'}: {sourcePort?.transport || '—'} ·{' '}
-              {lang === 'cn' ? '传送方式' : 'Delivery'}: {sourcePort?.delivery_mode || '—'}
-            </p>
-            <p>
-              {lang === 'cn' ? '源官方频率' : 'Official source frequency'}:{' '}
-              {typeof sourcePort?.frequency_hz === 'number' ? `${sourcePort.frequency_hz} Hz` : '—'}
-            </p>
-            <p>
-              {lang === 'cn' ? '目标输入期望范围' : 'Destination input desired range'}:{' '}
-              {desired?.min ?? '—'}–{desired?.max ?? '—'} Hz
-            </p>
-            <p>
-              {lang === 'cn' ? '协议' : 'Protocol'}:{' '}
-              {protocol ? `${protocol.owner}/${protocol.id}@${protocol.version}` : '—'}
-            </p>
-            <p>
-              {lang === 'cn' ? '数据类型' : 'Payload type'}: {sourceType || '—'}
-              {units.length ? ` · ${units.join(', ')}` : ''}
-            </p>
-            {sourceIdl && (
-              <p>
-                {sourceIdl.codec} · {sourceIdl.media_type} · {sourceIdl.max_payload_bytes} bytes ·{' '}
-                {lang === 'cn' ? '字段' : 'Fields'}:{' '}
-                {Object.keys(sourceIdl.schema?.properties || {}).join(', ') || '—'}
-              </p>
-            )}
-          </>
-        )}
-        {sourceType !== targetType && (
-          <p role="alert">{lang === 'cn' ? '载荷类型不匹配。' : 'Payload types do not match.'}</p>
-        )}
-        {issues.map((issue, index) => (
-          <p role="alert" key={index}>
-            {issue.message}
-          </p>
-        ))}
-        <p>
-          {lang === 'cn' ? '部署状态' : 'Deployment state'}: {processStatus?.state || '—'}
-        </p>
-      </section>
-    </article>
-  );
-}
-
-export function settingValue(value: unknown, dataType: string): string {
-  if (dataType === 'endpoint') return JSON.stringify(value ?? null, null, 2);
-  if (dataType === 'string_array') return Array.isArray(value) ? value.join('\n') : '';
-  if (
-    dataType === 'string_table' ||
-    dataType === 'array' ||
-    dataType === 'object_array' ||
-    dataType === 'object'
-  )
-    return JSON.stringify(
-      value ?? (['array', 'object_array'].includes(dataType) ? [] : {}),
-      null,
-      2,
-    );
-  return value === undefined || value === null ? '' : String(value);
-}
-export function parseSetting(raw: string, dataType: string): unknown {
-  if (dataType === 'boolean') {
-    if (raw !== 'true' && raw !== 'false') throw new Error('Expected true or false.');
-    return raw === 'true';
-  }
-  if (dataType === 'array' || dataType === 'object_array' || dataType === 'object') {
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      ['array', 'object_array'].includes(dataType)
-        ? !Array.isArray(parsed) ||
-          (dataType === 'object_array' &&
-            parsed.some(
-              (item: unknown) => !item || Array.isArray(item) || typeof item !== 'object',
-            ))
-        : !parsed || Array.isArray(parsed) || typeof parsed !== 'object'
-    )
-      throw new Error(`Expected a JSON ${dataType}.`);
-    return parsed;
-  }
-  if (dataType === 'string_array')
-    return raw
-      .split('\n')
-      .map((part) => part.trim())
-      .filter(Boolean);
-  if (dataType === 'string_table') {
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      !parsed ||
-      Array.isArray(parsed) ||
-      typeof parsed !== 'object' ||
-      Object.values(parsed).some((value) => typeof value !== 'string')
-    )
-      throw new Error('Expected an object of strings.');
-    return parsed;
-  }
-  if (dataType === 'positive_integer' || dataType === 'nonnegative_integer') {
-    const number = Number(raw);
-    if (
-      !raw.trim() ||
-      !Number.isSafeInteger(number) ||
-      (dataType === 'positive_integer' ? number < 1 : number < 0)
-    )
-      throw new Error('Expected a valid integer.');
-    return number;
-  }
-  if (dataType === 'positive_number') {
-    const number = Number(raw);
-    if (!raw.trim() || !Number.isFinite(number) || number <= 0)
-      throw new Error('Expected a positive number.');
-    return number;
-  }
-  if (dataType === 'number' || dataType === 'integer') {
-    const number = Number(raw);
-    if (
-      !raw.trim() ||
-      !Number.isFinite(number) ||
-      (dataType === 'integer' && !Number.isSafeInteger(number))
-    )
-      throw new Error(`Expected a valid ${dataType}.`);
-    return number;
-  }
-  return raw;
-}
-
-export function adapterSettingDataType(name: string): 'positive_number' | 'string' {
-  return name === 'frequency_hz' ? 'positive_number' : 'string';
-}
-
-interface SettingEditorProps {
-  name: string;
-  dataType: string;
-  required: boolean;
-  value: unknown;
-  onChange: (value: unknown) => void;
-  description?: string;
-  unit?: string;
-  min?: number;
-  max?: number;
-  minItems?: number;
-  maxItems?: number;
-  itemsSchema?: Record<string, unknown>;
-  choices?: string[];
-  presentation?: StringPresentation;
-  constraints?: StringConstraints;
-  defaultValue?: unknown;
-  lang?: Language;
-}
-
-export function SettingEditor({
-  name,
-  dataType,
-  required,
-  value,
-  onChange,
-  description,
-  unit,
-  min,
-  max,
-  minItems,
-  maxItems,
-  itemsSchema,
-  choices,
-  presentation,
-  constraints,
-  defaultValue,
-  lang = 'en',
-}: SettingEditorProps): React.ReactElement {
-  const helpId = React.useId();
-  const baseline = settingValue(value, dataType);
-  const [draft, setDraft] = useState(baseline);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    setDraft(baseline);
-    setError('');
-  }, [value, baseline, dataType]);
-
-  const reset = (): void => {
-    onChange(undefined);
-    setDraft('');
-    setError('');
-  };
-  const commit = (): void => {
-    if (draft === baseline) {
-      setError('');
-      return;
-    }
-    if (!draft.trim() && !required && !(dataType === 'string' && (presentation || constraints))) {
-      reset();
-      return;
-    }
-    try {
-      const parsed = parseSetting(draft, dataType);
-      const constraintError = stringConstraintError(parsed, constraints);
-      if (constraintError) throw new Error(constraintError);
-      if (
-        typeof parsed === 'number' &&
-        ((min !== undefined && parsed < min) || (max !== undefined && parsed > max))
-      ) {
-        throw new Error(`Expected ${min ?? '−∞'}…${max ?? '+∞'}.`);
-      }
-      if (
-        Array.isArray(parsed) &&
-        ((minItems !== undefined && parsed.length < minItems) ||
-          (maxItems !== undefined && parsed.length > maxItems))
-      ) {
-        throw new Error(
-          lang === 'cn'
-            ? `条目数应为 ${minItems ?? 0}…${maxItems ?? '+∞'}。`
-            : `Expected ${minItems ?? 0}…${maxItems ?? '+∞'} items.`,
-        );
-      }
-      onChange(parsed);
-      setError('');
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : String(issue));
-    }
-  };
-
-  const invalid = error || stringConstraintError(value, constraints);
-  const effectiveChoices = choices;
-  const multiline =
-    dataType === 'string_array' || (dataType === 'string' && presentation?.widget === 'multiline');
-  const decimal = dataType === 'positive_number' || dataType === 'number';
-  const defaultRecord =
-    defaultValue !== null && typeof defaultValue === 'object' && dataType !== 'string_array';
-  const defaultText =
-    defaultValue === null ? 'null' : defaultRecord ? '' : settingValue(defaultValue, dataType);
-  const input = {
-    'aria-describedby': helpId,
-    'aria-invalid': !!invalid,
-    placeholder: defaultValue === undefined ? presentation?.placeholder : defaultText,
-    value: draft,
-    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setDraft(event.target.value),
-    onBlur: commit,
-  };
-  const cn = lang === 'cn';
-  const resetLabel =
-    defaultValue !== undefined ? (cn ? '重置' : 'Reset') : cn ? '取消设置' : 'Unset';
-  const canReset =
-    dataType !== 'endpoint' &&
-    !required &&
-    (defaultValue !== undefined ||
-      dataType === 'boolean' ||
-      (dataType === 'string' && (presentation || constraints)));
-  if (['string_table', 'array', 'object_array', 'object'].includes(dataType)) {
-    const schema =
-      dataType === 'string_table'
-        ? { type: 'object', additionalProperties: { type: 'string' } }
-        : dataType === 'object'
-          ? { ...defaultSchema(defaultValue), type: 'object' }
-          : {
-              type: 'array',
-              minItems,
-              maxItems,
-              items: itemsSchema ?? (dataType === 'object_array' ? { type: 'object' } : undefined),
-            };
-    return (
-      <ValueEditor name={name} value={value} schema={schema} lang={lang} onChange={onChange} />
-    );
-  }
-  return (
-    <div className="node-graph-setting">
-      {dataType === 'boolean' ? (
-        <ToggleButton
-          label={required ? name + ' *' : name}
-          checked={(draft || settingValue(defaultValue, dataType)) === 'true'}
-          aria-describedby={helpId}
-          onChange={(checked) => {
-            setDraft(String(checked));
-            onChange(checked);
-          }}
-        />
-      ) : (
-        <label>
-          <span>
-            {name}
-            {required ? ' *' : ''}
-          </span>
-          {dataType === 'endpoint' ? (
-            <>
-              <div aria-describedby={helpId}>
-                <ConfigValues value={value} />
-              </div>
-              <small>
-                {cn
-                  ? '端点由归属方管理；请在归属方配置中修改。'
-                  : 'Owner-managed endpoint; edit the owning configuration.'}
-              </small>
-            </>
-          ) : effectiveChoices?.length ? (
-            <select
-              aria-describedby={helpId}
-              value={draft}
-              onChange={(event) => {
-                const selected = event.target.value;
-                if (selected === '') {
-                  if (!required) reset();
-                  return;
-                }
-                setDraft(selected);
-                onChange(selected);
-              }}
-            >
-              <option value="" disabled={required}>
-                —
-              </option>
-              {!effectiveChoices.includes(draft) && draft && <option value={draft}>{draft}</option>}
-              {effectiveChoices.map((choice) => (
-                <option key={choice} value={choice}>
-                  {choice}
-                </option>
-              ))}
-            </select>
-          ) : multiline ? (
-            <textarea {...input} rows={presentation?.rows ?? 3} />
-          ) : (
-            <ControlInput
-              {...input}
-              type={dataType?.includes('integer') || decimal ? 'number' : 'text'}
-              step={decimal ? 'any' : undefined}
-              min={min}
-              max={max}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }}
-            />
-          )}
-        </label>
-      )}
-      {canReset && (
-        <button type="button" aria-label={`${resetLabel} ${name}`} onClick={reset}>
-          {resetLabel}
-        </button>
-      )}
-      <small id={helpId} className="node-graph-setting__metadata">
-        {defaultValue !== undefined && !defaultRecord && (
-          <>
-            {cn ? '默认值' : 'Default'} {defaultText} ·{' '}
-          </>
-        )}
-        {dataType}
-        {unit ? ` · ${unit}` : ''}
-        {description ? ` · ${description}` : ''}
-        {min !== undefined || max !== undefined ? ` · ${min ?? '−∞'}…${max ?? '+∞'}` : ''}
-        {minItems !== undefined || maxItems !== undefined
-          ? ` · ${minItems ?? 0}…${maxItems ?? '+∞'} ${cn ? '个条目' : 'items'}`
-          : ''}
-        {constraints?.min_length !== undefined || constraints?.max_length !== undefined
-          ? ` · ${constraints.min_length ?? 0}…${constraints.max_length ?? '+∞'} ${cn ? '个 Unicode 码点' : 'Unicode code points'}`
-          : ''}
-      </small>
-      {defaultRecord && (
-        <div>
-          <small>{cn ? '默认值' : 'Default'}</small>
-          <ConfigValues value={defaultValue} />
-        </div>
-      )}
-      {itemsSchema && (
-        <details>
-          <summary>{cn ? '条目约束' : 'Item constraints'}</summary>
-          <ConfigValues value={itemsSchema} />
-        </details>
-      )}
-      {invalid && (
-        <small role="alert" className="node-graph-error">
-          {invalid}
-        </small>
-      )}
-    </div>
-  );
-}
-
 function HardwareFields({
   node,
   path,
@@ -1889,7 +572,7 @@ function PortRateEditor({
           <ul aria-label={cn ? '输入连接' : 'Input connections'}>
             {' '}
             {inputSources(binding).map((source) => {
-              const producer = entries.find((item) => sameNodePath(item.path, source.node));
+              const producer = entries.find((item) => item.path === source.node);
               const rate = producer?.definition?.outputs.find(
                 (port) => port.name === source.output,
               )?.frequency_hz;
@@ -2158,7 +841,7 @@ function NodeInspector({
   const bindingTarget =
     entries.find((target) => {
       const value = target.node.inputs?.command;
-      return value && inputSources(value).some((source) => sameNodePath(source.node, entry.path));
+      return value && inputSources(value).some((source) => source.node === entry.path);
     })?.path || '';
   useEffect(() => setId(entry.node.id), [entry.path, entry.node.id]);
   return (
@@ -2284,7 +967,7 @@ function NodeInspector({
               <select value={bindingTarget} onChange={(event) => onBind(event.target.value)}>
                 <option value="">—</option>
                 {bindingTarget &&
-                  !options?.targets.some((target) => sameNodePath(target.path, bindingTarget)) && (
+                  !options?.targets.some((target) => target.path === bindingTarget) && (
                     <option value={bindingTarget}>{bindingTarget}</option>
                   )}
                 {options?.targets
@@ -3653,9 +2336,9 @@ export function NodeGraphManager({
       );
       const result = await validateConnection(
         candidate,
-        canonicalNodePath(connection.source),
+        connection.source,
         output,
-        canonicalNodePath(connection.target),
+        connection.target,
         input,
       );
       if (generation !== editGeneration.current) return;
@@ -3689,12 +2372,7 @@ export function NodeGraphManager({
         layoutGeneration.current += 1;
         setMirrors((current) => {
           const next = { ...current };
-          for (const path of selected)
-            next[path] = !(
-              next[path] ??
-              asyncDemoLayout(entries.map((entry) => entry.path))?.mirrors[path] ??
-              false
-            );
+          for (const path of selected) next[path] = !next[path];
           return next;
         });
         return;
@@ -3988,14 +2666,21 @@ export function NodeGraphManager({
   };
   const validationCurrent =
     !!graph && validationDisplayIsCurrent(validationStamp, graph, editGeneration.current);
-  const demoLayout = useMemo(() => asyncDemoLayout(entries.map((entry) => entry.path)), [entries]);
+  const displayedPositions = useMemo(
+    () =>
+      preserveNodePositions(
+        entries.map((entry) => entry.path),
+        positions,
+      ),
+    [entries, positions],
+  );
   // Endpoints own replies. Keep a source anchor only for separately authored dataflow.
   const connectedOutputs = useMemo(() => {
     const outputs = new Map<string, string[]>();
     for (const entry of entries) {
       for (const binding of Object.values(entry.node.inputs || {})) {
         for (const source of inputSources(binding)) {
-          const path = canonicalNodePath(source.node);
+          const path = source.node;
           const names = outputs.get(path) || [];
           if (!names.includes(source.output)) names.push(source.output);
           outputs.set(path, names);
@@ -4036,21 +2721,17 @@ export function NodeGraphManager({
   const nodes = useMemo<Node<FlowData>[]>(
     () =>
       entries
-        .map((entry, index) => ({
+        .map((entry) => ({
           id: entry.path,
           type: 'profile',
-          position: positions[entry.path] ||
-            demoLayout?.positions[entry.path] || {
-              x: 50 + (index % 3) * 330,
-              y: 50 + Math.floor(index / 3) * 220,
-            },
+          position: displayedPositions[entry.path],
           ...nodeSizes[entry.path],
           zIndex: frontNode === entry.path ? 2000 : selected.includes(entry.path) ? 1 : 0,
           data: {
             entry,
             compatibleHandles: compatibleHandles.get(entry.path),
             error: diagnostics.some((item) => item.path.includes(entry.path)),
-            mirrored: mirrors[entry.path] ?? demoLayout?.mirrors[entry.path] ?? false,
+            mirrored: mirrors[entry.path] ?? false,
             lang,
             dataTypes,
             currentRun:
@@ -4080,13 +2761,12 @@ export function NodeGraphManager({
       entries,
       connectedOutputs,
       compatibleHandles,
-      positions,
+      displayedPositions,
       nodeSizes,
       selected,
       frontNode,
       diagnostics,
       mirrors,
-      demoLayout,
       lang,
       dataTypes,
       dirty,
@@ -4103,12 +2783,12 @@ export function NodeGraphManager({
           const sourceList = inputSources(sources);
           return sourceList.map((source, inputIndex) => {
             const port = entries
-              .find((candidate) => sameNodePath(candidate.path, source.node))
+              .find((candidate) => candidate.path === source.node)
               ?.definition?.outputs.find((item) => item.name === source.output);
             const admitted = validationCurrent
               ? validatedEdges.find(
                   (candidate) =>
-                    candidate.source === canonicalNodePath(source.node) &&
+                    candidate.source === source.node &&
                     candidate.output === source.output &&
                     candidate.target === entry.path &&
                     candidate.input === input,
@@ -4119,10 +2799,10 @@ export function NodeGraphManager({
               admitted ? admitted.frequency_hz : portInput(sources).desired_rate_hz?.max,
               admitted ? admitted.priority : (source.priority ?? 0),
             );
-            const id = `${entry.path}:${input}:${inputIndex}:${canonicalNodePath(source.node)}:${source.output}`;
+            const id = `${entry.path}:${input}:${inputIndex}:${source.node}:${source.output}`;
             const label = port?.data_type || source.output;
             const edge = {
-              source: canonicalNodePath(source.node),
+              source: source.node,
               sourceHandle: `out:${source.output}`,
               target: entry.path,
               targetHandle: `in:${input}`,

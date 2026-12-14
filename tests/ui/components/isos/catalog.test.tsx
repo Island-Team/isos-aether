@@ -3,19 +3,19 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CatalogBrowser } from '@/components/isos/CatalogBrowser';
+import { CatalogBrowser } from '@/components/isos/packages/CatalogBrowser';
 import {
   CatalogSelector,
   settingOptionGroup,
   unavailableSelections,
-} from '@/components/isos/CatalogSelector';
+} from '@/components/isos/graph/CatalogSelector';
 import {
   catalogErrorIsStable,
   catalogReloadGraph,
   catalogReloadIsCurrent,
   catalogSelectionBlocks,
   optionResponseIsCurrent,
-} from '@/components/isos/catalog-options';
+} from '@/components/isos/graph/catalog-options';
 import {
   catalogTypeKey,
   type NodeOptions,

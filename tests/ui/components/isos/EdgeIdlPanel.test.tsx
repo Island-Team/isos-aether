@@ -1,8 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { EdgeIdlPanel } from '@/components/isos/NodeGraphManager';
-import type { GraphNode } from '@/components/isos/node-graph-edits';
+import { EdgeIdlPanel } from '@/components/isos/graph/EdgeIdlPanel';
+import type { GraphNode } from '@/components/isos/graph/node-graph-edits';
 import type { PortDefinition } from '@/services/isos/node-graph';
 
 const port = (delivery_mode: string, direction: 'input' | 'output'): PortDefinition => ({ name: direction === 'input' ? 'incoming' : 'outgoing', data_type: 'status@v1', transport: delivery_mode === 'declaration' ? 'none' : 'unix_socket', delivery_mode, required: false, ...(delivery_mode === 'declaration' ? {} : { contract: { owner: 'eos', id: 'status', version: '1.0' } }) });

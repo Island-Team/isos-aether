@@ -17,9 +17,8 @@ import { request, resolveIsosApiOrigin } from './api-client';
 import { isosSocketUrl } from './transport';
 
 const MONITOR_PATH = /^isos\/ui\/monitor\/[A-Za-z0-9_.-]+$/;
-const TRANSFER_PATH = /^eos\/(?:[A-Za-z0-9_.-]+\/)?interface\/egress\/[A-Za-z0-9_.-]+$/;
-const SOURCE_PATH =
-  /^eos\/(?:[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const TRANSFER_PATH = /^eos\/[A-Za-z0-9_.-]+\/interface\/egress\/[A-Za-z0-9_.-]+$/;
+const SOURCE_PATH = /^eos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 export function validVisionBinding(value: unknown): value is VisionBinding {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<VisionBinding>;
@@ -29,9 +28,7 @@ export function validVisionBinding(value: unknown): value is VisionBinding {
     if (
       !control ||
       !/^isos\/ui\/control\/[A-Za-z0-9_.-]+$/.test(control.control_node) ||
-      !/^eos\/(?:[A-Za-z0-9_.-]+\/)?interface\/ingress\/[A-Za-z0-9_.-]+$/.test(
-        control.ingress_path,
-      ) ||
+      !/^eos\/[A-Za-z0-9_.-]+\/interface\/ingress\/[A-Za-z0-9_.-]+$/.test(control.ingress_path) ||
       control.mode !== 'free_fly' ||
       ![
         'position_limit',

@@ -2,7 +2,7 @@ import FileCode from 'lucide-react/icons/file-code';
 import { ExplorerFolderIcon } from '@/components/ui/ExplorerFolderIcon';
 import React, { useMemo, useState } from 'react';
 import type { Language } from '@/types';
-import { catalogTypeKey, type NodeTypeDefinition } from '../../services/isos/node-graph';
+import { catalogTypeKey, type NodeTypeDefinition } from '../../../services/isos/node-graph';
 
 export const packagePin = (type: NodeTypeDefinition): string =>
   type.package ? `${type.package.id}@${type.package.version}` : '';

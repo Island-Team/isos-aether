@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProcessStatus } from '@/services/isos/node-graph';
-import { processRunFeedback } from '@/components/isos/process-run-feedback';
+import { processRunFeedback } from '@/components/isos/deployment/process-run-feedback';
 
 const status = (state: ProcessStatus['state'], last_error?: string): ProcessStatus => ({ schema_version: '1.0.0', state, last_error, processes: [] });
 

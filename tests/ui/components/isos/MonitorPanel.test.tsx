@@ -6,7 +6,7 @@ import {
   MonitorPanel,
   monitorStorageKey,
   resetMonitorLayout,
-} from '@/components/isos/MonitorPanel';
+} from '@/components/isos/monitor/MonitorPanel';
 
 it('restores and resets the per-robot panel dimensions and position', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

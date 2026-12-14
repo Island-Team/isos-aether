@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import { CameraControl, integrateCamera } from '@/components/isos/CameraControl';
+import { CameraControl, integrateCamera } from '@/components/isos/monitor/CameraControl';
 const api = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('@/services/isos/api-client', async (original) => ({ ...await original<typeof import('@/services/isos/api-client')>(), ...api }));
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });

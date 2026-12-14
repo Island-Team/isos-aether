@@ -4,8 +4,8 @@ import {
   catalogSelectionBlocks,
   displayNodeOptions,
   draftAdapterOptions,
-} from '@/components/isos/catalog-options';
-import { graphNodes } from '@/components/isos/node-graph-edits';
+} from '@/components/isos/graph/catalog-options';
+import { graphNodes } from '@/components/isos/graph/node-graph-edits';
 
 it('offers the exact verified package adapter while its new hardware node is incomplete', () => {
   const pin = { id: 'island/mujoco-sim', version: '0.2.2' };

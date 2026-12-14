@@ -3,7 +3,7 @@ import React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import { GraphErrorBoundary } from '@/components/isos/GraphErrorBoundary';
+import { GraphErrorBoundary } from '@/components/isos/graph/GraphErrorBoundary';
 import { getBrowserLogs } from '@/services/isos/browser-logs';
 
 afterEach(() => {

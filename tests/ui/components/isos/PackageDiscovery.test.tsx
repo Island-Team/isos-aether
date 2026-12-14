@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { InstalledPackage } from '@/services/isos/node-graph';
-import { PackageDiscovery } from '@/components/isos/PackageDiscovery';
+import { PackageDiscovery } from '@/components/isos/packages/PackageDiscovery';
 
 const mocks = vi.hoisted(() => ({
   search: vi.fn(),

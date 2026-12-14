@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/services/isos/api-client', () => ({ request: vi.fn() }));
-import { IsosLogsPanel, ReadableLog, visibleLogLines } from '@/components/isos/IsosLogsPanel';
+import { IsosLogsPanel, ReadableLog, visibleLogLines } from '@/components/isos/monitor/IsosLogsPanel';
 import type { LogLine } from '@/services/isos/node-graph';
 
 const line = (level: string): LogLine => ({ timestamp: '2026-10-31T00:00:00Z', source: 'isos', level, message: level });

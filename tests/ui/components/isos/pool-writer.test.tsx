@@ -12,8 +12,8 @@ import {
   renameNode,
   removeNode,
   updateNode,
-} from '@/components/isos/node-graph-edits';
-import { PoolWriterEditor } from '@/components/isos/PoolWriterEditor';
+} from '@/components/isos/graph/node-graph-edits';
+import { PoolWriterEditor } from '@/components/isos/graph/PoolWriterEditor';
 const writer: NodeTypeDefinition = {
   id: poolWriterType,
   core: 'eos',

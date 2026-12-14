@@ -128,7 +128,7 @@ vi.mock('@/services/isos/runtime-status-stream', () => ({
   subscribeRuntimeStatus: () => () => undefined,
 }));
 
-vi.mock('@/components/isos/PackageConfigPanel', () => ({
+vi.mock('@/components/isos/packages/PackageConfigPanel', () => ({
   PackageConfigPanel: ({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) => {
     const [draft, setDraft] = React.useState('');
     return (
@@ -325,7 +325,7 @@ async function mount(
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
   mocks.sets.mockResolvedValue({ sets: [] });
   mocks.types.mockResolvedValue({ types: [], data_types: [] });
-  const { NodeGraphManager } = await import('@/components/isos/NodeGraphManager');
+  const { NodeGraphManager } = await import('@/components/isos/graph/NodeGraphManager');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -1851,7 +1851,9 @@ it('fences Graph Run when the workspace Stop arrives from another surface', asyn
     stopped: [],
     terminal: { run_id: 'run-a', outcome: 'confirmed', reason_code: null, processes: [] },
   });
-  const { stopDeploymentConverged } = await import('@/components/isos/deployment-control');
+  const { stopDeploymentConverged } = await import(
+    '@/components/isos/deployment/deployment-control'
+  );
   const { container, root } = await mount();
   await act(async () =>
     [...container.querySelectorAll('button')]

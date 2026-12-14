@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProcessStatus } from '@/services/isos/node-graph';
-import { hasActiveDeployment } from '@/components/isos/deployment-phase';
+import { hasActiveDeployment } from '@/components/isos/deployment/deployment-phase';
 
 const status = (state: ProcessStatus['state'], active_revision: string | null): ProcessStatus => ({
   schema_version: '1.0.0', state, active_revision, processes: [],

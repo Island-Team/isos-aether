@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it } from 'vitest';
-import { CoreStatusBadge } from '@/components/isos/NodeGraphManager';
+import { CoreStatusBadge } from '@/components/isos/deployment/CoreStatusBadge';
 
 it('opens EI and EOS readiness details only when their status is clicked', async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

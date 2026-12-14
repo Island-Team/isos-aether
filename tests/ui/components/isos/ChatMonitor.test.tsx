@@ -2,12 +2,12 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { GraphVision } from '@/components/isos/GraphVision';
+import { GraphVision } from '@/components/isos/monitor/GraphVision';
 import { defaultPreferences } from '@/components/isos/preferences';
-import { chatBindings } from '@/components/isos/ChatMonitor';
+import { chatBindings } from '@/components/isos/monitor/ChatMonitor';
 import type { NodeGraph, ProcessStatus } from '@/services/isos/node-graph';
 
-vi.mock('@/components/isos/IsosLogsPanel', () => ({ IsosLogsPanel: () => null }));
+vi.mock('@/components/isos/monitor/IsosLogsPanel', () => ({ IsosLogsPanel: () => null }));
 const revision = 'a'.repeat(64);
 const status: ProcessStatus = {
   schema_version: '1.0.0',

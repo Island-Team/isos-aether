@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { ProcessStatus, StopControlReply, StopTerminal } from '@/services/isos/node-graph';
 import { IsosApiError } from '@/services/isos/api-client';
-import { stopReplyFeedback, stopFailureFeedback } from '@/components/isos/stop-feedback';
+import { stopReplyFeedback, stopFailureFeedback } from '@/components/isos/deployment/stop-feedback';
 
 const before: ProcessStatus = { schema_version: '1.0.0', state: 'running', run_id: 'run-a', run_id_state: 'known', processes: [] };
 const reply = (terminal: unknown): StopControlReply => ({ stopped: ['eos'], terminal } as StopControlReply);

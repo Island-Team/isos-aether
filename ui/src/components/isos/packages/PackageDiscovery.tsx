@@ -169,7 +169,9 @@ export function PackageDiscovery({
       .then((result) => {
         if (!controller.signal.aborted) setSources(result.sources);
       })
-      .catch(() => undefined); // Older managers still expose the live catalog.
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setError(String(error));
+      });
     return () => {
       controller.abort();
       request.current?.abort();

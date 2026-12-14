@@ -13,8 +13,8 @@ import {
   setDispatcherParts,
   setPartBinding,
   updateNode,
-} from '@/components/isos/node-graph-edits';
-import { PartBindingEditor } from '@/components/isos/PartBindingEditor';
+} from '@/components/isos/graph/node-graph-edits';
+import { PartBindingEditor } from '@/components/isos/graph/PartBindingEditor';
 
 const part: NodeTypeDefinition = {
   id: partNodeType,
@@ -231,7 +231,7 @@ describe('singular part binding', () => {
 });
 
 it('keeps part configuration off the card while reflecting the configured port', async () => {
-  const { FlowNode } = await import('@/components/isos/NodeGraphManager');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const { ReactFlowProvider } = await import('reactflow');
   const host = document.createElement('div');
   document.body.appendChild(host);
