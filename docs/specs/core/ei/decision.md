@@ -6,6 +6,8 @@ Decision turns an admitted `MissionRecord` into an editable semantic Plan, valid
 
 **Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
+The graph path accepts one `robot_task/3` plan for a goal and sends ordered batches of disjoint actions to EOS Dispatcher. The graph keeps current execution state for later model context. [Graph Mission][doc:nodes.ei.mission]
+
 ## Design and boundary
 
 The subsystem preserves five invariants.
@@ -201,4 +203,5 @@ proposal_max_tokens = 256
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.decision:zh]: <../../../../docs_cn/specs/core/ei/decision_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
+[doc:nodes.ei.mission]: <../../node/ei/mission.md>
 <!-- doc-links:end -->

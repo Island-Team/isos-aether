@@ -56,7 +56,11 @@ def snapshot(index=0):
             "required": ["lift", "lease_ms"],
             "properties": {
               "lift": {"type": "number", "minimum": -1, "maximum": 1},
-              "lease_ms": {"type": "integer", "minimum": 1, "maximum": 1000},
+              "lease_ms": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000,
+              },
             },
           },
           "units": "normalized velocity",
@@ -119,7 +123,11 @@ def model():
               "finish_reason": "stop",
             }
           ],
-          "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+          "usage": {
+            "prompt_tokens": 1,
+            "completion_tokens": 1,
+            "total_tokens": 2,
+          },
         }
       ).encode()
       self.send_response(200)
@@ -154,27 +162,31 @@ def runtime(cls, emit, settings=None):
 
 def decision(key, snap, *, kind="plan"):
   return {
-    "protocol": "robot_task/2",
+    "protocol": "robot_task/3",
     "request_id": key,
     "snapshot_id": snap,
     "kind": kind,
     "observation": "lift position is measured; holding is unknown",
     "message": "How far?" if kind == "clarify" else "Raise the lift",
-    "actions": []
+    "steps": []
     if kind != "plan"
     else [
       {
-        "control_id": "lift",
-        "payload": {"lift": 0.1, "lease_ms": 50},
-        "checks": [
+        "actions": [
           {
-            "member_id": "lift",
-            "pointer": "/position_m",
-            "operation": "near",
-            "value": 0.1,
-            "tolerance": 0.001,
+            "control_id": "lift",
+            "payload": {"lift": 0.1, "lease_ms": 50},
+            "checks": [
+              {
+                "member_id": "lift",
+                "pointer": "/position_m",
+                "operation": "near",
+                "value": 0.1,
+                "tolerance": 0.001,
+              }
+            ],
           }
-        ],
+        ]
       }
     ],
   }

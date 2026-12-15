@@ -227,7 +227,7 @@ pub(super) fn router(app: Arc<App>) -> Router {
     )
     .route(
       "/api/isos/v1/graph-pool/{name}",
-      get(graph_pool::get).options(preflight),
+      get(graph_pool::get).put(graph_pool::put).options(preflight),
     )
     .route(
       "/api/isos/v1/graph-pool/{name}/layout",

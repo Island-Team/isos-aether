@@ -52,7 +52,7 @@ pub(super) fn segment(value: &str) -> bool {
       .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
-fn parts(path: &str) -> Option<Vec<&str>> {
+pub(crate) fn parts(path: &str) -> Option<Vec<&str>> {
   let pieces: Vec<_> = path.split('/').collect();
   let length_ok = if pieces.first() == Some(&"eos") {
     pieces.len() == 5
@@ -388,7 +388,9 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
         let port = part["port"].as_str().unwrap_or("");
         let hardware = part["hardware_node"].as_str().unwrap_or("");
         let input = part["hardware_input"].as_str().unwrap_or("");
-        if is_multi_parts_dispatcher(node) && matches!(port, "request" | "receipt") {
+        if is_multi_parts_dispatcher(node)
+          && matches!(port, "request" | "receipt" | "step" | "step_receipt")
+        {
           return Err(problem(
             &at,
             "invalid_part_port",
@@ -459,11 +461,12 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
         if inputs.keys().any(|port| {
           !port_names.contains(port.as_str())
             && !(is_multi_parts_dispatcher(node) && port == "request")
+            && !(node["node_type"] == "eos.dispatcher.parts.control_remote@v0.2" && port == "step")
         }) {
           return Err(problem(
             format!("{pointer}/inputs"),
             "invalid_dispatcher_inputs",
-            "dispatcher graph inputs must name selected part ports or the control request port",
+            "dispatcher graph inputs must name a selected part, request, or remote step port",
           ));
         }
       }
@@ -1275,7 +1278,7 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
           }
         }
         if target["node_type"] == "eos.dispatcher.parts.control_remote@v0.2"
-          && input_name == "request"
+          && matches!(input_name.as_str(), "request" | "step")
         {
           let snapshots = source_bindings(&source["inputs"]["snapshot"]);
           if snapshots.len() != 1
@@ -1289,7 +1292,7 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             return Err(problem(
               &pointer,
               "edge_dispatcher_observation_owner",
-              "direct Dispatcher request and the Execute snapshot must select the same EOS instance",
+              "Dispatcher input and the Execute snapshot must select the same EOS instance",
             ));
           }
         }
@@ -1891,7 +1894,7 @@ mod tests {
       admit_multi_edges(&saved, &invalid).unwrap_err().code,
       "edge_contract_mismatch"
     );
-    for reserved in ["request", "receipt"] {
+    for reserved in ["request", "receipt", "step", "step_receipt"] {
       let mut invalid = saved.clone();
       invalid["nodes"][dispatcher]["settings"]["parts"][0]["port"] = json!(reserved);
       invalid["nodes"]["eos/left/hardware/mock/arm"]["inputs"]["command"]["output"] =
@@ -1941,9 +1944,8 @@ mod tests {
     let status_type = "eos.pool.status.status_snapshot@v0.2";
     let status = selected(&eos["types"], "id", status_type);
     let snapshot_route = selected(&eos["port_routes"], "target_type", execute_type);
-    let mut command = direct["inputs"][0].clone();
-    command["name"] = json!("command");
-    let executable = json!({"id":execute_type,"inputs":[status["outputs"][0]],"outputs":[command]});
+    let step = selected(&direct["inputs"], "name", "step");
+    let executable = json!({"id":execute_type,"inputs":[status["outputs"][0]],"outputs":[step]});
     catalog["types"]
       .as_array_mut()
       .unwrap()
@@ -1960,7 +1962,7 @@ mod tests {
     saved["nodes"][execute] =
       json!({"node_type":execute_type,"inputs":{"snapshot":{"node":snapshot,"output":"snapshot"}}});
     saved["nodes"][dispatcher]["node_type"] = json!(direct_type);
-    saved["nodes"][dispatcher]["inputs"] = json!({"request":{"node":execute,"output":"command"}});
+    saved["nodes"][dispatcher]["inputs"] = json!({"step":{"node":execute,"output":"step"}});
     let edges = admit_multi_edges(&saved, &catalog).unwrap();
     assert!(
       edges

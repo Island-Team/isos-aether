@@ -20,7 +20,7 @@
 
 按 **Tab** 在图层和控制层间切换。图层包含画布和可拖动的监控窗口。控制层以居中窗口显示，并使用紧凑的侧栏。控制层侧栏按钮在主区域打开图控制、节点库、布线指南和设置。添加 EOS 节点时使用图中已有的 EOS 实例，或自动创建第一个实例。控制窗口的工具栏提供图和平面选择，以及重新加载和新建操作。屏幕顶部保留画布和部署工具。左键操作前景层，右键操作背景层。最近一次点击的层接收键盘输入和鼠标中键手势。
 
-**画布平面。** 主平面打开当前图，EOS 池节点显示在池平面。可通过检查器中的**图平面**移动其他节点。跨平面连线显示为一对采用标准节点布局和灰色强调色的通道卡片，分别显示输入端口和输出端口。两端显示相同的声明载荷类型及对侧平面。连接通道端口时须使用相同类型。工作台根据跨平面连线实例化内置的 `isos.system.transfer.pin_in@v0.2` 和 `isos.system.transfer.pin_out@v0.2` 配置。每个标记继承绑定的载荷类型。数据沿原有直连路径传输。点击通道标记可选中，拖动可调整位置。点击箭头图标可打开对侧平面并将关联节点居中显示。Apply 将标记位置保存在 Web UI 图布局中。拖动、方向键移动和光标放置对齐到 20 单位画布网格。应用图后，其他浏览器可读取平面分配。
+**画布平面。** 主平面打开当前图，EOS 池节点显示在池平面。可通过检查器中的**图平面**移动其他节点。跨平面连线显示为一对采用标准节点布局和灰色强调色的通道卡片，分别显示输入端口和输出端口。两端显示相同的声明载荷类型及对侧平面。连接通道端口时须使用相同类型。工作台使用[转接标记][doc:node.isos-system.transfer]显示跨平面连线。点击通道标记可选中，拖动可调整位置。点击箭头图标可打开对侧平面并将关联节点居中显示。Apply 将标记位置保存在 Web UI 图布局中。拖动、方向键移动和光标放置对齐到 20 单位画布网格。应用图后，其他浏览器可读取平面分配。
 
 **画布验证。** 在 `ui/` 运行 `npm test`，362 项测试通过，覆盖按需读取节点配置、草稿保留不匹配连线及按路径显示 Apply 诊断。`npm run build` 验证两个浏览器构建并完成 TUI 构建。
 
@@ -48,7 +48,7 @@
 
 <a id="图交互与配置"></a>
 
-**应用与启动。** Apply 提交当前草稿及预期的保存修订。成功后，工作台记录已应用的修订，并通过[布局 API][doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]写入具名图的布局。原文件缺失时选择新的图库名称。检查区和日志显示管理器诊断，匹配诊断路径的节点或连线标红。提交被拒绝时，可在草稿中修复后再次应用。启动和重启会先应用当前草稿，然后使用 Apply 返回的确切修订。若应用被拒绝，工作台会显示诊断，部署保持原状。
+**应用与启动。** Apply 按钮按预期的已保存修订保存当前草稿，并通过[布局 API][doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]保存布局，再 Apply 刚保存的精确修订。原文件缺失时，选择新的图库名称。Apply 被拒绝时，已保存的草稿和布局保留，先前部署配置仍然有效。检查区标出受影响的节点或连线，日志展示诊断。Launch 和 Restart 执行相同的保存与 Apply 顺序，并在 Apply 成功后启动其返回的精确修订。
 
 **检查。** 悬停约半秒打开节点信息卡，焦点或信息按钮立即打开，触屏使用相同按钮。卡片显示实例描述及归属方报告的实时健康。选择节点后，在检查器中读取完整配置。卡片限制在视口内，保留拖动和连线空间。选择或拖动将节点置于邻居上方。R 交换所选节点端口左右和连线端点，仅改变本地布局。
 
@@ -120,7 +120,7 @@ Home 独立于运行观测加载图、软件包清单、配置与就绪状态。
 
 **自动发现对话。** Monitor 在所选图中查找已连接的[文本节点][doc:node.isos-ui.text]。`speak_text` 连接到唯一的 Environment 后显示输入框，`hear_text` 连接到文本桥后显示接收消息。两个方向同时接通时合并为一个浮动对话面板。某一方向有多个节点时，需要选择该方向的节点。发送时仅提交一次纯文本，无需 Start。面板可见时每秒读取一次已绑定的消息，按来源和消息标识去重。面板最多显示 64 条收到的消息和已受理的本地消息，节点、运行或修订更换时清除。
 
-`isos.ui.model.monitor@v0.2` 仅通过显式 `ei.system.transfer.model_monitor@v0.2` 传输节点消费同一 EI 推理节点（通用 infer 或 llama）的 `result` 和 `info` 两个输出。演示经 [Parse][doc:nodes.ei.bridge.command] 转发 `result`，直接连接 `info`。结果展示模型文本，信息展示请求身份、状态、模型、输入／输出／总 token 数、耗时、结束原因及错误；未提供的值显示“—”。运行或修订不符时清除数据。运行降级时，只要管理器报告数据准入仍开放，相机和模型监控即可继续。[节点契约][doc:nodes.isos.ui.monitor]拥有准确的连接与负载约束。
+`isos.ui.model.monitor@v0.2` 仅通过显式 `ei.system.transfer.model_monitor@v0.2` 传输节点消费同一 EI 推理节点（通用 infer 或 llama）的 `result` 和 `info` 两个输出。内置 `demo-mujoco` 图将两个输出均直连转发节点。结果展示模型文本，信息展示请求身份、状态、模型、输入／输出／总 token 数、耗时、结束原因及错误；未提供的值显示“—”。运行或修订不符时清除数据。运行降级时，只要管理器报告数据准入仍开放，相机和模型监控即可继续。精确的连接与载荷约束见[模型参考页][doc:node.isos-ui.model]。
 
 相机沿已准入的相机或池导出直连绑定向 `isos.ui.monitor.camera@v0.2` 提供画面。工作台使用浏览器图像解码器显示 JPEG，并在画布上显示紧密排列的 RGB8。普通相机保持只读；只有 EOS 确认虚拟视角能力的来源可控制。点击实时自由相机画面获取鼠标捕获及短期控制会话，鼠标改变朝向，WASD 沿当前视角移动，Shift 加速，Escape 退出。控制不改变物理步进、智能体相机或执行器。失焦、隐藏、捕获丢失、断线、Stop 或运行切换会清除输入并释放控制；重连不自动恢复。浏览器不支持或拒绝鼠标捕获时使用聚焦的 WASD 模式，按住鼠标拖动转向；Escape 仍会释放控制。 Vision 在**详情**中列出流和帧的元数据。可控制的画面右下角显示简短的相机快捷键提示。
 
@@ -180,7 +180,7 @@ poll_interval_ms = 2000
 
 在较窄的竖屏上，工作台会提示切换至横屏或改用更大的屏幕。提示页保留部署停止控件。字段组默认折叠，展开和收起时显示动画，启用减少动态效果时除外。使用统一库中的**添加节点**按钮添加节点。控制层的检查器包含节点设置、硬件和资源绑定及池写入配置。
 
-按住 Shift 在画布空白处拖动可框选节点。图层拥有键盘焦点时，按住中键拖动可平移画布。拖动节点或连线时视口保持固定。按住左键拖动可选择前景文本，按住右键拖动可选择点阵后的文本。右键单击背景文本字段可输入文字，按住右键拖动背景监控窗口的标题可移动窗口。按 Esc 将键盘焦点移回前景。右下角显示图层切换快捷键。
+从画布空白处拖动可框选节点。图层在前景时使用左键，在控制层后方时使用右键。图层拥有键盘焦点时，按住中键拖动可平移画布。拖动节点或连线时视口保持固定。按住左键拖动可选择前景文本，按住右键拖动可选择点阵后的文本。右键单击背景文本字段可输入文字，按住右键拖动背景监控窗口的标题可移动窗口。按 Esc 将键盘焦点移回前景。右下角显示图层切换快捷键。
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>
@@ -188,10 +188,10 @@ poll_interval_ms = 2000
 [doc:design.isos.ui.webui:en]: <../../../../docs/specs/core/isos/workbench.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
+[doc:node.isos-system.transfer]: <../../node/isos/system/transfer_cn.md>
+[doc:node.isos-ui.model]: <../../node/isos/ui/model_cn.md>
 [doc:node.isos-ui.text]: <../../node/isos/ui/text_cn.md>
-[doc:nodes.ei.bridge.command]: <../../node/ei/mission/command_cn.md>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
-[doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor_cn.md>
 [doc:nodes.isos.ui.monitor.camera-control-source]: <../../node/isos/ui/monitor_cn.md#doc-nodes-isos-ui-monitor-camera-control-source>
 [doc:packages]: <../../../start/packages_cn.md>
 <!-- doc-links:end -->

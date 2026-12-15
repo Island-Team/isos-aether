@@ -1,24 +1,40 @@
-<a id="doc-nodes-eos-perception"></a>
+# 物理
 
-# 物理特征
+[English][doc:node.eos-perception.physical:en] | [系统架构][doc:system.overview] | [`features`](../../../../../crates/eos-builtin-nodes/perception/physical/features.rs)
 
-[English][doc:node.eos-perception.physical:en] | [系统架构][doc:system.overview] > 物理特征
+内置 Rust 节点 `eos.perception.physical.features@v0.2` 根据调用方提供的关节样本推导关节限位接近事件。
 
-**节点声明** [`features`](../../../../../crates/eos-builtin-nodes/perception/physical/features.rs)
+## 端口
 
-从调用方提供的关节样本推导物理事件。
+<a id="doc-nodes-eos-perception"></a><a id="direct-only-physical-features"></a>
 
-这些节点仅通过 Rust 库按调用执行，无周期定时器。图部署拒绝此类节点，诊断为 `isolated_node_graph_runtime_unavailable`。 [直接调用的载体、时间校验和 Stop][doc:sdk.eos.library.isolated-eos-node-library]
+调用方通过 Rust 库交换数据。目录端口使用 `none` / `declaration`。
 
-输入 `state` 携带 `joint_state@v0.2`，输出 `event` 携带 `physical_event@v0.2`。
+**`state`**，输入，调用必需，仅声明，`joint_state@v0.2`\
+评估一个关节样本。
 
-<a id="direct-only-physical-features"></a>
+**`event`**，输出，直接返回，仅声明，`physical_event@v0.2`\
+返回接近状态及其来源元数据。
 
-`eos.perception.physical.features@v0.2` 要求 `frame_id` 设置及 `joint_state@v0.2` 输入。输入含必填 `sample`；`sample.clock` 必须为 `monotonic`，关节名称、位置和速度向量长度必须相同。输出 `physical_event@v0.2` 必须含 `run_id`、`source_time_ns`、`frame_id`、`source_sequence`、`event:joint_limit_proximity`、`state`（`detected`、`clear` 或 `unknown`）、`provenance:input_joint_state` 和 `rule_version:1`。任一关节绝对位置达到 3.0 rad 即报告 `detected`，否则为 `clear`。处理器不证明输入来自实测硬件。
+## 类型
 
-## 输出 Schema：`physical_event@v0.2`
+所链接的契约定义 JSON v1 编码。示例使用 protobuf 文本记法展示取值。
 
-以下字段均必填；未知字段被拒绝。[注册表 Schema](../../../../../contract/foundation/schemas/node/payloads.json) 为准。
+**`state`**，`joint_state@v0.2`，共享[关节状态][doc:types.hardware.jointstatev02]
+
+```textproto
+sample {
+  source_time_ns: 1000000000
+  clock: "monotonic"
+  sequence: 7
+  frame_id: "arm_base"
+}
+joint_names: ["joint_1"]
+position_rad: [3.0]
+velocity_rad_s: [0.0]
+```
+
+**`event`**，`physical_event@v0.2`，[注册载荷目录](../../../../../contract/foundation/schemas/node/payloads.json)
 
 | 字段 | 类型及约束 |
 | --- | --- |
@@ -30,22 +46,30 @@
 | `provenance` | 固定为 `input_joint_state`。 |
 | `rule_version` | 固定字符串 `1`。 |
 
-关节状态达到邻近阈值时，一个有效输出为：
-
-```json
-{
-  "run_id": "run-001",
-  "source_time_ns": 1000000000,
-  "frame_id": "arm_base",
-  "source_sequence": 7,
-  "event": "joint_limit_proximity",
-  "state": "detected",
-  "provenance": "input_joint_state",
-  "rule_version": "1"
-}
+```textproto
+run_id: "run-001"
+source_time_ns: 1000000000
+frame_id: "arm_base"
+source_sequence: 7
+event: "joint_limit_proximity"
+state: "detected"
+provenance: "input_joint_state"
+rule_version: "1"
 ```
 
-输入 `joint_state@v0.2` 的结构和示例见[共享机械臂类型][doc:types.hardware.jointstatev02]。
+## 限制与安全
+
+节点按调用执行。图设置以 `isolated_node_graph_runtime_unavailable` 拒绝此类型。本地 Stop 确认节点已停止，之后的输入会被拒绝。
+
+**`state`**。样本必须使用单调时钟并与配置坐标系匹配。时间戳在未来、超过一秒、未递增或向量长度不一致时拒绝调用。
+
+**`event`**。关节位置的绝对值达到 3.0 rad 时返回 `detected`，否则返回 `clear`。事件描述提供的样本。物理测量与执行器准入须由各自的所有者验证。
+
+节点需要 `frame_id` 字符串。规则版本为 `1`。
+
+## 链接与验证
+
+检查声明和共享的[直接调用校验](../../../../../crates/eos-builtin-nodes/direct.rs)。[Rust 直接调用库][doc:sdk.eos.library.isolated-eos-node-library]
 
 <!-- doc-links:start -->
 [doc:node.eos-perception.physical:en]: <../../../../../docs/specs/node/eos/perception/physical.md>

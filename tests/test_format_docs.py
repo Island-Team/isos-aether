@@ -207,6 +207,13 @@ class DocumentationFormatTests(unittest.TestCase):
         source = "# Formula\n\n" + math + "\n"
         self.assertIn(math, format_docs.markdown_source(source))
 
+    def test_markdown_keeps_hard_break_between_port_signature_and_description(self):
+        signature = "**`text`**, input, required connection, `string@v0.1`"
+        source = signature + "\\\nDisplays the connected\ntext.\n"
+        rendered = format_docs.markdown_source(source)
+        self.assertEqual(rendered, signature + "\\\nDisplays the connected text.\n")
+        self.assertEqual(format_docs.markdown_source(rendered), rendered)
+
     def test_json_examples_are_readable_and_keep_values(self):
         source = '# Example\n\n```json\n{"name":"机器人","values":[1,2],"enabled":true}\n```\n'
         rendered = format_docs.markdown_source(source)

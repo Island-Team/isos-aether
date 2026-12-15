@@ -6,6 +6,8 @@ Decision 将已准入的 `MissionRecord` 转为可编辑的语义 Plan、已验�
 
 **运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
 
+当前图节点通过 `robot_task/3` 为一个目标接收一份计划，向 EOS Dispatcher 提交包含互不重叠动作的顺序步骤，并为后续上下文保留运行内状态。[图中的 Mission][doc:nodes.ei.mission]
+
 ## 设计与边界
 
 该子系统保持五项不变量。
@@ -206,4 +208,5 @@ proposal_max_tokens = 256
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.decision:en]: <../../../../docs/specs/core/ei/decision.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
+[doc:nodes.ei.mission]: <../../node/ei/mission_cn.md>
 <!-- doc-links:end -->

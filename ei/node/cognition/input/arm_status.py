@@ -7,7 +7,7 @@ from typing import Any
 from ei.lib.node import Node, Setup, node, shared_payload
 
 
-@node("ei.cognition.input.arm_status@v0.2", documentation="ei/mission/input.md")
+@node("ei.cognition.input.arm_status@v0.2", documentation="ei/cognition/input.md")
 class ArmStatusInput(Node):
   """Pass a typed read-only arm observation through EI."""
 

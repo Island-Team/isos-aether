@@ -139,11 +139,17 @@ pub(crate) fn validate(
       for (index, source) in sources.values().iter().enumerate() {
         let path = pointer(target, input_name, sources.is_many().then_some(index));
         if target.node_type == eos_builtin_nodes::dispatcher::parts::control_remote::TYPE_ID
-          && input_name == "request"
-          && (!source.node.starts_with("ei/mission/command/") || source.output != "command")
+          && matches!(input_name.as_str(), "request" | "step")
+          && (!source.node.starts_with("ei/mission/command/")
+            || source.output
+              != if input_name == "step" {
+                "step"
+              } else {
+                "command"
+              })
         {
           return Err(ProfileError(format!(
-            "{path}: direct Dispatcher requests require an EI command output"
+            "{path}: direct Dispatcher input requires the matching EI Mission command or step output"
           )));
         }
         if profile.node(&source.node).is_none()

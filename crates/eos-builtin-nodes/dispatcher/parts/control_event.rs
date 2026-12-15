@@ -3,7 +3,7 @@ use eos_node_interface::{
   CompiledNode, Datatype, Node, Payload, Result, Runtime, SdkError,
   Settings, Setup,
 };
-use crate::contracts::{command_datatype, COMMAND_TYPE, RECEIPT_TYPE, command_port};
+use crate::contracts::{command_datatype, COMMAND_TYPE, RECEIPT_TYPE, STEP_TYPE, STEP_RECEIPT_TYPE, command_port};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -52,6 +52,20 @@ impl Payload for Receipt {
     command_datatype(RECEIPT_TYPE)
   }
 }
+#[derive(Serialize, Deserialize)]
+struct Step(Value);
+impl Payload for Step {
+  fn datatype() -> Datatype {
+    command_datatype(STEP_TYPE)
+  }
+}
+#[derive(Serialize, Deserialize)]
+struct StepReceipt(Value);
+impl Payload for StepReceipt {
+  fn datatype() -> Datatype {
+    command_datatype(STEP_RECEIPT_TYPE)
+  }
+}
 pub(super) struct Control<const REMOTE: bool> {
   settings: Config<REMOTE>,
   runtime: Runtime,
@@ -68,6 +82,12 @@ impl<const REMOTE: bool> Node for Control<REMOTE> {
     request.required = false;
     setup.input_with::<Command>("request", request)?;
     setup.output_with::<Receipt>("receipt", command_port(RECEIPT_TYPE, "unix_socket"))?;
+    if REMOTE {
+      let mut step = command_port(STEP_TYPE, carrier);
+      step.required = false;
+      setup.input_with::<Step>("step", step)?;
+      setup.output_with::<StepReceipt>("step_receipt", command_port(STEP_RECEIPT_TYPE, "unix_socket"))?;
+    }
     setup.dispatcher("receipt")
   }
   fn create(settings: Config<REMOTE>, runtime: Runtime) -> Result<Self> {
@@ -75,7 +95,7 @@ impl<const REMOTE: bool> Node for Control<REMOTE> {
     let mut hardware = BTreeSet::new();
     for part in &settings.parts {
       if part.port.is_empty()
-        || matches!(part.port.as_str(), "request" | "receipt")
+        || matches!(part.port.as_str(), "request" | "receipt" | "step" | "step_receipt")
         || !ports.insert(part.port.clone())
         || !hardware.insert(part.hardware_node.clone())
         || part.hardware_node.is_empty()
@@ -86,12 +106,28 @@ impl<const REMOTE: bool> Node for Control<REMOTE> {
     }
     Ok(Self { settings, runtime })
   }
-  fn input(&mut self, _: &str, value: Value) -> Result<()> {
+  fn input(&mut self, port: &str, value: Value) -> Result<()> {
     if value["dispatcher"].as_str() != Some(self.runtime.instance()) {
       return Err(SdkError("dispatcher_grant_mismatch".into()));
     }
     if REMOTE && serde_json::to_vec(&value)?.len() > self.settings.max_command_bytes {
       return Err(SdkError("command_byte_limit".into()));
+    }
+    if port == "step" {
+      let mut parts = BTreeSet::new();
+      let actions = value["actions"].as_array().ok_or_else(|| SdkError("invalid_step".into()))?;
+      for action in actions {
+        let part = action["part_port"].as_str().unwrap_or_default();
+        if action["op"] != "command" || action["dispatcher"] != value["dispatcher"]
+          || !parts.insert(part)
+          || !self.settings.parts.iter().any(|binding| {
+            binding.port == part && action["node"] == binding.hardware_node && action["port"] == binding.hardware_input
+          })
+        {
+          return Err(SdkError("dispatcher_step_part_conflict".into()));
+        }
+      }
+      return self.runtime.dispatch(value);
     }
     if value["op"] == "command"
       && !self.settings.parts.iter().any(|part| {

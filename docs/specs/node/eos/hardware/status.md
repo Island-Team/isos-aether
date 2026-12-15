@@ -1,32 +1,57 @@
-# Hardware status nodes
+# Hardware status
 
-[中文][doc:node.eos-hardware.status:zh] | [Control and observe the mock arm][doc:nodes.eos.hardware] > Hardware status nodes
+[中文][doc:node.eos-hardware.status:zh] | [Control and observe the mock arm][doc:nodes.eos.hardware] | [pool](../../../../../crates/eos-builtin-nodes/hardware/status/pool.rs)
 
-**Node declarations** [`pool`](../../../../../crates/eos-builtin-nodes/hardware/status/pool.rs)
-
-Use a hardware status node to read an admitted resource’s retained observations. The resource belongs to the same EOS instance and active run.
+The built-in `eos.hardware.status.pool@v0.2` reads retained mock-arm observations on demand from the same EOS instance and active run.
 
 <a id="hardware_status"></a><a id="hardware-status-pool"></a><a id="doc-nodes-eos-hardware-hardware-status-pool"></a><a id="eoshardwarestatuspoolv02"></a>
 
-## `eos.hardware.status.pool@v0.2`
+## Ports
 
-The built-in status pool reader lives at `eos/hardware/status/<id>` and belongs to one EOS instance, robot, and active run. It has no graph input. Its `observation` output is `arm_monitor_state@v0.2`, in process, with the standard observation contract. The output describes the value returned by a direct status read; a graph edge is not required. This first built-in reader supports the mock arm observation. Other hardware observation types require their own exact registered output contract; the reader does not erase type, frame, or device identity.
+The node has no graph input. A direct read returns the result through the in-process event contract `eos/arm-monitor-local/1`. Reads require neither a return edge nor a hardware sample.
 
-| Setting | Requirement | Meaning |
-| --- | --- | --- |
-| `source_node` | Required string | Exact producing hardware node path in the same EOS instance. |
-| `source_port` | Required string | Declared observation output on that node. |
-| `max_age_ms` | Optional integer, 1–5000; default 50 | Maximum age of a snapshot accepted as fresh. |
+**`observation`**, output, no graph connection required, `arm_monitor_state@v0.2`\
+Returns the latest validated immutable snapshot, preserving source identity and freshness.
 
-EOS samples the declared hardware producer independently of readers and keeps only the latest validated observation for each exact run, node, port, and type. A read returns that immutable snapshot with its source identity and freshness, or an explicit unavailable or stale result. It never presents an older run, an undeclared port, or a stale value as fresh. Multiple readers do not trigger additional hardware samples, block sampling, or compete for the snapshot. Start clears old run state. Stop fences publication and reads for the ended run.
+## Types
 
-The status pool is read only and grants no actuator capability. Dispatcher admission and Stop use their authoritative checks. A custom graph may still route observations through processing nodes; hardware status does not depend on that route. The current [arm monitor API][doc:interfaces.server.eos.eos-mock-arm-observation] defines the read envelope and rejection behavior.
+The examples use illustrative protobuf text notation. Each registered datatype defines its JSON v1 encoding. The explicit `null` represents a required nullable JSON field.
+
+**`observation`**, EOS hardware type. [Arm monitor state][doc:types.hardware.armmonitorstatev02]
+
+```textproto
+run_id: "run_1"
+revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+source_node: "eos/hardware/mock/arm_observer"
+sequence: 1
+sampled_at_monotonic_ns: 1000000000
+joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+joint_positions_rad: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+state: "ready"
+reason_code: null
+```
 
 <a id="timing"></a>
-**Timing:** Reads are on demand; this node has no periodic sampler or default output rate. The configured producer controls publication frequency. `max_age_ms` limits accepted age independently of that frequency, and no read advances the source sequence.
+
+## Limits and safety
+
+The pool is read-only. Start clears old run state. Stop fences publication and reads for the ended run.
+
+**`observation`**. Reads return a sample matching the exact node, port and type for the active run, or report unavailable or stale. The producer controls sampling cadence. Readers share the snapshot and leave its source sequence unchanged.
+
+| Setting | Requirement |
+| --- | --- |
+| `source_node` | Required. Exact hardware producer path in the same EOS instance. |
+| `source_port` | Required. Declared observation output of that producer. |
+| `max_age_ms` | Optional integer, 1–5000 ms, default 50 ms. |
+
+## Links and verification
+
+Verify the read envelope and rejection behavior against the server contract. [Arm monitor API][doc:interfaces.server.eos.eos-mock-arm-observation]
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:node.eos-hardware.status:zh]: <../../../../../docs_cn/specs/node/eos/hardware/status_cn.md>
 [doc:nodes.eos.hardware]: <../hardware.md>
+[doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-armmonitorstatev02>
 <!-- doc-links:end -->

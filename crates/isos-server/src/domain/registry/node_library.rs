@@ -200,14 +200,7 @@ fn publish(paths: &Paths, mut catalog: Value) -> Result<String> {
     .iter()
     .cloned()
   {
-    for direction in ["inputs", "outputs"] {
-      if let Some(ports) = profile[direction].as_array_mut() {
-        for port in ports.iter_mut().filter_map(Value::as_object_mut) {
-          port.remove("frequency_hz");
-          port.remove("max_rate_hz");
-        }
-      }
-    }
+    super::node_schema::strip_legacy_port_rates(&mut profile);
     island_node_sdk::project_port_types(&mut profile);
     let key = write_blob(&root, "profiles", &profile, MAX_PROFILE_BYTES)?;
     types.push(brief(&profile, key));

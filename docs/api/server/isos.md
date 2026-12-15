@@ -252,6 +252,10 @@ An empty pool returns:
 
 Returns `data:{name,revision,graph}` for one draft. Names contain 1–48 ASCII letters, digits, hyphens, or underscores. An absent name returns 404. An unsupported graph format returns 422.
 
+### PUT /api/isos/v1/graph-pool/{name}
+
+Send `{"schema_version":"0.1.0","revision":<saved revision>,"graph":<flat draft>}`. Use the empty revision to create a draft. The manager checks the editable graph shape and atomically saves it with the manager lock held. It returns the same `data:{name,revision,graph}` shape as GET. A stale revision returns 409 without overwriting the file. Unsupported schema versions return 400. Invalid shapes, unsafe entries or drafts larger than 1 MiB are rejected. The draft may contain wiring or settings that fail Apply. Saving performs no owner or package admission and leaves the deployment binding and prepared generation intact.
+
 <a id="http_graph_pool--put-apiisosv1graph-poolname"></a><a id="graph-layout"></a><a id="doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout"></a>
 
 ### GET /api/isos/v1/graph-pool/{name}/layout
@@ -983,7 +987,7 @@ Invalid submission fields return `400 node_event_invalid`, an oversized body `41
 
 When the active run uses an older saved revision, the endpoint returns `graph_fence_stale` (409). IsosUI keeps the monitor empty until that run is stopped or recovered and the saved graph is run.
 
-`GET /api/isos/v1/monitor/text` returns `{run_id,revision,monitors}`. Each admitted [text monitor][doc:node.isos-ui.text] contributes `{monitor_path,source_path,messages}`. `monitor_path` identifies the `hear_text` node and `source_path` identifies the EI speech bridge. The graph edge `speak_text → text` carries a plain string. Polling returns a `text_message@v0.1` array with source and message IDs for deduplication. An unavailable or stale owner reply yields `messages:null`. An unavailable run or stale graph revision rejects the read.
+`GET /api/isos/v1/monitor/text` returns `{run_id,revision,monitors}`. Each admitted [text monitor][doc:node.isos-ui.text] contributes `{monitor_path,source_path,messages}`. `monitor_path` identifies the `hear_text` node and `source_path` identifies EOS Speak. The graph edge `speak_text → text` carries a plain string. Polling returns a `text_message@v0.1` array with source and message IDs for deduplication. An unavailable or stale owner reply yields `messages:null`. An unavailable run or stale graph revision rejects the read.
 
 `GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. The transfer takes `info` directly from the model. It accepts `result` from the same model directly or through one [Parse bridge][doc:nodes.ei.bridge.command] relay. The reported `source_path` identifies the original model. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
 

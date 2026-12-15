@@ -530,7 +530,7 @@
     {
       "path": "foundation/schemas/node/payloads.json",
       "catalog": "node-payload-catalog",
-      "sha256": "ecf5c4f963171890fcfae6679113b784e5801ba07b6c5d40cefb84e561d05edd"
+      "sha256": "b99ea9130b597c1fd451d27c7d28a7df069efd1d328f9c37e9437dd03e094ae7"
     },
     {
       "path": "foundation/schemas/node/physical_detection.v0.2.schema.json",
@@ -586,6 +586,16 @@
       "path": "foundation/schemas/node/robot_snapshot.v0.1.schema.json",
       "catalog": "node-payload-schemas",
       "sha256": "7039f67c4c065fc351f06a4c8b5bae8bcec90c09393ea4cac994e640290ab666"
+    },
+    {
+      "path": "foundation/schemas/node/robot_step.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "1d9b60ae3c2da1daee9de586760bb586708e1568cd2d14b0510c879ea2bfed63"
+    },
+    {
+      "path": "foundation/schemas/node/robot_step_receipt.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "98ab47c000c6089c978a2e3a23cf72662de6734ebc901c0792b06a13cb775889"
     },
     {
       "path": "foundation/schemas/node/sample_request.v0.2.schema.json",
@@ -950,7 +960,7 @@
     {
       "path": "proto/foundation/catalog/v1/catalog.proto",
       "catalog": "foundation-graph-catalog",
-      "sha256": "e1f017273c40f2ee603a1ad81e50cb55f0bbb30fa376a8bb2561df2237bb2c70"
+      "sha256": "8eae528d7fe03751df8a489d32d47a57543b3871bd6b5f798099d58749dbdabf"
     },
     {
       "path": "proto/gateway.proto",
@@ -2227,6 +2237,20 @@
       "sha256": "7039f67c4c065fc351f06a4c8b5bae8bcec90c09393ea4cac994e640290ab666",
       "locations": [
         "foundation/schemas/node/robot_snapshot.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.robot_step.v0.1",
+      "sha256": "1d9b60ae3c2da1daee9de586760bb586708e1568cd2d14b0510c879ea2bfed63",
+      "locations": [
+        "foundation/schemas/node/robot_step.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.robot_step_receipt.v0.1",
+      "sha256": "98ab47c000c6089c978a2e3a23cf72662de6734ebc901c0792b06a13cb775889",
+      "locations": [
+        "foundation/schemas/node/robot_step_receipt.v0.1.schema.json#"
       ]
     },
     {

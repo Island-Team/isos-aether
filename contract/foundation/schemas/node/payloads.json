@@ -108,6 +108,8 @@
     "resource_bundle.v0.2.schema.json",
     "robot_command.v0.2.schema.json",
     "robot_snapshot.v0.1.schema.json",
+    "robot_step.v0.1.schema.json",
+    "robot_step_receipt.v0.1.schema.json",
     "sample_request.v0.2.schema.json",
     "segmentation_mask_ref.v0.2.schema.json",
     "selected_mission.v0.2.schema.json",
@@ -1558,6 +1560,38 @@
         "purpose": "Fenced SDK Dispatcher admission robot command",
         "schema": {
           "$ref": "robot_command.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "robot_step@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 32768,
+        "purpose": "One fenced Dispatcher step of disjoint hardware actions",
+        "schema": {
+          "$ref": "robot_step.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "robot_step_receipt@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 32768,
+        "purpose": "Correlated Dispatcher step outcome and individual action receipts",
+        "schema": {
+          "$ref": "robot_step_receipt.v0.1.schema.json"
         }
       }
     },

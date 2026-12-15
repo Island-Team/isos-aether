@@ -134,16 +134,6 @@
         "port": 18011
       }
     },
-    "ei/cognition/output/speak": {
-      "inputs": {
-        "result": {
-          "node": "ei/cognition/model/llama",
-          "output": "result"
-        }
-      },
-      "label": "Speak",
-      "node_type": "ei.cognition.output.speak@v0.2"
-    },
     "ei/mission/command/execute": {
       "inputs": {
         "result": {
@@ -198,9 +188,9 @@
     "eos/primary/dispatcher/parts/control": {
       "description": "",
       "inputs": {
-        "request": {
+        "step": {
           "node": "ei/mission/command/execute",
-          "output": "command"
+          "output": "step"
         }
       },
       "label": "Discovered robot body Dispatcher",
@@ -1108,10 +1098,20 @@
       "label": "Free camera",
       "node_type": "isos.ui.monitor.camera@v0.2"
     },
+    "eos/primary/hardware/speech/speak": {
+      "inputs": {
+        "text": {
+          "node": "ei/cognition/model/llama",
+          "output": "speech"
+        }
+      },
+      "label": "Speak",
+      "node_type": "eos.hardware.speech.speak@v0.2"
+    },
     "isos/ui/text/hear_text": {
       "inputs": {
         "text": {
-          "node": "ei/cognition/output/speak",
+          "node": "eos/primary/hardware/speech/speak",
           "output": "speak_text"
         }
       },

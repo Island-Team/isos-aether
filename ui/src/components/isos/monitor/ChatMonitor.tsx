@@ -45,7 +45,7 @@ export function chatBindings(entries: { path: string; node: NodeInstance }[]): B
       if (
         inputs.length === 1 &&
         inputs[0].output === 'speak_text' &&
-        nodes.get(inputs[0].node)?.node_type === 'ei.cognition.output.speak@v0.2'
+        nodes.get(inputs[0].node)?.node_type === 'eos.hardware.speech.speak@v0.2'
       ) {
         receivers.push({ path, peer: inputs[0].node });
       }

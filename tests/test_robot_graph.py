@@ -122,7 +122,7 @@ class RobotGraphTest(unittest.TestCase):
         self.assertNotIn("eos/primary/", json.dumps(nodes))
         self.assertEqual(
             nodes["isos/ui/text/hear_text"]["inputs"]["text"]["node"],
-            "ei/cognition/output/speak",
+            "eos/other/hardware/speech/speak",
         )
         self.assertEqual(
             nodes["ei/mission/decision/system2"]["inputs"]["result"]["output"], "result"
@@ -166,15 +166,14 @@ class RobotGraphTest(unittest.TestCase):
                 },
                 {
                     mission,
-                    "ei/cognition/output/speak",
                     "ei/system/transfer/model_monitor",
                 },
             )
             self.assertEqual(dependencies["ei/mission/decision/history"], {mission})
-            self.assertEqual(dependencies["ei/cognition/output/speak"], {model})
+            self.assertEqual(dependencies["eos/primary/hardware/speech/speak"], {model})
             self.assertEqual(
-                nodes["eos/primary/dispatcher/parts/control"]["inputs"]["request"],
-                {"node": "ei/mission/command/execute", "output": "command"},
+                nodes["eos/primary/dispatcher/parts/control"]["inputs"]["step"],
+                {"node": "ei/mission/command/execute", "output": "step"},
             )
         snapshot = demo["eos/primary/pool/status/status"]
         members = snapshot["resources"]
@@ -439,8 +438,8 @@ class RobotGraphTest(unittest.TestCase):
             {"node": llama, "output": "decision"},
         )
         self.assertEqual(
-            nodes[dispatcher]["inputs"]["request"],
-            {"node": bridge, "output": "command"},
+            nodes[dispatcher]["inputs"]["step"],
+            {"node": bridge, "output": "step"},
         )
         self.assertEqual(
             nodes[context]["inputs"]["snapshot"],

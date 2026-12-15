@@ -80,12 +80,13 @@ An input port receives and an output port sends. A live port declares a communic
 | `port_type`, `port_types` | Interaction as defined above. Only shared ports need the second field. |
 | `data_type` | Exact registered payload type, or `topology_link` for a static declaration. |
 | `data_class` | Optional semantic class: `image`, `observation`, `command`, `event`, `state`, or `opaque` for package ports. If both endpoints declare it, their values must match. It does not substitute for the exact `data_type`. |
-| `frequency_hz` | Optional positive finite nominal port rate in hertz; it does not set the runtime sampling cadence. The former `expected_rate_hz` field is rejected in package declarations. |
 | `required` | Declares that the node needs this connection. A disconnected required input is retained and reported as a warning; its path cannot deliver until connected and reapplied. |
 | `transport` | Required channel: `none` for a static declaration; an explicit supported carrier for a live port. |
 | `delivery_mode` | `declaration` for a static declaration; the exact live delivery behavior otherwise. |
 | `contract` | Required `{owner,id,version}` protocol identity for a live port; forbidden on a static port. |
 | `cardinality` | Input connection count: `one` or `many`. SDK inputs default to `many`; an output can broadcast to multiple inputs. |
+
+Port declarations use runtime measurement for frequency. Omit rate fields in new declarations. The manager and EOS ignore legacy `frequency_hz` and `max_rate_hz` on package ports and omit them from active profiles. These fields do not affect Check, Apply or Launch. `expected_rate_hz` remains unsupported. Node settings can still control source scheduling. [Connections and delivery][doc:sdk.node.graph-edges]
 
 `none` and `declaration` must occur together. IsOS checks source and destination declarations during Apply. EI and EOS independently validate their owner projections. Runtime health comes from owner process status, not from a port. This table defines the caller-visible port fields; contributors maintaining validation can use the machine-readable definition under [`contract/node/`][doc:contract.node].
 

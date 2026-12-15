@@ -4,26 +4,24 @@
 
 [中文][doc:nodes.ei.bridge:zh] | [System architecture][doc:system.overview] > Receive and forward EI observations and events
 
-Mission admits operator activations and sends them to the EOS skill, which routes commands through Dispatcher admission. Cognition owns EOS observations, health monitoring, and speech. System hosts the model monitor carrier transfer for IsOS.
+EI exchanges observations, events and results through coordinated nodes in Cognition, Mission and System.
 
-## Detailed references
+## How the nodes work together
 
-**[EI bridge inputs][doc:node.ei-bridge.input].** Admit arm observations and operator activations.
+**From EOS to EI.** Arm observation input passes a typed sample to the arm monitor. Gateway carries explicitly supplied EOS discovery, operation and health records. The health monitor presents owner-supplied health separately from arm observations. [Arm observation input][doc:node.ei-cognition.input], [Gateway][doc:node.ei-bridge.link], [Monitors][doc:node.ei-bridge.monitor]
 
-**[EI gateway link][doc:node.ei-bridge.link].** Carry explicitly supplied EOS resource, health and result records.
+**From Workbench to EOS.** A button event enters EI at Mission Trigger. Trigger sends the admitted activation to the EOS demo skill, and Dispatcher admits any resulting actuator command. [Mission input][doc:node.ei-bridge.input], [EOS ingress][doc:node.eos-interface.ingress]
 
-**[EI bridge monitors][doc:node.ei-bridge.monitor].** Expose read-only arm observations and health status.
-
-**[EI bridge outputs][doc:node.ei-bridge.output].** Publish speech and carry retained model results.
-
-Continue with [Translate model answers and submit robot commands][doc:nodes.ei.bridge.command].
+**From EI to Workbench.** The EI model extracts text from a completed reply and sends it to EOS Speak for delivery to Workbench. Model transfer receives the result and companion info from the same model and exposes the pair to Workbench for inspection. [Speech output][doc:node.ei-bridge.output], [Model transfer][doc:node.ei-system.transfer]
 
 <!-- doc-links:start -->
 [doc:node.ei-bridge.input]: <mission/input.md>
 [doc:node.ei-bridge.link]: <cognition/link.md>
 [doc:node.ei-bridge.monitor]: <cognition/monitor.md>
-[doc:node.ei-bridge.output]: <cognition/output.md>
-[doc:nodes.ei.bridge.command]: <mission/command.md>
+[doc:node.ei-bridge.output]: <../eos/hardware/speech.md>
+[doc:node.ei-cognition.input]: <cognition/input.md>
+[doc:node.ei-system.transfer]: <system/transfer.md>
+[doc:node.eos-interface.ingress]: <../eos/interface/ingress.md>
 [doc:nodes.ei.bridge:zh]: <../../../../docs_cn/specs/node/ei/composition_cn.md>
 [doc:system.overview]: <../../../architecture.md>
 <!-- doc-links:end -->

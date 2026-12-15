@@ -21,23 +21,21 @@ flowchart LR
     Environment -->|request or observation and image| Llama
     Llama -->|result| System2[System 2]
     System2 -->|state| History
-    Llama -->|result| Parse
-    Parse -->|result| Speak
+    Llama -->|speech| Speak[EOS speech]
     Speak -->|speak_text| Listener[UI hear_text]
-    Parse -->|result| Monitor[Model monitor]
-    Llama -->|info| Monitor
-    Parse -->|decision| Execute
+    Llama -->|result and info| Transfer[Model transfer]
+    Transfer --> Monitor[Model monitor]
+    Llama -->|decision| Execute
     Status -->|snapshot| Execute
-    Execute -->|command| Ingress[EOS ingress]
-    Ingress --> Dispatcher
+    Execute -->|step| Dispatcher
     Dispatcher --> Actuators[Robot controls]
     Free[Free camera] --> View[EOS vision]
     View --> UI[Vision canvas]
 ```
 
-Ingest ends the capture chain. Status and vision pools start the read chain. [Observations and Environment][doc:nodes.ei.cognition.context] separate pool access from prompt assembly. Monitor discovers the two [text nodes][doc:node.isos-ui.text] as one chat panel. [Mission][doc:node.ei-mission.decision] records model replies and proposed commands. Parse forwards results to [Speak and the model monitor][doc:node.ei-bridge.output] and sends plans to [Execute][doc:nodes.ei.bridge.command].
+Ingest ends the capture chain. Status and vision pools start the read chain. [Observations and Environment][doc:nodes.ei.cognition.context] separate pool access from prompt assembly. Monitor discovers the two [text nodes][doc:node.isos-ui.text] as one chat panel. [Mission][doc:node.ei-mission.decision] records model replies and proposed commands. Llama sends result and info to the [model transfer][doc:node.ei-system.transfer], text to [EOS Speak][doc:node.ei-bridge.output], and structured goal plans to [Execute][doc:nodes.ei.bridge.command].
 
-The graph connects `ingress.command` to `Dispatcher.request`. Execute reads receipts through the EOS owner for the same Dispatcher. The command envelope preserves identity and the selected control until admission. Only the typed movement payload reaches each bound hardware input.
+The graph connects `Execute.step` to `Dispatcher.step`. Execute reads the correlated `step_receipt` through the same EOS owner. The Dispatcher checks the whole step and reserves its disjoint actions durably before submitting them. Each actuator receives its typed payload only through the selected Dispatcher part. The model context renders the active plan and step with a short history of accepted goals. [Mission][doc:nodes.ei.mission]
 
 Each hardware status source and agent camera has an explicit existing `eos.pool.ingest.writer@v0.2` node. Its `data` input derives the producer descriptor, and the destination pool binds the same-typed `data` output. This output identifies publication into the resource; no downstream forwarding process is required. Source timestamps, receive age and exact payloads survive ingestion. Collection, freshness, budgets and Stop fences remain existing pool mechanisms; robot-specific logic does not move into Core.
 
@@ -100,9 +98,11 @@ A pool is not inherently faster than a common node. A cached latest read can avo
 [doc:design.isos.robot:zh]: <../../../../docs_cn/specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <workbench.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>
-[doc:node.ei-bridge.output]: <../../node/ei/cognition/output.md>
+[doc:node.ei-bridge.output]: <../../node/eos/hardware/speech.md>
 [doc:node.ei-mission.decision]: <../../node/ei/mission/decision.md>
+[doc:node.ei-system.transfer]: <../../node/ei/system/transfer.md>
 [doc:node.isos-ui.text]: <../../node/isos/ui/text.md>
 [doc:nodes.ei.bridge.command]: <../../node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
+[doc:nodes.ei.mission]: <../../node/ei/mission.md>
 <!-- doc-links:end -->

@@ -139,7 +139,7 @@ def test_generated_capability_uses_existing_task_and_bridge_with_adapter_evidenc
     chain.sample = read(0)
     chain.store.remember(P1, goal(), chain.sample)
     plan = decision(P1, "s0")
-    action = plan["actions"][0]
+    action = plan["steps"][0]["actions"][0]
     action["payload"] = {field: target}
     # The model predicate is deliberately wrong. Adapter evidence takes priority.
     action["checks"] = (
@@ -158,10 +158,10 @@ def test_generated_capability_uses_existing_task_and_bridge_with_adapter_evidenc
     wait_until(lambda: chain.commands)
     chain.settle()
     wait_until(lambda: chain.runtime.node._state["state"] == "verifying")
-    assert chain.store.execution() is None
+    assert chain.store.execution()["state"] == "verifying"
     chain.sample = read(1)
-    wait_until(chain.store.execution)
-    assert chain.commands[0]["payload"] == {field: target}
+    wait_until(chain.finished)
+    assert chain.commands[0]["actions"][0]["payload"] == {field: target}
     assert len(chain.commands) == 1
     assert chain.store.execution()["action_history"][0]["checks"][0]["value"] == target
   finally:

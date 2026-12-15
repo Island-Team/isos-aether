@@ -1,4 +1,4 @@
-//! Run-fenced projection of graph-declared EI text and model transfer snapshots.
+//! Run-fenced projection of graph-declared EOS speech and EI model transfer snapshots.
 use super::*;
 use crate::domain::graph::{edge_admission, multi_eos};
 use crate::runtime::{
@@ -81,6 +81,20 @@ fn speech_messages(mut reply: Value, run_id: &str, revision: &str, speaker: &str
   .then(|| reply["messages"].take())
 }
 
+fn speech_owner(speaker: &str) -> Option<(String, String)> {
+  let pieces: Vec<_> = speaker.split('/').collect();
+  let ["eos", instance, "hardware", "speech", id] = pieces.as_slice() else {
+    return None;
+  };
+  if instance.is_empty() || id.is_empty() {
+    return None;
+  }
+  Some((
+    format!("eos-{instance}"),
+    format!("eos/hardware/speech/{id}"),
+  ))
+}
+
 fn speech_link(graph: &Value, receiver: &str, speaker: &str) -> bool {
   let Some(monitor) = node(graph, receiver) else {
     return false;
@@ -89,9 +103,14 @@ fn speech_link(graph: &Value, receiver: &str, speaker: &str) -> bool {
   isos_builtin_nodes::workbench_host(monitor) == Some(isos_builtin_nodes::Host::HearText)
     && binding["node"] == speaker
     && binding["output"] == "speak_text"
-    && node(graph, speaker).is_some_and(|transfer| {
-      transfer["node_type"] == "ei.cognition.output.speak@v0.2" && transfer["package"].is_null()
-    })
+    && match speaker.split('/').collect::<Vec<_>>().as_slice() {
+      ["eos", instance, "hardware", "speech", id] => {
+        let speech =
+          &graph["eos_instances"][instance]["layers"]["hardware"]["groups"]["speech"]["nodes"][id];
+        speech["node_type"] == "eos.hardware.speech.speak@v0.2" && speech["package"].is_null()
+      }
+      _ => false,
+    }
 }
 
 pub(crate) async fn text(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult {
@@ -111,14 +130,17 @@ pub(crate) async fn text(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
     }
     let paths = app.paths.clone();
     let deployment = app.deployment.clone();
-    let request = json!({"core":"ei","op":"text-monitor","run_id":run_id,"revision":revision,"node":edge.source});
+    let Some((service, local_node)) = speech_owner(&edge.source) else {
+      continue;
+    };
+    let request = json!({"core":"eos","op":"text-monitor","run_id":run_id,"revision":revision,"node":local_node});
     let messages = tokio::task::spawn_blocking(move || {
-      owner_services::setup_active(&paths, &deployment, "ei", &request)
+      owner_services::setup_active(&paths, &deployment, &service, &request)
     })
     .await
     .ok()
     .and_then(Result::ok)
-    .and_then(|reply| speech_messages(reply, &run_id, &revision, &edge.source));
+    .and_then(|reply| speech_messages(reply, &run_id, &revision, &local_node));
     if let Some(messages) = messages.as_ref().and_then(Value::as_array)
       && let Some(log) = NodeLog::open(&app.paths, &app.deployment, &run_id, &edge.target)
     {
@@ -321,15 +343,19 @@ mod tests {
 
   #[test]
   fn receive_only_monitor_requires_one_bound_speech_bridge() {
-    let speaker = "ei/cognition/output/voice";
+    let speaker = "eos/primary/hardware/speech/voice";
     let receiver = "isos/ui/text/listener";
     let mut graph = json!({"cores":{}});
-    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["output"]["nodes"]["voice"] =
-      json!({"node_type":"ei.cognition.output.speak@v0.2"});
+    graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["speech"]["nodes"]["voice"] =
+      json!({"node_type":"eos.hardware.speech.speak@v0.2"});
     let binding = json!({"node":speaker,"output":"speak_text"});
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["text"]["nodes"]["listener"] = json!({"node_type":isos_builtin_nodes::ui::text::hear_text::TYPE,"inputs":{"text":{"sources":[binding]}}});
     assert!(speech_link(&graph, receiver, speaker));
-    assert!(!speech_link(&graph, receiver, "ei/cognition/output/other"));
+    assert!(!speech_link(
+      &graph,
+      receiver,
+      "eos/other/hardware/speech/voice"
+    ));
     let path = "/cores/isos/layers/ui/groups/text/nodes/listener/inputs/text";
     for invalid in [
       json!([binding, binding]),

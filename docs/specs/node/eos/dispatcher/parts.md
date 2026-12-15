@@ -1,20 +1,148 @@
-<a id="doc-nodes-eos-dispatcher"></a><a id="eos-dispatcher-nodes"></a>
+# Dispatcher parts
 
-# Dispatcher part nodes
+[中文][doc:node.eos-dispatcher.parts:zh] | [System architecture][doc:system.overview] | [part](../../../../../crates/eos-builtin-nodes/dispatcher/parts/part.rs), [control_event](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_event.rs), [control_remote](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_remote.rs), [port derivation](../../../../../crates/eos-profile/src/lib.rs)
 
-[中文][doc:node.eos-dispatcher.parts:zh] | [System architecture][doc:system.overview] > Dispatcher part nodes
+EOS `eos.dispatcher.parts.part@v0.2` admits commands for one hardware input. The `eos.dispatcher.parts.control_event@v0.2` and `eos.dispatcher.parts.control_remote@v0.2` variants admit commands for multiple named parts of one robot.
 
-**Node declarations** [`part`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/part.rs), [`control_event`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_event.rs), [`control_remote`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_remote.rs)
+<a id="doc-nodes-eos-dispatcher"></a><a id="eos-dispatcher-nodes"></a><a id="dispatcher_parts"></a><a id="dispatcherparts-group"></a><a id="doc-nodes-eos-dispatcher-dispatcherparts-group"></a><a id="eosdispatcherpartspartv02"></a><a id="eosdispatcherpartscontrolv02"></a><a id="port-interface"></a>
 
-Dispatcher admits commands for bound robot hardware. Select a `part` instance to check commands for one hardware input, or a `control_event` instance for named parts of the same robot.
+## Ports
 
-<a id="dispatcher_parts"></a><a id="dispatcherparts-group"></a><a id="doc-nodes-eos-dispatcher-dispatcherparts-group"></a><a id="eosdispatcherpartspartv02"></a>
+Each hardware part has one Dispatcher owner. Its command input must bind the admitted Dispatcher output. Named part ports inherit the exact type, data class, carrier and delivery mode of the selected hardware. In `delta` mode the single-part node takes increments and releases absolute targets.
 
-## `eos.dispatcher.parts.part@v0.2`
+**`command`**, single-part input, optional graph source, hardware type in direct mode or `joint_delta_command@v0.2` in delta mode\
+Accepts a direct target or an increment resolved against fresh observed positions.
 
-Each instance controls one hardware part. Create separate instances for the left arm, right arm, head, or other selected actuators. The node is a graph-facing configuration of the shared Rust Dispatcher admission module; it does not create a second actuator route. Existing `control_event` instances remain supported with their multi-part bindings and unchanged payloads.
+**`request`**, multi-part input, optional connection, `robot_command@v0.2`\
+Accepts a command envelope or scoped Stop. `control_event` takes an in-process event and `control_remote` uses the Foundation Unix data session.
 
-The node has one input and one output, both named `command`. Its output always uses the exact selected hardware command contract. In `direct` mode, the input has that same contract. In `delta` mode, the input uses [`joint_delta_command@v0.2`][doc:types.hardware.jointdeltacommandv02]; the admitted output is a standard absolute joint-position target. Hardware binding determines the carrier and delivery mode. Commands are processed on arrival, with no implicit frequency or default movement.
+**`step`**, remote multi-part input, optional connection, `robot_step@v0.1`\
+Receives one step from EI Execute, with one action for each distinct selected hardware part.
+
+**Selected part name**, multi-part input, optional connection, exact hardware command type\
+Accepts a typed command from an admitted EOS interface or skill.
+
+**`command`**, single-part output, requires selected hardware binding, exact hardware command type\
+Releases an admitted command to the bound hardware part.
+
+**`receipt`**, multi-part output, no return edge required, `command_receipt@v0.2`\
+Reports the retained admission outcome as a Unix socket event.
+
+**`step_receipt`**, remote multi-part output, no return edge required, `robot_step_receipt@v0.1`\
+Retains the correlated step and individual action outcomes for Execute.
+
+**Selected part name**, multi-part output, requires selected hardware binding, exact hardware command type\
+Releases the admitted command to the selected hardware. Physical state comes from independent observation.
+
+## Types
+
+The examples use illustrative protobuf text notation. Each registered datatype defines its JSON v1 encoding. The dynamic port examples select the mock arm. The selected hardware determines the actual type.
+
+**Input `command`**, [`joint_delta_command@v0.2`][doc:types.hardware.jointdeltacommandv02].
+
+```textproto
+joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+delta_rad: [0.05, -0.04, 0.03, -0.02, 0.01, -0.01]
+```
+
+**`request`**, [robot_command@v0.2](../../../../../contract/foundation/schemas/node/robot_command.v0.2.schema.json).
+
+```textproto
+op: "stop"
+event_id: "arm-1"
+dispatcher: "eos/dispatcher/parts/control"
+```
+
+**`step`**, [`robot_step@v0.1`](../../../../../contract/foundation/schemas/node/robot_step.v0.1.schema.json).
+
+```textproto
+protocol: "robot_step/1"
+step_id: "step-1"
+dispatcher: "eos/dispatcher/parts/control"
+actions {
+  op: "command"
+  event_id: "move-1"
+  dispatcher: "eos/dispatcher/parts/control"
+  part_port: "arm"
+  node: "eos/hardware/mock/arm"
+  port: "command"
+  payload {
+    joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+    position_rad: [0.05, -0.04, 0.03, -0.02, 0.01, -0.01]
+  }
+}
+```
+
+**Selected part input**, [`joint_position_command@v0.2`][doc:types.hardware.jointpositioncommandv02].
+
+```textproto
+joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+position_rad: [0.05, -0.04, 0.03, -0.02, 0.01, -0.01]
+```
+
+**Output `command`**, [`joint_position_command@v0.2`][doc:types.hardware.jointpositioncommandv02].
+
+```textproto
+joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+position_rad: [0.05, -0.04, 0.03, -0.02, 0.01, -0.01]
+```
+
+**`receipt`**, [command_receipt@v0.2](../../../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json). The explicit `null` represents a required nullable JSON field.
+
+```textproto
+event_id: "arm-1"
+ok: true
+outcome: "stopped"
+dispatcher: "eos/dispatcher/parts/control"
+error: null
+```
+
+**`step_receipt`**, [`robot_step_receipt@v0.1`](../../../../../contract/foundation/schemas/node/robot_step_receipt.v0.1.schema.json).
+
+```textproto
+protocol: "robot_step_receipt/1"
+step_id: "step-1"
+dispatcher: "eos/dispatcher/parts/control"
+ok: true
+outcome: "completed"
+error: null
+actions {
+  event_id: "move-1"
+  ok: true
+  outcome: "completed"
+  dispatcher: "eos/dispatcher/parts/control"
+  error: null
+}
+```
+
+**Selected part output**, [`joint_position_command@v0.2`][doc:types.hardware.jointpositioncommandv02].
+
+```textproto
+joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+position_rad: [0.05, -0.04, 0.03, -0.02, 0.01, -0.01]
+```
+
+<a id="validation-and-failure-behavior"></a><a id="configuration-and-timing"></a>
+
+## Limits and safety
+
+A Dispatcher owns its admission child and durable journal. Hardware workers can be shared within one EOS owner. Stop closes that Dispatcher's admission before stopping the scoped parts. Other Dispatchers keep their own admission state. Commands are admitted on arrival, with no periodic rate or default movement.
+
+**Input `command`**. Direct mode supports the built-in demo skill as a graph producer. Delta mode uses the owner API. Unsupported connected producers fail setup with `unsupported_execution` and `part_graph_input_unavailable`. Delta targets add the direction-adjusted increment to a ready, fresh observed position. Direct mode applies joint directions about zero and preserves the payload when directions are absent. There is no calibration offset. Conversion follows durable deduplication, so an identical retry returns the retained outcome.
+
+**`request`**. The owner checks the source port, run and revision. Dispatcher checks the envelope's exact target and selected part and records the supplied `event_id`. The remote variant uses the same EOS instance as Execute's snapshot. A queued request records arrival, and `op: stop` requests confirmed scoped Stop.
+
+**`step`**. The full step must match the run, revision, Dispatcher, parts, action IDs and exact hardware payloads. Dispatcher reserves every action before releasing any. Overlapping parts, active movement leases and oversized steps reject. Actions can be submitted concurrently. A shared adapter worker can serialize its callbacks.
+
+**Selected part input**. Only an admitted EOS interface or skill route may supply commands. A matching type alone carries no actuator authority. Declaration-only ports supply no executable route.
+
+**Output `command`**. Release follows the selected hardware's exact contract. Closed admission, expired context, invalid values, unknown fields and uncertain previous releases prevent new movement. The owner also checks declared joints, axes, frame, lease, health, freshness, limits and command deadlines. Do not automatically retry uncertain outcomes.
+
+**`receipt`**. Single-command callers read the selected Dispatcher's latest receipt through private `POST /v1/observe` using the active run, revision and owner-local path, and correlates `event_id`. The owner keeps the last receipt across producer loss and clears it at run teardown. Confirmed Stop and uncertain Stop have distinct outcomes.
+
+**Selected part output**. Each binding selects one hardware input. Repeated hardware claims are rejected and unselected inputs such as `mode` stay unavailable. The node supplies no multiple-producer arbitration, priority selection or synchronized controller start. Several outputs can share workers or locks.
+
+**Single-part settings.**
 
 | Setting | Type, purpose and validation | Default |
 | --- | --- | --- |
@@ -23,77 +151,34 @@ The node has one input and one output, both named `command`. Its output always u
 | `input_mode` | `direct` forwards the selected command representation; `delta` converts joint increments using fresh observed positions; currently supported by the built-in mock arm. Unsupported hardware/mode combinations reject validation. | `direct` |
 | `directions` | Object keyed by declared joint names; each value is number `1` or `-1`. Reverses the corresponding joint target in direct mode or increment in delta mode. Unknown joints reject. Nonempty direction maps currently require the built-in mock arm. | Empty object; omitted joints use `1` |
 
-Direct mode without directions preserves the hardware payload. With directions, it multiplies absolute joint targets about zero; it applies no calibration offset. Direction conversion currently requires the built-in mock arm.
+**`step_receipt`**. Read the latest step outcome for the current run using `port: "step_receipt"`. Partial or uncertain release inhibits further motion until Stop recovery.
 
-Delta conversion computes `target = observed_position + direction × delta_rad` for each joint. It requires a ready, fresh position sample and rejects nonfinite or out-of-limit targets. It does not integrate base velocity, invent feedback for normalized axes, or infer a gripper opening from binary actions. Those hardware contracts remain usable in direct mode. A delta is resolved inside durable admission, after command identity deduplication; an identical retry returns the retained outcome rather than adding the increment again. An uncertain outcome blocks automatic release.
+**Multi-part settings.** Required `parts` contains 1–256 bindings, each with only the required strings `port`, `hardware_node` and `hardware_input`. Part names `request`, `receipt`, `step` and `step_receipt` are reserved and duplicate names are rejected. There is no default part list. Only the remote variant uses `max_command_bytes`, from 256 to 32,768 bytes with a default of 32,768 bytes. A single-part mode change alters the input contract, so update incompatible edges before Apply.
 
-The node card exposes the hardware binding and input mode; detailed direction settings edit the same saved configuration. Bind the hardware command input to this node's `command` output. The executable graph producer is currently the built-in demo skill in direct mode. Delta mode uses the owner command API with no graph producer; arbitrary package interface/skill command ingress requires additional owner routing support. Setup rejects those connected producers with `unsupported_execution` and a `part_graph_input_unavailable` diagnostic. Changing mode changes the input contract, so incompatible producer edges must be corrected before Apply. No configuration contains a private service endpoint.
+## Links and verification
 
-Stop closes this node's Dispatcher admission and stops its owned hardware using the existing scoped owner operation. Other part nodes retain their own admission state; shared hardware workers remain a shared dependency. The [owner API][doc:interfaces.server.eos.eos-package-node-contributions] owns command and Stop exchanges, and the [runtime design][doc:design.eos.dispatcher] owns reservation and release ordering.
+Verify requests, receipts and scoped Stop at their owning boundaries. [EOS owner API][doc:interfaces.server.eos.eos-package-node-contributions], [Dispatcher runtime][doc:design.eos.dispatcher], [hardware status][doc:nodes.eos.hardware]
 
-<a id="eosdispatcherpartscontrolv02"></a>
+Use the EOS owner tests to check exact targets, byte limits, post-Stop rejection, receipt correlation and stale run or revision rejection.
 
-## `eos.dispatcher.parts.control_event@v0.2`
-
-The `request` and `receipt` ports carry `robot_command@v0.2` and `command_receipt@v0.2` with the same `event_id`. The private Dispatcher journal retains the exact supplied ID.
-
-```mermaid
-flowchart LR
-    I[Interface] --> D[Dispatcher]
-    I --> S[Skill]
-    S --> D
-    D --> H[Hardware]
+```sh
+cargo test -p eos-owner direct_sdk_request_preserves_dispatcher_target_stop_and_byte_bound
+cargo test -p eos-owner execute_reads_dispatcher_outcome_without_a_reverse_link
 ```
 
-One Dispatcher serves several hardware parts of one robot. Each selected part has an input and output with the same name, for example `base`, `arm_left`, `arm_right`, `torso`, `head`, and `gripper`. These are illustrative part port names, not a fixed port set. One robot may have multiple Dispatchers; a hardware part has one Dispatcher owner.
+The worker test sends a two-part step through independent mock and native sockets and checks that both receive the command before either replies. Owner tests cover part overlap, exact replay, lease fencing across restart, partial release and Stop.
 
-A live graph command input on Dispatcher accepts an EOS interface or skill source. Every live command-class hardware input, including an input named `mode`, must use the exact Dispatcher output bound to that hardware node and input. Matching a payload type or declaring a package route does not grant actuator admission. Declaration-only library ports provide no executable command route.
-
-**Settings.** `parts` is required and accepts 1–256 bindings. Each entry contains the required strings `port`, `hardware_node`, and `hardware_input`. The schema rejects additional keys.
-
-The command ingress publishes the canonical `robot_command@v0.2` envelope to this node’s static `request` input over an explicit in-process graph edge. Dispatcher checks that the envelope targets this exact node and a configured `parts` binding, then delegates to its owner’s existing admission mechanism. Ingress never calls Dispatcher as a service. The separate `receipt: command_receipt@v0.2` Unix output identifies the outcome retained by the owner for Execute. A queued request does not imply movement. Stop requests use the same `request` input with `op: stop`.
-
-**System 2 receipt reads.** Execute calls the private `POST /v1/observe` with the active Run ID, revision and owner-local Dispatcher path. The owner returns the latest retained `receipt` for that Dispatcher. Execute checks the Dispatcher identity and matches the command’s `event_id`. An older command’s receipt cannot settle a new request. The owner preserves the last receipt across producer loss and clears it when the Run is torn down.
-
-The `request` input is optional: API-only and existing typed-part graphs need not connect it. Graph `inputs` can omit the hardware-specific part inputs when commands use `request`. Existing typed part inputs remain supported for qualified direct producers. Each hardware input still binds its exact Dispatcher output. Part names `request` and `receipt` are reserved and cannot be selected in `parts`; duplicate part names or hardware claims reject validation.
-
-## `eos.dispatcher.parts.control_remote@v0.2`
-
-Connect EI Execute’s `command` output directly to the optional `request` input on the same EOS instance that supplies Execute’s snapshot. This variant uses the same `parts`, receipt and scoped Stop contracts as `control_event`. The `request` input uses the run- and revision-fenced Foundation Unix data session. `settings.max_command_bytes` bounds the serialized command envelope from 256 to 32768 bytes and defaults to 32768. The owner admits only the declared source and port, and Dispatcher checks the exact target and part before submitting to its admission mechanism.
-
-**Verification.** Run `cargo test -p eos-owner direct_sdk_request_preserves_dispatcher_target_stop_and_byte_bound` for target matching, the byte limit and post-Stop rejection. Run `cargo test -p eos-owner execute_reads_dispatcher_outcome_without_a_reverse_link` for receipt correlation and stale Run or revision rejection across both ingress paths.
-
-<a id="port-interface"></a>
-
-## Port interface
-
-| Direction | Port | Contract used | Behavior |
-| --- | --- | --- | --- |
-| Input | `request` | `robot_command@v0.2`, `in_process`, event | Receives a command envelope for this Dispatcher and an authored part, or scoped Stop. |
-| Output | `receipt` | `command_receipt@v0.2`, `unix_socket`, event | Reports the actual admission outcome. |
-| Input | Selected part name `P` | Exact type descriptor of that part's hardware command input | Receives one typed command for admission. |
-| Output | Same name `P` | Same command type and payload schema as the input | Releases an admitted command to the corresponding hardware part. |
-
-Each pair inherits the hardware input's type ID, version, data class, media type, codec, size bound, transport, and delivery mode. Renaming a part does not change that contract. The commands below have data class `command`, JSON object payloads, media type `application/json`, and codec `json_v1`. The hardware and shared type pages own their exact field schemas; use those contracts for payload fields and examples.
-
-The hardware-specific input/output pairs carry the same movement shape. A part output means an admitted command, not completion. No receipt fields are added to movement payloads. Actual admission results use the separate `receipt` output; there is no built-in `stop`, `cancel`, `enable`, or `result` port. Run identity, deadlines, authorization, and durable command IDs are handled by the admission context; callers must not add them to movement payloads whose schemas reject unknown fields. Hardware status uses the separate [status node][doc:nodes.eos.hardware].
-
-<a id="validation-and-failure-behavior"></a>
-**Validation and failure behavior:** Type schemas reject unknown fields and invalid numeric values. EOS also checks the hardware's declared joints, axes, frame, lease, health, freshness, and limits. Closed admission, expired context, or an uncertain prior release does not become a new movement output; uncertain outcomes must not be retried automatically.
-
-The node defines no multiple-producer arbitration, priority selection, or synchronized multi-part transaction. The implementation selects one hardware input per part and rejects selecting the same hardware twice, so hardware with both `command` and `mode` inputs does not automatically receive two supported routes. Run requires every actuator hardware node to have an owner and exposes only that owner’s selected input to the command API. An unselected `mode` input remains unavailable even when the type declares it. Several part ports do not guarantee parallel execution or independent locks; hardware workers may be shared within one EOS owner.
-
-Each Dispatcher owns its admission child and durable journal. Stop closes admission and stops its owned parts as an owner lifecycle operation. The [runtime design][doc:design.eos.dispatcher] describes shared journal and release mechanisms; the [EOS API][doc:interfaces.server.eos] defines owner requests and results. See the [registry](../../../../../crates/eos-profile/src/registry.rs) and [effective port derivation](../../../../../crates/eos-profile/src/lib.rs) for executable port definitions.
-
-<a id="configuration-and-timing"></a>
-**Configuration and timing:** The selected hardware bindings determine the named port set; no universal default part list exists. Each pair inherits the selected hardware carrier and delivery contract. Commands are admitted on arrival, with no periodic output frequency or fabricated default command. Graph edge rate caps, adapter command limits and command deadlines remain independent checks; a cap never authorizes movement.
+```sh
+cargo test --locked -p eos-runtime --test dispatcher_worker
+cargo test --locked -p eos-owner --lib worker::dispatcher::tests
+```
 
 <!-- doc-links:start -->
 [doc:design.eos.dispatcher]: <../../../core/eos/dispatcher.md>
-[doc:interfaces.server.eos]: <../../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:node.eos-dispatcher.parts:zh]: <../../../../../docs_cn/specs/node/eos/dispatcher/parts_cn.md>
 [doc:nodes.eos.hardware]: <../hardware.md>
 [doc:system.overview]: <../../../../architecture.md>
 [doc:types.hardware.jointdeltacommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointdeltacommandv02>
+[doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>
 <!-- doc-links:end -->

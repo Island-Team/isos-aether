@@ -118,6 +118,16 @@ class GraphRuntime(Node[GraphSettings]):
       reply = completed_reply(payload, self.context.run_id, self.context.revision)
       if reply and reply[1]:
         self.decision.publish(payload)
+      if reply:
+        self.speech.publish(
+          {
+            "message_id": payload["request_id"],
+            "source_id": self._node_path(),
+            "source_time": utc_timestamp(),
+            "sequence": 0,
+            "text": reply[0],
+          }
+        )
 
   def on_image(self, value: dict[str, Any]) -> None:
     with self._lock:

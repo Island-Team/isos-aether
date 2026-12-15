@@ -559,6 +559,10 @@ For direct Vision and image snapshot subscriptions, `transfer_path` equals `sour
 
 EOS uses the shared owner-debugging contract with `core:"eos"`. IsOS converts EOS five-segment node paths to their four-segment owner-local form.
 
+## Speech monitor
+
+`POST /v1/text-monitor` accepts the active `run_id`, `revision` and owner-local `node` path for [EOS Speak][doc:node.ei-bridge.output], together with `schema_version:1`, `core:"eos"` and `op:"text-monitor"`. The response contains the run and revision, local node path and ordered `messages`. The owner returns no transcript for stale generations or unavailable nodes. A live speaker with no published reply returns `messages:[]`.
+
 <!-- doc-links:start -->
 [doc:design.eos]: <../../specs/core/eos.md>
 [doc:design.eos.pools]: <../../specs/core/eos/pools.md>
@@ -568,6 +572,7 @@ EOS uses the shared owner-debugging contract with `core:"eos"`. IsOS converts EO
 [doc:interfaces.server.eos:zh]: <../../../docs_cn/api/server/eos_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
+[doc:node.ei-bridge.output]: <../../specs/node/eos/hardware/speech.md>
 [doc:nodes.eos]: <../../architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware]: <../../specs/node/eos/hardware.md>

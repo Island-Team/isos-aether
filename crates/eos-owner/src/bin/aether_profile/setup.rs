@@ -865,7 +865,7 @@ mod tests {
     );
     assert_eq!(
       reply["catalog"]["types"].as_array().unwrap().len(),
-      14 + eos_builtin_nodes::inference::definitions().count()
+      15 + eos_builtin_nodes::inference::definitions().count()
         + eos_builtin_nodes::pool::node_types().len()
     );
     assert_eq!(
@@ -887,7 +887,8 @@ mod tests {
           .as_str()
           .unwrap_or("")
           .starts_with("eos.hardware.mock.")
-        || node["id"] == "eos.hardware.status.pool@v0.2"));
+        || node["id"] == "eos.hardware.status.pool@v0.2"
+        || node["id"] == "eos.hardware.speech.speak@v0.2"));
     for event_type in [
       "eos.dispatcher.parts.control_event@v0.2",
       "eos.dispatcher.parts.control_remote@v0.2",

@@ -116,7 +116,7 @@ EI accepts the shared single source, source array, and `sources`-wrapped input b
 
 ### Chat operations
 
-`POST /v1/text-monitor` uses `{schema_version:1,core:"ei",op:"text-monitor",run_id,revision,node}` to read the [speech bridge][doc:node.ei-bridge.output] in the current session. Success returns `{ok:true,run_id,revision,node,messages}`. A stale run or revision returns 409. An unavailable bridge returns 422.
+The selected EOS owner serves [completed speech][doc:node.ei-bridge.output] to IsOS.
 
 **Chat input.** `POST /v1/text-input` uses `{schema_version:1,core:"ei",op:"text-input",run_id,revision,node,port:"hear_text",source_id,event_id,payload}`. Target the [Environment][doc:nodes.ei.cognition.context] instance and identify its connected IsOS sender with `source_id`. The `payload` is the original JSON string. Send clarification replies the same way, with a new `event_id`. No session Start is required.
 
@@ -132,7 +132,7 @@ EI uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-
 [doc:interfaces.server.ei:zh]: <../../../docs_cn/api/server/ei_cn.md>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos.md#doc-interfaces-servers-owner-node-debugging>
-[doc:node.ei-bridge.output]: <../../specs/node/ei/cognition/output.md>
+[doc:node.ei-bridge.output]: <../../specs/node/eos/hardware/speech.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>

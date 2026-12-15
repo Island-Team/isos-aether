@@ -45,7 +45,8 @@ def test_only_history_retains_results_and_suppresses_duplicates():
     assert all(len(item["history"]) == 1 for item in projections)
     assert [state["payload"]["sequence"] for state in states] == [1, 2, 3]
     assert (
-      json.loads(states[0]["payload"]["text"])["current_commands"] == plan["actions"]
+      json.loads(states[0]["payload"]["text"])["current_commands"]
+      == plan["steps"][0]["actions"]
     )
     assert json.loads(states[-1]["payload"]["text"]) == {
       "history": [
@@ -89,10 +90,10 @@ def test_history_limits_published_text_and_preserves_latest_commands():
     for key in ("large", "oversize"):
       plan = decision(key, "s0")
       if key == "large":
-        plan["actions"][0]["payload"]["description"] = "a" * 15000
+        plan["steps"][0]["actions"][0]["payload"]["description"] = "a" * 15000
       else:
         # Compact exponents expand when the projection normalizes JSON numbers.
-        plan["actions"][0]["payload"]["values"] = [1e9] * 1600
+        plan["steps"][0]["actions"][0]["payload"]["values"] = [1e9] * 1600
       text = render(plan).replace("1000000000.0", "1e9")
       mission.input(result(key, text))
       text = states[-1]["payload"]["text"]
@@ -101,7 +102,7 @@ def test_history_limits_published_text_and_preserves_latest_commands():
       assert record["history"][-1]["request_id"] == key
       if key == "large":
         assert len(record["history"]) < 4
-        assert record["current_commands"] == plan["actions"]
+        assert record["current_commands"] == plan["steps"][0]["actions"]
       else:
         assert record["current_commands"] == [{"control_id": "lift"}]
   finally:

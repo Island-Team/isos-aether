@@ -170,6 +170,59 @@ impl DispatcherClient {
       }
     }
   }
+  pub(super) fn submit_step(&self, step_id: &Value, actions: &[Value]) -> Result<Value, String> {
+    let mut inner = self
+      .inner
+      .lock()
+      .map_err(|_| "dispatcher lock poisoned".to_owned())?;
+    if inner.worker_failed {
+      return Err("dispatcher worker failed".into());
+    }
+    let response = child_exchange(
+      &mut inner,
+      &serde_json::json!({"op":"submit_step","step_id":step_id,"actions":actions}),
+    )
+    .and_then(|reply| {
+      let received: Vec<ExternalResult> = serde_json::from_value(reply["actions"].clone())
+        .map_err(|_| "invalid Dispatcher step results".to_owned())?;
+      let outcome = reply["outcome"].as_str().unwrap_or_default();
+      let full = received.len() == actions.len()
+        && received.iter().zip(actions).all(|(result, action)| {
+          action["command_id"].as_str() == Some(result.command_id.as_str())
+        });
+      let valid = match outcome {
+        "completed" => {
+          full
+            && received
+              .iter()
+              .all(|result| result.outcome == ExternalOutcome::Completed)
+        }
+        "rejected" => {
+          received.is_empty()
+            || (full
+              && received
+                .iter()
+                .all(|result| result.outcome == ExternalOutcome::Rejected))
+        }
+        "outcome_unknown" => received.is_empty() || full,
+        _ => false,
+      };
+      if !valid {
+        return Err("invalid Dispatcher step outcome or action identities".into());
+      }
+      Ok(reply)
+    });
+    match &response {
+      Ok(reply) if reply["outcome"] == "outcome_unknown" => inner.uncertain = true,
+      Err(_) => {
+        inner.uncertain = true;
+        inner.worker_failed = true;
+      }
+      _ => {}
+    }
+    response
+  }
+
   pub fn close(&self) -> Result<(), String> {
     let mut inner = self.inner.lock().map_err(|_| "dispatcher lock poisoned")?;
     let result = child_exchange(&mut inner, &serde_json::json!({"op":"close"}));

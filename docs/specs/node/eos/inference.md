@@ -4,7 +4,9 @@
 
 [中文][doc:nodes.eos.inference:zh] | [System architecture][doc:system.overview] > Run vision and audio inference in EOS
 
-EOS inference nodes send supplied images or audio to a configured provider for interpretation. Choose a node by the input modality and the result the graph needs.
+EOS inference nodes turn source observations or explicit requests into typed results for downstream graph consumers. Vision and Audio provide independent paths through configured providers.
+
+Vision nodes take frames from a compatible camera or pool, or accept an admitted typed request. Each calls its configured detection or recognition capability and publishes to a matching consumer. Audio nodes receive speech recognition, voice activity or synthesis requests and return their corresponding result types. To combine operations, wire a producer or processing node that supplies the next typed request. [Vision][doc:node.eos-inference.vision], [Audio][doc:node.eos-inference.audio]
 
 <a id="eos-inference-nodes-1"></a>
 
@@ -83,10 +85,6 @@ Invalid input, provider capability mismatch, unsupported streaming, malformed me
 The optional `frame` pool resource supports latest and newer samples. Automatic history bindings reject at Apply: these scalar callbacks consume one image per inference. A qualified pool export can drain bounded history as individual typed frames.
 
 ## Detailed references
-
-**[Vision inference nodes][doc:node.eos-inference.vision].** Interpret supplied images.
-
-**[Audio inference nodes][doc:node.eos-inference.audio].** Process supplied audio with the configured provider.
 
 <a id="doc-node-eos-inference-language"></a>
 

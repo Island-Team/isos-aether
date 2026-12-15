@@ -1,38 +1,73 @@
-# Pool ingestion nodes
+# Pool ingestion
 
-[中文][doc:node.eos-pool.ingest:zh] | [Write and read typed samples in EOS pools][doc:nodes.eos.pool] > Pool ingestion nodes
+[中文][doc:node.eos-pool.ingest:zh] | [Write and read typed samples in EOS pools][doc:nodes.eos.pool] | [writer](../../../../../crates/eos-builtin-nodes/pool/ingest/writer.rs)
 
-**Node declarations** [`writer`](../../../../../crates/eos-builtin-nodes/pool/ingest/writer.rs)
+The EOS Rust host runs `eos.pool.ingest.writer@v0.2` to publish admitted graph data into a pool. Use `eos/<instance>/pool/ingest/<id>` for its instance path.
 
 <a id="poolingest"></a>
 
-Use the EOS pool writer to publish admitted graph data into a pool. The Rust host runs `eos.pool.ingest.writer@v0.2`; place an instance at `eos/<instance>/pool/ingest/<id>` in a saved graph.
+## Ports
 
-| Interface | Contract |
-| --- | --- |
-| Input `data` | Exactly one graph source in the same EOS instance. Apply derives its complete registered descriptor. |
-| Output `data` | The same exact type, contract, class and carrier as the input. |
-| Accepted data | Registered in-process image, observation, state or event outputs. Commands, opaque and unregistered data reject. |
-| `settings` | `{}`; hardware and source selection use the graph input connection. |
-| Resources | None on the writer. The destination pool declaration selects this node's `data` output. |
-| Frequency | Event driven; no polling thread or default capture frequency. The upstream node owns capture. |
-| Availability | Internal EOS host implementation; no native library or ABI entry is required. |
+Apply derives the complete descriptor from the source. Registered in-process image, observation, state and event outputs are supported.
 
-The writer passes the complete domain payload unchanged. It performs no image conversion, aggregation or inference. A pool keeps its exact registered type. Status pools accept observation or state types. Typed readout uses an admitted matching export or resource consumer.
+**`data`**, input, requires one source in the same EOS instance, source-selected type\
+Receives the upstream sample with its source timestamp and original host receive time.
 
-Connect a producer output to `data`, then select/create the destination pool on the writer card. This edits the EOS instance's ordinary `pools` declaration with `source_node` set to the writer and `source_port` set to `data`. The declaration remains the only publication binding. Multiple writers cannot concurrently own one pool. Separate pools may select the same output and each pay its reservation.
+**`data`**, output, selected by the destination pool, same type as the input\
+Forwards the unchanged payload with the exact contract, data class and carrier.
 
-For an agent camera, the `agent_image_0` writer takes `frame` from the `agentview-left` camera. The pool selects the writer’s `data` output. The `model_image` egress node reads this pool, so the model receives a cached camera sample with its original timestamp.
+## Types
 
-Apply rejects ambiguous/missing inputs, incompatible descriptors, cycles, cross-instance sources and insufficient budgets. Direct owner input cannot inject data into the writer: publication must arrive on its admitted graph route. Source timestamps and original host receive age survive writer forwarding. Pool cursors identify the configured writer and the pool's producer epoch; they do not expose an additional original-hardware epoch field.
+The examples use illustrative protobuf text notation. Each registered datatype defines its JSON v1 encoding. The EOS camera type here illustrates a concrete binding. The exact source type determines the actual contract.
 
-Malformed, stale or unavailable source data produces no fresh snapshot. Source failure invalidates downstream writer pools. Stop seals publication and acquisition, cancels pending work and fences late results; held immutable samples remain charged until released.
+**Input `data`**, [`image_frame@v0.2`][doc:types.hardware.imageframev02].
 
-Resource sizes and budgets belong to the [SDK contract][doc:sdk.eos.pools]; storage and copying behavior belongs to [runtime design][doc:design.eos.pools].
+```textproto
+sample {
+  source_time_ns: 1000000000
+  clock: "monotonic"
+  sequence: 7
+  frame_id: "camera_optical"
+}
+width_px: 2
+height_px: 2
+encoding: "rgb8"
+data: "AAAAAAAAAAAAAAAA"
+```
+
+**Output `data`**, [`image_frame@v0.2`][doc:types.hardware.imageframev02].
+
+```textproto
+sample {
+  source_time_ns: 1000000000
+  clock: "monotonic"
+  sequence: 7
+  frame_id: "camera_optical"
+}
+width_px: 2
+height_px: 2
+encoding: "rgb8"
+data: "AAAAAAAAAAAAAAAA"
+```
+
+## Limits and safety
+
+Stop seals publication and acquisition, cancels pending work and fences late results. Held immutable samples count against the budget until released.
+
+**Input `data`**. Apply rejects ambiguous or missing inputs, cross-instance sources, cycles, incompatible descriptors and insufficient budgets. Command, opaque and unregistered payloads and direct owner injection are rejected. The upstream producer sets capture cadence.
+
+**Output `data`**. Malformed, stale or unavailable data produces no fresh snapshot. Source failure invalidates downstream writer pools. Status pools accept observation and state types. Pool cursors identify the configured writer and the pool producer epoch.
+
+The node has no settings or read resources. The pool selects its sole writer with `source_node` and `source_port: data`. Several pools may select the same output and each pays its reservation.
+
+## Links and verification
+
+For example, `agent_image_0` takes `frame` from `agentview-left` and `model_image` reads the cached sample from its destination pool. Verify budgets in the SDK and storage and copying in runtime design. [Pool SDK][doc:sdk.eos.pools], [pool runtime][doc:design.eos.pools]
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../../core/eos/pools.md>
 [doc:node.eos-pool.ingest:zh]: <../../../../../docs_cn/specs/node/eos/pool/ingest_cn.md>
 [doc:nodes.eos.pool]: <../pool.md>
 [doc:sdk.eos.pools]: <../../../core/eos/pool-sdk.md>
+[doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

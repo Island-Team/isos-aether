@@ -6,7 +6,18 @@ const MAX_GRAPH_BYTES: usize = 1024 * 1024;
 const MAX_GRAPHS: usize = 128;
 
 fn editable_shape(graph: &Value) -> bool {
-  graph_contract::to_saved_internal(graph).is_ok()
+  graph_contract::is_saved(graph)
+    && graph["robot"].is_object()
+    && graph["eos_instances"].is_object()
+    && graph.get("cores").is_none()
+    && graph.get("robots").is_none()
+    && graph["nodes"].as_object().is_some_and(|nodes| {
+      nodes.iter().all(|(path, node)| {
+        crate::domain::graph::multi_eos::parts(path).is_some()
+          && node["node_type"].is_string()
+          && node.get("id").is_none()
+      })
+    })
 }
 
 fn pool_path(app: &App, name: &str) -> ApiResultPath {
@@ -104,6 +115,90 @@ pub(crate) async fn get(
       ));
     }
     ok(json!({"name":name,"revision":graph_contract::revision(&bytes),"graph":graph}))
+  })
+  .await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DraftEdit {
+  schema_version: String,
+  revision: String,
+  graph: Value,
+}
+
+/// Persist the editor's exact draft without preparing an owner generation.
+pub(crate) async fn put(
+  State(app): State<Arc<App>>,
+  headers: HeaderMap,
+  UrlPath(name): UrlPath<String>,
+  Json(edit): Json<DraftEdit>,
+) -> ApiResult {
+  authorized(&app, &headers)?;
+  if edit.schema_version != "0.1.0" {
+    return Err(err(
+      StatusCode::BAD_REQUEST,
+      "unsupported API schema version",
+    ));
+  }
+  if !editable_shape(&edit.graph) {
+    return Err(err(
+      StatusCode::UNPROCESSABLE_ENTITY,
+      "unsupported saved graph format",
+    ));
+  }
+  graph::graph_work(move || {
+    let path = pool_path(&app, &name)?;
+    let _lock = crate::runtime::lock::Lock::take(&app.paths)
+      .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+    let dir = checked_pool_dir(path.parent().expect("pool path has parent"))?;
+    let previous = match graph_apply::read_pool(&app.paths, &name) {
+      Ok(bytes) if bytes.len() > MAX_GRAPH_BYTES => {
+        return Err(err(
+          StatusCode::UNPROCESSABLE_ENTITY,
+          "graph pool entry is too large",
+        ));
+      }
+      Ok(bytes) => Some(bytes),
+      Err(graph_apply::ApplyError::NotFound) => None,
+      Err(error) => return Err(graph::apply_error(error)),
+    };
+    if previous
+      .as_deref()
+      .map(graph_contract::revision)
+      .unwrap_or_default()
+      != edit.revision
+    {
+      return Err(err(StatusCode::CONFLICT, "graph pool revision changed"));
+    }
+    if previous.is_none() && dir.exists() {
+      let count = fs::read_dir(&dir)
+        .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_name().to_string_lossy().ends_with(".nodes.json"))
+        .count();
+      if count >= MAX_GRAPHS {
+        return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "graph pool is full"));
+      }
+    }
+    let bytes = if let Some(bytes) = previous
+      .filter(|bytes| serde_json::from_slice::<Value>(bytes).is_ok_and(|saved| saved == edit.graph))
+    {
+      bytes
+    } else {
+      let bytes = serde_json::to_vec_pretty(&edit.graph)
+        .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+      if bytes.len() > MAX_GRAPH_BYTES {
+        return Err(err(
+          StatusCode::UNPROCESSABLE_ENTITY,
+          "graph pool entry is too large",
+        ));
+      }
+      crate::app::config::atomic_write(&path, &bytes)
+        .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?;
+      bytes
+    };
+    ok(json!({"name":name,"revision":graph_contract::revision(&bytes),"graph":edit.graph}))
   })
   .await
 }
@@ -549,5 +644,78 @@ mod tests {
       .await
       .unwrap_err();
     assert_eq!(rejected.0, StatusCode::UNPROCESSABLE_ENTITY);
+  }
+}
+
+#[cfg(test)]
+mod draft_tests {
+  use super::*;
+
+  #[tokio::test]
+  async fn saved_invalid_draft_remains_editable_after_apply_rejects_it() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = crate::app::config::Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+      qualification_projection: None,
+    };
+    paths.prepare().unwrap();
+    let app = Arc::new(App {
+      paths,
+      deployment: "default".into(),
+    });
+    let draft = json!({
+      "version":"0.2.2", "robot":{"id":"demo","name":"Draft"},
+      "eos_instances":{},
+      "nodes":{"eos/missing/hardware/mock/arm":{"node_type":"eos.hardware.mock.arm@v0.2"}}
+    });
+    let response = put(
+      State(app.clone()),
+      HeaderMap::new(),
+      UrlPath("edited".into()),
+      Json(DraftEdit {
+        schema_version: "0.1.0".into(),
+        revision: String::new(),
+        graph: draft.clone(),
+      }),
+    )
+    .await
+    .unwrap()
+    .0;
+    let revision = response["data"]["revision"].as_str().unwrap();
+    let apply = serde_json::from_value(
+      json!({"schema_version":"0.1.0","pool_name":"edited","revision":revision,"graph":draft}),
+    )
+    .unwrap();
+    let error = graph::apply_node_graph_inner(State(app.clone()), HeaderMap::new(), Json(apply))
+      .await
+      .unwrap_err();
+    assert_eq!(error.0, StatusCode::UNPROCESSABLE_ENTITY);
+    let read = get(
+      State(app.clone()),
+      HeaderMap::new(),
+      UrlPath("edited".into()),
+    )
+    .await
+    .unwrap()
+    .0;
+    assert_eq!(read["data"], response["data"]);
+    let pools = list(State(app.clone()), HeaderMap::new()).await.unwrap().0;
+    assert_eq!(pools["data"]["graphs"][0]["name"], "edited");
+    assert_eq!(app.paths.bound_graph_name("default"), "demo");
+    let stale = put(
+      State(app),
+      HeaderMap::new(),
+      UrlPath("edited".into()),
+      Json(DraftEdit {
+        schema_version: "0.1.0".into(),
+        revision: String::new(),
+        graph: draft,
+      }),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(stale.0, StatusCode::CONFLICT);
   }
 }

@@ -3,7 +3,7 @@
 from pydantic import Field
 
 from ei.lib.node import Settings, Setup, node, shared_payload
-from ei.node.mission.command.dispatch_contract import COMMAND_CONTRACT
+from ei.node.mission.command.dispatch_contract import STEP_CONTRACT
 from ei.node.mission.command.execute.runtime import ExecuteRuntime
 
 
@@ -47,15 +47,15 @@ class Execute(ExecuteRuntime):
       contract={"owner": "eos", "id": "robot_snapshot@v0.1", "version": "0.1"},
     )
     setup.ingress("snapshot", "eos.pool.status.status_snapshot@v0.2", "snapshot")
-    self.command = setup.output(
-      "command",
-      shared_payload(COMMAND_CONTRACT["id"]),
-      contract=COMMAND_CONTRACT,
+    self.step = setup.output(
+      "step",
+      shared_payload(STEP_CONTRACT["id"]),
+      contract=STEP_CONTRACT,
       transport="unix_socket",
     )
     setup.route(
-      "command",
+      "step",
       "eos.dispatcher.parts.control_remote@v0.2",
-      "request",
+      "step",
       owner_delivery=True,
     )

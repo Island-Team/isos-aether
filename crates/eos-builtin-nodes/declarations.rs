@@ -34,7 +34,7 @@ static REGISTRY: LazyLock<eos_node_interface::Registry> = LazyLock::new(|| {
       d["max_payload_bytes"].as_u64().is_some()
         && d["codec"] == "json_v1"
         && d["media_type"] == "application/json"
-        && d["schema"]["type"] == "object"
+        && matches!(d["schema"]["type"].as_str(), Some("object" | "string"))
     })
     .map(|d| {
       eos_node_interface::Datatype::from_shared_descriptor(d).expect("canonical JSON descriptor")

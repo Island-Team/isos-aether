@@ -68,19 +68,25 @@ def declared_checks(
   ]
 
 
+class TaskStep(StrictTaskValue):
+  actions: list[TaskAction] = Field(min_length=1, max_length=16)
+
+
 class TaskDecision(StrictTaskValue):
-  protocol: Literal["robot_task/2"]
+  protocol: Literal["robot_task/3"]
   request_id: str = Field(min_length=1, max_length=128)
   snapshot_id: str = Field(min_length=1, max_length=128)
   kind: Literal["clarify", "plan", "unsupported", "done"]
   observation: str = Field(min_length=1, max_length=2048)
   message: str = Field(min_length=1, max_length=1024)
-  actions: list[TaskAction] = Field(default_factory=list, max_length=16)
+  steps: list[TaskStep] = Field(default_factory=list, max_length=16)
 
   @model_validator(mode="after")
   def exclusive(self) -> TaskDecision:
-    if bool(self.actions) != (self.kind == "plan"):
-      raise ValueError("only a plan has actions, and a plan must have actions")
+    if bool(self.steps) != (self.kind == "plan"):
+      raise ValueError("only a plan has steps, and a plan must have steps")
+    if sum(len(step.actions) for step in self.steps) > 16:
+      raise ValueError("plan exceeds total action limit")
     return self
 
 

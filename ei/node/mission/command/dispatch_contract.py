@@ -1,10 +1,10 @@
-"""Canonical EOS command and receipt port identities."""
+"""Canonical EOS step and receipt port identities."""
 
-COMMAND_CONTRACT = {"owner": "eos", "id": "robot_command@v0.2", "version": "0.2"}
-RECEIPT_CONTRACT = {
+STEP_CONTRACT = {"owner": "eos", "id": "robot_step@v0.1", "version": "0.1"}
+STEP_RECEIPT_CONTRACT = {
   "owner": "eos",
-  "id": "command_receipt@v0.2",
-  "version": "0.2",
+  "id": "robot_step_receipt@v0.1",
+  "version": "0.1",
 }
 
 

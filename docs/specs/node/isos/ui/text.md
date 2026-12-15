@@ -1,25 +1,54 @@
-# Text nodes
+# Text
 
-[中文][doc:node.isos-ui.text:zh] | [IsOS UI nodes][doc:node.isos-ui] > Text nodes
-
-**Node declarations** [`speak_text`](../../../../../crates/isos-builtin-nodes/ui/text/speak_text.rs), [`hear_text`](../../../../../crates/isos-builtin-nodes/ui/text/hear_text.rs)
+[中文][doc:node.isos-ui.text:zh] | [IsOS UI nodes][doc:node.isos-ui] | [Hear](../../../../../crates/isos-builtin-nodes/ui/text/hear_text.rs), [Speak](../../../../../crates/isos-builtin-nodes/ui/text/speak_text.rs), [shared implementation](../../../../../crates/isos-builtin-nodes/ui/text/text.rs)
 
 <a id="isos-ui-text-input"></a>
 
-Monitor discovers the text endpoints in the selected graph. Connect either direction for a send-only or receive-only panel. Connect both to use one chat panel as in `demo-mujoco`. Each endpoint has one port and no settings. Both use [`string@v0.1`][doc:types.cognition] events over `unix_socket` with protocol `shared/string/0.1`.
+The built-in Workbench nodes `isos.ui.text.hear_text@v0.2` and `isos.ui.text.speak_text@v0.2` display EOS speech and send operator text. Wire either direction for a one-way panel, or both for a chat panel as in `demo-mujoco`.
 
-| Node | Port | Connection |
-| --- | --- | --- |
-| `isos.ui.text.speak_text@v0.2` | Output `text` | Submit operator text to [Environment][doc:nodes.ei.cognition.context] on `hear_text`. Blank submissions are rejected. |
-| `isos.ui.text.hear_text@v0.2` | Input `text` | Display the [EI speech bridge][doc:node.ei-bridge.output] output `speak_text`. |
+## Ports
 
-Each submission publishes the original string once. Editing a draft emits nothing. Stop fences delivery for the run. Deployment Stop remains on the Monitor toolbar.
+Each direction works independently. Both ports use `unix_socket` event delivery and protocol `shared/string/0.1`.
 
-Submit 1–16,384 characters, including at least one non-whitespace character. The [text endpoint][doc:interfaces.server.isos.text-input] checks the active Run and the authored binding. Each sender retains up to 256 distinct messages per Run. A retry reuses the event ID and exact text.
+**`text`** on `hear_text`, input, required connection, `string@v0.1`\
+Displays the `speak_text` output from the [EOS Speak][doc:node.ei-bridge.output].
+
+**`text`** on `speak_text`, output, optional connection, `string@v0.1`\
+Publishes the submitted string once. The submission endpoint requires exactly one authored connection to `hear_text` on [Environment][doc:nodes.ei.cognition.context].
+
+## Types
+
+The shared datatype owns the JSON string encoding. These protobuf text scalar literals illustrate the values.
+
+**`text`** on `hear_text`, EI `string@v0.1`. [Datatype contract][doc:types.cognition]
+
+```textproto
+"Ready."
+```
+
+**`text`** on `speak_text`, EI `string@v0.1`. [Datatype contract][doc:types.cognition]
+
+```textproto
+"Begin the task."
+```
+
+## Limits and safety
+
+Confirmed deployment Stop fences delivery for the run.
+
+**`text`** on `hear_text`. The input requires a string. Speech becomes available in Monitor after delivery.
+
+**`text`** on `speak_text`. Submissions must contain 1–16,384 characters, including at least one non-whitespace character. IsOS checks the active run and authored binding and retains up to 256 distinct messages per sender per run. Retry with the same event ID and exact text. Draft edits emit nothing.
+
+Both nodes have empty settings and event-driven ports.
+
+## Links and verification
+
+Check the declarations and shared implementation for direction, required connections and text validation. Check the server contract for submission and retry behavior. [Text submission endpoint][doc:interfaces.server.isos.text-input]
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.text-input]: <../../../../api/server/isos.md#doc-interfaces-server-isos-text-input>
-[doc:node.ei-bridge.output]: <../../ei/cognition/output.md>
+[doc:node.ei-bridge.output]: <../../eos/hardware/speech.md>
 [doc:node.isos-ui]: <../ui.md>
 [doc:node.isos-ui.text:zh]: <../../../../../docs_cn/specs/node/isos/ui/text_cn.md>
 [doc:nodes.ei.cognition.context]: <../../ei/cognition/context.md>

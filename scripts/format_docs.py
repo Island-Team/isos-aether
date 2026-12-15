@@ -321,6 +321,9 @@ def markdown_source(source: str) -> str:
             output.append(line.rstrip())
         else:
             paragraph.append(line)
+            trailing_backslashes = len(line) - len(line.rstrip("\\"))
+            if trailing_backslashes % 2:
+                flush()
         index += 1
     flush()
     return "\n".join(output).rstrip() + "\n"

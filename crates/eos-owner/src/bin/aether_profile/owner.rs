@@ -73,6 +73,7 @@ struct State {
   debug_endpoints: BTreeMap<(String, String), String>,
   debug_inputs: BTreeMap<(String, String), String>,
   sdk_receipts: BTreeMap<String, Value>,
+  sdk_step_receipts: BTreeMap<String, Value>,
   sdk_dispatcher_grants: BTreeMap<String, DispatcherGrant>,
   cpu_bridge: Option<super::bridge::Server>,
   cpu_outgoing: Arc<super::bridge::Outgoing>,
@@ -914,6 +915,7 @@ fn rollback_native_start(state: &mut State) -> bool {
   state.mock_socket.clear();
   state.mock_observer.clear();
   state.sdk_receipts.clear();
+  state.sdk_step_receipts.clear();
   state.sdk_dispatcher_grants.clear();
   state.cross_links.clear();
   state.last_mock_sequence = 0;
@@ -1661,6 +1663,7 @@ fn respond_buffered(
       | "pool_metrics"
       | "vision_frame"
       | "latest_output"
+      | "text-monitor"
       | "vision_subscribe"
       | "debug-capabilities"
       | "debug-endpoint"
@@ -1752,6 +1755,7 @@ fn respond_buffered(
       | "pool_metrics"
       | "vision_frame"
       | "latest_output"
+      | "text-monitor"
       | "vision_subscribe"
       | "debug-capabilities"
       | "debug-endpoint"
@@ -2034,8 +2038,8 @@ fn run_native(
   let mut external_bindings = Vec::new();
   let mut service_endpoints = Vec::new();
   for node in profile.all_nodes() {
-    let graph_dispatcher =
-      eos_profile::is_dispatcher_type(&node.node_type) && node.inputs.contains_key("request");
+    let graph_dispatcher = eos_profile::is_dispatcher_type(&node.node_type)
+      && (node.inputs.contains_key("request") || node.inputs.contains_key("step"));
     if demo_nodes.contains(node.path()) && !graph_dispatcher {
       continue;
     }
@@ -3227,6 +3231,260 @@ fn validate_sdk_command_type(
   Ok(())
 }
 
+fn execute_step(
+  state: &State,
+  registry: &NodeTypeRegistry,
+  step: &Value,
+  run_id: &str,
+  revision: &str,
+) -> Value {
+  let receipt = |outcome: &str, error: Value, actions: Vec<Value>| {
+    json!({"protocol":"robot_step_receipt/1","step_id":step["step_id"],"dispatcher":step["dispatcher"],
+      "ok":outcome=="completed","outcome":outcome,"error":error,"actions":actions})
+  };
+  let rejected = |error| receipt("rejected", json!(error), Vec::new());
+  let Some(dispatcher_id) = step["dispatcher"]
+    .as_str()
+    .and_then(|path| path.strip_prefix("eos/dispatcher/parts/"))
+  else {
+    return rejected("dispatcher_step_target_invalid");
+  };
+  let Some(dispatcher) = state.external_dispatchers.get(dispatcher_id) else {
+    return rejected("dispatcher_unavailable");
+  };
+  let mut parts = BTreeSet::new();
+  let mut nodes = BTreeSet::new();
+  let mut prepared = Vec::new();
+  for action in step["actions"].as_array().into_iter().flatten() {
+    let part = action["part_port"].as_str().unwrap_or_default();
+    let node = action["node"].as_str().unwrap_or_default();
+    if action["dispatcher"] != step["dispatcher"] || !parts.insert(part) || !nodes.insert(node) {
+      return rejected("dispatcher_step_part_conflict");
+    }
+    if let Err(error) = validate_sdk_command_type(action, &state.external_ports) {
+      return rejected(error);
+    }
+    let command = owner_command(action, "command", run_id, revision);
+    match prepare_external_command(state, registry, &command, run_id, revision) {
+      Ok((id, action)) if id == dispatcher_id => prepared.push(action),
+      Ok(_) => return rejected("dispatcher_step_target_invalid"),
+      Err(error) => return rejected(error),
+    }
+  }
+  match dispatcher.submit_step(&step["step_id"], &prepared) {
+    Ok(result) => {
+      let outcome = result["outcome"].as_str().unwrap_or("outcome_unknown");
+      let actions = result["actions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|action| {
+          json!({"event_id":action["command_id"],"dispatcher":step["dispatcher"],
+          "ok":action["outcome"]=="completed","outcome":action["outcome"],"error":match action["outcome"].as_str() {
+            Some("completed") => Value::Null,
+            Some("rejected") => json!("dispatcher_action_rejected"),
+            _ => json!("dispatcher_action_outcome_unknown"),
+          }})
+        })
+        .collect();
+      receipt(outcome, result["error"].clone(), actions)
+    }
+    Err(_) => receipt(
+      "outcome_unknown",
+      json!("dispatcher_step_outcome_unknown"),
+      Vec::new(),
+    ),
+  }
+}
+
+fn prepare_external_command(
+  state: &State,
+  registry: &NodeTypeRegistry,
+  request: &Value,
+  run_id: &str,
+  revision: &str,
+) -> Result<(String, Value), &'static str> {
+  let node = request["node"].as_str().ok_or("command_node_missing")?;
+  let port = request["port"]
+    .as_str()
+    .ok_or("command_port_not_declared")?;
+  let data_type = state
+    .external_ports
+    .get(&(node.to_owned(), port.to_owned()))
+    .ok_or("command_port_not_declared")?;
+  let conversion = state
+    .part_conversions
+    .get(node)
+    .cloned()
+    .unwrap_or(Value::Null);
+  let delta = conversion["input_mode"] == "delta";
+  let input_type = if delta {
+    "joint_delta_command@v0.2"
+  } else {
+    data_type.as_str()
+  };
+  if registry
+    .validate_data_payload(input_type, &request["payload"])
+    .is_err()
+  {
+    return Err("invalid_command_payload");
+  }
+  let base_twist = matches!(
+    data_type.as_str(),
+    "base_twist_command@v0.2" | "base_twist_hold_command@v0.2"
+  );
+  if base_twist
+    && state
+      .external_frames
+      .get(node)
+      .is_none_or(|frame| request["payload"]["frame_id"] != *frame)
+  {
+    return Err("command_frame_mismatch");
+  }
+  let limits = state.external_limits.get(node).unwrap_or(&Value::Null);
+  if base_twist
+    && request["payload"].get("lease_ms").is_some()
+    && request["payload"]["lease_ms"]
+      .as_u64()
+      .zip(limits["max_velocity_lease_ms"].as_u64())
+      .is_none_or(|(lease, max)| lease > max)
+  {
+    return Err("command_lease_invalid");
+  }
+  if (data_type == "normalized_axes_command@v0.2"
+    || (data_type == "base_motion_command@v0.1" && request["payload"].get("axes").is_some()))
+    && request["payload"]["lease_ms"]
+      .as_u64()
+      .zip(limits["max_velocity_lease_ms"].as_u64())
+      .is_none_or(|(lease, max)| lease > max)
+  {
+    return Err("command_lease_invalid");
+  }
+  if base_twist
+    && [
+      ("vx_m_s", "max_linear_m_s"),
+      ("vy_m_s", "max_linear_m_s"),
+      ("yaw_rate_rad_s", "max_angular_rad_s"),
+    ]
+    .iter()
+    .any(|(field, limit)| {
+      request["payload"][field]
+        .as_f64()
+        .zip(limits[limit].as_f64())
+        .is_none_or(|(value, max)| !value.is_finite() || value.abs() > max)
+    })
+  {
+    return Err("command_limit_exceeded");
+  }
+  if data_type == "end_effector_pose_command@v0.1" {
+    if request["payload"]["reference"] == "absolute"
+      && state
+        .external_frames
+        .get(node)
+        .is_none_or(|frame| request["payload"]["frame_id"] != *frame)
+    {
+      return Err("command_frame_mismatch");
+    }
+    let bounded = request["payload"]["position_m"]
+      .as_array()
+      .and_then(|position| {
+        position.iter().try_fold(0.0_f64, |norm, value| {
+          value.as_f64().map(|coordinate| norm.hypot(coordinate))
+        })
+      })
+      .zip(limits["max_end_effector_translation_m"].as_f64())
+      .is_some_and(|(distance, limit)| distance.is_finite() && distance <= limit);
+    if !bounded {
+      return Err("command_limit_exceeded");
+    }
+  }
+  if data_type == "joint_position_command@v0.2" {
+    let actual = request["payload"]["joint_names"].as_array();
+    let positions = request["payload"][if delta { "delta_rad" } else { "position_rad" }].as_array();
+    if actual.is_none_or(|actual| {
+      actual.len() != 6
+        || positions.is_none_or(|positions| {
+          positions.len() != actual.len()
+            || positions.iter().any(|value| {
+              value
+                .as_f64()
+                .zip(limits["max_joint_position_rad"].as_f64())
+                .is_none_or(|(number, max)| !number.is_finite() || (!delta && number.abs() > max))
+            })
+        })
+        || state.external_joints.get(node).is_some_and(|declared| {
+          actual
+            .iter()
+            .map(|v| v.as_str().unwrap_or(""))
+            .ne(declared.iter().map(String::as_str))
+        })
+    }) {
+      return Err("command_joint_mismatch");
+    }
+  }
+  let Some(node_type) = state.external_types.get(node).map(String::as_str) else {
+    return Err("command_node_missing");
+  };
+  let Some(command_port) = registry
+    .get(node_type)
+    .and_then(|definition| definition.inputs.iter().find(|input| input.name == port))
+  else {
+    return Err("command_port_not_declared");
+  };
+  let mapped = if delta {
+    Ok(Cow::Borrowed(&request["payload"]))
+  } else {
+    adapter_command_payload(node_type, command_port, &request["payload"])
+  };
+  let Ok(payload) = mapped else {
+    return Err("invalid_command_mapping");
+  };
+  let dispatcher_id = state
+    .external_part_owners
+    .get(&(node.to_owned(), port.to_owned()))
+    .map(|(id, _)| id.as_str())
+    .unwrap_or("default");
+  if let Some((id, part)) = state
+    .external_part_owners
+    .get(&(node.to_owned(), port.to_owned()))
+  {
+    if !matches_dispatcher_part(request, id, part) {
+      return Err("dispatcher_part_identity_mismatch");
+    }
+  }
+
+  let command_id = request["command_id"].as_str().ok_or("command_id_missing")?;
+  let mut body = json!({"op":"command","run_id":run_id,"revision":revision,"node":node,"port":port,"payload":payload,"conversion":conversion,"command_id":command_id,"dispatcher":format!("eos/dispatcher/parts/{dispatcher_id}"),"part_port":state.external_part_owners.get(&(node.to_owned(), port.to_owned())).map(|(_, part)| part),"stop_epoch":"0","admission_token":state.admission_token});
+  if let Some(deadline) = request.get("deadline_monotonic_ns") {
+    body["deadline_monotonic_ns"] = deadline.clone();
+  }
+  let explicit_lease = request["payload"]["lease_ms"].as_u64();
+  let hold = if base_twist {
+    // For the adapter's default hold, use the declared upper bound.
+    Some(
+      explicit_lease
+        .or_else(|| limits["max_velocity_lease_ms"].as_u64())
+        .filter(|hold| *hold > 0)
+        .ok_or("command_lease_invalid")?,
+    )
+  } else {
+    explicit_lease
+  };
+  if let Some(hold) = hold {
+    body["dispatcher_hold_ms"] = json!(hold);
+  }
+  let part_port = state
+    .external_part_owners
+    .get(&(node.to_owned(), port.to_owned()))
+    .map(|(_, part)| part.as_str())
+    .unwrap_or("");
+  Ok((
+    dispatcher_id.to_owned(),
+    json!({"command_id":command_id,"node":node,"port":port,
+    "part_port":part_port,"raw_payload":request["payload"],"body":body}),
+  ))
+}
+
 fn lifecycle(
   op: &str,
   request: &Value,
@@ -3282,6 +3540,7 @@ fn lifecycle(
   let worker = if matches!(
     op,
     "latest_output"
+      | "text-monitor"
       | "vision_subscribe"
       | "debug-capabilities"
       | "debug-endpoint"
@@ -3309,6 +3568,7 @@ fn lifecycle(
           if matches!(
             op,
             "latest_output"
+              | "text-monitor"
               | "vision_subscribe"
               | "debug-capabilities"
               | "debug-endpoint"
@@ -3518,10 +3778,12 @@ fn lifecycle(
   // An actual admission receipt is immutable evidence from this generation.
   // Physical Stop or producer failure must not hide its completed outcome.
   if op == "observe" {
-    if let Some(receipt) = request["node"]
-      .as_str()
-      .and_then(|node| state.sdk_receipts.get(node))
-    {
+    let receipts = if request["port"] == "step_receipt" {
+      &state.sdk_step_receipts
+    } else {
+      &state.sdk_receipts
+    };
+    if let Some(receipt) = request["node"].as_str().and_then(|node| receipts.get(node)) {
       return json!({"schema_version":1,"core":"eos","ok":true,"run_id":run_id,"revision":revision,"outputs":[receipt]});
     }
   }
@@ -3556,6 +3818,7 @@ fn lifecycle(
         | "debug-pub"
         | "camera_control"
         | "latest_output"
+        | "text-monitor"
         | "observe"
         | "activate"
         | "input"
@@ -3857,6 +4120,54 @@ fn lifecycle(
     }
     return json!({"ok":false,"error":"debug_output_unsupported"});
   }
+  if op == "text-monitor" {
+    use eos_builtin_nodes::hardware::speech::speak::{HISTORY_PORT, HISTORY_TYPE};
+
+    const FIELDS: [&str; 6] = ["schema_version", "core", "op", "run_id", "revision", "node"];
+    if request.as_object().is_none_or(|value| {
+      value.len() != FIELDS.len() || FIELDS.iter().any(|key| !value.contains_key(*key))
+    }) {
+      return json!({"ok":false,"error":"invalid_text_monitor_request"});
+    }
+    let node = request["node"].as_str().unwrap_or("");
+    if !state.native
+      || !source_live
+      || state
+        .native_outputs
+        .get(&(node.into(), HISTORY_PORT.into()))
+        .map(String::as_str)
+        != Some(HISTORY_TYPE)
+    {
+      return json!({"ok":false,"error":"text_monitor_unavailable"});
+    }
+    let Ok(reply) = native_data_exchange(
+      state,
+      &json!({"op":"latest_output","run_id":run_id,"revision":revision,
+        "node":node,"port":HISTORY_PORT,"after_sequence":0}),
+    ) else {
+      return json!({"ok":false,"error":"text_monitor_unavailable"});
+    };
+    if reply["ok"] != true || reply["run_id"] != run_id || reply["revision"] != revision {
+      return json!({"ok":false,"error":"text_monitor_unavailable"});
+    }
+    let sample = &reply["sample"];
+    let messages = if sample.is_null() {
+      json!([])
+    } else {
+      let output = &sample["output"];
+      if sample["node"] != node
+        || output["port"] != HISTORY_PORT
+        || registry
+          .validate_data_payload(HISTORY_TYPE, &output["payload"])
+          .is_err()
+      {
+        return json!({"ok":false,"error":"invalid_text_monitor_payload"});
+      }
+      output["payload"]["messages"].clone()
+    };
+    return json!({"schema_version":1,"core":"eos","ok":true,"run_id":run_id,
+      "revision":revision,"node":node,"messages":messages});
+  }
   if op == "latest_output" {
     let transfer = request["transfer_path"].as_str().unwrap_or("");
     let source = request["source_path"].as_str().unwrap_or("");
@@ -3995,173 +4306,27 @@ fn lifecycle(
     if op == "input" || op == "command" {
       let node = request["node"].as_str().unwrap_or("");
       let port = request["port"].as_str().unwrap_or("");
-      if let Some(data_type) = state
+      if state
         .external_ports
-        .get(&(node.to_owned(), port.to_owned()))
+        .contains_key(&(node.to_owned(), port.to_owned()))
       {
-        let conversion = state
-          .part_conversions
-          .get(node)
-          .cloned()
-          .unwrap_or(Value::Null);
-        let delta = conversion["input_mode"] == "delta";
-        let input_type = if delta {
-          "joint_delta_command@v0.2"
-        } else {
-          data_type.as_str()
-        };
-        if registry
-          .validate_data_payload(input_type, &request["payload"])
-          .is_err()
-        {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_command_payload"});
-        }
-        let base_twist = matches!(
-          data_type.as_str(),
-          "base_twist_command@v0.2" | "base_twist_hold_command@v0.2"
-        );
-        if base_twist
-          && state
-            .external_frames
-            .get(node)
-            .is_none_or(|frame| request["payload"]["frame_id"] != *frame)
-        {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_frame_mismatch"});
-        }
-        let limits = state.external_limits.get(node).unwrap_or(&Value::Null);
-        if base_twist
-          && request["payload"].get("lease_ms").is_some()
-          && request["payload"]["lease_ms"]
-            .as_u64()
-            .zip(limits["max_velocity_lease_ms"].as_u64())
-            .is_none_or(|(lease, max)| lease > max)
-        {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_lease_invalid"});
-        }
-        if (data_type == "normalized_axes_command@v0.2"
-          || (data_type == "base_motion_command@v0.1" && request["payload"].get("axes").is_some()))
-          && request["payload"]["lease_ms"]
-            .as_u64()
-            .zip(limits["max_velocity_lease_ms"].as_u64())
-            .is_none_or(|(lease, max)| lease > max)
-        {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_lease_invalid"});
-        }
-        if base_twist
-          && [
-            ("vx_m_s", "max_linear_m_s"),
-            ("vy_m_s", "max_linear_m_s"),
-            ("yaw_rate_rad_s", "max_angular_rad_s"),
-          ]
-          .iter()
-          .any(|(field, limit)| {
-            request["payload"][field]
-              .as_f64()
-              .zip(limits[limit].as_f64())
-              .is_none_or(|(value, max)| !value.is_finite() || value.abs() > max)
-          })
-        {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_limit_exceeded"});
-        }
-        if data_type == "end_effector_pose_command@v0.1" {
-          if request["payload"]["reference"] == "absolute"
-            && state
-              .external_frames
-              .get(node)
-              .is_none_or(|frame| request["payload"]["frame_id"] != *frame)
-          {
-            return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_frame_mismatch"});
-          }
-          let bounded = request["payload"]["position_m"]
-            .as_array()
-            .and_then(|position| {
-              position.iter().try_fold(0.0_f64, |norm, value| {
-                value.as_f64().map(|coordinate| norm.hypot(coordinate))
-              })
-            })
-            .zip(limits["max_end_effector_translation_m"].as_f64())
-            .is_some_and(|(distance, limit)| distance.is_finite() && distance <= limit);
-          if !bounded {
-            return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_limit_exceeded"});
-          }
-        }
-        if data_type == "joint_position_command@v0.2" {
-          let actual = request["payload"]["joint_names"].as_array();
-          let positions =
-            request["payload"][if delta { "delta_rad" } else { "position_rad" }].as_array();
-          if actual.is_none_or(|actual| {
-            actual.len() != 6
-              || positions.is_none_or(|positions| {
-                positions.len() != actual.len()
-                  || positions.iter().any(|value| {
-                    value
-                      .as_f64()
-                      .zip(limits["max_joint_position_rad"].as_f64())
-                      .is_none_or(|(number, max)| {
-                        !number.is_finite() || (!delta && number.abs() > max)
-                      })
-                  })
-              })
-              || state.external_joints.get(node).is_some_and(|declared| {
-                actual
-                  .iter()
-                  .map(|v| v.as_str().unwrap_or(""))
-                  .ne(declared.iter().map(String::as_str))
-              })
-          }) {
-            return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_joint_mismatch"});
-          }
-        }
-        let Some(node_type) = state.external_types.get(node).map(String::as_str) else {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_node_missing"});
-        };
-        let Some(command_port) = registry
-          .get(node_type)
-          .and_then(|definition| definition.inputs.iter().find(|input| input.name == port))
-        else {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_port_not_declared"});
-        };
-        let mapped = if delta {
-          Ok(Cow::Borrowed(&request["payload"]))
-        } else {
-          adapter_command_payload(node_type, command_port, &request["payload"])
-        };
-        let Ok(payload) = mapped else {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_command_mapping"});
-        };
-        let dispatcher_id = state
-          .external_part_owners
-          .get(&(node.to_owned(), port.to_owned()))
-          .map(|(id, _)| id.as_str())
-          .unwrap_or("default");
-        if let Some((id, part)) = state
-          .external_part_owners
-          .get(&(node.to_owned(), port.to_owned()))
-        {
-          if !matches_dispatcher_part(request, id, part) {
-            return json!({"schema_version":1,"core":"eos","ok":false,"error":"dispatcher_part_identity_mismatch"});
-          }
-        }
-        let Some(dispatcher) = state.external_dispatchers.get(dispatcher_id) else {
+        let (dispatcher_id, prepared) =
+          match prepare_external_command(state, registry, request, run_id, revision) {
+            Ok(prepared) => prepared,
+            Err(error) => return json!({"schema_version":1,"core":"eos","ok":false,"error":error}),
+          };
+        let Some(dispatcher) = state.external_dispatchers.get(&dispatcher_id) else {
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"dispatcher_unavailable"});
         };
-        let command_id = request["command_id"].as_str().unwrap_or("");
-        let mut body = json!({"op":"command","run_id":run_id,"revision":revision,"node":node,"port":port,"payload":payload,"conversion":conversion,"command_id":command_id,"dispatcher":format!("eos/dispatcher/parts/{dispatcher_id}"),"part_port":state.external_part_owners.get(&(node.to_owned(), port.to_owned())).map(|(_, part)| part),"stop_epoch":"0","admission_token":state.admission_token});
-        if let Some(deadline) = request.get("deadline_monotonic_ns") {
-          body["deadline_monotonic_ns"] = deadline.clone();
-        }
-        let part_port = state
-          .external_part_owners
-          .get(&(node.to_owned(), port.to_owned()))
-          .map(|(_, part)| part.as_str())
-          .unwrap_or("");
+        let command_id = prepared["command_id"].as_str().unwrap_or("");
+        let part_port = prepared["part_port"].as_str().unwrap_or("");
         let outcome = dispatcher.submit(
           command_id,
           node,
           port,
           part_port,
           &request["payload"],
-          &body,
+          &prepared["body"],
         );
         return json!({"schema_version":1,"core":"eos","ok":outcome.outcome==super::external_dispatcher::ExternalOutcome::Completed,"run_id":run_id,"revision":revision,"dispatcher":if dispatcher_id=="default" {Value::Null} else {json!(format!("eos/dispatcher/parts/{dispatcher_id}"))},"part_port":state.external_part_owners.get(&(node.to_owned(), port.to_owned())).map(|(_, part)| part.as_str()),"command_id":command_id,"outcome":outcome.outcome,"error":outcome.reason});
       }
@@ -4243,6 +4408,24 @@ fn lifecycle(
       }
       let source = emitted["node"].as_str().unwrap_or("");
       let port = emitted["receipt_port"].as_str().unwrap_or("");
+      let intent = &emitted["dispatcher_intent"];
+      if intent["protocol"] == "robot_step/1" {
+        if state
+          .native_outputs
+          .get(&(source.into(), "step_receipt".into()))
+          .map(String::as_str)
+          != Some(eos_builtin_nodes::contracts::STEP_RECEIPT_TYPE)
+        {
+          return json!({"ok":false,"error":"dispatcher_step_receipt_port_invalid"});
+        }
+        let receipt = execute_step(state, registry, intent, run_id, revision);
+        let output = json!({"node":source,"output":{"port":"step_receipt","payload":receipt}});
+        state
+          .sdk_step_receipts
+          .insert(source.into(), output.clone());
+        outputs.push(output);
+        continue;
+      }
       if state
         .native_outputs
         .get(&(source.into(), port.into()))
@@ -4251,7 +4434,6 @@ fn lifecycle(
       {
         return json!({"ok":false,"error":"dispatcher_receipt_port_invalid"});
       }
-      let intent = &emitted["dispatcher_intent"];
       let operation = if intent["op"] == "stop" {
         "stop_dispatcher"
       } else {
@@ -4523,6 +4705,7 @@ fn lifecycle(
   state.mock_socket.clear();
   state.mock_observer.clear();
   state.sdk_receipts.clear();
+  state.sdk_step_receipts.clear();
   state.sdk_dispatcher_grants.clear();
   state.cross_links.clear();
   state.status_readers.clear();
@@ -7394,6 +7577,7 @@ mod tests {
     );
     request["revision"] = json!(revision);
     state.sdk_receipts.clear();
+    state.sdk_step_receipts.clear();
     assert_eq!(
       lifecycle(
         "observe",

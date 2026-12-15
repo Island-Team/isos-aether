@@ -9,16 +9,19 @@ from jsonschema.exceptions import ValidationError
 
 from ei.core.system.owner_transport import eos_route_node
 from ei.lib.node import Node, Publisher, Reject, Runtime, shared_payload
-from ei.node.mission.command.dispatch_contract import COMMAND_CONTRACT, RECEIPT_CONTRACT
+from ei.node.cognition.model.decision import parse_decision
+from ei.node.mission.command.dispatch_contract import (
+  STEP_CONTRACT,
+  STEP_RECEIPT_CONTRACT,
+)
 from ei.node.mission.command.execute.plan import (
   command_event,
-  execute_action,
+  execute_step,
   fresh_snapshot,
   preflight_plan,
   verify_current,
 )
 from ei.node.mission.command.robot_identity import motion_id
-from ei.node.cognition.model.decision import parse_decision
 from ei.node.observation_routes import observation_routes, receipt_reader
 from ei.node.system2_store import Record, System2Store, store_for
 
@@ -45,7 +48,7 @@ def _dispatcher(snapshot: Record) -> str:
 
 class ExecuteRuntime(Node["ExecuteSettings"]):
   _direct_dispatcher: str | None = None
-  command: Publisher
+  step: Publisher
   _store: System2Store
 
   def _fresh_snapshot(
@@ -74,20 +77,11 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
     if (
       source != self._store.observation_source
       or len(outputs) != 1
-      or outputs[0][2] != "command"
-      or (outputs[0][1], outputs[0][0].split("/")[:-1])
-      not in (
-        ("command", [*pieces[:-3], "interface", "ingress"]),
-        ("request", [*pieces[:-3], "dispatcher", "parts"]),
-      )
+      or outputs[0][1:] != ("step", "step")
+      or outputs[0][0].split("/")[:-1] != [*pieces[:-3], "dispatcher", "parts"]
     ):
-      raise ValueError("execution requires one command route on the observation owner")
-    target, input_name, _ = outputs[0]
-    self._direct_dispatcher = (
-      eos_route_node(target, owner.eos_owner_instance_id)
-      if input_name == "request"
-      else None
-    )
+      raise ValueError("execution requires one step route on the observation owner")
+    self._direct_dispatcher = eos_route_node(outputs[0][0], owner.eos_owner_instance_id)
     owner.cross_inputs.setdefault((node_path, "snapshot"), set()).add(
       (source, "snapshot")
     )
@@ -105,8 +99,8 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
     self._busy = self._blocked = False
     self._used: set[str] = set()
     self._state: Record = {"state": "idle"}
-    self._receipt = shared_payload(RECEIPT_CONTRACT["id"])
-    self._command = shared_payload(COMMAND_CONTRACT["id"])
+    self._receipt = shared_payload(STEP_RECEIPT_CONTRACT["id"])
+    self._step = shared_payload(STEP_CONTRACT["id"])
 
   def on_snapshot(self, value: Record) -> None:
     if (
@@ -148,7 +142,9 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
         "goal_message_id": goal["message_id"],
         "state": "checking",
         "effect_verified": False,
+        "mission": {},
       }
+      self._publish_state()
     self.spawn(key, lambda stopped: self._run(value, snapshot, stopped))
 
   def _run(self, value: Record, snapshot: Record, stopped: threading.Event) -> None:
@@ -161,7 +157,9 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
       dispatcher = _dispatcher(snapshot)
       if self._direct_dispatcher is not None and self._direct_dispatcher != dispatcher:
         raise ValueError("snapshot Dispatcher does not match direct command route")
-      actions = decision.actions
+      if not self.settings.task_verify_effects and len(decision.steps) != 1:
+        raise ValueError("receipt-only execution requires one step per goal")
+      actions = [action for step in decision.steps for action in step.actions]
       controls = preflight_plan(snapshot, actions, self.settings.task_verify_effects)
       keys = [motion_id(key, index) for index in range(len(actions))]
       if (
@@ -170,40 +168,74 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
       ):
         raise ValueError("command identity already used or capacity exhausted")
       available = {
-        m["id"]
-        for m in snapshot["members"]
-        if m["received_age_ms"] <= self.settings.max_snapshot_age_ms
+        member["id"]
+        for member in snapshot["members"]
+        if member["received_age_ms"] <= self.settings.max_snapshot_age_ms
       }
-      for action, command_id in zip(actions, keys, strict=True):
-        control = controls[action.control_id]
-        self._command.validate(command_event(control, command_id, action.payload))
-        if not available.issuperset(control.get("prerequisites", [])):
-          raise ValueError("plan prerequisites unavailable")
-        if (
-          "lease_ms" in action.payload
-          and not 1 <= action.payload["lease_ms"] <= self.settings.max_lease_ms
-        ):
-          raise ValueError("movement lease exceeds configured bound")
+      batches: list[Record] = []
+      offset = 0
+      for index, step in enumerate(decision.steps):
+        commands = []
+        nodes = set()
+        parts = set()
+        for action in step.actions:
+          control = controls[action.control_id]
+          if control["node"] in nodes or control["part_port"] in parts:
+            raise ValueError("step targets overlapping robot parts")
+          nodes.add(control["node"])
+          parts.add(control["part_port"])
+          if not available.issuperset(control.get("prerequisites", [])):
+            raise ValueError("plan prerequisites unavailable")
+          if (
+            "lease_ms" in action.payload
+            and not 1 <= action.payload["lease_ms"] <= self.settings.max_lease_ms
+          ):
+            raise ValueError("movement lease exceeds configured bound")
+          commands.append(command_event(control, keys[offset], action.payload))
+          offset += 1
+        batch: Record = {
+          "protocol": "robot_step/1",
+          "step_id": motion_id(key, len(actions) + index),
+          "dispatcher": dispatcher,
+          "actions": commands,
+        }
+        self._step.validate(batch)
+        batches.append(batch)
       self._used.update(keys)
       self._robot_id = snapshot["robot_id"]
       self._dispatcher = dispatcher
       self._observe = self._reader(dispatcher)
-      for index, action in enumerate(actions):
+      self._state["plan"] = {
+        "id": key,
+        "step_count": len(batches),
+        "completed_steps": 0,
+      }
+      for index, (step, batch) in enumerate(zip(decision.steps, batches, strict=True)):
+        self._state["state"] = "checking"
+        self._state.pop("command_outcome", None)
+        self._state["step"] = {
+          "index": index + 1,
+          "id": batch["step_id"],
+          "actions": [
+            {
+              "action_id": command["event_id"],
+              "control_id": action.control_id,
+              "part_port": command["part_port"],
+            }
+            for action, command in zip(step.actions, batch["actions"], strict=True)
+          ],
+        }
+        self._publish_state()
         current = self._fresh_snapshot(None, stopped)
-        if index == 0:
-          available = {m["id"] for m in current["members"]}
-          for pending in actions[1:]:
-            if not available.issuperset(
-              controls[pending.control_id].get("prerequisites", [])
-            ):
-              raise ValueError("plan prerequisites expired")
-            verify_current(
-              snapshot, current, controls[pending.control_id], pending, initial=True
-            )
-        verify_current(
-          snapshot, current, controls[action.control_id], action, initial=index == 0
-        )
-        execute_action(self, action, current, keys[index], stopped, self._submit)
+        pending = actions if index == 0 else step.actions
+        available = {member["id"] for member in current["members"]}
+        for action in pending:
+          control = controls[action.control_id]
+          if not available.issuperset(control.get("prerequisites", [])):
+            raise ValueError("plan prerequisites expired")
+          verify_current(snapshot, current, control, action, initial=index == 0)
+        execute_step(self, step.actions, current, batch, stopped)
+        self._state["plan"]["completed_steps"] += 1
       verified = self.settings.task_verify_effects
       self._state.update(
         state="task_completed" if verified else "accepted", effect_verified=verified
@@ -217,31 +249,20 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
       ValidationError,
     ) as error:
       cancelled = stopped.is_set() or self._cancel.is_set()
-      self._blocked = "command_outcome" in self._state
+      self._blocked = (
+        "command_outcome" in self._state
+        or self._state.get("plan", {}).get("completed_steps", 0) > 0
+      )
       self._state.update(
         state="cancelled" if cancelled else "failed", error=str(error)[:256]
       )
     finally:
       with self._guard:
-        self._store.put_execution(
-          {
-            name: self._state[name]
-            for name in (
-              "request_id",
-              "goal_message_id",
-              "state",
-              "action_history",
-              "effect_verified",
-              "command_outcome",
-              "error",
-            )
-            if name in self._state
-          }
-        )
+        self._publish_state()
         self._busy = False
 
-  def _submit(self, control: Record, key: str, payload: Record) -> None:
-    self.command.publish(command_event(control, key, payload))
+  def _publish_state(self) -> None:
+    self._store.put_execution(self._state)
 
   def _read_receipt(self) -> Record | None:
     receipt = self._observe()

@@ -1,33 +1,92 @@
-# EI gateway link
+# Link
 
-[中文][doc:node.ei-bridge.link:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > EI gateway link
+[中文][doc:node.ei-bridge.link:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] | [`gateway`](../../../../../ei/node/cognition/link/gateway.py)
 
-**Node declarations** [`gateway`](../../../../../ei/node/cognition/link/gateway.py)
-
-The gateway link lets explicit callers exchange EOS records through EI’s local Bridge interface. The caller supplies the record to carry.
+The built-in `ei.cognition.link.gateway@v0.2` forwards explicitly supplied EOS records through EI’s local Bridge.
 
 <a id="bridge_link"></a><a id="bridge_link--bridge--link"></a><a id="bridge--link"></a><a id="bridge_link--gateway"></a><a id="gateway"></a><a id="bridge_link--eibridgelinkgatewayv02"></a><a id="eibridgelinkgatewayv02"></a>
 
-## ei.cognition.link.gateway@v0.2
+## Ports
 
-Gateway forwards explicitly supplied EOS resource, health and operation-result records. It does not poll EOS or create another graph route.
+Ports use in-process events. The enclosing EI owner handles endpoint and proposal admission. The gateway forwards owner-injected resource, result and health records without polling EOS.
 
-**Ports:**
+**`gateway`**, input, owner-injected, `gateway_endpoint@v0.2`\
+Declares the endpoint configuration handled by the owner.
 
-| Direction | Port | Data type | Carrier / delivery | Connection constraint |
-| --- | --- | --- | --- | --- |
-| Input | `gateway` | `gateway_endpoint@v0.2` | `in_process` / `event` | optional; `one` |
-| Input | `proposal` | `primitive_proposal@v0.2` | `in_process` / `event` | optional; `one` |
-| Output | `discovery` | `discovery_result@v0.2` | `in_process` / `event` | optional; `one` |
-| Output | `resource` | `resource_bundle@v0.2` | `in_process` / `event` | optional; `one` |
-| Output | `result` | `operation_result@v0.2` | `in_process` / `event` | optional; `one` |
-| Output | `health` | `health_update@v0.2` | `in_process` / `event` | optional; `one` |
+**`proposal`**, input, owner-injected, `primitive_proposal@v0.2`\
+Declares the typed proposal handled by the owner.
 
-Brief schema: `health_update@v0.2`, `resource_bundle@v0.2` currently require a JSON object only, `json_v1` / `application/json`, at most 65,536 bytes.
+**`discovery`**, output, optional connection, `discovery_result@v0.2`\
+Declares discovery records. The local gateway handlers publish resource, result and health records.
 
-Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
+**`resource`**, output, optional connection, `resource_bundle@v0.2`\
+Forwards an admitted resource descriptor record.
 
-## Configuration reference
+**`result`**, output, optional connection, `operation_result@v0.2`\
+Forwards admitted operation feedback.
+
+**`health`**, output, optional connection, `health_update@v0.2`\
+Forwards an admitted backend health update.
+
+## Types
+
+The linked contracts own JSON serialization. The examples use protobuf text notation for the corresponding fields.
+
+**`gateway`**, `gateway_endpoint@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+alias: "robot1"
+```
+
+**`proposal`**, `primitive_proposal@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+action_id: "action-1"
+```
+
+**`discovery`**, `discovery_result@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+owner: "eos"
+```
+
+**`resource`**, `resource_bundle@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+owner: "eos"
+run_id: "run-1"
+source_time: "2026-12-15T09:00:00+08:00"
+```
+
+**`result`**, `operation_result@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+owner: "eos"
+run_id: "run-1"
+source_time: "2026-12-15T09:00:00+08:00"
+```
+
+**`health`**, `health_update@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+owner: "eos"
+run_id: "run-1"
+source_time: "2026-12-15T09:00:00+08:00"
+```
+
+The owner applies its own domain checks to configuration and proposals. Forwarded EOS record examples use a fixed clock and run.
+
+## Limits and safety
+
+Stop closes input and clears retained health state.
+
+**`gateway` and `proposal`**. Owner admission governs these values and any resulting capability or operation.
+
+**`discovery`**. The local forwarding handlers do not perform discovery.
+
+**`resource`, `result`, and `health`**. Each forwarded record must identify EOS as its owner and match the active run. The gateway rejects an absent, invalid or offset-free source time, timestamps more than 300 seconds old or more than one second ahead, and JSON exceeding 65,536 bytes.
+
+### Settings
 
 **`ei.cognition.link.gateway@v0.2`**
 
@@ -38,6 +97,10 @@ Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.link.gateway@v0.2:settings:end -->
+
+## Links and verification
+
+Check owner call admission and validation against the [EI direct-call SDK][doc:sdk.ei.worker.direct-stage-calls].
 
 <!-- doc-links:start -->
 [doc:node.ei-bridge.link:zh]: <../../../../../docs_cn/specs/node/ei/cognition/link_cn.md>

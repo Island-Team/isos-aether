@@ -8,13 +8,23 @@ Cognition combines admitted observations, Mission state, and retained evidence i
 
 ## Environment configuration
 
-The [Observations and Environment nodes][doc:nodes.ei.cognition.context] use the graph’s authored pool sources. The EI owner binds the Run-local `system2_state_v1` store to a single Environment instance through the configured upstream links. History and execution status are read during assembly. Model results travel to Mission and Bridge, with no return edge to either Context node.
+The [Observations and Environment nodes][doc:nodes.ei.cognition.context] use the graph’s authored pool sources. The EI owner binds the Run-local `system2_state_v1` store to a single Environment instance through the configured upstream links. During assembly, Environment reads one snapshot of the current Mission projection and recent goals. Mission updates the store through the owner dependency, so the graph needs no feedback edge into Context.
 
-Node inspection reports `owner_dependency_v1:system2_state_v1` for consumers of this state. This dependency grants no execution authority. Each Environment reserves one explicit request until inference completes. The store retains up to 16 user messages (first 512 characters each), the latest two sets of request evidence for single use by Execute, and the latest history and execution status. Stop clears the store.
+Node inspection reports `owner_dependency_v1:system2_state_v1` for consumers of this state. This dependency grants no execution authority. Each Environment reserves one explicit request until inference completes. The store retains the latest two sets of request evidence for single use by Execute. Goal history retains up to 16 entries in acceptance order, with the first 512 characters of each operator goal and any corresponding model reply. Each entry includes its goal ID and latest state. Stop clears the store.
 
 Edit [prompt.md](../../../../config/prompt.md) in the selected EI configuration directory. Apply captures its exact UTF-8 bytes (up to 1 MiB). At Run initialization the EI owner reads the applied file once, validates it and shares an immutable Environment template across built-ins. Invalid or missing blocks prevent startup. Apply and launch again to use changes.
 
-The `Environment` section defines the System 2 model input. For explicit text requests the first system message combines `Task`, `Verify` and `Limits` in document order. With no pending text, `Observe` asks for a short description without commands. The `history` record includes available conversation history and execution status.
+The `Environment` section defines the System 2 model input. For explicit text requests the first system message combines `Task`, `Verify` and `Limits` in document order. With no pending text, `Observe` asks for a short description without commands. The `history` record carries the empty reserved `mission`, the latest `current_plan` and `current_step`, command completion and verification status when available, and the bounded `goal_history`. Steps list action identities, parts and actuator delivery outcomes as they become available. Raw command payloads and the detailed execution ledger stay in the owning evidence and execution state. The plan and step are null before execution starts. A settled step remains visible until another plan replaces it. A change to this Mission projection can refresh an observation request even when the hardware snapshot is unchanged.
+
+A model can see the active step and its part while earlier goals remain available for follow-up.
+
+```text
+mission={}
+current_plan={id="goal-4",step_count=2,completed_steps=0}
+current_step={index=1,id="first",actions=[{action_id="action-1",control_id="lift",part_port="body"}]}
+execution={request_id="goal-4",state="executing"}
+goal_history=[{goal_id="goal-4",goal="Raise the lift",status="executing"}]
+```
 
 The `Messages` list orders the remaining records. Keep the stable capabilities first and the high-rate observations last. The middle two entries can trade places. Each key appears exactly once. The owner supplies complete records as literal values, so text inside a record cannot add another template slot.
 

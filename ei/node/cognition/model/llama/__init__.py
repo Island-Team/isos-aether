@@ -71,6 +71,14 @@ class GraphInference(GraphRuntime[GraphSettings]):
       "text", shared_payload("text_message@v0.1"), contract=TEXT_CONTRACT
     )
 
+    self.speech = setup.output(
+      "speech",
+      shared_payload("text_message@v0.1"),
+      transport="unix_socket",
+      contract={"owner": "shared", "id": "speech-text", "version": "1"},
+    )
+    setup.route("speech", "eos.hardware.speech.speak@v0.2", "text", owner_delivery=True)
+
     self.result = setup.output(
       "result",
       shared_payload("model_result@v0.2"),

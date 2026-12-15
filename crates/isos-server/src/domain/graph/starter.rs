@@ -287,8 +287,8 @@ mod tests {
     assert!(!nodes.contains_key("eos/primary/interface/ingress/command"));
     assert!(!nodes.contains_key("ei/cognition/model/parse"));
     assert_eq!(
-      nodes["eos/primary/dispatcher/parts/control"]["inputs"]["request"],
-      json!({"node":"ei/mission/command/execute","output":"command"})
+      nodes["eos/primary/dispatcher/parts/control"]["inputs"]["step"],
+      json!({"node":"ei/mission/command/execute","output":"step"})
     );
     for part in nodes["eos/primary/dispatcher/parts/control"]["settings"]["parts"]
       .as_array()

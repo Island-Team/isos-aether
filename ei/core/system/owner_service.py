@@ -958,7 +958,6 @@ class _Handler(socketserver.StreamRequestHandler):
       "/v1/debug-read",
       "/v1/debug-pub",
       "/v1/model-monitor",
-      "/v1/text-monitor",
       "/v1/text-input",
     }:
       return self._reply(404, {"error": "not_found"})
@@ -1048,10 +1047,6 @@ class _Handler(socketserver.StreamRequestHandler):
       from ei.node.cognition.context.environment import text_input
 
       return text_input(request, self.server)
-    if op == "text-monitor":
-      from ei.node.cognition.output.speak import owner_snapshot as text_snapshot
-
-      return text_snapshot(request, self.server)
     if op == "model-monitor":
       from ei.node.system.transfer.model_monitor import owner_snapshot
 

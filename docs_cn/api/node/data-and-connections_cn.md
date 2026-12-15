@@ -20,7 +20,7 @@
 
 EOS 可执行软件端点可声明 `eos_sdk_sync_v1`。EOS 目录为原生 v1 或编译 SDK 工厂支持的内部软件实现生成精确兼容的本地事件路由，要求载荷身份、协议契约、载体和数据类别均一致。该能力不授予硬件/Dispatcher 命令投递或跨所有者桥接，也不声明图 FIFO 宿主；其他 EOS 载体保留当前路由及资源要求。参见 [EOS 节点编写][doc:sdk.eos]。
 
-输入绑定接受来源对象、来源数组，或通过 `sources` 包装这两种形式。端口使用运行时实测速率。要调整来源的调度频率，请配置节点声明的设置，例如原生视觉来源的 `settings.capture_frequency_hz`。没有声明该设置的节点类型使用 `node.adapter.settings.frequency_hz`，取值范围为 `(0, 1000]` Hz。
+输入绑定接受来源对象、来源数组，或通过 `sources` 包装这两种形式。端口速率是当前运行的观测数据。有实测数据时，Workbench 可分别在连线两端显示输出的发布速率和输入的投递速率。图准入及启动无须声明端口速率。要调整来源的调度频率，请配置节点声明的设置，例如原生视觉来源的 `settings.capture_frequency_hz`。没有声明该设置的节点类型使用 `node.adapter.settings.frequency_hz`，取值范围为 `(0, 1000]` Hz。
 
 <a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a>
 

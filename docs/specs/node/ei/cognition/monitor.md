@@ -1,40 +1,91 @@
-# EI bridge monitors
+# Monitor
 
-[中文][doc:node.ei-bridge.monitor:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > EI bridge monitors
+[中文][doc:node.ei-bridge.monitor:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] | [`arm_status`](../../../../../ei/node/cognition/monitor/arm_status.py), [`health`](../../../../../ei/node/cognition/monitor/health.py)
 
-**Node declarations** [`arm_status`](../../../../../ei/node/cognition/monitor/arm_status.py), [`health`](../../../../../ei/node/cognition/monitor/health.py)
+The built-in `ei.cognition.monitor.arm_status@v0.2` forwards explicitly supplied arm samples within EI. `ei.cognition.monitor.health@v0.2` wraps backend health updates as read-only status.
 
-EI Bridge monitors expose arm observations and health status through read-only interfaces. Use the monitor that matches the observation or status the consumer needs.
+<a id="bridge_monitor"></a><a id="bridge_monitor--bridge--monitor"></a><a id="bridge--monitor"></a><a id="bridge_monitor--arm-status"></a><a id="bridge_monitor--eibridgemonitorarmstatusv02"></a><a id="eibridgemonitorarm_statusv02"></a><a id="bridge_monitor--health"></a><a id="health"></a><a id="bridge_monitor--eibridgemonitorhealthv02"></a><a id="eibridgemonitorhealthv02"></a>
 
-<a id="bridge_monitor"></a><a id="bridge_monitor--bridge--monitor"></a><a id="bridge--monitor"></a><a id="bridge_monitor--arm-status"></a><a id="bridge_monitor--eibridgemonitorarmstatusv02"></a><a id="eibridgemonitorarm_statusv02"></a>
+## Ports
 
-## ei.cognition.monitor.arm_status@v0.2
+Both nodes use in-process events. Outputs follow corresponding inputs. The arm monitor has no direct UI route or EOS polling loop.
 
-Forwards explicitly supplied arm observations within EI; it neither polls EOS nor provides an EI→IsOS UI route.
+**`observation`** on `arm_status`, input, required connection, `arm_monitor_state@v0.2`\
+Receives one arm observation.
 
-**Ports:**
+**`health`** on `health`, input, optional connection, `health_update@v0.2`\
+Receives a backend health record.
 
-| Direction | Port | Data type | Carrier / delivery | Connection constraint |
-| --- | --- | --- | --- | --- |
-| Input | `observation` | `arm_monitor_state@v0.2` | `in_process` / `event` | required; `one` |
-| Output | `observation` | `arm_monitor_state@v0.2` | `in_process` / `event` | optional; `one` |
+**`observation`** on `arm_status`, output, optional connection, `arm_monitor_state@v0.2`\
+Forwards the supplied arm observation unchanged.
 
-<a id="bridge_monitor--health"></a><a id="health"></a><a id="bridge_monitor--eibridgemonitorhealthv02"></a><a id="eibridgemonitorhealthv02"></a>
+**`status`** on `health`, output, optional connection, `health_status@v0.2`\
+Publishes a read-only status with the supplied record under `detail`.
 
-## ei.cognition.monitor.health@v0.2
+## Types
 
-Turns health updates into read-only status.
+The linked contracts own JSON serialization. The examples use protobuf text notation for the corresponding fields.
 
-**Ports:**
+**`observation`** on `arm_status`, `arm_monitor_state@v0.2`. [EOS arm observation contract][doc:types.hardware.armmonitorstatev02]
 
-| Direction | Port | Data type | Carrier / delivery | Connection constraint |
-| --- | --- | --- | --- | --- |
-| Input | `health` | `health_update@v0.2` | `in_process` / `event` | optional; `one` |
-| Output | `status` | `health_status@v0.2` | `in_process` / `event` | optional; `one` |
+```textproto
+run_id: "run_1"
+revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+source_node: "eos/hardware/mock/arm_observer"
+sequence: 1
+sampled_at_monotonic_ns: 1000000000
+joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+joint_positions_rad: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+state: "ready"
+reason_code: null
+```
 
-Brief schema: `health_update@v0.2` currently require a JSON object only, `json_v1` / `application/json`, at most 65,536 bytes.
+**`health`** on `health`, `health_update@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
 
-## Configuration reference
+```textproto
+owner: "eos"
+run_id: "run-1"
+source_time: "2026-12-15T09:00:00+08:00"
+```
+
+**`observation`** on `arm_status`, `arm_monitor_state@v0.2`. [EOS arm observation contract][doc:types.hardware.armmonitorstatev02]
+
+```textproto
+run_id: "run_1"
+revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+source_node: "eos/hardware/mock/arm_observer"
+sequence: 1
+sampled_at_monotonic_ns: 1000000000
+joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+joint_positions_rad: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+state: "ready"
+reason_code: null
+```
+
+**`status`** on `health`, `health_status@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+health: "ok"
+detail {
+  owner: "eos"
+  run_id: "run-1"
+  source_time: "2026-12-15T09:00:00+08:00"
+}
+```
+
+## Limits and safety
+
+Stop fences publication and clears local retained health state.
+
+**`observation` input**. The registered arm observation contract defines sample timing, state and unavailable positions.
+
+**`health` input**. The JSON object has a 65,536-byte encoded ceiling.
+
+**`observation` output**. A disconnected input produces no update.
+
+**`status` output**. The registered status descriptor bounds the encoded wrapper independently.
+
+### Settings
 
 **`ei.cognition.monitor.arm_status@v0.2`**
 
@@ -56,8 +107,13 @@ Brief schema: `health_update@v0.2` currently require a JSON object only, `json_v
 
 <!-- ei-node:ei.cognition.monitor.health@v0.2:settings:end -->
 
+## Links and verification
+
+Verify health update and status shapes in the payload catalog above.
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.monitor:zh]: <../../../../../docs_cn/specs/node/ei/cognition/monitor_cn.md>
 [doc:nodes.ei.bridge]: <../composition.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-armmonitorstatev02>
 <!-- doc-links:end -->

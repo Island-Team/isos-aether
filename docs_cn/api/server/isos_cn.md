@@ -252,6 +252,10 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`、`
 
 返回单份草稿的 `data:{name,revision,graph}`。名称包含 1–48 个 ASCII 字母、数字、连字符或下划线。名称不存在时返回 404，图格式不受支持时返回 422。
 
+### PUT /api/isos/v1/graph-pool/{name}
+
+提交 `{"schema_version":"0.1.0","revision":<已保存修订>,"graph":<平面草稿>}`。创建草稿时使用空修订。管理器校验可编辑的图结构，并在持有管理器锁期间原子保存。返回与 GET 相同的 `data:{name,revision,graph}`。修订过期返回 409，且不覆盖文件。不支持的 API 模式版本返回 400。结构无效、文件不安全或草稿超过 1 MiB 时拒绝请求。草稿可以包含 Apply 无法通过的连线或设置。保存不执行所有者或软件包准入，并保留部署绑定及已准备的代次。
+
 <a id="http_graph_pool--put-apiisosv1graph-poolname"></a><a id="graph-layout"></a><a id="doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout"></a>
 
 ### GET /api/isos/v1/graph-pool/{name}/layout
@@ -985,7 +989,7 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 活动运行使用旧版保存修订时，接口返回 `graph_fence_stale`（409）。IsosUI 保持监视为空，直到旧运行停止或恢复并运行已保存的图。
 
-`GET /api/isos/v1/monitor/text` 返回 `{run_id,revision,monitors}`。每个已准入的 [文本监控节点][doc:node.isos-ui.text] 对应 `{monitor_path,source_path,messages}`，`monitor_path` 指向 `hear_text` 节点，`source_path` 指向 EI 对话桥。图中 `speak_text → text` 只传递字符串。轮询响应中的 `messages` 为 `text_message@v0.1` 数组，包含来源和消息 ID，便于客户端去重。归属方不可用或回复过期时为 `null`。运行不可用或修订过期时拒绝读取。
+`GET /api/isos/v1/monitor/text` 返回 `{run_id,revision,monitors}`。每个已准入的 [文本监控节点][doc:node.isos-ui.text] 对应 `{monitor_path,source_path,messages}`，`monitor_path` 指向 `hear_text` 节点，`source_path` 指向 EOS Speak。图中 `speak_text → text` 只传递字符串。轮询响应中的 `messages` 为 `text_message@v0.1` 数组，包含来源和消息 ID，便于客户端去重。归属方不可用或回复过期时为 `null`。运行不可用或修订过期时拒绝读取。
 
 `GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接或经一个 [Parse 桥][doc:nodes.ei.bridge.command] 接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
 

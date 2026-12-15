@@ -1,46 +1,72 @@
 <a id="isos-monitors-and-camera-control"></a>
 
-# Monitor cameras and model results in IsOS
+# Monitor
 
-[中文][doc:nodes.isos.ui.monitor:zh] | [IsOS UI nodes][doc:node.isos-ui] > Monitor cameras and model results in IsOS
-
-**Node declarations** [`camera`](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs)
-
-Use camera and model monitors to display outputs from an applied graph. The camera monitor also publishes view changes when its control output connects to an admitted virtual-camera controller.
-
-For text alone, use [text monitor mode][doc:node.isos-ui.text].
+[中文][doc:nodes.isos.ui.monitor:zh] | [IsOS UI nodes][doc:node.isos-ui] | [Camera implementation](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs)
 
 <a id="isos-monitor-camera"></a>
 
-## IsOS Monitor camera
-
-`isos.ui.monitor.camera@v0.2` is an IsOS-owned camera monitor at `isos/ui/monitor/<id>`. Its optional `frame` input connects to a typed EOS Vision Pool export, or to a compatible camera that supplies frames only. Its optional `control` output connects directly to a separate MuJoCo Camera Control node. When both ports are connected, they must select the same camera through the same EOS instance and simulator service. Apply rejects an invalid connected route. Either port can stay unwired.
+The Workbench node `isos.ui.monitor.camera@v0.2` at `isos/ui/monitor/<id>` displays frames from a compatible EOS camera or typed Vision Pool export. It can send view requests to the separate MuJoCo Camera Control node.
 
 <a id="vision"></a><a id="vision--vision-group-interface"></a><a id="camera-monitor-interface"></a><a id="ports-brief-schema-and-defaults"></a>
-**Ports, brief schema and defaults:**
 
-| Direction / port | Data type | Carrier / delivery | Cardinality | Timing / default |
-| --- | --- | --- | --- | --- |
-| Input `frame` | `image_frame@v0.2` | `unix_socket` / `stream` | `one`, optional | Follows the selected camera stream. |
-| Output `control` | `camera_control@v0.1` | `unix_socket` / `event` | `one`, optional | Emits admitted session and pose requests. |
+## Ports
 
-The brief payload is an image-frame envelope containing source identity, sample timing/sequence, dimensions, encoding and the selected frame representation; the [camera schema][doc:types.hardware.imageframev02] defines exact fields and byte constraints. The `encoding` setting defaults to `any`, accepting JPEG or packed RGB8 bytes. Set it to `jpeg` or `rgb8` to require that encoding. Apply rejects a conflicting explicit camera setting. A mismatched frame ends the subscription. Protocol `eos/camera-flow-to-isos/1` has data class `image`. The [node source](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs) declares the port.
+Either direction can work independently. If both ports are wired, they must select the same camera through the same EOS instance and simulator service. Apply rejects invalid routes. Both ports use `unix_socket`.
 
-The camera node interface owns the `image_frame@v0.2` schema and example.
+**`frame`**, input, optional connection, `image_frame@v0.2`\
+Receives a stream on `eos/camera-flow-to-isos/1` from the selected image source.
 
-The [Monitor design][doc:design.isos.ui.webui] describes the camera canvas and floating data panels.
+**`control`**, output, optional connection, `camera_control@v0.1`\
+Sends admitted virtual camera session and pose requests as events. Fixed cameras are read-only.
+
+## Types
+
+The registered datatypes define JSON encoding. The examples use illustrative protobuf text notation. Binary Vision framing belongs to the server contract.
+
+**`frame`**, EOS `image_frame@v0.2`. The source stamp retains the original clock domain. RGB8 bytes are packed and the JSON field is base64 text. [Camera payload contract][doc:types.hardware.imageframev02]
+
+```textproto
+sample {
+  source_time_ns: 1000000000
+  clock: "monotonic"
+  sequence: 7
+  frame_id: "camera_optical"
+}
+width_px: 2
+height_px: 2
+encoding: "rgb8"
+data: "AAAAAAAAAAAAAAAA"
+```
+
+**`control`**, IsOS `camera_control@v0.1`. Pose requests include three world coordinates in metres, yaw and pitch in degrees. [Control schema](../../../../../contract/foundation/schemas/node/camera_control.v0.1.schema.json)
+
+```textproto
+operation: "pose"
+session_id: "view-1"
+sequence: 1
+position: [0.4, 0, 0.5]
+yaw_deg: 0
+pitch_deg: -15
+```
+
+## Limits and safety
+
+Each subscription binds the active run, applied revision, monitor, transfer and source paths. Stop or a changed binding invalidates the stream.
+
+**`frame`**. The source sets the stream cadence. A frame whose encoding conflicts with the monitor setting ends the subscription. Frame representation and byte checks follow the exact camera payload and transport contracts.
 
 <a id="doc-nodes-isos-ui-monitor-camera-control-source"></a>
 
-The control output uses the bounded [camera control service][doc:interfaces.server.isos.post-apiisosv1visioncontrol]. Fixed cameras remain read-only; this service adds no actuator grant.
+**`control`**. The service checks the selected virtual camera session and grants only view control. EOS rejects new pose requests above the 30 Hz admission ceiling with `camera_rate_limited`; release bypasses that ceiling. Incompatible or unadmitted bindings cannot control a camera. [Camera control service][doc:interfaces.server.isos.post-apiisosv1visioncontrol]
 
-The workbench lifecycle is internal (`isos.ui.node.v1`, adapter `isos-workbench`). This node controls the virtual view only. Binary transport framing and subscription deadlines belong to the [server contract][doc:interfaces.server.isos].
+The `encoding` setting defaults to `any` and accepts JPEG or packed RGB8. Set `jpeg` or `rgb8` to require that encoding. Apply rejects a conflicting explicit camera setting. The node uses the internal `isos.ui.node.v1` Workbench lifecycle.
 
-A subscription is bound to one active monitor path, run ID, saved revision, transfer path, and source path. Stop or any changed binding invalidates the stream. The Vision server contract defines the text subscription and binary frame envelope.
+## Links and verification
 
-## Detailed references
+Check binary framing, subscription deadlines and run fences against the Vision routes. [IsOS server contract][doc:interfaces.server.isos]
 
-- [Model monitor node][doc:node.isos-ui.model]
+See Workbench rendering and the other monitor groups. [Workbench design][doc:design.isos.ui.webui], [Model][doc:node.isos-ui.model], [Text][doc:node.isos-ui.text]
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench.md>

@@ -28,8 +28,22 @@ fn idl_valid(validator: &jsonschema::Validator, value: &Value) -> Result<()> {
   Ok(())
 }
 
+// Keep the pinned IDL and exact installed declaration bytes intact.
+pub(crate) fn strip_legacy_port_rates(definition: &mut Value) {
+  for direction in ["inputs", "outputs"] {
+    if let Some(ports) = definition.get_mut(direction).and_then(Value::as_array_mut) {
+      for port in ports.iter_mut().filter_map(Value::as_object_mut) {
+        port.remove("frequency_hz");
+        port.remove("max_rate_hz");
+      }
+    }
+  }
+}
+
 pub fn validate_type_idl(value: &Value) -> Result<()> {
-  idl_valid(&TYPE_SCHEMA, value)
+  let mut projected = value.clone();
+  strip_legacy_port_rates(&mut projected);
+  idl_valid(&TYPE_SCHEMA, &projected)
 }
 
 fn nonempty(value: &Value) -> bool {
@@ -320,7 +334,7 @@ pub fn validate_type(node: &Value) -> Result<()> {
       let name = port["name"].as_str().unwrap_or("");
       ensure!(
         port.get("expected_rate_hz").is_none(),
-        "{id}.{name}: expected_rate_hz was replaced by frequency_hz; migrate the package declaration"
+        "{id}.{name}: expected_rate_hz is unsupported; remove it from the package declaration"
       );
       ensure!(
         !name.is_empty() && names.insert(name),
@@ -380,18 +394,6 @@ pub fn validate_type(node: &Value) -> Result<()> {
         matches!(cardinality, "one" | "many"),
         "{id}.{name}: invalid cardinality"
       );
-      if let Some(rate) = port.get("frequency_hz") {
-        ensure!(
-          rate.as_f64().is_some_and(|n| n.is_finite() && n > 0.0),
-          "{id}.{name}: frequency_hz must be positive"
-        );
-      }
-      if let Some(rate) = port.get("max_rate_hz") {
-        ensure!(
-          rate.as_f64().is_some_and(|n| n.is_finite() && n > 0.0),
-          "{id}.{name}: max_rate_hz must be positive"
-        );
-      }
     }
   }
   if let Some(bridge) = node.get("bridge") {
@@ -616,20 +618,22 @@ mod tests {
         {"name":"enabled","data_type":"boolean","required":false,"description":"Armed"},
         {"name":"axes","data_type":"array","required":false,"description":"Axes"},
         {"name":"metadata","data_type":"object","required":false,"description":"Metadata"}],
-      "inputs":[],"outputs":[{"name":"event","data_type":"key_state","transport":"unix_socket","delivery_mode":"stream","cardinality":"one","required":true,"description":"Input event","max_rate_hz":20.0,"contract":{"owner":"isos","id":"key-state","version":"1.0"}}]});
+      "inputs":[],"outputs":[{"name":"event","data_type":"key_state","transport":"unix_socket","delivery_mode":"stream","cardinality":"one","required":true,"description":"Input event","contract":{"owner":"isos","id":"key-state","version":"1.0"}}]});
     validate_type(&definition).unwrap();
     let mut frequency = definition.clone();
-    frequency["outputs"][0]["frequency_hz"] = json!(30.0);
-    validate_type(&frequency).unwrap();
     frequency["outputs"][0]["frequency_hz"] = json!(0.0);
-    assert!(validate_type(&frequency).is_err());
+    frequency["outputs"][0]["max_rate_hz"] = json!(-1.0);
+    validate_type(&frequency).unwrap();
+    assert_eq!(frequency["outputs"][0]["frequency_hz"], json!(0.0));
+    strip_legacy_port_rates(&mut frequency);
+    assert_eq!(frequency, definition);
     let mut legacy = definition.clone();
     legacy["outputs"][0]["expected_rate_hz"] = json!(30.0);
     assert!(
       validate_type(&legacy)
         .unwrap_err()
         .to_string()
-        .contains("replaced by frequency_hz")
+        .contains("expected_rate_hz is unsupported")
     );
     validate_instance_settings(
       &json!({"settings":{"key":"w","speed":0.4,"enabled":true,"axes":[],"metadata":{}}}),

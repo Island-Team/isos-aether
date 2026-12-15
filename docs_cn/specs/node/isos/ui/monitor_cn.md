@@ -1,46 +1,72 @@
 <a id="isos-监视与相机控制"></a>
 
-# 在 IsOS 中监看相机画面与模型结果
+# 监控
 
-[English][doc:nodes.isos.ui.monitor:en] | [IsOS UI 节点][doc:node.isos-ui] > 在 IsOS 中监看相机画面与模型结果
-
-**节点声明** [`camera`](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs)
-
-相机和模型监控节点显示已应用图的输出。选定的虚拟相机通过控制准入后，相机控制源才发布视角变化。
-
-仅需文本时，请使用[文本监控模式][doc:node.isos-ui.text]。
+[English][doc:nodes.isos.ui.monitor:en] | [IsOS UI 节点][doc:node.isos-ui] | [相机实现](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs)
 
 <a id="isos-monitor-相机"></a>
 
-## IsOS Monitor 相机
-
-`isos.ui.monitor.camera@v0.2` 是 `isos/ui/monitor/<id>` 路径下由 IsOS 拥有的相机监视节点。可选的 `frame` 输入连接 EOS Vision 池的类型化导出，也可直连只提供画面的兼容相机。可选的 `control` 输出直接连接独立的 MuJoCo 相机控制节点。两个端口同时连接时，必须在同一 EOS 实例和仿真服务中选择同一相机。Apply 会拒绝无效接线。两个端口均可不接线。
+Workbench 节点 `isos.ui.monitor.camera@v0.2` 位于 `isos/ui/monitor/<id>`，显示来自兼容 EOS 相机或类型化 Vision 池导出的画面，并可向独立的 MuJoCo 相机控制节点发送视角请求。
 
 <a id="vision"></a><a id="vision--视觉分组接口"></a><a id="视觉分组接口"></a><a id="端口简要模式与默认值"></a>
-**端口与默认值：**
 
-| 方向／端口 | 数据类型 | 载体／传递 | 基数 | 时序／默认值 |
-| --- | --- | --- | --- | --- |
-| 输入 `frame` | `image_frame@v0.2` | `unix_socket` / `stream` | `one`，可选 | 随所选相机流更新。 |
-| 输出 `control` | `camera_control@v0.1` | `unix_socket` / `event` | `one`，可选 | 发送准入的会话和视角请求。 |
+## 端口
 
-简要载荷是包含来源身份、采样时间／序列、尺寸、编码与所选帧表示的图像帧信封；[相机模式][doc:types.hardware.imageframev02]定义精确字段和字节约束。`encoding` 设置默认为 `any`，接受 JPEG 或紧密排列的 RGB8 字节。将其设为 `jpeg` 或 `rgb8` 可要求特定编码。Apply 拒绝冲突的显式相机设置，编码不匹配的帧会结束订阅。协议 `eos/camera-flow-to-isos/1` 的数据类为 `image`。[节点源码](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs)声明端口。
+两个方向可独立工作。如果两个端口都接线，须通过同一个 EOS 实例和仿真服务选择同一台相机。Apply 拒绝无效路由。两个端口均使用 `unix_socket`。
 
-相机节点接口定义 `image_frame@v0.2` 的模式与示例。
+**`frame`**，输入，可选连接，`image_frame@v0.2`\
+通过 `eos/camera-flow-to-isos/1` 接收选定图像源的流。
 
-[Monitor 设计][doc:design.isos.ui.webui]说明相机画布与浮动数据面板。
+**`control`**，输出，可选连接，`camera_control@v0.1`\
+以事件发送已准入的虚拟相机会话及位姿请求。固定相机保持只读。
+
+## 类型
+
+注册数据类型定义 JSON 编码。示例使用 protobuf 文本记法展示字段。Vision 二进制分帧由服务端契约定义。
+
+**`frame`**，EOS 类型 `image_frame@v0.2`。采样时间戳保留原始时钟域。RGB8 字节紧密排列，JSON 字段使用 base64 文本。[相机载荷契约][doc:types.hardware.imageframev02]
+
+```textproto
+sample {
+  source_time_ns: 1000000000
+  clock: "monotonic"
+  sequence: 7
+  frame_id: "camera_optical"
+}
+width_px: 2
+height_px: 2
+encoding: "rgb8"
+data: "AAAAAAAAAAAAAAAA"
+```
+
+**`control`**，IsOS 类型 `camera_control@v0.1`。位姿请求包含三个以米为单位的世界坐标，以及以度为单位的偏航角和俯仰角。[控制模式](../../../../../contract/foundation/schemas/node/camera_control.v0.1.schema.json)
+
+```textproto
+operation: "pose"
+session_id: "view-1"
+sequence: 1
+position: [0.4, 0, 0.5]
+yaw_deg: 0
+pitch_deg: -15
+```
+
+## 限制与安全
+
+每个订阅绑定当前运行、已应用修订、监控节点、转发路径和来源路径。Stop 或绑定变化使流失效。
+
+**`frame`**。图像源决定流速率。帧编码与监控设置冲突时，订阅结束。帧表示和字节校验遵循精确的相机载荷及传输契约。
 
 <a id="doc-nodes-isos-ui-monitor-camera-control-source"></a>
 
-控制输出使用有界[相机控制服务][doc:interfaces.server.isos.post-apiisosv1visioncontrol]。固定相机保持只读，该服务不授予执行器权限。
+**`control`**。服务校验所选虚拟相机会话，仅授予视角控制权限。EOS 以 `camera_rate_limited` 拒绝超过 30 Hz 准入上限的新位姿请求，释放操作不受该上限限制。不兼容或未准入的绑定无法控制相机。[相机控制服务][doc:interfaces.server.isos.post-apiisosv1visioncontrol]
 
-工作台生命周期为内部管理（`isos.ui.node.v1`，适配器 `isos-workbench`）。该节点只控制虚拟视角。二进制传输分帧和订阅截止时间归[服务契约][doc:interfaces.server.isos]。
+`encoding` 默认值为 `any`，接受 JPEG 或紧密排列的 RGB8。设为 `jpeg` 或 `rgb8` 可要求特定编码。Apply 拒绝冲突的显式相机设置。节点使用 Workbench 内部管理的 `isos.ui.node.v1` 生命周期。
 
-订阅绑定一个活动监控路径、运行 ID、保存修订、传输路径及来源路径。Stop 或任何绑定变化使流失效。IsOS 服务端契约定义文本订阅与二进制画面封套。
+## 链接与验证
 
-## 本节节点
+根据 Vision 路由核对二进制分帧、订阅截止时间和运行围栏。[IsOS 服务端契约][doc:interfaces.server.isos]
 
-- [模型监控节点][doc:node.isos-ui.model]
+参阅 Workbench 渲染和其他监控节点组。[Workbench 设计][doc:design.isos.ui.webui]、[模型][doc:node.isos-ui.model]、[文本][doc:node.isos-ui.text]
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench_cn.md>

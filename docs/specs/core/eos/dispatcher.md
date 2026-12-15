@@ -83,7 +83,7 @@ A gate consumer prepares a frame without changing its visible slot. Under the sa
 
 ## Graph command delivery
 
-The robot demo carries `robot_command@v0.2` from EI to EOS command ingress, then through its ordinary `command` output into Dispatcher `request`. Ingress validates and forwards the envelope without invoking Dispatcher. The envelope retains target binding, command identity and command/Stop operation. Dispatcher validates its owner-assigned identity and selected hardware binding, then defers its internal admission work to the owner so the synchronous worker callback cannot deadlock on its own owner. The existing durable admission and physical release path remains authoritative. Its configured part output must match the hardware input edge; it is not an unrestricted software publication to actuators. The owner retains the latest `receipt` for each Dispatcher in the active Run. Execute reads that outcome even when the graph has no EOS→EI receipt edge. Disconnecting ingress from `request` produces no admission intent.
+The robot demo carries `robot_step@v0.1` from EI Execute directly to the remote Dispatcher’s `step` input. The owner preflights every typed action and durably reserves the disjoint set before submission. The SDK callback returns the intent to the owner so that it can leave the synchronous native callback before releasing hardware. Each Dispatcher part remains bound to the exact hardware command input. The owner retains the latest `step_receipt` in the active run for Execute to read. A shared hardware worker can serialize callbacks. Qualified single-command and scoped Stop callers use the existing `request` and `receipt` contracts.
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

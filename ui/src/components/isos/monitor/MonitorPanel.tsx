@@ -135,17 +135,32 @@ function FloatingPanel({
   useEffect(() => {
     const parent = panel.current?.parentElement;
     if (!parent) return;
+    let frame: number | null = null;
     const measure = (): void => {
-      if (parent.clientWidth && parent.clientHeight)
-        setCanvas({ width: parent.clientWidth, height: parent.clientHeight });
+      const { clientWidth: width, clientHeight: height } = parent;
+      if (width && height) {
+        setCanvas((current) =>
+          current.width === width && current.height === height ? current : { width, height },
+        );
+      }
     };
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    const scheduleMeasure = (): void => {
+      if (frame !== null) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = null;
+        measure();
+      });
+    };
+    // Resize notifications run during layout. Update the panel on the next frame.
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure);
     observer?.observe(parent);
     window.addEventListener('resize', measure);
     measure();
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
+      if (frame !== null) window.cancelAnimationFrame(frame);
     };
   }, []);
 

@@ -9,7 +9,7 @@ from typing import Any, cast
 from ei.lib.node import Node, Setup, node, shared_payload
 
 
-@node("ei.system.transfer.model_monitor@v0.2", documentation="ei/cognition/output.md")
+@node("ei.system.transfer.model_monitor@v0.2", documentation="ei/system/transfer.md")
 class ModelMonitor(Node):
   def setup(self, setup: Setup) -> None:
     codec = shared_payload("model_result@v0.2")

@@ -80,12 +80,13 @@
 | `port_type`、`port_types` | 上述交互类型。仅共用端口带有第二个字段。 |
 | `data_type` | 准确的注册负载类型；静态声明使用 `topology_link`。 |
 | `data_class` | 可选语义类别：软件包端口可使用 `image`、`observation`、`command`、`event`、`state` 或 `opaque`。两端都声明时值必须一致；它不能替代准确的 `data_type`。 |
-| `frequency_hz` | 可选的正有限标称端口频率，单位为赫兹；不设置运行时采样节奏。软件包声明中已废弃的 `expected_rate_hz` 会被拒绝。 |
 | `required` | 声明节点需要该连接。未连接的必需输入仍可保存并产生警告；连接并再次 Apply 前该路径不能投递。 |
 | `transport` | 必需的通道：静态声明使用 `none`；实时端口使用明确支持的载体。 |
 | `delivery_mode` | 静态声明使用 `declaration`；否则为准确的实时投递行为。 |
 | `contract` | 实时端口必须提供 `{owner,id,version}` 协议身份；静态端口禁止提供。 |
 | `cardinality` | 输入连接数量：`one` 或 `many`。SDK 输入默认为 `many`；输出可向多个输入广播。 |
+
+端口频率在运行时实测。新声明省略速率字段。管理器和 EOS 忽略软件包端口中旧有的 `frequency_hz` 和 `max_rate_hz`，并从当前配置中省略它们。这些字段不影响 Check、Apply 或 Launch。`expected_rate_hz` 仍不受支持。源节点可继续通过自身设置安排采集节奏。[连线与投递][doc:sdk.node.graph-edges]
 
 `none` 与 `declaration` 必须成对出现。Apply 时 IsOS 检查来源和目标声明。EI 与 EOS 分别验证自己的归属方投影。运行时健康来自归属方进程状态，不来自端口。上表定义调用方可见的端口字段；维护验证器的贡献者可使用 [`contract/node/`][doc:contract.node] 下机器可读的定义。
 

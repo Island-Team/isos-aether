@@ -6,7 +6,7 @@ from ei.lib.node import Node, Settings, Setup, node, shared_payload
 from ei.node.cognition.model.model import completed_reply
 
 
-@node("ei.cognition.model.parse@v0.2", documentation="ei/mission/command.md")
+@node("ei.cognition.model.parse@v0.2", documentation="ei/cognition/model.md")
 class Parse(Node[Settings]):
   """Forward current model events for display and extract completed plans for execution."""
 
