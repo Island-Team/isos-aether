@@ -1,136 +1,38 @@
-# 记忆
-
-[English][doc:node.ei-mission.memory:en] | [任务节点][doc:nodes.ei.mission] | [`remember`](../../../../../ei/node/mission/memory/remember.py)、[`recall`](../../../../../ei/node/mission/memory/recall.py)
-
-内置节点 `ei.mission.memory.remember@v0.2` 和 `ei.mission.memory.recall@v0.2` 在注入的有界 EI Cognition 存储中写入和查询类型化引用。
+# Memory
 
 <a id="direct-memory"></a><a id="直接调用记忆"></a><a id="doc-sdk-ei-library-direct-call-memory"></a><a id="memory-记忆引用载荷与行为"></a><a id="记忆引用载荷与行为"></a><a id="memory-memoryreferencev02-结构"></a><a id="memory_referencev02-结构"></a><a id="memory-调用载体与时序"></a><a id="调用载体与时序-2"></a>
 
-## 端口
+[English][doc:node.ei-mission.memory:en] | [EI Mission][doc:nodes.ei.mission] > Memory | [声明](../../../../../ei/node/mission/memory/history.py)
 
-使用进程内直接调用。调用对应输入后读取最新的 `output`。图验证以 `isolated_node_only` 拒绝这两个节点。
+`ei.mission.memory.history@v0.2` 从当前记录构建持久历史。将 Environment、Plan 和 Execute 的 `current` 输出连接到 Memory 的 `current` 输入，并将 Memory 的 `context` 输出连接到 Environment 的排队反馈输入 `memory`。两条连接均通过进程内事件传递 `mission_event@v0.1`。
 
-**`record`**（`remember`），输入，直接调用参数，`memory_reference@v0.2`\
-保存唯一的记忆引用。
+Memory 按原文读取操作员的 UTF-8 Mission 文档，并保存所选 Context 记录、Plan 状态、Python 结果与错误以及执行结果。图像只记录引用，帧字节留在原始路径。已结束任务的记录会压缩，供上下文召回使用的摘要另外存储。当前 Plan 和恢复信息限定在本次 Run 内。新 Run 从持久目标和近期历史开始。
 
-**`query`**（`recall`），输入，直接调用参数，`memory_reference@v0.2`\
-按记录 ID 和策略范围查询。
+收到 `mission_replace` 记录时，Memory 检查预期摘要并原子替换整份 Markdown 文档。操作员的并发编辑发生冲突时，保留其修改并将错误写入历史。Memory 在启动时和检测到文件变化时记录 Markdown 原文，包括操作员直接编辑的内容。归属方通过 `mission_memory_v1` 提供实时 `config/mission.md` 及部署专用的数据位置。Stop 关闭日志。
 
-**`output`**（`remember`），输出，直接读取，`memory_reference@v0.2`\
-返回已接受的引用。
+[持久历史设计][doc:design.ei.mission.memory] · [可复用的记忆库][doc:sdk.ei.library.memory-stores-recall]
 
-**`output`**（`recall`），输出，直接读取，`memory_reference@v0.2`\
-返回存储中的引用。
+## 设置
 
-## 类型
+**`ei.mission.memory.history@v0.2`**
 
-链接中的契约定义 JSON 序列化。示例用 protobuf 文本记法展示对应字段。
+Memory 默认延续当前历史。将 `start_fresh` 设为 true 可在每次 Launch 时为模型开始新的历史记录，并保留此前历史供查阅。当前 Mission 文档会延续到下次运行。将 `record_observations` 设为 false 后，新记录省去观测值和图像引用，继续保存操作员输入及执行历史。将 `model_history_bytes` 设为零，可从模型上下文省略近期日志。已提交的记录仍可查阅。
 
-**`record`**（`remember`），`memory_reference@v0.2`。[EI 直接调用载荷定义](../../../../../ei/node/node.py)
-
-```textproto
-source_id: "fixture-camera"
-source_time: "2026-01-01T00:00:00+00:00"
-sequence: 4
-frame_id: "base_link"
-record_id: "m1"
-policy_id: "public"
-digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-```
-
-**`query`**（`recall`），`memory_reference@v0.2`。[EI 直接调用载荷定义](../../../../../ei/node/node.py)
-
-```textproto
-source_id: "fixture-camera"
-source_time: "2026-01-01T00:00:00+00:00"
-sequence: 4
-frame_id: "base_link"
-record_id: "m1"
-policy_id: "public"
-digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-```
-
-**`output`**（`remember`），`memory_reference@v0.2`。[EI 直接调用载荷定义](../../../../../ei/node/node.py)
-
-```textproto
-source_id: "fixture-camera"
-source_time: "2026-01-01T00:00:00+00:00"
-sequence: 4
-frame_id: "base_link"
-record_id: "m1"
-policy_id: "public"
-digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-```
-
-**`output`**（`recall`），`memory_reference@v0.2`。[EI 直接调用载荷定义](../../../../../ei/node/node.py)
-
-```textproto
-source_id: "fixture-camera"
-source_time: "2026-01-01T00:00:00+00:00"
-sequence: 4
-frame_id: "base_link"
-record_id: "m1"
-policy_id: "public"
-digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-```
-
-每条引用均须包含共享归属字段。`record_id` 和 `policy_id` 长度各为 1–128 个字符。`digest` 必须为 64 个小写十六进制字符。示例使用测试夹具时钟。实际调用前须相应更新来源时间与有效期。
-
-## 限制与安全
-
-Stop 关闭输入并确认本地调用已停止。直接调用宿主拒绝类型错误、未知设置、陈旧或来自未来的输入，以及编码大小超过 65,536 字节的值。
-
-**`record`**。重复 ID 或存储容量耗尽时拒绝写入。
-
-**`query`**。记录不存在或策略 ID 不匹配时拒绝查询。
-
-**`remember` 的 `output`**。读取返回最后接受的引用，不再次写入记录。
-
-**`recall` 的 `output`**。读取返回最后接受的引用，不重复查询。
-
-直接调用宿主验证截止时间、输出预算与调用速率设置。`execution` 字段用于图调度，直接调用宿主拒绝该字段。
-
-### 设置
-
-**`ei.mission.memory.remember@v0.2`**
-
-<!-- ei-node:ei.mission.memory.remember@v0.2:settings:start -->
+<!-- ei-node:ei.mission.memory.history@v0.2:settings:start -->
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
 | `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
-| `frame_id` | string | — | false | — |
-| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
-| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
-| `max_records` | integer | `32` | false | 1..256 |
+| `start_fresh` | boolean | `false` | false | — |
+| `record_observations` | boolean | `true` | false | — |
+| `model_history_bytes` | integer | `262144` | false | 0..262144 |
 
-<!-- ei-node:ei.mission.memory.remember@v0.2:settings:end -->
-
-**`ei.mission.memory.recall@v0.2`**
-
-<!-- ei-node:ei.mission.memory.recall@v0.2:settings:start -->
-
-| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
-| --- | --- | --- | --- | --- |
-| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
-| `frame_id` | string | — | false | — |
-| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
-| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
-| `max_records` | integer | `32` | false | 1..256 |
-
-<!-- ei-node:ei.mission.memory.recall@v0.2:settings:end -->
-
-## 链接与验证
-
-在[隔离节点测试](../../../../../tests/ei/ei/test_isolated.py)中核对输入、输出和 Stop 行为。[直接调用规则][doc:node.ei-cognition.policy]
+<!-- ei-node:ei.mission.memory.history@v0.2:settings:end -->
 
 <!-- doc-links:start -->
-[doc:node.ei-cognition.policy]: <../cognition/policy_cn.md>
+[doc:design.ei.mission.memory]: <../../../core/ei/memory_cn.md>
 [doc:node.ei-mission.memory:en]: <../../../../../docs/specs/node/ei/mission/memory.md>
 [doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.ei.library.memory-stores-recall]: <../../../core/ei/library_cn.md#doc-sdk-ei-library-memory-stores-recall>
 <!-- doc-links:end -->

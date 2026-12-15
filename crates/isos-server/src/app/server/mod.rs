@@ -753,8 +753,8 @@ mod tests {
         .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
         .is_none()
     );
-    graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["node_type"] =
-      json!("ei.mission.input.unregistered@v0.2");
+    graph["cores"]["ei"]["layers"]["system"]["groups"]["transfer"]["nodes"]["trigger"]["node_type"] =
+      json!("ei.system.transfer.unregistered@v0.2");
     let graph = graph_contract::to_flat(&graph).unwrap();
     let path = app.paths.node_graph_path("default");
     let saved = serde_json::to_vec_pretty(&graph).unwrap();

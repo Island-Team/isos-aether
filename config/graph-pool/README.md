@@ -4,7 +4,9 @@
 
 Start with the software demo to exercise the deployment lifecycle. Choose a simulator graph when you need simulated observations or commands, and configure its exact packages and services before building the node library and applying the graph.
 
-Initialization adds missing graph files and preserves saved drafts. Workbench opens the MuJoCo demo with the [bundled canvas layout](web-ui-demo-mujoco.json). Initialization supplies it when the layout file is missing and preserves any saved layout. The software and MuJoCo demos use flat graph format `0.2.2` with one robot per graph. In the MuJoCo demo, [Observations and Environment][doc:nodes.ei.cognition.context] build model input. The model sends results to Mission and Speak, and publishes eligible plans directly to Execute. Execute submits verified commands to the selected EOS Dispatcher through the Foundation data session. Use the current [prompt.md](../prompt.md) as the base for custom prompts. The MuJoCo free camera feeds the shared EOS Pool Ingest Writer, which publishes frames to its Vision pool. A separate image snapshot export reads the pool and sends frames to the Free Camera card. The same card sends pose events to a separate MuJoCo camera control node. Either card port can be left unwired. Apply saves, checks and prepares the draft before Launch.
+Initialization adds missing graph files and preserves saved drafts. Workbench opens the MuJoCo demo with the [bundled canvas layout](web-ui-demo-mujoco.json). It supplies this layout when the layout file is missing and preserves saved layouts. The software and MuJoCo demos use flat graph format `0.2.2` with one robot per graph.
+
+In the MuJoCo demo, [Environment][doc:nodes.ei.cognition.context] builds model requests from Memory, EOS pools and operator text. [Mission][doc:nodes.ei.mission] runs Python replies, Plan selects the next step, and Execute submits typed commands to EOS Dispatcher. Use the current [prompt.md](../prompt.md) as the base for custom prompts. The free camera uses a separate Vision export for the Free Camera card and an independent camera control node. Either card port may be left unwired.
 
 | Tracked graph | Intended use | Current limitation |
 | --- | --- | --- |
@@ -14,15 +16,16 @@ Initialization adds missing graph files and preserves saved drafts. Workbench op
 
 **MuJoCo source.** Run `isos pkg install island/mujoco-sim@source --source /absolute/isos-mujoco-sim` using the checkout for this IsOS development line. Configure `island/mujoco-sim@source` for the selected deployment. The source slot keeps the numeric package version in the verified manifest.
 
-**Cutover of a saved graph.** For an existing MuJoCo draft, use the tracked template to compare the affected connections. Keep your camera selections, node settings, and layout. Select the MuJoCo source slot in the package references and graph requirements. Move EI Execute to Mission, Speak to Cognition, and the model monitor transfer to System. Move snapshot readers to EOS Pool. Connect the free-camera Vision export and the separate MuJoCo camera control node to the same UI card. Apply against the current saved revision, verify the selected ports, then launch the applied revision. Initialization leaves existing saved graphs in place.
+**Cut over a saved graph.** Compare your saved MuJoCo graph with the tracked template. Preserve local hardware, package slot, service settings, camera selections and canvas layout. Replace the retired System 2 and History nodes and the direct model-to-Execute connection with the template's Mission, Plan, Memory and Execute wiring. Include the selected robot profile node and verify the effective catalog ports. Save against the exact current draft revision, then Apply and Launch the resulting revision.
 
 The managed RoboCasa service uses its local monotonic clock to advance the simulation between commands. The graph configures the selected simulator service, observations, and command connections.
 
-**System 2.** Use the current demo or pass `--system2-model MODEL_ALIAS` to `scripts/robot_graph.py`, optionally with `--model-port PORT`. The composer requires the alias for token counting and inference. After Launch, Environment listens to pool updates automatically. Use Chat to send tasks and answer questions. See [EI first use][doc:ei.first-use].
+**Mission runtime.** Use the current demo or pass `--system2-model MODEL_ALIAS` to `scripts/robot_graph.py`, with optional `--model-port PORT`. The alias selects the model for token counting and inference. Launch can start Mission work as soon as Memory and observations are ready. Set the continuing goal in live `config/mission.md` and use Chat for additional instructions. [EI first use][doc:ei.first-use]
 
 <!-- doc-links:start -->
 [doc:ei.first-use]: <../../docs/start/ei.md>
 [doc:isos.first-use]: <../../docs/start.md>
 [doc:nodes.ei.cognition.context]: <../../docs/specs/node/ei/cognition/context.md>
+[doc:nodes.ei.mission]: <../../docs/specs/node/ei/mission.md>
 [doc:start.graph-pool:zh]: <README_cn.md>
 <!-- doc-links:end -->

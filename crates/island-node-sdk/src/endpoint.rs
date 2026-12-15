@@ -62,10 +62,18 @@ pub fn declared_operations(definition: &Value) -> Vec<Value> {
 
 // Match a named port in its own direction. A service response and an action
 // result can share a port. Endpoint order never determines the primary type.
-fn port_types(endpoints: &Value, direction: &str, name: &str) -> &'static [&'static str] {
+fn port_types(definition: &Value, direction: &str, name: &str) -> &'static [&'static str] {
   let mut service = false;
-  let mut action = false;
-  for endpoint in endpoints.as_array().into_iter().flatten() {
+  let mut action = direction == "inputs"
+    && definition["core"] == "ei"
+    && definition.get("package").is_none()
+    && definition["capabilities"]
+      .as_array()
+      .is_some_and(|capabilities| {
+        let binding = format!("action_result_binding_v1:{name}");
+        capabilities.iter().any(|value| value == &binding)
+      });
+  for endpoint in definition["endpoints"].as_array().into_iter().flatten() {
     let linked = if direction == "inputs" {
       endpoint["input"] == name
     } else {
@@ -88,7 +96,7 @@ fn port_types(endpoints: &Value, direction: &str, name: &str) -> &'static [&'sta
 /// Add communication types to a validated definition for inspection. Apply
 /// this to a copy of an installed declaration, never its signed identity.
 pub fn project_port_types(definition: &mut Value) {
-  let endpoints = definition["endpoints"].clone();
+  let declaration = definition.clone();
   for direction in ["inputs", "outputs"] {
     let Some(ports) = definition.get_mut(direction).and_then(Value::as_array_mut) else {
       continue;
@@ -97,7 +105,7 @@ pub fn project_port_types(definition: &mut Value) {
       let Some(name) = port["name"].as_str() else {
         continue;
       };
-      let types = port_types(&endpoints, direction, name);
+      let types = port_types(&declaration, direction, name);
       port["port_type"] = json!(types[0]);
       if types.len() > 1 {
         port["port_types"] = json!(types);
@@ -113,7 +121,7 @@ fn validate_port_types(definition: &Value) -> Result<()> {
         continue;
       }
       let name = port["name"].as_str().unwrap_or_default();
-      let types = port_types(&definition["endpoints"], direction, name);
+      let types = port_types(definition, direction, name);
       if port["port_type"] != types[0]
         || port.get("port_types") != (types.len() > 1).then(|| json!(types)).as_ref()
       {

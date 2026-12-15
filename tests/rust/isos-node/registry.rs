@@ -93,7 +93,7 @@ fn workbench_callbacks_emit_canonical_outputs_from_native_declarations() -> Resu
 #[test]
 fn route_claim_requires_exact_compiled_port_and_protocol() -> Result<()> {
   let mut route = json!({"source_type":"isos.ui.button.trigger@v0.2","output":"activation",
-    "target_type":"ei.mission.input.trigger@v0.2","input":"activation",
+    "target_type":"ei.system.transfer.trigger@v0.2","input":"activation",
     "transport":"unix_socket","delivery_mode":"event","data_type":"button_activation@v0.2",
     "contract":{"owner":"isos","id":"button-activation","version":"1"}});
   assert!(isos_builtin_nodes::accepts_route(&route)?);

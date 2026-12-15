@@ -9,6 +9,8 @@ export interface WebUiGraphLayout {
   planes?: Record<string, GraphPlane>;
   /** Named planes beyond Main, Memory and Pool, including empty ones. */
   custom_planes?: GraphPlane[];
+  /** Ordered port names by node path and displayed side. */
+  port_order?: Record<string, { input?: string[]; output?: string[] }>;
   mirrors: Record<string, boolean>;
 }
 export interface WebUiGraphLayoutDocument { revision: string; layout: WebUiGraphLayout }

@@ -1,92 +1,38 @@
-# Queue
-
-[中文][doc:node.ei-mission.queue:zh] | [EI Mission][doc:nodes.ei.mission] | [`priority`](../../../../../ei/node/mission/queue/priority.py)
-
-The built-in `ei.mission.queue.priority@v0.2` selects pending missions by priority, using insertion order to break ties. The demo leaves its optional connections unwired at `ei/mission/queue/pending`.
+# Plan
 
 <a id="mission_queue"></a><a id="mission_queue--cognition--missions"></a><a id="mission--queue"></a><a id="mission_queue--queue"></a><a id="queue"></a><a id="mission_queue--eimissionqueuepriorityv02"></a><a id="eimissionqueuepriorityv02"></a>
 
-## Ports
+[中文][doc:node.ei-mission.queue:zh] | [EI Mission][doc:nodes.ei.mission] > Plan | [Declaration](../../../../../ei/node/mission/plan/plan.py)
 
-The queue stays idle until it accepts an intent. Its ports use in-process events. The planner route remains subject to planner availability.
+`ei.mission.plan.plan@v0.2` applies ordered edits from a successful Python cell and selects the next pending step of the current task.
 
-**`intent`**, input, owner-injected, `mission_intent@v0.2`\
-Adds a pending mission to the local queue.
+| Port | Direction | Datatype | Use |
+| --- | --- | --- | --- |
+| `cell` | Input, one source | `mission_event@v0.1` | Accept the Mission cell result. |
+| `execution` | Action binding, one source | `mission_event@v0.1` | Select Execute's `result` port. Plan submits a step and reads its result through the same action. |
+| `current` | Output | `mission_event@v0.1` | Send the current tasks and steps, cell outputs, proposed mission replacements and completed task results to Memory. |
 
-**`result`**, input, optional connection, `operation_result@v0.2`\
-Reports a terminal result for a pending mission.
+Steps retain insertion order. Setting a task moves it to the front of the list and makes it current. Replacement and removal apply to pending steps. A task can finish after pending steps have run or have been removed. When an edit batch is invalid, the current task list remains intact and the error is routed to Memory. A mission replacement travels with the digest seen by the cell for Memory to check.
 
-**`selected`**, output, optional connection, `selected_mission@v0.2`\
-Publishes the selected mission after admission or reselection.
+Plan sends accepted edits alongside the Python cell result and includes explicit task and step order in each snapshot. A task has a stable instance ID until it finishes. Plan sends the requested actions before submitting the step, so Memory can show the request and correlate any later receipt by dispatch ID.
 
-**`lifecycle`**, output, optional connection, `mission_lifecycle@v0.2`\
-Publishes the accepted terminal operation result.
+When an action is connected, Plan submits one step at a time. Its settlement timer consumes the correlated terminal result and updates the current step before publishing the next turn's resume identity. The model sees the result before Plan releases another step. Stop ends this Run's Plan and fences work in flight. [Plan design][doc:design.ei.mission.missions]
 
-## Types
+## Settings
 
-The linked contracts own JSON serialization. The examples use protobuf text notation for the corresponding fields.
+**`ei.mission.plan.plan@v0.2`**
 
-**`intent`**, `mission_intent@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
-
-```textproto
-mission_id: "mission-1"
-text: "Observe the workspace."
-priority: 0
-```
-
-**`result`**, `operation_result@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
-
-```textproto
-mission_id: "mission-1"
-state: "completed"
-```
-
-**`selected`**, `selected_mission@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
-
-```textproto
-mission_id: "mission-1"
-text: "Observe the workspace."
-priority: 0
-```
-
-**`lifecycle`**, `mission_lifecycle@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
-
-```textproto
-mission_id: "mission-1"
-state: "completed"
-```
-
-## Limits and safety
-
-Stop clears pending missions and the current selection, and closes input.
-
-**`intent`**. The queue holds up to eight missions. It rejects duplicate IDs, IDs outside 1–128 characters, text outside 1–4,096 characters, and non-integer priorities or priorities outside −100 to 100. Priority defaults to 0.
-
-**`result`**. The mission must be pending. Accepted terminal states are `completed`, `failed`, and `cancelled`.
-
-**`selected`**. An empty queue produces no selection.
-
-**`lifecycle`**. A rejected result produces no lifecycle event.
-
-### Settings
-
-**`ei.mission.queue.priority@v0.2`**
-
-<!-- ei-node:ei.mission.queue.priority@v0.2:settings:start -->
+<!-- ei-node:ei.mission.plan.plan@v0.2:settings:start -->
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
-<!-- ei-node:ei.mission.queue.priority@v0.2:settings:end -->
-
-## Links and verification
-
-Check owner call admission and validation against the [EI direct-call SDK][doc:sdk.ei.worker.direct-stage-calls].
+<!-- ei-node:ei.mission.plan.plan@v0.2:settings:end -->
 
 <!-- doc-links:start -->
+[doc:design.ei.mission.missions]: <../../../core/ei/mission-queue.md>
 [doc:node.ei-mission.queue:zh]: <../../../../../docs_cn/specs/node/ei/mission/queue_cn.md>
 [doc:nodes.ei.mission]: <../mission.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
-[doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

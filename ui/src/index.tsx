@@ -429,6 +429,7 @@ function App(): React.ReactElement {
                         visible={
                           page !== 'home' && !isRunStopFenced(status?.run_id || null) && !graphDirty
                         }
+                        historyVisible={page !== 'home'}
                         preferences={preferences}
                         onChange={updatePreferenceState}
                         onStop={stopDeployment}

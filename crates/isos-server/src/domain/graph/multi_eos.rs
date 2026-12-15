@@ -208,6 +208,17 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
       "select exactly one existing Robot Profile node, or omit the selection and node",
     ));
   }
+  if profile_nodes.is_empty()
+    && nodes
+      .values()
+      .any(|node| node["node_type"] == "ei.mission.command.execute@v0.2")
+  {
+    return Err(problem(
+      "/robot/profile_node",
+      "robot_profile_required",
+      "Mission Execution requires an applied Robot Profile",
+    ));
+  }
   // Pool resources are local to one EOS owner. The owning EOS contract validates
   // type, capacity and access semantics after this identity-only boundary.
   for (id, instance) in instances {
@@ -2141,9 +2152,9 @@ mod tests {
   #[test]
   fn demo_owner_projection_preserves_selected_bridge_sources() {
     let mut saved = graph();
-    let source = "ei/mission/input/trigger";
+    let source = "ei/system/transfer/trigger";
     let ingress = "eos/left/skill/demo/trigger";
-    saved["nodes"][source] = json!({"node_type":"ei.mission.input.trigger@v0.2"});
+    saved["nodes"][source] = json!({"node_type":"ei.system.transfer.trigger@v0.2"});
     saved["nodes"][ingress] = json!({
       "node_type":"eos.skill.demo.joint_position@v0.2",
       "inputs":{"activation":{"node":source,"output":"activation"}}
@@ -2153,7 +2164,7 @@ mod tests {
     let input = "/cores/eos/layers/skill/groups/demo/nodes/trigger/inputs/activation/node";
     assert_eq!(
       projected.pointer(input).unwrap(),
-      "ei/mission/input/trigger"
+      "ei/system/transfer/trigger"
     );
     assert_eq!(
       eos_graph_projection(&saved, "left")
@@ -2168,8 +2179,8 @@ mod tests {
       eos_graph_projection(&saved, "left").unwrap()["cores"]["eos"]["layers"]["hardware"]
     );
     for wrong in [
-      "ei.mission.input.context@v0.2",
-      "ei.mission.input.custom@v0.2",
+      "ei.system.transfer.context@v0.2",
+      "ei.system.transfer.custom@v0.2",
     ] {
       saved["nodes"][source]["node_type"] = json!(wrong);
       assert_eq!(
@@ -2180,7 +2191,7 @@ mod tests {
         source
       );
     }
-    saved["nodes"][source]["node_type"] = json!("ei.mission.input.trigger@v0.2");
+    saved["nodes"][source]["node_type"] = json!("ei.system.transfer.trigger@v0.2");
     saved["nodes"][ingress]["inputs"]["activation"]["output"] = json!("snapshot");
     assert_eq!(
       eos_owner_projection(&saved, "left")

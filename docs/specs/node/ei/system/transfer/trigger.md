@@ -1,8 +1,8 @@
-# Input
+# Trigger
 
-[中文][doc:node.ei-bridge.input:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] | [`trigger`](../../../../../ei/node/mission/input/trigger/__init__.py)
+[中文][doc:node.ei-bridge.input:zh] | [Transfer][doc:node.ei-system.transfer] | [`trigger`](../../../../../../ei/node/system/transfer/trigger/__init__.py)
 
-The built-in `ei.mission.input.trigger@v0.2` admits operator activation events for the EOS demo skill.
+The built-in `ei.system.transfer.trigger@v0.2` admits operator activation events for the EOS demo skill.
 
 <a id="bridge_input"></a><a id="bridge_input--bridge--input"></a><a id="bridge--input"></a><a id="bridge_input--arm-status"></a><a id="arm-status"></a><a id="bridge_input--eibridgeinputarmstatusv02"></a><a id="eibridgeinputarm_statusv02"></a><a id="bridge_input--trigger"></a><a id="trigger"></a><a id="bridge_input--eibridgeinputtriggerv02"></a><a id="eibridgeinputtriggerv02"></a>
 
@@ -44,15 +44,15 @@ Stop closes run-scoped delivery.
 
 ### Settings
 
-**`ei.mission.input.trigger@v0.2`**
+**`ei.system.transfer.trigger@v0.2`**
 
-<!-- ei-node:ei.mission.input.trigger@v0.2:settings:start -->
+<!-- ei-node:ei.system.transfer.trigger@v0.2:settings:start -->
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
-<!-- ei-node:ei.mission.input.trigger@v0.2:settings:end -->
+<!-- ei-node:ei.system.transfer.trigger@v0.2:settings:end -->
 
 ## Links and verification
 
@@ -61,10 +61,10 @@ Compare trigger wiring with the [IsOS button reference][doc:nodes.isos.ui.input]
 See the [arm observation input][doc:node.ei-cognition.input].
 
 <!-- doc-links:start -->
-[doc:node.ei-bridge.input:zh]: <../../../../../docs_cn/specs/node/ei/mission/input_cn.md>
-[doc:node.ei-cognition.input]: <../cognition/input.md>
-[doc:nodes.ei.bridge]: <../composition.md>
-[doc:nodes.isos.ui.input]: <../../isos/ui/button.md>
-[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
-[doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
+[doc:node.ei-bridge.input:zh]: <../../../../../../docs_cn/specs/node/ei/system/transfer/trigger_cn.md>
+[doc:node.ei-cognition.input]: <../../cognition/input.md>
+[doc:node.ei-system.transfer]: <../transfer.md>
+[doc:nodes.isos.ui.input]: <../../../isos/ui/button.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:types.button-activation]: <../../../../../api/type/descriptors.md#doc-types-button-activation>
 <!-- doc-links:end -->

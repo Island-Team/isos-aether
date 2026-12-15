@@ -266,6 +266,8 @@ Reads visual geometry from config/graph-pool/web-ui-&lt;name&gt;.json, separatel
 
 The layout requires `schema_version:"0.1.0"`, `positions` and `mirrors`. An optional `planes` map assigns canonical node paths to `memory`, `pool`, or a custom plane. Unlisted nodes belong to Main. The optional `custom_planes` list declares custom planes, including empty ones. The `positions` map also accepts editor projection IDs of the form `passage:<plane>:<wire ID>`. These IDs are at most 1536 UTF-8 bytes, use a declared plane and contain no control characters. Plane IDs begin with a lowercase ASCII letter and contain up to 48 lowercase ASCII letters, digits, underscores, or hyphens. A layout supports up to 128 planes including Main, Memory and Pool. Node maps accept 2048 entries each. Paths have four segments for IsOS/EI or five for instance-scoped EOS, are at most 512 UTF-8 bytes, and cannot contain empty, dot or parent segments. Each position has exactly finite numeric `x` and `y`, in canvas coordinates, each within ±1,000,000. Each mirror is a boolean; an absent mirror uses the editor default. Layouts are limited to 256 KiB. Entries do not grant node, routing or execution authority.
 
+Optional `port_order` records the displayed `input` and `output` port names by canonical node path. Each side lists unique names in display order. Workbench appends newly declared ports after the saved order and ignores retired names. The graph revision and connection endpoints stay independent of this setting.
+
 ```json
 {
   "revision": "",
@@ -306,7 +308,7 @@ The current saved graph format is `0.2.2`. See saved node instances for placemen
 
 ### EI-to-EOS projection compatibility
 
-IsOS preserves the activation source `ei/mission/input/<id>` in saved graphs, EI projections and EOS owner projections. The Mission trigger and EOS demo skill declare the direct route. EOS validates the same canonical source at setup, preflight and Run. Projection converts EOS instance paths to the selected owner's local paths without renaming EI nodes. Package nodes and other sources still require their own admitted declarations and routes.
+IsOS preserves the activation source `ei/system/transfer/<id>` in saved graphs, EI projections and EOS owner projections. The EI Trigger and EOS demo skill declare the direct route. EOS validates the same canonical source at setup, preflight and Run. Projection converts EOS instance paths to the selected owner's local paths without renaming EI nodes. Package nodes and other sources still require their own admitted declarations and routes.
 
 <a id="http_owners"></a><a id="http_owners--owner-control-projection"></a><a id="doc-interfaces-server-isos-owner-control-projection"></a>
 
@@ -991,7 +993,11 @@ When the active run uses an older saved revision, the endpoint returns `graph_fe
 
 `GET /api/isos/v1/monitor/text` returns `{run_id,revision,monitors}`. Each admitted [text monitor][doc:node.isos-ui.text] contributes `{monitor_path,source_path,messages}`. `monitor_path` identifies the `hear_text` node and `source_path` identifies EOS Speak. The graph edge `speak_text → text` carries a plain string. Polling returns a `text_message@v0.1` array with source and message IDs for deduplication. An unavailable or stale owner reply yields `messages:null`. An unavailable run or stale graph revision rejects the read.
 
-`GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. The transfer takes `info` directly from the model. It accepts `result` from the same model directly or through one [Parse bridge][doc:nodes.ei.bridge.command] relay. The reported `source_path` identifies the original model. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
+`GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. The transfer takes `info` directly from the model. It accepts `result` directly from the same model. The reported `source_path` identifies the original model. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
+
+`GET /api/isos/v1/monitor/mission` reads committed records for the deployment served by this manager, including after Stop. The snapshot contains the current UTF-8 Mission document, journal runs, the selected run's latest plan, finished task summaries, and a timeline. Without `run_id`, the latest saved run is selected. `revision` optionally restricts run and event reads to an exact applied graph digest. `run_id=legacy` selects records from before run identity was journaled.
+
+Use `runs_before`, `tasks_before`, or `history_before` to retrieve the next page from the corresponding response cursor. Lists are newest first and each page contains up to 25 records. `sequence` retrieves an exact event, including compressed task detail decoded by EI. `dispatch_id` retrieves the prepared step and its recorded results. Both lookups stay within the selected run. The current document comes from `config/mission.md`. Saved revisions appear in the timeline. This route has no write or command operation.
 
 <a id="doc-interfaces-server-isos-vision-bindings-and-websocket-frames"></a>
 
@@ -1116,7 +1122,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 {
   "schema_version": 1,
   "op": "echo",
-  "node": "ei/mission/input/debug",
+  "node": "ei/system/transfer/debug",
   "port": "activation",
   "run_id": "run_1",
   "active_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -1133,7 +1139,6 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:interfaces.server.isos:zh]: <../../../docs_cn/api/server/isos_cn.md>
 [doc:isos.first-use]: <../../start.md>
 [doc:node.isos-ui.text]: <../../specs/node/isos/ui/text.md>
-[doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:packages]: <../../start/packages.md>

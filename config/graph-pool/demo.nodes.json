@@ -11,7 +11,7 @@
   },
   "eos_instances": {},
   "nodes": {
-    "ei/mission/input/trigger": {
+    "ei/system/transfer/trigger": {
       "description": "Receive button activation",
       "inputs": {
         "activation": {
@@ -19,11 +19,11 @@
           "output": "activation"
         }
       },
-      "label": "EI input",
-      "node_type": "ei.mission.input.trigger@v0.2"
+      "label": "EI Trigger",
+      "node_type": "ei.system.transfer.trigger@v0.2"
     },
     "isos/ui/button/trigger": {
-      "description": "Send a sample activation to the EI input",
+      "description": "Send a sample activation to the EI Trigger",
       "label": "Send activation",
       "node_type": "isos.ui.button.trigger@v0.2"
     }

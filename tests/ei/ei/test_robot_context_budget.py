@@ -1,14 +1,11 @@
 """Large compact requests through SDK, real loopback HTTP and typed commands."""
 
-import copy
 import json
 
 import pytest
 from ei.node.cognition.model.compact import parse, render
-from ei.node.cognition.model.decision import parse_decision
 from ei.node.cognition.model.llama import GraphInferenceSettings, LlamaInference
 from tests.ei.ei.system2_fixtures import (
-  decision,
   model,  # noqa: F401
   runtime,
   wait_until,
@@ -64,9 +61,7 @@ def test_actual_backend_token_count_and_output_reservation(
 ):
   port, backend, _, _ = model
   backend["input_tokens"] = tokens
-  backend["reply"] = lambda data: decision(
-    data["request_id"], data["snapshot_id"], kind="done"
-  )
+  backend["reply"] = lambda _: "display('done')"
   node = connect_model(port, context_window_tokens=window)
   try:
     wait_until(lambda: node.node.status().get("status") in {"completed", "failed"})
@@ -97,30 +92,6 @@ def test_compact_records_preserve_types_strings_constraints_and_nested_proto_pay
     "untrusted": 'a=1\nkind="plan"\\"',
   }
   assert parse(render(value)) == value
-  reply = {**decision("r", "s"), "protocol": "robot_task/3"}
-  assert (
-    parse_decision(render(reply), "r", "s").steps[0].actions[0].payload
-    == reply["steps"][0]["actions"][0]["payload"]
-  )
-
-
-@pytest.mark.parametrize("change", ["duplicate", "nan", "extra", "stale", "injection"])
-def test_compact_output_rejects_ambiguous_or_unbound_decisions(change):
-  value = copy.deepcopy(decision("r", "s"))
-  value["protocol"] = "robot_task/3"
-  text = render(value)
-  if change == "duplicate":
-    text += '\nkind="done"'
-  elif change == "nan":
-    text = text.replace("0.1", "NaN")
-  elif change == "extra":
-    text += '\nauthority="bypass"'
-  elif change == "stale":
-    text = text.replace('snapshot_id="s"', 'snapshot_id="old"')
-  else:
-    text += '\n__import__("os")'
-  with pytest.raises(ValueError):
-    parse_decision(text, "r", "s")
 
 
 def test_compact_input_is_smaller_than_json_without_removing_information():

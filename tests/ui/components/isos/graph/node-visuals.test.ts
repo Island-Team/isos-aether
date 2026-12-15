@@ -1,8 +1,12 @@
+import {
+  actionRequestPort,
+  movePort,
+  orderedPorts,
+} from '@/components/isos/graph/port-presentation';
 import { describe, expect, it } from 'vitest';
 import {
   dataTypeColor,
   interfaceVisual,
-  portGroups,
   nodeVisualStyle,
   portFamily,
   portVisual,
@@ -24,44 +28,6 @@ const definition = (core: string, layer: string, group: string): NodeTypeDefinit
   outputs: [],
 });
 describe('node visual semantics', () => {
-  it('groups shared requests once and keeps independent publication ports', () => {
-    const port = (name: string) => ({
-      name,
-      data_type: 'text',
-      required: false,
-    });
-    const base: NodeTypeDefinition = {
-      ...definition('ei', 'bridge', 'command'),
-      inputs: ['request', 'goal', 'other'].map(port),
-      outputs: ['reply', 'result', 'progress', 'other'].map(port),
-      endpoints: [
-        { role: 'service', name: 'read', input: 'request', output: 'reply' },
-        {
-          role: 'action',
-          name: 'move',
-          input: 'goal',
-          output: 'result',
-          feedback: 'progress',
-        },
-        { role: 'service', name: 'shared', input: 'request', output: 'result' },
-      ],
-    };
-    const groups = portGroups(base);
-    expect(groups).toHaveLength(3);
-    expect(groups[0].endpoints.map((item) => item.name)).toEqual(['read', 'shared']);
-    expect(groups[0].inputs.map((item) => item.name)).toEqual(['request']);
-    expect(groups[0].outputs.map((item) => item.name)).toEqual(['reply', 'result']);
-    expect(groups[1].endpoints.map((item) => item.name)).toEqual(['move']);
-    expect(groups[1].inputs.map((item) => item.name)).toEqual(['goal']);
-    expect(groups[1].outputs.map((item) => item.name)).toEqual(['result', 'progress']);
-    expect(groups[2]).toEqual({
-      endpoints: [],
-      inputs: [port('other')],
-      outputs: [port('other')],
-    });
-    const wired = portGroups(base, ['result', 'result', 'unknown']);
-    expect(wired[2].outputs.map((item) => item.name)).toEqual(['result', 'other']);
-  });
   it('keeps transport metadata, exact type colors, and rate patterns', () => {
     const slow = {
       name: 'preview',
@@ -137,4 +103,24 @@ describe('node visual semantics', () => {
       }),
     ).toEqual(['gain: 0.5', 'connections: 1']);
   });
+});
+
+it('finds the actual action request port from a saved result binding', () => {
+  const caller = {
+    ...definition('ei', 'mission', 'plan'),
+    capabilities: ['action_result_binding_v1:execution'],
+  };
+  const request = { name: 'next', data_type: 'mission_event@v0.1', required: false };
+  const executor = {
+    ...definition('ei', 'mission', 'command'),
+    inputs: [request],
+    endpoints: [{ name: 'execute_step', role: 'action' as const, input: 'next', output: 'result' }],
+  };
+  expect(actionRequestPort(caller, 'execution', executor, 'result')).toBe(request);
+  expect(actionRequestPort(caller, 'execution', executor, 'current')).toBeUndefined();
+});
+it('reorders only known ports and appends new catalog ports', () => {
+  const ports = ['a', 'b', 'c'].map((name) => ({ name }));
+  expect(orderedPorts(ports, ['removed', 'b', 'b']).map((p) => p.name)).toEqual(['b', 'a', 'c']);
+  expect(movePort(['a', 'b', 'c'], 'a', 'c')).toEqual(['b', 'c', 'a']);
 });

@@ -118,7 +118,7 @@ def model():
           "choices": [
             {
               "message": {
-                "content": render(action),
+                "content": action if isinstance(action, str) else render(action),
               },
               "finish_reason": "stop",
             }
@@ -158,38 +158,6 @@ def runtime(cls, emit, settings=None):
     NodeContext({"settings": settings or {}}, "run", "a" * 64),
     emit,
   ).start()
-
-
-def decision(key, snap, *, kind="plan"):
-  return {
-    "protocol": "robot_task/3",
-    "request_id": key,
-    "snapshot_id": snap,
-    "kind": kind,
-    "observation": "lift position is measured; holding is unknown",
-    "message": "How far?" if kind == "clarify" else "Raise the lift",
-    "steps": []
-    if kind != "plan"
-    else [
-      {
-        "actions": [
-          {
-            "control_id": "lift",
-            "payload": {"lift": 0.1, "lease_ms": 50},
-            "checks": [
-              {
-                "member_id": "lift",
-                "pointer": "/position_m",
-                "operation": "near",
-                "value": 0.1,
-                "tolerance": 0.001,
-              }
-            ],
-          }
-        ]
-      }
-    ],
-  }
 
 
 def wait_until(predicate, timeout=3):

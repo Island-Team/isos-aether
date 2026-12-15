@@ -134,6 +134,8 @@ Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。�
 
 Run 后打开 Monitor，查看当前部署的日志。如果图提供相机或模型输出，可在 Monitor 中选择已配置的相机或查看模型输出。结束时使用部署的 Stop 控件。面板和虚拟相机操作见[工作台指南][doc:design.isos.ui.webui]。
 
+图包含 EI 记忆节点时，可从**窗口**列表打开**使命**，在运行中或 Stop 后查看已保存的计划、动作及结果。
+
 在 `demo-mujoco` 中，Monitor 自动将[两个文本节点][doc:node.isos-ui.text]组合为对话面板。按 Enter 将消息发送至 Environment，按 Shift+Enter 换行。模型回复经文本桥送达。只连接一个方向时，面板只显示对应功能。
 
 <a id="doc-start-cli"></a><a id="isos-命令行指南"></a>

@@ -119,16 +119,16 @@ class NodeDebugCli(unittest.TestCase):
             add_ui_text_profile(graph)
             # Exercise the admitted rate-bearing binding form through all three owners.
             for path in (
-                "ei/bridge/output/forwarder",
-                "eos/primary/interface/ingress/trigger",
+                "ei/system/transfer/trigger",
+                "eos/primary/skill/demo/joint_position",
             ):
                 binding = graph["nodes"][path]["inputs"]["activation"]
                 graph["nodes"][path]["inputs"]["activation"] = {"sources": binding}
             graph["nodes"]["isos/ui/button/debug"] = {
                 "node_type": "isos.ui.button.trigger@v0.2"
             }
-            graph["nodes"]["ei/bridge/input/debug"] = {
-                "node_type": "ei.mission.input.trigger@v0.2",
+            graph["nodes"]["ei/system/transfer/debug"] = {
+                "node_type": "ei.system.transfer.trigger@v0.2",
                 "debug_inputs": ["activation"],
                 "inputs": {
                     "activation": {
@@ -176,14 +176,14 @@ class NodeDebugCli(unittest.TestCase):
                 self.assertEqual(code, 200, result)
                 self.assertTrue(
                     any(
-                        n["node"] == "ei/bridge/input/debug"
+                        n["node"] == "ei/system/transfer/debug"
                         for n in json.loads(
                             command("node", "list", "--owner", "ei", "--json").stdout
                         )["nodes"]
                     )
                 )
                 info = json.loads(
-                    command("node", "info", "ei/bridge/input/debug", "--json").stdout
+                    command("node", "info", "ei/system/transfer/debug", "--json").stdout
                 )
                 self.assertEqual(info["instance"]["debug_inputs"], ["activation"])
                 self.assertEqual(info["node_type_path"], info["node"])
@@ -212,7 +212,7 @@ class NodeDebugCli(unittest.TestCase):
                 )
                 command(
                     "pub",
-                    "ei/bridge/input/debug",
+                    "ei/system/transfer/debug",
                     "activation",
                     "--file",
                     "-",
@@ -221,7 +221,7 @@ class NodeDebugCli(unittest.TestCase):
                 sample = json.loads(
                     command(
                         "echo",
-                        "ei/bridge/input/debug",
+                        "ei/system/transfer/debug",
                         "activation",
                         "--once",
                         "--timeout",
@@ -377,7 +377,7 @@ class NodeDebugCli(unittest.TestCase):
                 self.assertEqual(eos["node"], "eos/primary/hardware/mock/arm_observer")
                 command(
                     "pub",
-                    "ei/bridge/input/debug",
+                    "ei/system/transfer/debug",
                     "activation",
                     "--file",
                     "-",
@@ -386,7 +386,7 @@ class NodeDebugCli(unittest.TestCase):
                 )
                 command(
                     "pub",
-                    "ei/mission/input/trigger",
+                    "ei/system/transfer/trigger",
                     "activation",
                     "--file",
                     "-",
@@ -394,12 +394,12 @@ class NodeDebugCli(unittest.TestCase):
                     success=False,
                 )
                 command(
-                    "echo", "ei/bridge/input/debug", "missing", "--once", success=False
+                    "echo", "ei/system/transfer/debug", "missing", "--once", success=False
                 )
                 stale = {
                     "schema_version": 1,
                     "op": "echo",
-                    "node": "ei/bridge/input/debug",
+                    "node": "ei/system/transfer/debug",
                     "port": "activation",
                     "run_id": "stale",
                     "active_revision": revision,
@@ -409,7 +409,7 @@ class NodeDebugCli(unittest.TestCase):
                 graph_path.write_bytes(original + b"\n")
                 command(
                     "echo",
-                    "ei/bridge/input/debug",
+                    "ei/system/transfer/debug",
                     "activation",
                     "--once",
                     success=False,
@@ -420,7 +420,7 @@ class NodeDebugCli(unittest.TestCase):
                     [
                         binary,
                         "echo",
-                        "ei/bridge/input/debug",
+                        "ei/system/transfer/debug",
                         "activation",
                         "--timeout",
                         "20",
@@ -506,14 +506,14 @@ class NodeDebugCli(unittest.TestCase):
                         sock.close()
                 command(
                     "echo",
-                    "ei/bridge/input/debug",
+                    "ei/system/transfer/debug",
                     "activation",
                     "--once",
                     success=False,
                 )
                 command(
                     "pub",
-                    "ei/bridge/input/debug",
+                    "ei/system/transfer/debug",
                     "activation",
                     "--file",
                     "-",

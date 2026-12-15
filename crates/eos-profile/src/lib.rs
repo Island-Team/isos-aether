@@ -568,7 +568,7 @@ impl Profile {
       ));
     }
     let expected = [
-      ("activation", "ei/mission/input/", "activation"),
+      ("activation", "ei/system/transfer/", "activation"),
       (part_port, skill.path(), "command"),
       ("command", dispatcher.path(), part_port),
     ];
@@ -675,7 +675,7 @@ impl Profile {
         .and_then(PortSources::one)
         .is_some_and(|binding| {
           let source_matches = if index == 0 {
-            binding.node.starts_with("ei/mission/input/")
+            binding.node.starts_with("ei/system/transfer/")
           } else {
             binding.node == stages[index - 1].path()
           };

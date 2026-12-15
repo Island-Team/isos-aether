@@ -647,7 +647,7 @@ it('opens the library, wiring guide and settings in the main pane', async () => 
 
 it('shows a saved missing-input warning without making the graph read-only', async () => {
   const warning = {
-    path: '/cores/ei/layers/mission/groups/input/nodes/trigger/inputs/activation',
+    path: '/cores/ei/layers/system/groups/transfer/nodes/trigger/inputs/activation',
     code: 'edge_required_input',
     message: 'required input activation is not connected',
   };

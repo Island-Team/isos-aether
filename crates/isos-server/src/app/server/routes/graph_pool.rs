@@ -234,7 +234,7 @@ fn validate_layout(layout: &Value) -> std::result::Result<(), (StatusCode, Json<
   if root.keys().any(|key| {
     !matches!(
       key.as_str(),
-      "schema_version" | "positions" | "mirrors" | "planes" | "custom_planes"
+      "schema_version" | "positions" | "mirrors" | "planes" | "custom_planes" | "port_order"
     )
   }) || layout["schema_version"] != "0.1.0"
   {
@@ -286,6 +286,33 @@ fn validate_layout(layout: &Value) -> std::result::Result<(), (StatusCode, Json<
         .iter()
         .all(|part| !part.is_empty() && *part != "." && *part != "..")
   };
+  if let Some(order) = root.get("port_order") {
+    let nodes = order.as_object().ok_or_else(invalid)?;
+    if nodes.len() > 2048 {
+      return Err(invalid());
+    }
+    for (path, sides) in nodes {
+      if !valid_node_path(path) {
+        return Err(invalid());
+      }
+      for (side, values) in sides.as_object().ok_or_else(invalid)? {
+        if !matches!(side.as_str(), "input" | "output") {
+          return Err(invalid());
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for value in values.as_array().ok_or_else(invalid)? {
+          let name = value.as_str().ok_or_else(invalid)?;
+          if name.is_empty()
+            || name.len() > 512
+            || name.chars().any(char::is_control)
+            || !seen.insert(name)
+          {
+            return Err(invalid());
+          }
+        }
+      }
+    }
+  }
   let valid_projection = |key: &str| {
     key.len() <= 1536
       && !key.chars().any(char::is_control)
@@ -423,6 +450,19 @@ mod tests {
     )
   }
 
+  #[test]
+  fn accepts_port_order_and_rejects_duplicate_or_invalid_names() {
+    let mut layout = json!({
+      "schema_version":"0.1.0", "positions":{}, "mirrors":{},
+      "port_order":{"ei/mission/plan/plan":{"input":["cell"],"output":["call:execution","current"]}}
+    });
+    assert!(validate_layout(&layout).is_ok());
+    layout["port_order"]["ei/mission/plan/plan"]["output"] = json!(["current", "current"]);
+    assert!(validate_layout(&layout).is_err());
+    layout["port_order"]["ei/mission/plan/plan"] = json!({"left":["current"]});
+    assert!(validate_layout(&layout).is_err());
+  }
+
   #[tokio::test]
   async fn bundled_mujoco_layout_covers_the_demo_and_preserves_saved_geometry() {
     let (_temp, app) = layout_app();
@@ -475,7 +515,7 @@ mod tests {
       .0;
     assert_eq!(initial["data"]["revision"], "");
     assert_eq!(initial["data"]["layout"]["positions"], json!({}));
-    let layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":-40.5,"y":812},"passage:memory:sample":{"x":40,"y":60}},"mirrors":{"ei/cognition/context/environment":true},"planes":{"ei/cognition/context/environment":"memory"}});
+    let layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":-40.5,"y":812},"passage:memory:sample":{"x":40,"y":60}},"mirrors":{"ei/cognition/context/environment":true},"planes":{"ei/cognition/context/environment":"memory"},"port_order":{"ei/cognition/context/environment":{"input":["snapshot","image"],"output":["request","current"]}}});
     let saved = put_layout(
       State(app.clone()),
       HeaderMap::new(),

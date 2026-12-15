@@ -88,6 +88,10 @@
           "node": "ei/cognition/context/observations",
           "output": "image"
         },
+        "memory": {
+          "node": "ei/mission/memory/history",
+          "output": "context"
+        },
         "snapshot": {
           "node": "ei/cognition/context/observations",
           "output": "snapshot"
@@ -116,10 +120,6 @@
           "node": "ei/cognition/context/environment",
           "output": "image"
         },
-        "observation": {
-          "node": "ei/cognition/context/environment",
-          "output": "observation"
-        },
         "request": {
           "node": "ei/cognition/context/environment",
           "output": "request"
@@ -136,40 +136,64 @@
     },
     "ei/mission/command/execute": {
       "inputs": {
-        "result": {
-          "node": "ei/cognition/model/llama",
-          "output": "decision"
-        },
         "snapshot": {
           "node": "eos/primary/pool/status/status",
           "output": "snapshot"
         }
       },
-      "label": "Execute verified plan",
+      "label": "Execute current step",
       "node_type": "ei.mission.command.execute@v0.2",
       "settings": {
         "task_verify_effects": true
       }
     },
-    "ei/mission/decision/history": {
-      "inputs": {
-        "state": {
-          "node": "ei/mission/decision/system2",
-          "output": "state"
-        }
-      },
-      "label": "Mission history",
-      "node_type": "ei.mission.decision.history@v0.2"
-    },
-    "ei/mission/decision/system2": {
+    "ei/mission/decision/mission": {
       "inputs": {
         "result": {
           "node": "ei/cognition/model/llama",
           "output": "result"
+        },
+        "turn": {
+          "node": "ei/cognition/context/environment",
+          "output": "turn"
         }
       },
-      "label": "Record model reply",
-      "node_type": "ei.mission.decision.system2@v0.2"
+      "label": "Mission",
+      "node_type": "ei.mission.decision.mission@v0.2"
+    },
+    "ei/mission/memory/history": {
+      "inputs": {
+        "current": [
+          {
+            "node": "ei/cognition/context/environment",
+            "output": "current"
+          },
+          {
+            "node": "ei/mission/plan/plan",
+            "output": "current"
+          },
+          {
+            "node": "ei/mission/command/execute",
+            "output": "current"
+          }
+        ]
+      },
+      "label": "Memory",
+      "node_type": "ei.mission.memory.history@v0.2"
+    },
+    "ei/mission/plan/plan": {
+      "inputs": {
+        "cell": {
+          "node": "ei/mission/decision/mission",
+          "output": "cell"
+        },
+        "execution": {
+          "node": "ei/mission/command/execute",
+          "output": "result"
+        }
+      },
+      "label": "Plan",
+      "node_type": "ei.mission.plan.plan@v0.2"
     },
     "ei/system/transfer/model_monitor": {
       "inputs": {
@@ -575,6 +599,16 @@
       },
       "references": []
     },
+    "eos/primary/hardware/speech/speak": {
+      "inputs": {
+        "text": {
+          "node": "ei/mission/decision/mission",
+          "output": "speech"
+        }
+      },
+      "label": "Speak",
+      "node_type": "eos.hardware.speech.speak@v0.2"
+    },
     "eos/primary/hardware/torso/torso": {
       "adapter": {
         "package": {
@@ -714,6 +748,10 @@
       },
       "label": "Ingest state_3",
       "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/status/profile": {
+      "label": "Robot profile",
+      "node_type": "eos.pool.status.robot_profile@v0.2"
     },
     "eos/primary/pool/status/status": {
       "description": "",
@@ -1098,16 +1136,6 @@
       "label": "Free camera",
       "node_type": "isos.ui.monitor.camera@v0.2"
     },
-    "eos/primary/hardware/speech/speak": {
-      "inputs": {
-        "text": {
-          "node": "ei/cognition/model/llama",
-          "output": "speech"
-        }
-      },
-      "label": "Speak",
-      "node_type": "eos.hardware.speech.speak@v0.2"
-    },
     "isos/ui/text/hear_text": {
       "inputs": {
         "text": {
@@ -1206,7 +1234,8 @@
       }
     },
     "id": "default",
-    "name": "Model controlled simulated robot"
+    "name": "Model controlled simulated robot",
+    "profile_node": "eos/primary/pool/status/profile"
   },
   "version": "0.2.2"
 }

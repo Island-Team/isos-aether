@@ -22,11 +22,12 @@ export function isPassageId(id: string): boolean {
 
 export type NodePositions = Record<string, { x: number; y: number }>;
 export type NodeSizes = Record<string, { width: number; height: number }>;
+export type NodePortOrders = NonNullable<WebUiGraphLayout['port_order']>;
 export type NodeMirrors = Record<string, boolean>;
 
 const forwardDemoPath = [
   'isos/ui/button/trigger',
-  'ei/mission/input/trigger',
+  'ei/system/transfer/trigger',
   'eos/skill/demo/joint_position',
   'eos/dispatcher/parts/control',
   'eos/hardware/mock/arm',
@@ -100,6 +101,7 @@ export function persistedGraphLayout(
   mirrors: NodeMirrors,
   planes: NodePlanes = {},
   customPlanes: GraphPlane[] = [],
+  portOrder: NodePortOrders = {},
 ): WebUiGraphLayout {
   const paths = graphNodes(graph, []).map((entry) => entry.path);
   const displayed = preserveNodePositions(paths, positions);
@@ -111,7 +113,11 @@ export function persistedGraphLayout(
       ([id]) => isPassageId(id) && planeIds(customPlanes).includes(id.split(':')[1]),
     ),
   );
+  const order = Object.fromEntries(
+    paths.filter((path) => portOrder[path]).map((path) => [path, portOrder[path]]),
+  );
   return {
+    ...(Object.keys(order).length ? { port_order: order } : {}),
     schema_version: '0.1.0',
     ...(Object.keys(assigned).length ? { planes: assigned } : {}),
     ...(customPlanes.length ? { custom_planes: customPlanes } : {}),

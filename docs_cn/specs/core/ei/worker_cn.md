@@ -10,9 +10,9 @@ EI 归属方在本地运行时执行内置激活和观测回调。已验证软�
 
 节点实例可以省略 `description` 或将其设为空字符串；EI 将其作为可选展示文本保留。
 
-所有者目录以 `ei.owner.stage.v1` 声明边界阶段。实际构造以 `owner_service.py` 为准。Mission 触发节点与 Cognition 机械臂状态节点通过 SDK `Runtime` 执行。贡献原生节点遵循 `isos_node_v1` 生命周期。起始图使用默认执行设置的 `ei.mission.input.trigger@v0.2`，通过 owner 接口将 `button_activation@v0.2` 事件交给 EOS 示例技能。规划器图选择仍以 `missing_model_package` 拒绝，隔离认知类型以 `isolated_node_only` 拒绝。
+所有者目录以 `ei.owner.stage.v1` 声明边界阶段。实际构造以 `owner_service.py` 为准。EI Trigger 节点与 Cognition 机械臂状态节点通过 SDK `Runtime` 执行。贡献原生节点遵循 `isos_node_v1` 生命周期。起始图使用默认执行设置的 `ei.system.transfer.trigger@v0.2`，通过 owner 接口将 `button_activation@v0.2` 事件交给 EOS 示例技能。规划器图选择仍以 `missing_model_package` 拒绝，隔离认知类型以 `isolated_node_only` 拒绝。
 
-Mission 触发节点通过 `unix_socket` 接收 IsOS 事件，契约为 `{owner:isos,id:button-activation,version:1}`。其 Unix socket 输出采用 `{owner:ei,id:activation-to-eos,version:1}`，直接连接 EOS 示例技能。IsOS 验证完整路径。
+EI Trigger 节点通过 `unix_socket` 接收 IsOS 事件，契约为 `{owner:isos,id:button-activation,version:1}`。其 Unix socket 输出采用 `{owner:ei,id:activation-to-eos,version:1}`，直接连接 EOS 示例技能。IsOS 验证完整路径。
 
 EI 原样携带 `{event_id,kind:"activate"}`。所有者检查选定运行、修订、工作进程、路由与 EOS 端点，并将激活处理与 Stop 串行。EOS 通过 Dispatcher 准入所得命令。IsOS [在 EOS 投影中保留规范 EI 激活来源][doc:interfaces.server.isos.ei-to-eos-projection-compatibility]。
 

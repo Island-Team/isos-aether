@@ -1,4 +1,4 @@
-"""EI Mission input trigger node."""
+"""EI System activation transfer."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from typing import Any
 from ei.lib.node import Node, Setup, node, shared_payload
 
 
-@node("ei.mission.input.trigger@v0.2", documentation="ei/mission/input.md")
+@node("ei.system.transfer.trigger@v0.2", documentation="ei/system/transfer/trigger.md")
 class Trigger(Node):
-  """Pass one activation through the EI input and intent path."""
+  """Forward one admitted activation to the EOS demo skill."""
 
   def setup(self, setup: Setup) -> None:
     codec = shared_payload("button_activation@v0.2")

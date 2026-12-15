@@ -2,9 +2,15 @@
 
 [English][doc:design.ei.mission.missions:en] | [上下文、推理与任务执行][doc:design.ei] > 任务调度与生命周期
 
-Mission 跟踪已准入任务从排队到执行的生命周期。队列排列待处理任务，决策循环每次选择一个 Mission，工作会话保留该任务的目标、Plan 和 Turn 状态。
+## 图中的 Plan 生命周期
 
-**运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+[Plan][doc:node.ei-mission.queue] 保存一次 Run 的当前任务列表。应用每组有序 Python 编辑前先复制列表。若编辑不符合当前步骤状态，或新列表超出 Mission 载体预算，节点保留先前列表并发布错误。任务和步骤的数量由可用数据与执行能力约束。
+
+列表首个任务拥有当前步骤。单元通过 `set_task` 选择任务，将它移到列表首位。成功的单元使 Plan 通过 Execute 的 SDK 动作提交首个待执行步骤。Plan 的定时器按照派发标识读取关联的终结结果。该结果使 Environment 进入新的模型轮次。之后，Python 可以编辑待执行步骤、结束任务，或通过成功的单元释放新的步骤。Stop 期间，Execute 和 EOS Dispatcher 继续负责已经在途的步骤。
+
+## 可复用的 Mission 调度服务
+
+下列队列、规划器和工作会话 API 适用于直接调用 EI 库。其优先级、工作模板、抢占和预算适用于这些 API 的调用方。
 
 <a id="目录"></a>
 
@@ -192,6 +198,6 @@ Frame Gate 要求 Mission 为 `running`、存在精确 active Turn、已结算 T
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.missions:en]: <../../../../docs/specs/core/ei/mission-queue.md>
-[doc:design.ei.runtime.runtime]: <supervision_cn.md>
+[doc:node.ei-mission.queue]: <../../node/ei/mission/queue_cn.md>
 [doc:sdk.ei.library.missionqueue-missionstore]: <library_cn.md#doc-sdk-ei-library-missionqueue-missionstore>
 <!-- doc-links:end -->

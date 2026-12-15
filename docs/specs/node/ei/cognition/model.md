@@ -1,14 +1,14 @@
 # Model
 
-[中文][doc:nodes.ei.cognition.model:zh] | [EI cognition nodes][doc:node.ei-cognition] | [`infer`](../../../../../ei/node/cognition/model/infer/__init__.py), [`llama`](../../../../../ei/node/cognition/model/llama/__init__.py), [`openai`](../../../../../ei/node/cognition/model/openai.py), [`anthropic`](../../../../../ei/node/cognition/model/anthropic.py), [`parse`](../../../../../ei/node/cognition/model/parse.py)
+[中文][doc:nodes.ei.cognition.model:zh] | [EI cognition nodes][doc:node.ei-cognition] | [`infer`](../../../../../ei/node/cognition/model/infer/__init__.py), [`llama`](../../../../../ei/node/cognition/model/llama/__init__.py), [`openai`](../../../../../ei/node/cognition/model/openai.py), [`anthropic`](../../../../../ei/node/cognition/model/anthropic.py)
 
-The built-in Infer node submits bounded structured requests to llama.cpp. The Llama and OpenAI-compatible nodes accept graph text, structured requests and optional images. The Anthropic declaration is reserved. Parse forwards current-run model results to consumers and sends completed plans to Execute.
+The built-in Infer node submits bounded structured requests to llama.cpp. The Llama and OpenAI-compatible nodes accept graph text, structured requests and optional images. The Anthropic declaration is reserved. The model result feeds [Mission][doc:node.ei-mission.decision] and the model monitor.
 
 <a id="cognition-model"></a>
 
 ## Ports
 
-Local ports use in-process events. Infer accepts explicit request, poll and cancel inputs. Llama, OpenAI and reserved Anthropic share the graph port declarations below. An available backend returns a correlated result and companion info snapshot. An explicit plan can also produce a decision.
+Local ports use in-process events. Infer accepts explicit request, poll and cancel inputs. Llama, OpenAI and reserved Anthropic share the graph port declarations below. An available backend returns a correlated result and companion info snapshot.
 
 **`request`** on `infer`, input, optional connection, `model_request@v0.2`\
 Starts one bounded completion request.
@@ -34,9 +34,6 @@ Submits continuous observation context with lower priority than an explicit task
 **`cancel`** on `llama / openai / anthropic`, input, optional connection, `model_control@v0.2`\
 Cancels the matching local inference request.
 
-**`result`** on `parse`, input, required connection, `model_result@v0.2`\
-Receives the current run’s model reply.
-
 **`result`** on `infer`, output, optional connection, `model_result@v0.2`\
 Publishes the retained request result or status.
 
@@ -52,17 +49,8 @@ Publishes the completed operator-facing reply to [EOS Speak][doc:node.ei-bridge.
 **`result`** on `llama / openai / anthropic`, output, optional connection, `model_result@v0.2`\
 Publishes the correlated full inference result.
 
-**`decision`** on `llama / openai / anthropic`, output, optional connection, `model_result@v0.2`\
-Publishes the original completed result for a validated explicit plan.
-
 **`info`** on `llama / openai / anthropic`, output, optional connection, `model_result@v0.2`\
 Publishes matching status and available metrics without generated text.
-
-**`result`** on `parse`, output, optional connection, `model_result@v0.2`\
-Forwards unchanged results to graph consumers such as the model monitor.
-
-**`decision`** on `parse`, output, optional connection, `model_result@v0.2`\
-Forwards completed explicit plans to Execute.
 
 ## Types
 
@@ -145,18 +133,6 @@ image_ref: null
 request_id: "request-1"
 ```
 
-**`result`** on `parse`, `model_result@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
-finish_reason: "stop"
-```
-
 **`result`** on `infer`, `model_result@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
 
 ```textproto
@@ -212,18 +188,6 @@ text: "Ready."
 finish_reason: "stop"
 ```
 
-**`decision`** on `llama / openai / anthropic`, `model_result@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
-finish_reason: "stop"
-```
-
 **`info`** on `llama / openai / anthropic`, `model_result@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
 
 ```textproto
@@ -232,30 +196,6 @@ run_id: "run-1"
 revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 status: "completed"
 model: "local-model"
-finish_reason: "stop"
-```
-
-**`result`** on `parse`, `model_result@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
-finish_reason: "stop"
-```
-
-**`decision`** on `parse`, `model_result@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
 finish_reason: "stop"
 ```
 
@@ -269,7 +209,7 @@ This implemented EI-owned software node performs one bounded text or image-assis
 
 [`infer/__init__.py`](../../../../../ei/node/cognition/model/infer/__init__.py) declares the node and its settings. `infer/runtime.py` owns the worker lifetime.
 
-The node is executable through the run-fenced EI owner `POST /v1/node-input`. The [context compiler][doc:nodes.ei.cognition.context] supplies explicit requests, and completed results can feed the [Bridge command translator][doc:nodes.ei.bridge.command]. Arm the translator with the same compiler request; inference result snapshots alone cannot authorize a proposal. These routes provide bounded request/response composition; mission scheduling and automatic control iteration remain unavailable. Ports do not imply arbitrary registered graph routes. Every admitted input emits one result snapshot. Terminal results are retained and published by the 10 Hz SDK timer. Node readiness means local admission is open; it does not attest backend availability or modality support. An unavailable backend produces a failed result.
+The node is executable through the run-fenced EI owner `POST /v1/node-input`. The [context compiler][doc:nodes.ei.cognition.context] supplies explicit requests, and completed results can feed the [Cognition Output Translator][doc:node.ei-cognition.output]. Arm the translator with the same compiler request; inference result snapshots alone cannot authorize a proposal. These routes provide explicit request/response composition. The separate [Mission graph][doc:nodes.ei.mission] consumes model Python source. Ports do not imply arbitrary registered graph routes. Every admitted input emits one result snapshot. Terminal results are retained and published by the 10 Hz SDK timer. Node readiness means local admission is open; it does not attest backend availability or modality support. An unavailable backend produces a failed result.
 
 Unknown fields reject at setup and construction. Values are per instance; request bodies cannot override the selected endpoint, model or budgets.
 
@@ -305,7 +245,7 @@ Model status exposes `budget`: request identity, window limit and derived `avail
 
 ### `ei.cognition.model.openai@v0.2`
 
-The OpenAI-compatible node uses the same `text`, `image`, `cancel`, `result`, `decision` and `info` ports. It calls `/v1/chat/completions` without the llama thinking extension. Configure the IP address (or localhost), port, scheme, model alias, optional `api_key_env` credential reference and `modalities` (`text` or `text_image`). Bearer credentials require HTTPS or loopback HTTP. Stop closes local inference I/O.
+The OpenAI-compatible node uses the same `text`, `image`, `cancel`, `result` and `info` ports. It calls `/v1/chat/completions` without the llama thinking extension. Configure the IP address (or localhost), port, scheme, model alias, optional `api_key_env` credential reference and `modalities` (`text` or `text_image`). Bearer credentials require HTTPS or loopback HTTP. Stop closes local inference I/O.
 
 Both nodes use `model_input/1`. The text envelope ID must match the request ID. When an image is referenced, the declared source, frame metadata and decoded JPEG SHA-256 must match. The node freezes those bytes before background work. A null reference omits the image. Invalid bindings reject before HTTP. Text-only configurations reject image links. An oversized answer produces `failed` and `response_too_large` on both monitor outputs and no text publication.
 
@@ -319,25 +259,9 @@ The demo connects `result` and `info` directly to the monitor carrier.
 
 ### `ei.cognition.model.anthropic@v0.2`
 
-Its `input_protocol` defaults to `model_input/1`; configuration validation rejects other modes, including `legacy`. This reserved C2 node exposes the shared text, image, cancel, result, decision and info ports so a graph can be prepared. The provider transport is not implemented. Requests immediately produce `failed/backend_unavailable`; the node does not read credentials or make network requests. Do not use it for live inference. The existing llama and OpenAI-compatible nodes remain the supported inference choices.
-
-### ei.cognition.model.parse@v0.2
-
-Parse receives results from one model and forwards current-run events unchanged to the connected result consumers. Only a completed plan for an explicit request goes to Execute on `decision`. Observations, clarifications, empty plans and malformed replies cannot issue commands. Parse retains no state. Stop closes publication.
-
-**Decision format.** The [prompt](../../../../../config/prompt.md) specifies the compact `robot_task/3` record. The [decision parser](../../../../../ei/node/cognition/model/decision.py) requires matching `request_id` and `snapshot_id` for execution. A reply contains an observation (1–2,048 characters), a message (1–1,024 characters) and a kind. A `plan` contains 1–16 ordered steps and at most 16 total actions. Each step has one or more actions targeting distinct Dispatcher parts. Each action names a control, its typed payload and up to eight measured checks. A check selects a member and a JSON pointer and compares a value using `equals`, `near`, `at_least` or `at_most`. The remaining kinds `clarify`, `unsupported` and `done` carry no steps.
+Its `input_protocol` defaults to `model_input/1`; configuration validation rejects other modes, including `legacy`. This reserved C2 node exposes the shared text, image, cancel, result and info ports so a graph can be prepared. The provider transport is not implemented. Requests immediately produce `failed/backend_unavailable`; the node does not read credentials or make network requests. Do not use it for live inference. The existing llama and OpenAI-compatible nodes remain the supported inference choices.
 
 ### Settings
-
-**`ei.cognition.model.parse@v0.2`**
-
-<!-- ei-node:ei.cognition.model.parse@v0.2:settings:start -->
-
-| Setting | Type / unit | Default | Required | Limits |
-| --- | --- | --- | --- | --- |
-| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-
-<!-- ei-node:ei.cognition.model.parse@v0.2:settings:end -->
 
 **`ei.cognition.model.infer@v0.2`**
 
@@ -460,15 +384,17 @@ The speech route carries completed replies for explicit operator requests. Conti
 
 Verify the [inference payload schemas][doc:types.cognition.model-inference-values] and read the [IsOS model monitor reference][doc:node.isos-ui.model] for result and info wiring.
 
-Check the Parse implementation for result forwarding and decision output. [Execute][doc:nodes.ei.bridge.command]
+The [Mission decision node][doc:node.ei-mission.decision] evaluates Python source from the current model result.
 
 <!-- doc-links:start -->
 [doc:node.ei-bridge.output]: <../../eos/hardware/speech.md>
 [doc:node.ei-cognition]: <../cognition.md>
+[doc:node.ei-cognition.output]: <output.md>
+[doc:node.ei-mission.decision]: <../mission/decision.md>
 [doc:node.isos-ui.model]: <../../isos/ui/model.md>
-[doc:nodes.ei.bridge.command]: <../mission/command.md>
 [doc:nodes.ei.cognition.context]: <context.md>
 [doc:nodes.ei.cognition.model:zh]: <../../../../../docs_cn/specs/node/ei/cognition/model_cn.md>
+[doc:nodes.ei.mission]: <../mission.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition.md>

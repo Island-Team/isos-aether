@@ -105,7 +105,11 @@ class RobotGraphTest(unittest.TestCase):
         self.assertEqual(graph["version"], "0.2.2")
         self.assertEqual(
             graph["robot"],
-            {"id": "default", "name": "Model controlled simulated robot"},
+            {
+                "id": "default",
+                "name": "Model controlled simulated robot",
+                "profile_node": "eos/primary/pool/status/profile",
+            },
         )
         self.assertEqual(
             set(graph), {"version", "robot", "eos_instances", "nodes", "requirements"}
@@ -125,7 +129,7 @@ class RobotGraphTest(unittest.TestCase):
             "eos/other/hardware/speech/speak",
         )
         self.assertEqual(
-            nodes["ei/mission/decision/system2"]["inputs"]["result"]["output"], "result"
+            nodes["ei/mission/decision/mission"]["inputs"]["result"]["output"], "result"
         )
         self.assertNotIn("answer", nodes["ei/cognition/context/environment"]["inputs"])
 
@@ -141,39 +145,58 @@ class RobotGraphTest(unittest.TestCase):
 
         context = "ei/cognition/context/environment"
         model = "ei/cognition/model/llama"
-        mission = "ei/mission/decision/system2"
-        self.assertEqual(
-            set(demo[context]["inputs"]), {"snapshot", "image", "hear_text"}
-        )
+        mission = "ei/mission/decision/mission"
+        memory = "ei/mission/memory/history"
+        plan = "ei/mission/plan/plan"
+        execute = "ei/mission/command/execute"
         for nodes in (demo, generated):
+            context_inputs = nodes[context]["inputs"]
+            self.assertEqual(
+                set(context_inputs), {"snapshot", "image", "hear_text", "memory"}
+            )
+            self.assertEqual(
+                context_inputs["memory"], {"node": memory, "output": "context"}
+            )
+            self.assertEqual(
+                {link["node"] for link in nodes[memory]["inputs"]["current"]},
+                {context, plan, execute},
+            )
+            self.assertEqual(
+                nodes[mission]["inputs"],
+                {
+                    "result": {"node": model, "output": "result"},
+                    "turn": {"node": context, "output": "turn"},
+                },
+            )
+            self.assertEqual(
+                nodes[plan]["inputs"],
+                {
+                    "cell": {"node": mission, "output": "cell"},
+                    "execution": {"node": execute, "output": "result"},
+                },
+            )
+            self.assertNotIn("next", nodes[execute]["inputs"])
+            self.assertEqual(
+                nodes["eos/primary/hardware/speech/speak"]["inputs"]["text"],
+                {"node": mission, "output": "speech"},
+            )
+            self.assertEqual(
+                nodes["eos/primary/dispatcher/parts/control"]["inputs"]["step"],
+                {"node": execute, "output": "step"},
+            )
+            # Memory latches the model context feedback.
+            feedback = {(context, "memory")}
             dependencies = {
-                path: {link["node"] for link in node.get("inputs", {}).values()}
+                path: {
+                    link["node"]
+                    for name, links in node.get("inputs", {}).items()
+                    if (path, name) not in feedback
+                    for link in (links if isinstance(links, list) else [links])
+                }
                 for path, node in nodes.items()
             }
             self.assertEqual(
                 set(TopologicalSorter(dependencies).static_order()), set(nodes)
-            )
-            self.assertEqual(
-                {p for p, sources in dependencies.items() if context in sources},
-                {model},
-            )
-            self.assertEqual(
-                {
-                    p
-                    for p, n in nodes.items()
-                    if {"node": model, "output": "result"}
-                    in n.get("inputs", {}).values()
-                },
-                {
-                    mission,
-                    "ei/system/transfer/model_monitor",
-                },
-            )
-            self.assertEqual(dependencies["ei/mission/decision/history"], {mission})
-            self.assertEqual(dependencies["eos/primary/hardware/speech/speak"], {model})
-            self.assertEqual(
-                nodes["eos/primary/dispatcher/parts/control"]["inputs"]["step"],
-                {"node": "ei/mission/command/execute", "output": "step"},
             )
         snapshot = demo["eos/primary/pool/status/status"]
         members = snapshot["resources"]
@@ -434,8 +457,8 @@ class RobotGraphTest(unittest.TestCase):
             nodes[llama]["inputs"]["request"], {"node": context, "output": "request"}
         )
         self.assertEqual(
-            nodes[bridge]["inputs"]["result"],
-            {"node": llama, "output": "decision"},
+            nodes["ei/mission/decision/mission"]["inputs"]["result"],
+            {"node": llama, "output": "result"},
         )
         self.assertEqual(
             nodes[dispatcher]["inputs"]["step"],

@@ -4,38 +4,19 @@
 
 Cognition combines admitted observations, Mission state, and retained evidence into bounded context for each model lane. The runtime publishes that context, the builder renders its messages, and the ordering service tracks changes to individual sections.
 
-**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
-
 ## Environment configuration
 
-The [Observations and Environment nodes][doc:nodes.ei.cognition.context] use the graph’s authored pool sources. The EI owner binds the Run-local `system2_state_v1` store to a single Environment instance through the configured upstream links. During assembly, Environment reads one snapshot of the current Mission projection and recent goals. Mission updates the store through the owner dependency, so the graph needs no feedback edge into Context.
+The [Observations and Environment nodes][doc:nodes.ei.cognition.context] read the graph's selected EOS pools. Environment combines current admitted observations with one projection from the queued `memory` feedback input. In a Mission graph it waits for Memory and the first usable observation, then sends one model request and releases its matching turn to Mission. It waits for the next resume identity and another observation before starting a new turn. Operator messages are queued in arrival order and used on the next available turn.
 
-Node inspection reports `owner_dependency_v1:system2_state_v1` for consumers of this state. This dependency grants no execution authority. Each Environment reserves one explicit request until inference completes. The store retains the latest two sets of request evidence for single use by Execute. Goal history retains up to 16 entries in acceptance order, with the first 512 characters of each operator goal and any corresponding model reply. Each entry includes its goal ID and latest state. Stop clears the store.
+Environment's `current` output carries the selected context used for that turn, including an optional image reference. The graph sends these records directly to [Memory][doc:node.ei-mission.memory]. Image bytes go to the selected model through the image link. The context boundary records neither raw frames nor an archive of all pool samples.
 
-Edit [prompt.md](../../../../config/prompt.md) in the selected EI configuration directory. Apply captures its exact UTF-8 bytes (up to 1 MiB). At Run initialization the EI owner reads the applied file once, validates it and shares an immutable Environment template across built-ins. Invalid or missing blocks prevent startup. Apply and launch again to use changes.
+Apply captures the exact bytes of [prompt.md](../../../../config/prompt.md) (up to 1 MiB). At Run initialization the EI owner validates and loads the immutable Environment template. Apply and launch again to use prompt changes. The live Mission Markdown is read by Memory independently.
 
-The `Environment` section defines the System 2 model input. For explicit text requests the first system message combines `Task`, `Verify` and `Limits` in document order. With no pending text, `Observe` asks for a short description without commands. The `history` record carries the empty reserved `mission`, the latest `current_plan` and `current_step`, command completion and verification status when available, and the bounded `goal_history`. Steps list action identities, parts and actuator delivery outcomes as they become available. Raw command payloads and the detailed execution ledger stay in the owning evidence and execution state. The plan and step are null before execution starts. A settled step remains visible until another plan replaces it. A change to this Mission projection can refresh an observation request even when the hardware snapshot is unchanged.
+The first system message for Mission turns combines `Task`, `Verify` and `Limits`. An Environment graph without Mission feedback can request read-only image-assisted observations using `Observe`. The remaining messages insert the applied hardware reference, queued operator goal, Memory view and current observations in the configured order. The snapshot and image retain their respective identities. The model node accounts for the request against its configured context window and output reserve.
 
-A model can see the active step and its part while earlier goals remain available for follow-up.
+## Reusable Context services
 
-```text
-mission={}
-current_plan={id="goal-4",step_count=2,completed_steps=0}
-current_step={index=1,id="first",actions=[{action_id="action-1",control_id="lift",part_port="body"}]}
-execution={request_id="goal-4",state="executing"}
-goal_history=[{goal_id="goal-4",goal="Raise the lift",status="executing"}]
-```
-
-The `Messages` list orders the remaining records. Keep the stable capabilities first and the high-rate observations last. The middle two entries can trade places. Each key appears exactly once. The owner supplies complete records as literal values, so text inside a record cannot add another template slot.
-
-```markdown
-### Messages
-
-- {capabilities}
-- {goal}
-- {history}
-- {observations}
-```
+The remaining lane settings and assembly algorithms describe direct library use. The graph Environment node uses the configuration and dataflow above.
 
 ## Message shape and budgets
 
@@ -177,7 +158,7 @@ There is no fixed Mission history or Plan-step count limit. When Mission-owned t
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
-[doc:design.ei.runtime.runtime]: <supervision.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:sdk.ei.library.settings]: <library.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->

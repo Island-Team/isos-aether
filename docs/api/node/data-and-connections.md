@@ -32,7 +32,7 @@ An input may list multiple references when it declares `cardinality: many`. Appl
 
 The generic EI router uses bounded backpressure, with user-configurable queue and publication limits under [node execution settings][doc:sdk.ei.authoring.graph-connections-and-execution-settings]. A full destination queue waits within the source publication deadline; it does not silently drop a value. Publication success means admission to every connected destination, not completed handler execution. A slow consumer can therefore slow its producer. Fan-out is not atomic: earlier destinations can receive before a later destination times out or fails. Already admitted destinations are not resent during that publication; callers must not automatically retry the whole value. This provides neither transactional fan-out nor exactly-once processing. Stop interrupts pending waits and cancels queued work.
 
-Publication uses the delivery semantics above. Endpoint declarations bind services and actions to typed ports. Each owner admits operations against its supported runtime.
+Publication uses the delivery semantics above. Endpoint declarations bind services and actions to typed ports. Each owner admits operations against its supported runtime. A trusted EI built-in can declare an action result binding. Its single in-process connection selects the provider's action result port. The caller sends the goal and consumes the correlated result through the SDK operation interface. The connection identifies the action for Workbench and owner admission.
 
 Use [Protobuf package datatypes][doc:sdk.node.protobuf] to generate package descriptors from types and structured constraints at Build time.
 

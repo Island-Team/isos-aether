@@ -339,8 +339,9 @@ esac
       sorted(
         path.name for path in installed_config_dir.iterdir() if path.is_file()
       ),
-      ["ei.toml", "eos.toml", "isos.toml", "prompt.md", "ui.toml"],
+      ["ei.toml", "eos.toml", "isos.toml", "mission.md", "prompt.md", "ui.toml"],
     )
+    self.assertEqual((installed_config_dir / "mission.md").read_bytes(), b"")
     for name in ("ei.toml", "prompt.md", "eos.toml", "isos.toml", "ui.toml"):
       installed = installed_config_dir / name
       self.assertFalse(installed.is_symlink())

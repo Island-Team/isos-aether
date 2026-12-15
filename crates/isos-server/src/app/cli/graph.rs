@@ -164,7 +164,7 @@ mod tests {
       serde_json::from_slice(&fs::read(paths.graph_pool_path("demo")).unwrap()).unwrap();
     assert_eq!(graph["nodes"].as_object().unwrap().len(), 2);
     assert_eq!(
-      graph["nodes"]["ei/mission/input/trigger"]["inputs"]["activation"]["node"],
+      graph["nodes"]["ei/system/transfer/trigger"]["inputs"]["activation"]["node"],
       "isos/ui/button/trigger"
     );
     assert_eq!(graph["requirements"]["packages"], serde_json::json!({}));

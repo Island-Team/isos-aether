@@ -36,6 +36,8 @@ EOS 可执行软件端点可声明 `eos_sdk_sync_v1`。EOS 目录为原生 v1 �
 
 使用 [Protobuf 包数据类型][doc:sdk.node.protobuf]，在 Build 阶段从类型和结构化约束生成包描述符。
 
+可信的 EI 内置节点可声明动作结果绑定。单条进程内连接选定提供方的动作结果端口，调用方通过 SDK 操作接口发送目标并读取关联结果。Workbench 与归属方使用这条连接识别动作。
+
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

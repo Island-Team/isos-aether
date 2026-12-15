@@ -28,6 +28,15 @@ from ei.node.cognition.context.context import (
   observation_sections,
 )
 from ei.node.cognition.model.compact import render
+from ei.node.mission.mission import (
+  EVENT_BYTES,
+  EVENT_CONTRACT,
+  encoded_size,
+  event,
+  event_codec,
+  event_data,
+  fit_context,
+)
 
 
 class EnvironmentSettings(Settings):
@@ -40,9 +49,6 @@ class EnvironmentSettings(Settings):
   documentation="ei/cognition/context.md",
 )
 class Environment(Node[EnvironmentSettings]):
-  system2_parent = ""
-  owner_dependencies = ("system2_state_v1",)
-
   def setup(self, setup: Setup) -> None:
     setup.input(
       "hear_text",
@@ -72,6 +78,17 @@ class Environment(Node[EnvironmentSettings]):
       data_class="image",
       cardinality="one",
     )
+    setup.input(
+      "memory",
+      event_codec(),
+      self.on_memory,
+      required=False,
+      cardinality="one",
+      feedback=True,
+      contract=EVENT_CONTRACT,
+    )
+    self.turn = setup.output("turn", event_codec(), contract=EVENT_CONTRACT)
+    self.current = setup.output("current", event_codec(), contract=EVENT_CONTRACT)
     self.image = setup.output(
       "image", shared_payload("image_frame@v0.2"), contract=IMAGE_CONTRACT
     )
@@ -86,12 +103,14 @@ class Environment(Node[EnvironmentSettings]):
   def _bind_owner(
     self, owner: Any, runtime: Any, instance: dict[str, Any], node_path: str
   ) -> None:
-    from ei.node.system2_store import store_for
-
     self._path = node_path
-    self._store = store_for(owner, runtime)
+    self._profile = getattr(owner, "mission_profile", {}).get("profile_markdown", "")
 
   def on_start(self) -> None:
+    self._memory: dict | None = None
+    self._pending_turn = False
+    self._resume = None
+    self._mission_enabled = "memory" in self.context.instance.get("inputs", {})
     self._sequence = 0
     self._events: dict[str, bytes] = {}
     self._event_lock = threading.Lock()
@@ -136,6 +155,9 @@ class Environment(Node[EnvironmentSettings]):
   def on_image(self, value: dict[str, Any]) -> None:
     self._frame = value
 
+  def on_memory(self, record: dict) -> None:
+    self._memory = event_data(record, "context")
+
   def on_snapshot(self, snapshot: dict[str, Any]) -> None:
     image, self._frame = self._frame, None
     if (
@@ -143,18 +165,23 @@ class Environment(Node[EnvironmentSettings]):
       or snapshot["revision"] != self.context.revision
     ):
       raise Reject("environment run identity mismatch")
-    store = getattr(self, "_store", None)
-    mission = (
-      store.mission_context()
-      if store is not None
-      else {"mission": {}, "goal_history": []}
-    )
-    history = render(mission)
-    identity = (snapshot["snapshot_id"], image and image["sample"], history)
-    if not self._goals and identity == self._seen:
-      return
+    memory = self._memory
+    resume = None
+    if self._mission_enabled:
+      if memory is None:
+        return
+      resume = memory.get("resume")
+      if self._pending_turn and (resume is None or resume == self._resume):
+        return
     goal = self._goals[0] if self._goals else {}
-    key = goal["message_id"] if goal else "observe-" + new_id()
+    identity = (snapshot["snapshot_id"], image and image["sample"])
+    if not self._mission_enabled and not goal and identity == self._seen:
+      return
+    key = (
+      goal["message_id"]
+      if goal
+      else (new_id() if self._mission_enabled else "observe-" + new_id())
+    )
     try:
       capabilities, evidence = observation_sections(
         snapshot, snapshot.get("capabilities", {}).get("controls", [])
@@ -167,11 +194,11 @@ class Environment(Node[EnvironmentSettings]):
         }
       )
       messages = self._prompt.messages(
-        capabilities=render(capabilities),
+        capabilities=self._profile if self._mission_enabled else render(capabilities),
         goal=render({"goal": goal}),
-        history=history,
+        history=render(memory) if memory else "",
         observations=observations,
-        observing=not goal,
+        observing=not (goal or self._mission_enabled),
       )
       ref = None
       if image:
@@ -188,17 +215,26 @@ class Environment(Node[EnvironmentSettings]):
         "messages": messages,
         "image_ref": ref,
       }
-      if goal and store is not None and store.remember(key, goal, snapshot) is False:
-        return
-      try:
-        if image:
-          self.image.publish(image)
-        output = self.request if goal else self.observation
-        output.publish(payload)
-      except Exception:
-        if goal and store is not None:
-          store.withdraw(key)
-        raise
+      if self._mission_enabled:
+        assert memory is not None
+        current = {
+          "request_id": key,
+          "goal": goal,
+          "observations": evidence,
+          "image": ref,
+        }
+        self.current.publish(event("context", current))
+        turn = {"request_id": key, "operator": bool(goal), "context": {}}
+        budget = EVENT_BYTES - encoded_size(event("turn", turn)) + 2
+        turn["context"] = fit_context({**memory, **current}, budget)
+        self.turn.publish(event("turn", turn))
+      if image:
+        self.image.publish(image)
+      output = self.request if goal or self._mission_enabled else self.observation
+      output.publish(payload)
+      if self._mission_enabled:
+        self._resume = resume
+        self._pending_turn = True
       if goal:
         self._goals.popleft()
       self._seen = identity
@@ -206,8 +242,7 @@ class Environment(Node[EnvironmentSettings]):
       raise Reject("environment assembly or publication failed") from error
 
   def on_stop(self) -> None:
-    if (store := getattr(self, "_system2_store", None)) is not None:
-      store.close()
+    self._memory = None
     self._goals.clear()
     self._frame = None
 

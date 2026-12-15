@@ -2,9 +2,19 @@
 
 [English][doc:design.ei.mission.memory:en] | [上下文、推理与任务执行][doc:design.ei] > 记忆与召回
 
-Mission 记忆保留工作、情节和参考记录以供检索。巩固过程持久化已准入的证据，操作员审查记录对既往结果的判断。
+## 图中的上下文日志
 
-**运行范围。** 以下为可复用库接口。图 owner 不启动已退役管线，也不自动组合其中的模型、记忆、队列与操作服务；显式调用方负责构造和清理。
+[Memory][doc:node.ei-mission.memory] 管理日志和实时 Mission 文件。所选 EI 图首次需要时，管理器创建空的 `config/mission.md`，已有文件则保留。Memory 读取精确的 UTF-8 字节，最多 1 MiB。模型编辑携带来源版本的摘要。EI 串行处理竞争写入，核对当前文件并原子发布新内容。并发修改时，上下文携带诊断恢复，模型可以基于新内容继续工作。
+
+部署的 EI 数据目录包含 `mission/<部署名>/context.sqlite3`。日志按提交顺序追加已接纳的上下文、计划、单元、步骤结果及任务结果事件。已结束任务的正文用 zlib 压缩，并保存精简摘要。模型请求使用按顺序排列、有字节预算的近期投影，其中使用摘要并标记省略的正文。Context 可以为适配载体或模型预算进一步省略记录。已保存事件独立于每轮预算。上下文记录包含所选观测和可选图像引用，图像字节沿推理路径传输。
+
+每次受监控的运行保存 Run ID、已应用的修订版本、UTC 提交时间戳及历史分代。分代划定了模型可召回的近期日志范围。开始新的历史时，在同一数据库中创建新分代，先前的分代仍可查阅。Memory 在发布上下文时及通过一秒定时器检查 Mission 文件，以便在图空闲时也可记录直接编辑。
+
+Stop 关闭 SQLite 日志。下次 Run 可以读取最新的实时目标和当前分代的历史。Plan 与执行会话从新状态开始。[上下文组装][doc:design.ei.cognition.context]
+
+## 可复用的记忆服务
+
+下列记忆存储和巩固算法适用于直接调用 EI 库。
 
 <a id="目录"></a>
 
@@ -167,9 +177,11 @@ ORDER BY v.distance
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei]: <../ei_cn.md>
+[doc:design.ei.cognition.context]: <context_cn.md>
 [doc:design.ei.mission.decision]: <decision_cn.md>
 [doc:design.ei.mission.memory:en]: <../../../../docs/specs/core/ei/memory.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
 [doc:sdk.ei.library.memory-stores-recall]: <library_cn.md#doc-sdk-ei-library-memory-stores-recall>
 [doc:sdk.ei.library.sqlitevecindex-embedtext]: <library_cn.md#doc-sdk-ei-library-sqlitevecindex-embedtext>
 [doc:versions]: <../../../changelog_cn.md>

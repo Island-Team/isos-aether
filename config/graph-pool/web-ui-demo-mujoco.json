@@ -6,6 +6,9 @@
     "eos/primary/dispatcher/parts/control": false,
     "isos/ui/model/monitor": false
   },
+  "planes": {
+    "ei/mission/memory/history": "memory"
+  },
   "positions": {
     "ei/cognition/context/environment": {
       "x": -1920,
@@ -23,12 +26,16 @@
       "x": -1220,
       "y": 2120
     },
-    "ei/mission/decision/history": {
-      "x": -880,
+    "ei/mission/decision/mission": {
+      "x": -1220,
       "y": 1640
     },
-    "ei/mission/decision/system2": {
-      "x": -1220,
+    "ei/mission/memory/history": {
+      "x": -1920,
+      "y": 1840
+    },
+    "ei/mission/plan/plan": {
+      "x": -880,
       "y": 1640
     },
     "ei/system/transfer/model_monitor": {
@@ -110,6 +117,10 @@
     "eos/primary/pool/ingest/state_3": {
       "x": -1260,
       "y": 2760
+    },
+    "eos/primary/pool/status/profile": {
+      "x": -1920,
+      "y": 2120
     },
     "eos/primary/pool/status/status": {
       "x": -580,

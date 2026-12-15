@@ -54,18 +54,10 @@ def test_duplicate_and_mismatched_catalog_identity_reject():
     collect([broken])
 
 
-def test_planner_and_isolated_availability_cannot_be_bypassed():
-  for identifier in (
-    "ei.mission.decision.planner@v0.2",
-    "ei.cognition.policy.vla@v0.2",
-  ):
-    definition = definitions()[identifier]
-    with pytest.raises(ValueError, match=definition.graph_error):
-      create(
-        definition,
-        NodeContext({"settings": {}}, "run", "a" * 64),
-        lambda _: None,
-      )
+def test_isolated_availability_cannot_be_bypassed():
+  definition = definitions()["ei.cognition.policy.vla@v0.2"]
+  with pytest.raises(ValueError, match=definition.graph_error):
+    create(definition, NodeContext({"settings": {}}, "run", "a" * 64), lambda _: None)
 
 
 @pytest.mark.parametrize("packaged", [False, True])
@@ -188,6 +180,14 @@ def test_conflicting_payload_and_missing_runtime_fail_explicitly():
     "ei.cognition.memory.recall@v0.2",
     "ei.cognition.memory.remember@v0.2",
     "ei.cognition.intent.forwarder@v0.2",
+    "ei.cognition.model.parse@v0.2",
+    "ei.mission.command.translator@v0.2",
+    "ei.mission.decision.history@v0.2",
+    "ei.mission.decision.planner@v0.2",
+    "ei.mission.decision.system2@v0.2",
+    "ei.mission.memory.recall@v0.2",
+    "ei.mission.memory.remember@v0.2",
+    "ei.mission.queue.priority@v0.2",
   ],
 )
 def test_removed_graph_nodes_are_not_discovered_or_admitted(identifier):

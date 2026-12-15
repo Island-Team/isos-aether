@@ -282,6 +282,8 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`、`
 }
 ```
 
+可选的 `port_order` 按规范节点路径记录两侧 `input` 和 `output` 的显示顺序。每侧的名称不得重复。Workbench 将新增端口排在已保存顺序之后，并忽略已退役的名称。此设置独立于图修订和连接端点。
+
 ### PUT /api/isos/v1/graph-pool/{name}/layout
 
 发送 `{"schema_version":"0.1.0","revision":<布局修订>,"layout":<布局>}`。仅首次写入使用空修订。IsOS 在管理器锁内原子替换布局文件，返回与 GET 相同的数据结构。布局修订过期返回 409，不覆盖原文件。请求模式不支持返回 400；布局无效或路径不安全返回 422；图不存在返回 404。保存布局不改变图字节或修订，无需 Apply，也不会启动、停止或控制硬件。图与布局分别保存；布局写入失败前，图可能已保存成功，客户端应报告失败而非宣称整个保存成功。
@@ -306,7 +308,7 @@ IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/
 
 ### EI 到 EOS 的投影兼容
 
-IsOS 在保存图、EI 投影和 EOS 所有者投影中均保留激活来源 `ei/mission/input/<id>`。Mission 触发节点与 EOS 示例技能共同声明直连路由。EOS 在 setup、preflight 和 Run 验证同一规范来源。投影只将 EOS 实例路径转为所选所有者的本地路径，不重命名 EI 节点。软件包节点及其他来源仍须具有各自准入的声明与路由。
+IsOS 在保存图、EI 投影和 EOS 所有者投影中均保留激活来源 `ei/system/transfer/<id>`。EI Trigger 节点与 EOS 示例技能共同声明直连路由。EOS 在 setup、preflight 和 Run 验证同一规范来源。投影只将 EOS 实例路径转为所选所有者的本地路径，不重命名 EI 节点。软件包节点及其他来源仍须具有各自准入的声明与路由。
 
 <a id="http_owners"></a><a id="http_owners--所有者控制投影"></a><a id="doc-interfaces-server-isos-owner-control-projection"></a>
 
@@ -993,7 +995,11 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 `GET /api/isos/v1/monitor/text` 返回 `{run_id,revision,monitors}`。每个已准入的 [文本监控节点][doc:node.isos-ui.text] 对应 `{monitor_path,source_path,messages}`，`monitor_path` 指向 `hear_text` 节点，`source_path` 指向 EOS Speak。图中 `speak_text → text` 只传递字符串。轮询响应中的 `messages` 为 `text_message@v0.1` 数组，包含来源和消息 ID，便于客户端去重。归属方不可用或回复过期时为 `null`。运行不可用或修订过期时拒绝读取。
 
-`GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接或经一个 [Parse 桥][doc:nodes.ei.bridge.command] 接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
+`GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
+
+`GET /api/isos/v1/monitor/mission` 读取此管理器所服务部署的已提交记录，停止后仍可查看。快照包含当前 UTF-8 使命文档、运行记录、所选运行的最新计划、已完成任务摘要和时间线。省略 `run_id` 时选择最近保存的运行。`revision` 可将运行和事件限定到指定的已应用图摘要。`run_id=legacy` 用于查看引入运行标识前的记录。
+
+使用响应中的相应游标 `runs_before`、`tasks_before` 或 `history_before` 加载下一页。列表从新到旧排列，每页最多 25 条。`sequence` 可获取精确事件，EI 会解码压缩的任务详情。`dispatch_id` 可获取已准备的步骤及其记录结果。两种查询均限定在所选运行内。当前文档来自 `config/mission.md`，已保存的版本出现在时间线中。此路由只读。
 
 <a id="doc-interfaces-server-isos-vision-bindings-and-websocket-frames"></a>
 
@@ -1118,7 +1124,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 {
   "schema_version": 1,
   "op": "echo",
-  "node": "ei/mission/input/debug",
+  "node": "ei/system/transfer/debug",
   "port": "activation",
   "run_id": "run_1",
   "active_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -1137,7 +1143,6 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:interfaces.server.isos:en]: <../../../docs/api/server/isos.md>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:node.isos-ui.text]: <../../specs/node/isos/ui/text_cn.md>
-[doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:packages]: <../../start/packages_cn.md>

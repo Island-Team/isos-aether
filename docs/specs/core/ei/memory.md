@@ -2,9 +2,19 @@
 
 [中文][doc:design.ei.mission.memory:zh] | [Context, inference and mission execution][doc:design.ei] > Memory and recall
 
-Mission memory makes working, episodic, and reference records available for recall. Consolidation persists admitted evidence, and an operator review records a judgment about a past result.
+## Graph context journal
 
-**Runtime scope.** These are reusable library APIs. The graph owner does not start the retired pipeline or automatically wire its model, memory, queue or operation services. Explicit callers own construction and cleanup.
+[Memory][doc:node.ei-mission.memory] owns the journal and the live Mission file. The manager creates an empty `config/mission.md` when the selected EI graph first needs it and preserves an existing file. Memory reads exact UTF-8 bytes up to 1 MiB. A model edit carries the digest of its source version. EI serializes competing writers, checks the current file and publishes the replacement atomically. A concurrent change resumes context with a diagnostic so the model can work from the new contents.
+
+The deployment's EI data directory contains `mission/<deployment>/context.sqlite3`. The journal appends accepted context, plan, cell, step-result and task-outcome events in commit order. Finished task bodies are compressed with zlib and have a compact summary. For model requests, Memory builds a byte-bounded recent projection in order, using the summaries and marking omitted bodies. Context may further omit records to fit the carrier or model budget. The stored events stay available independently of those per-turn budgets. Context records include selected observations and optional image references, while image bytes remain on the inference path.
+
+Each monitored run records its run ID, applied revision, UTC commit timestamp, and history epoch. An epoch is the portion of the journal eligible for recent model recall. Starting fresh opens a new epoch in the same database and leaves earlier epochs readable for inspection. Memory observes Mission edits during context publication and on a one-second timer so direct file edits can enter the journal while the graph is idle.
+
+Stop closes the SQLite journal. The latest live goal and eligible history are available on the next Run. Plan and execution session state start afresh. [Context assembly][doc:design.ei.cognition.context]
+
+## Reusable memory services
+
+The remaining memory stores and consolidation algorithms describe direct EI library use.
 
 <a id="contents"></a>
 
@@ -162,9 +172,11 @@ with the query vector serialized via `sqlite_vec.serialize_float32`. Because non
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei]: <../ei.md>
+[doc:design.ei.cognition.context]: <context.md>
 [doc:design.ei.mission.decision]: <decision.md>
 [doc:design.ei.mission.memory:zh]: <../../../../docs_cn/specs/core/ei/memory_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:sdk.ei.library.memory-stores-recall]: <library.md#doc-sdk-ei-library-memory-stores-recall>
 [doc:sdk.ei.library.sqlitevecindex-embedtext]: <library.md#doc-sdk-ei-library-sqlitevecindex-embedtext>
 <!-- doc-links:end -->

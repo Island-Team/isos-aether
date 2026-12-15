@@ -707,7 +707,7 @@ mod tests {
     );
 
     let mut wired = graph.clone();
-    wired["nodes"]["ei/mission/input/trigger"]["inputs"]["extra"] =
+    wired["nodes"]["ei/system/transfer/trigger"]["inputs"]["extra"] =
       json!({"node":EOS_PATH,"output":"count"});
     assert!(
       graph_lanes(&wired, &release)

@@ -164,36 +164,3 @@ class InferenceResult(StrictValue):
     | None
   ) = None
   http_status: int | None = None
-
-
-def completed_reply(
-  value: dict, run_id: str, revision: str
-) -> tuple[str, list[dict]] | None:
-  """Project a finished chat result for display and memory, never for dispatch."""
-  if (
-    value["run_id"] != run_id
-    or value["revision"] != revision
-    or value["status"] != "completed"
-    or value.get("finish_reason") != "stop"
-    or value["request_id"].startswith("observe-")
-  ):
-    return None
-  text = value.get("text") or ""
-  if not text.strip():
-    return None
-  if (
-    not text.lstrip().startswith(("{", "protocol=", "request_id="))
-    and "\nprotocol=" not in text
-  ):
-    return text, []
-  from ei.node.cognition.model.compact import parse
-  from ei.node.cognition.model.decision import parse_decision
-
-  try:
-    parsed = parse(text)
-    decision = parse_decision(text, value["request_id"], parsed["snapshot_id"])
-  except (ValueError, KeyError, TypeError):
-    return None
-  return decision.message, [
-    a.model_dump() for step in decision.steps for a in step.actions
-  ]

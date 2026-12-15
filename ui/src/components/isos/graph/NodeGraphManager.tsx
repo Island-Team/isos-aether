@@ -91,6 +91,7 @@ import {
   updateNode,
 } from './node-graph-edits';
 import { type PoolReadPort } from './GraphPorts';
+import { actionRequestPort, isActionCaller, type PortDirection } from './port-presentation';
 import { projectionDirection } from './node-extensions';
 import { GraphPoolExplorer } from './GraphPoolExplorer';
 import {
@@ -102,7 +103,7 @@ import {
 } from './GraphPlanes';
 import { portRateEdgeTypes } from './PortRateEdge';
 import { portRateKey, usePortRates } from './port-rates';
-import { interfaceVisual, dataTypeColor, portGroups } from './node-visuals';
+import { interfaceVisual, dataTypeColor } from './node-visuals';
 import {
   applyNodeDimensions,
   applyNodeSelection,
@@ -348,9 +349,7 @@ export function NodeGraphManager({
   const [showOverview, setShowOverview] = useState(false);
   const [flowInstance, setFlowInstance] = useState<ReactFlowInstance | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const [backgroundSelection, setBackgroundSelection] = useState<React.CSSProperties | null>(
-    null,
-  );
+  const [backgroundSelection, setBackgroundSelection] = useState<React.CSSProperties | null>(null);
   const graphPicker = useRef<HTMLDetailsElement>(null);
   const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
   const back = front === 'canvas' ? 'details' : 'canvas';
@@ -475,6 +474,12 @@ export function NodeGraphManager({
   const layoutGeneration = useRef(0);
   const [positions, setPositions] = useState<NodePositions>({});
   const [nodeSizes, setNodeSizes] = useState<NodeSizes>({});
+  const [portOrders, setPortOrders] = useState<
+    NonNullable<WebUiGraphLayoutDocument['layout']['port_order']>
+  >({});
+  const reorderPorts = useCallback((path: string, direction: PortDirection, names: string[]) => {
+    setPortOrders((prev) => ({ ...prev, [path]: { ...prev[path], [direction]: names } }));
+  }, []);
   const [mirrors, setMirrors] = useState<NodeMirrors>({});
   const loadLayout = useCallback(
     (name = '', document?: WebUiGraphLayoutDocument, destination: GraphPlane = 'main') => {
@@ -487,10 +492,12 @@ export function NodeGraphManager({
       setViewLost(false);
       setPositions(positions);
       setMirrors(mirrors);
+      const portOrders = document?.layout.port_order ?? {};
+      setPortOrders(portOrders);
       setPlanes(planes);
       setCustomPlanes(customPlanes);
       setPlane(planeIds(customPlanes).includes(destination) ? destination : 'main');
-      setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes }));
+      setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes, portOrders }));
       layoutFileRef.current = { name, revision: document?.revision ?? '' };
     },
     [],
@@ -501,7 +508,8 @@ export function NodeGraphManager({
     onMonitorGraphChange?.(graph ? { graph, revision: dirty ? '' : revision } : null);
   }, [graph, dirty, revision, onMonitorGraphChange]);
   const layoutDirty = Boolean(
-    savedLayout && savedLayout !== JSON.stringify({ positions, mirrors, planes, customPlanes }),
+    savedLayout &&
+      savedLayout !== JSON.stringify({ positions, mirrors, planes, customPlanes, portOrders }),
   );
   useEffect(
     () => onMonitorDiagnostics?.([...diagnostics, ...warnings]),
@@ -815,12 +823,19 @@ export function NodeGraphManager({
     }
   };
   const saveLayout = async (name: string, snapshot: NodeGraph): Promise<void> => {
-    const layout = persistedGraphLayout(snapshot, positions, mirrors, planes, customPlanes);
+    const layout = persistedGraphLayout(
+      snapshot,
+      positions,
+      mirrors,
+      planes,
+      customPlanes,
+      portOrders,
+    );
     const prior =
       layoutFileRef.current.name === name ? layoutFileRef.current : await getGraphLayout(name);
     const document = await putGraphLayout(name, prior.revision, layout);
     layoutFileRef.current = { name, revision: document.revision };
-    setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes }));
+    setSavedLayout(JSON.stringify({ positions, mirrors, planes, customPlanes, portOrders }));
   };
   const listSaveTargets = async () => {
     const { graphs } = await getGraphPool();
@@ -1275,8 +1290,24 @@ export function NodeGraphManager({
       (toPassage?.edge.targetHandle ?? connection.targetHandle)?.replace(/^in:/, '') || '';
     const passage = fromPassage ?? toPassage;
     try {
+      if (output.startsWith('call:') && !passage) {
+        const caller = entries.find((entry) => entry.path === from);
+        const target = entries.find((entry) => entry.path === to);
+        const binding = output.slice(5);
+        const actions =
+          target?.definition?.endpoints?.filter(
+            (endpoint) => endpoint.role === 'action' && endpoint.input === input,
+          ) ?? [];
+        if (!isActionCaller(caller?.definition, binding) || actions.length !== 1)
+          throw new Error(
+            lang === 'cn' ? '请选择动作请求端口。' : 'Choose an action request port.',
+          );
+        edit(() => connectNodes(graph, types, to, actions[0].output, from, binding));
+        setMessage('');
+        return;
+      }
       if (passage) {
-        if (passage.edge.data?.poolRead) return;
+        if (passage.edge.data?.poolRead || passage.edge.data?.actionCall) return;
         const sourcePort = entries
           .find((entry) => entry.path === from)
           ?.definition?.outputs.find((port) => port.name === output);
@@ -1498,40 +1529,51 @@ export function NodeGraphManager({
       ),
     [entries, positions],
   );
-  // Endpoints own replies. Keep a source anchor only for separately authored dataflow.
-  const connectedOutputs = useMemo(() => {
-    const outputs = new Map<string, string[]>();
-    for (const entry of entries) {
-      for (const binding of Object.values(entry.node.inputs || {})) {
-        for (const source of inputSources(binding)) {
-          const path = source.node;
-          const names = outputs.get(path) || [];
-          if (!names.includes(source.output)) names.push(source.output);
-          outputs.set(path, names);
-        }
-      }
-    }
-    return outputs;
-  }, [entries]);
   const compatiblePorts = useMemo(() => {
     const matches = new Map<string, Set<string>>();
     if (!connectionStart || readOnly) return matches;
     const { nodeId, portId, direction } = connectionStart;
     const origin = entries.find((entry) => entry.path === nodeId);
     if (!origin) return matches;
-    const originPort = portId.replace(/^(?:in|out):/, '');
+    const originPort = portId.replace(/^(?:in|out|call):/, '');
+    const actionCall = portId.startsWith('call:');
     const fromOutput = direction === 'output';
     for (const entry of entries) {
       if (entry === origin || nodePlane(entry.path, planes) !== plane || !entry.definition)
         continue;
-      const groups = portGroups(entry.definition, connectedOutputs.get(entry.path));
-      const ports = groups.flatMap((group) =>
-        fromOutput ? group.inputs : group.endpoints.length ? [] : group.outputs,
-      );
+      if (!fromOutput) {
+        const result =
+          origin.definition?.endpoints?.filter(
+            (endpoint) => endpoint.role === 'action' && endpoint.input === originPort,
+          ) ?? [];
+        if (result.length === 1) {
+          for (const binding of entry.definition.inputs) {
+            if (!isActionCaller(entry.definition, binding.name)) continue;
+            try {
+              connectionPorts(origin, result[0].output, entry, binding.name);
+              const portsForNode = matches.get(entry.path) ?? new Set<string>();
+              portsForNode.add(`call:${binding.name}`);
+              matches.set(entry.path, portsForNode);
+            } catch {
+              continue;
+            }
+          }
+        }
+      }
+      const ports = fromOutput ? entry.definition.inputs : entry.definition.outputs;
       for (const port of ports) {
         try {
-          if (fromOutput) connectionPorts(origin, originPort, entry, port.name);
-          else connectionPorts(entry, port.name, origin, originPort);
+          if (actionCall) {
+            const actions =
+              entry.definition.endpoints?.filter(
+                (endpoint) => endpoint.role === 'action' && endpoint.input === port.name,
+              ) ?? [];
+            if (actions.length !== 1) continue;
+            connectionPorts(entry, actions[0].output, origin, originPort);
+          } else if (fromOutput) {
+            if (isActionCaller(entry.definition, port.name)) continue;
+            connectionPorts(origin, originPort, entry, port.name);
+          } else connectionPorts(entry, port.name, origin, originPort);
         } catch {
           continue;
         }
@@ -1541,7 +1583,7 @@ export function NodeGraphManager({
       }
     }
     return matches;
-  }, [connectionStart, connectedOutputs, entries, plane, planes, readOnly]);
+  }, [connectionStart, entries, plane, planes, readOnly]);
   const interactionRun = useMemo(
     () =>
       !dirty && currentGraphFormat
@@ -1624,6 +1666,9 @@ export function NodeGraphManager({
             compatiblePorts: compatiblePorts.get(entry.path),
             error: diagnostics.some((item) => diagnosticTargetsNode(item, entry.path)),
             mirrored: mirrors[entry.path] ?? false,
+            portOrder: portOrders[entry.path],
+            onPortOrder: (direction: PortDirection, names: string[]) =>
+              reorderPorts(entry.path, direction, names),
             lang,
             dataTypes,
             interactionRun,
@@ -1636,7 +1681,6 @@ export function NodeGraphManager({
       graph,
       entries,
       poolReads,
-      connectedOutputs,
       compatiblePorts,
       displayedPositions,
       nodeSizes,
@@ -1644,6 +1688,8 @@ export function NodeGraphManager({
       frontNode,
       diagnostics,
       mirrors,
+      portOrders,
+      reorderPorts,
       lang,
       dataTypes,
       readOnly,
@@ -1744,9 +1790,29 @@ export function NodeGraphManager({
     },
     [displayedPositions, flowInstance, inspectNode, nodeSizes, openPlane],
   );
+  const canvasEdges = useMemo(() => {
+    const byPath = new Map(entries.map((entry) => [entry.path, entry.definition]));
+    return edges.map((edge) => {
+      const request = actionRequestPort(
+        byPath.get(edge.target),
+        edge.inputPort,
+        byPath.get(edge.source),
+        edge.outputPort,
+      );
+      if (!request) return edge;
+      return {
+        ...edge,
+        source: edge.target,
+        sourceHandle: `call:${edge.inputPort}`,
+        target: edge.source,
+        targetHandle: `in:${request.name}`,
+        data: { ...edge.data, actionCall: true, sourcePort: request, dataType: request.data_type },
+      };
+    });
+  }, [edges, entries]);
   const canvas = useMemo(
     () =>
-      projectGraphPlane(nodes, [...edges, ...poolEdges], planes, plane, lang, {
+      projectGraphPlane(nodes, [...canvasEdges, ...poolEdges], planes, plane, lang, {
         profiles: types,
         positions,
         selected,
@@ -1756,7 +1822,7 @@ export function NodeGraphManager({
       }),
     [
       nodes,
-      edges,
+      canvasEdges,
       poolEdges,
       planes,
       plane,
@@ -1796,6 +1862,9 @@ export function NodeGraphManager({
     frame = requestAnimationFrame(fitWhenReady);
     return () => cancelAnimationFrame(frame);
   }, [visible, flowInstance, canvas.nodes]);
+  const actionDetail = canvasEdges.find(
+    (edge) => edge.id === selectedEdge && 'actionCall' in edge.data && edge.data.actionCall,
+  );
   const edgeDetail = selectedEdge ? edges.find((edge) => edge.id === selectedEdge) : undefined;
   const visibleInspectorTarget: InspectorTarget =
     (inspectorTarget === 'package' && !selectedPackage) ||
@@ -1864,7 +1933,12 @@ export function NodeGraphManager({
   };
   const startBackgroundSelection = (target: Element, startX: number, startY: number) => {
     const canvas = canvasRef.current;
-    if (!canvas || !flowInstance || !canvas.contains(target) || !target.matches('.react-flow__pane'))
+    if (
+      !canvas ||
+      !flowInstance ||
+      !canvas.contains(target) ||
+      !target.matches('.react-flow__pane')
+    )
       return undefined;
     initialFitDone.current = true;
     const bounds = canvas.getBoundingClientRect();
@@ -2403,21 +2477,33 @@ export function NodeGraphManager({
                           lang={lang}
                           outputRate={edgeDetail.data.outputRate}
                           inputRate={edgeDetail.data.inputRate}
-                          qos={{
-                            source: edgeDetail.data.source,
-                            readOnly,
-                            onInvalidChange: setEdgeInputInvalid,
-                            onChange: (change) =>
-                              edit((current) =>
-                                updateEdgeQos(
-                                  current,
-                                  edgeDetail.target,
-                                  edgeDetail.inputPort,
-                                  edgeDetail.inputIndex,
-                                  change,
-                                ),
-                              ),
-                          }}
+                          actionCall={
+                            actionDetail
+                              ? {
+                                  caller: `${edgeDetail.target}.${edgeDetail.inputPort}`,
+                                  request: `${actionDetail.target}.${actionDetail.targetHandle.replace(/^in:/, '')}`,
+                                }
+                              : undefined
+                          }
+                          qos={
+                            actionDetail
+                              ? undefined
+                              : {
+                                  source: edgeDetail.data.source,
+                                  readOnly,
+                                  onInvalidChange: setEdgeInputInvalid,
+                                  onChange: (change) =>
+                                    edit((current) =>
+                                      updateEdgeQos(
+                                        current,
+                                        edgeDetail.target,
+                                        edgeDetail.inputPort,
+                                        edgeDetail.inputIndex,
+                                        change,
+                                      ),
+                                    ),
+                                }
+                          }
                         />
                         <button
                           type="button"

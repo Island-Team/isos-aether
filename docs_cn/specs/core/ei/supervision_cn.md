@@ -6,7 +6,7 @@ IsOS 管理器在保存的图通过 Check 和 Apply 后启动 EI Agent。Run 期
 
 ## 当前执行链
 
-在 [MuJoCo 图][doc:design.isos.robot] 中，Observations 读取指定数据池，Environment 将操作员文本排队并组装最新模型输入。模型将同一结果发布给 Mission 和 Bridge。Mission 记录回复和拟执行命令。Bridge 解析结果、发布文本并在通过 EOS Dispatcher 提交命令前校验计划。
+在 [MuJoCo 图][doc:design.isos.robot] 中，EI 归属方根据已应用图启动 Context、Mission、Plan、Execute、System Transfer 和 Memory。当前记录直接进入 Memory。Workbench 将每条跨平面连线显示为一对紧凑的单端口引脚。Environment 读取排队反馈与 EOS 池，构建后续模型轮次。
 
 owner 按图中连线绑定 Run 内状态。各节点负责自己的端口、设置和 Stop 行为。Mission 队列、规划和记忆库只由显式配置的消费者调用。
 
@@ -18,7 +18,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 ## 任务失败与恢复
 
-模型请求失败不能授权执行。[Execute][doc:nodes.ei.bridge.command] 只使用一次请求证据，读取匹配的 Dispatcher 结果，启用验证时检查新测量。提交结果不确定时本次 Run 禁止继续发命令。重试同一聊天事件不会重放命令。
+失败的模型请求或 Python 单元不产生可执行的编辑。[Execute][doc:nodes.ei.bridge.command] 根据已应用配置档检查所选步骤与实时证据，并读取匹配的 Dispatcher 结果。Memory 记录错误供下一轮使用。释放结果不确定时 Execute 在 Stop 前禁止继续提交，Mission 仍可处理上下文。
 
 ## 时钟、诊断与存储
 
@@ -26,7 +26,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 ## 验证
 
-从仓库根目录运行 `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_system2.py tests/ei/ei/test_bridge_execute.py`。覆盖旧入口拒绝、owner 数据准入、节点任务和 Stop。局部测试不构成 MuJoCo 现场复测或发布资格证明。
+从仓库根目录运行 `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_mission_cutover.py`。覆盖旧入口拒绝、owner 数据准入、节点任务和 Stop。局部测试不构成 MuJoCo 现场复测或发布资格证明。
 
 **整合验证。** 从仓库根目录运行 `ei/.venv/bin/python scripts/check.py --scope ei --output data/test/ei-graph-pr650/ei-checks`。2026-12-10，该命令通过格式、Ruff、Pyright、全部九项导入契约及 1,577 项测试，另有六项跳过。`cargo test -p island-foundation --locked` 通过 62 项测试，`cargo clippy -p island-foundation --all-targets --locked` 通过。证据保留在被忽略的 `data/test/ei-graph-pr650/` 目录。
 

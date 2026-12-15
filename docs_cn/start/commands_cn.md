@@ -25,7 +25,7 @@ stateDiagram-v2
 
 Apply 要求图池文件当前字节的精确修订。
 
-`serve` 启动管理器，部署工作进程保持空闲。`run` 启动部署工作进程。`deployment stop` 停止这些工作进程并保留归属方服务。`isos stop` 是独立的紧急关闭路径。
+`serve` 启动管理器，部署工作进程保持空闲。`run` 启动部署工作进程。`deployment stop` 停止这些工作进程并保留归属方服务。独立的紧急命令 `./isos stop` 需要使用检出目录下 `target` 中的开发构建。使用已安装的产品时，请运行 `isos deployment stop`，包括检出目录的启动器选择产品模式的情况。
 
 <a id="完整命令索引"></a>
 

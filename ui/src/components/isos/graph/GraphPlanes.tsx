@@ -27,7 +27,7 @@ export interface PassageData {
   port: PortDefinition;
   jumpLabel: string;
   jump?: () => void;
-  edge: Edge<{ poolRead?: boolean }>;
+  edge: Edge<{ poolRead?: boolean; actionCall?: boolean }>;
 }
 
 const pinTypeIds = {

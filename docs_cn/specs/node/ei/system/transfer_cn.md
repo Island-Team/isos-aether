@@ -2,7 +2,7 @@
 
 [English][doc:node.ei-system.transfer:en] | [EI 输入输出][doc:nodes.ei.bridge] | [`model_monitor`](../../../../../ei/node/system/transfer/model_monitor.py)
 
-内置节点 `ei.system.transfer.model_monitor@v0.2` 为 Workbench 保留 EI 模型的推理结果及请求信息。
+EI 转接节点在所有者之间传递操作员激活事件与推理信息。[Trigger][doc:node.ei-bridge.input] 将按钮事件发送给 EOS 演示技能。内置节点 `ei.system.transfer.model_monitor@v0.2` 为 Workbench 保留 EI 模型的推理结果及请求信息。
 
 ## 端口
 
@@ -95,6 +95,7 @@ Stop 封锁本次运行的读取与事件投递。
 对照实现核对快照关联字段，并核对工作台接收端。[IsOS 模型][doc:node.isos-ui.model]
 
 <!-- doc-links:start -->
+[doc:node.ei-bridge.input]: <transfer/trigger_cn.md>
 [doc:node.ei-system.transfer:en]: <../../../../../docs/specs/node/ei/system/transfer.md>
 [doc:node.isos-ui.model]: <../../isos/ui/model_cn.md>
 [doc:nodes.ei.bridge]: <../composition_cn.md>

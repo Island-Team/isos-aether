@@ -32,7 +32,7 @@ EI 在[共享启动策略][doc:design.isos.logger]选定的具体目录写入 `e
 
 EI 所有者从信封注入 `ISOS_RUN_ID`，并拒绝 `launch.env` 中冲突的值。已完成的运行身份在服务整个生命周期内不可重复使用。工作进程意外退出时，Stop 回收它后才可启动另一运行。
 
-`POST /v1/activate` 接受数值模式版本 1、`core:"ei"`、`op:"activate"` 的激活封套，包括运行 ID、修订、来源节点、事件 ID 和 `kind:"activate"`。所有者检查运行及工作进程，再解析连接到请求按钮的唯一 Mission 触发节点，由该节点将已准入的激活事件发送给 EOS 示例技能。接受共享的单来源、单元素数组及 `sources` 包装形式，拒绝含糊的后继节点。随后转发至 Run 提供的 `endpoints.eos_owner.path`。成功响应包含 `ok:true`、EOS 命令 ID、`status:"accepted"`，以及 EI 运行、修订和事件 ID；物理执行异步完成。`POST /v1/result` 使用相同的版本和运行约束，携带 `op:"result"` 及事件 ID，转发 EOS 按该事件关联的 `accepted`、`running`、`succeeded`、`failed`、`cancelled` 或 `outcome_unknown` 结果；仅成功结果携带六个模拟关节位置。旧运行返回 409；无效路径返回 422；工作进程不可用或 EOS 结果不确定返回 503。Stop 在结束工作进程前关闭接纳。
+`POST /v1/activate` 接受数值模式版本 1、`core:"ei"`、`op:"activate"` 的激活封套，包括运行 ID、修订、来源节点、事件 ID 和 `kind:"activate"`。所有者检查运行及工作进程，再解析连接到请求按钮的唯一 EI Trigger 节点，由该节点将已准入的激活事件发送给 EOS 示例技能。接受共享的单来源、单元素数组及 `sources` 包装形式，拒绝含糊的后继节点。随后转发至 Run 提供的 `endpoints.eos_owner.path`。成功响应包含 `ok:true`、EOS 命令 ID、`status:"accepted"`，以及 EI 运行、修订和事件 ID；物理执行异步完成。`POST /v1/result` 使用相同的版本和运行约束，携带 `op:"result"` 及事件 ID，转发 EOS 按该事件关联的 `accepted`、`running`、`succeeded`、`failed`、`cancelled` 或 `outcome_unknown` 结果；仅成功结果携带六个模拟关节位置。旧运行返回 409；无效路径返回 422；工作进程不可用或 EOS 结果不确定返回 503。Stop 在结束工作进程前关闭接纳。
 
 对于软件包贡献的节点，每个已验证 `packages` 引用提供 `id`、`version`、指向 IsOS 软件包存储的 `path`，以及可选的链接软件包文件根目录 `payload_root`。EI 从 `path` 读取 `release.json`，在提供 `payload_root` 时从该目录解析 `.so` 库和外部入口文件，并拒绝路径越界或已变化的本地库摘要。目录返回已注册的内置阶段类型、受支持的软件包类型、显式 `port_routes` 和 `bridge_adapters`。只有具有已实现传输的本地自定义 EI 节点路由才会公布；自定义 EI↔EOS Unix 套接字路由要求匹配的所有者声明和图边。[节点接口][doc:sdk.ei.worker.ei-activation-nodes]定义私有输入与生命周期消息。
 

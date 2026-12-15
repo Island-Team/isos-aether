@@ -56,6 +56,18 @@ class Endpoints:
     self._lock = threading.Lock()
     self._entries: dict[str, _Entry] = {}
 
+  def take_completed(self, name: str, identity: str) -> dict[str, Any] | None:
+    """Consume a local caller's terminal result after the supervised handler exits."""
+    with self._lock:
+      entry = self._entries.get(identity)
+      if entry is None or entry.endpoint != name:
+        raise ValueError("unknown action goal")
+      if not entry.done.is_set():
+        return None
+      result = entry.snapshot(identity)
+      del self._entries[identity]
+      return result
+
   def admit(
     self,
     op: str,

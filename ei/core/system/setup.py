@@ -183,6 +183,18 @@ def _validate_local_routes(
     for node_id, node in group["nodes"].items()
   }
   edges: dict[str, set[str]] = {path: set() for path in instances}
+  if any(
+    node["node_type"] == "ei.mission.decision.mission@v0.2"
+    for node in instances.values()
+  ):
+    from ei.node.mission.decision.runner import check_sandbox
+
+    try:
+      check_sandbox()
+    except ValueError as error:
+      raise SetupDiagnostic(
+        "/graph", "mission_python_unavailable", str(error)
+      ) from error
   for target, instance in instances.items():
     target_type = instance["node_type"]
     inputs = {port["name"]: port for port in registry[target_type]["inputs"]}
@@ -222,6 +234,20 @@ def _validate_local_routes(
             "invalid_node_input",
             "source output is missing or has incompatible payload type",
           )
+        if f"action_result_binding_v1:{input_name}" in registry[target_type].get("capabilities", []):
+          source_spec = registry[source_type]
+          if (
+            "package" in instance or "package" in instances[source["node"]]
+            or input_port.get("contract") != output_port.get("contract")
+            or input_port.get("transport") != "in_process"
+            or output_port.get("transport") != "in_process"
+            or source.get("priority", 0) != 0
+            or sum(
+              item.get("role") == "action" and item.get("output") == source["output"]
+              for item in source_spec.get("endpoints", [])
+            ) != 1
+          ):
+            raise SetupDiagnostic(path, "invalid_action_binding", "Select one local SDK action result.")
         generic = (
           "publication_router_v1" in registry[source_type].get("capabilities", [])
           and "publication_router_v1" in registry[target_type].get("capabilities", [])
@@ -270,6 +296,7 @@ def _validate_local_routes(
         # task decides whether and when to consume that state.
         stateful_feedback = (
           generic
+          and "package" not in instance
           and f"stateful_feedback_v1:{input_name}"
           in registry[target_type].get("capabilities", [])
         )

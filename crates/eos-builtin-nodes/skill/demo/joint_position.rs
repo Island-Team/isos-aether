@@ -100,7 +100,7 @@ pub const HOST: crate::runtime::Binding = crate::runtime::Binding {
 
 pub fn routes() -> Vec<serde_json::Value> {
   vec![serde_json::json!({
-    "source_type":"ei.mission.input.trigger@v0.2","output":"activation",
+    "source_type":"ei.system.transfer.trigger@v0.2","output":"activation",
     "target_type":"eos.skill.demo.joint_position@v0.2","input":"activation",
     "transport":"unix_socket","delivery_mode":"event","data_type":"button_activation@v0.2",
     "contract":{"owner":"ei","id":"activation-to-eos","version":"1"}

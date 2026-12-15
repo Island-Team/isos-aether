@@ -20,7 +20,7 @@ fn node(id: &str, node_type: &str, input: Option<(&str, &str, &str)>) -> Value {
 }
 fn graph() -> Value {
   json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{"layers":{
-    "skill":{"groups":{"demo":{"nodes":{"joint_position":node("joint_position","eos.skill.demo.joint_position@v0.2",Some(("activation","ei/mission/input/trigger","activation")))}}}},
+    "skill":{"groups":{"demo":{"nodes":{"joint_position":node("joint_position","eos.skill.demo.joint_position@v0.2",Some(("activation","ei/system/transfer/trigger","activation")))}}}},
     "dispatcher":{"groups":{"parts":{"nodes":{"control":{
       "id":"control","node_type":"eos.dispatcher.parts.control_event@v0.2","label":"Control",
       "settings":{"parts":[{"port":"arm","hardware_node":"eos/hardware/mock/arm","hardware_input":"command"}]},

@@ -33,7 +33,7 @@
 
 ## MuJoCo 图
 
-[Observations 与 Environment][doc:nodes.ei.cognition.context] 根据池数据和操作员文本组装模型输入。模型的同一份结果交给两个消费者。[Mission][doc:node.ei-mission.decision] 记录回复、历史和当前命令。[Bridge][doc:nodes.ei.bridge.command] 解析结果，分别处理文本输出和命令执行。EOS 边界见[图与数据流][doc:design.isos.robot]。
+[Observations 与 Environment][doc:nodes.ei.cognition.context] 将 EOS 池、Memory 和操作员文本组合为模型输入。[Mission][doc:nodes.ei.mission] 运行模型的 Python 单元、应用计划编辑，并通过 Execute 提交所选步骤。EOS Dispatcher 负责命令准入。System Transfer 将当前记录传给 Memory，供下一轮使用。[图与数据流][doc:design.isos.robot]
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context_cn.md>
@@ -47,9 +47,8 @@
 [doc:design.ei:en]: <../../../docs/specs/core/ei.md>
 [doc:design.isos.robot]: <isos/robot_cn.md>
 [doc:ei.first-use]: <../../start/ei_cn.md>
-[doc:node.ei-mission.decision]: <../node/ei/mission/decision_cn.md>
-[doc:nodes.ei.bridge.command]: <../node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../node/ei/cognition/context_cn.md>
+[doc:nodes.ei.mission]: <../node/ei/mission_cn.md>
 [doc:sdk.ei.authoring]: <ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <ei/library_cn.md>
 [doc:sdk.ei.worker]: <ei/worker_cn.md>

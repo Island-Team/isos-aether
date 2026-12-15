@@ -7,6 +7,7 @@ pub(super) mod graph_pool;
 pub(super) mod log_stream;
 pub(super) mod monitor_stream;
 pub(super) mod model_monitor;
+pub(super) mod mission_monitor;
 pub(super) mod nodes;
 pub(super) mod node_debug;
 pub(super) mod text;
@@ -34,6 +35,10 @@ pub(super) fn router(app: Arc<App>) -> Router {
     .route(
       "/api/isos/v1/monitor/models",
       get(model_monitor::snapshots).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/monitor/mission",
+      get(mission_monitor::snapshot).options(preflight),
     )
     .route(
       "/api/isos/v1/nodes/text",

@@ -322,6 +322,8 @@ def compose(
     nodes[observations]["inputs"]["snapshot"]["node"] = snapshot
     nodes[observations]["inputs"]["image"]["node"] = image
     nodes[bridge]["inputs"]["snapshot"]["node"] = snapshot
+    profile = prefix + "/pool/status/profile"
+    nodes[profile] = {"node_type": "eos.pool.status.robot_profile@v0.2", "label": "Robot profile"}
     if not system2_model.strip():
         raise ValueError("System 2 requires a model alias")
     settings = nodes[llama]["settings"] = {
@@ -407,7 +409,7 @@ def compose(
         node.setdefault("description", "")
     graph = {
         "version": "0.2.2",
-        "robot": {"id": "default", "name": "Model controlled simulated robot"},
+        "robot": {"id": "default", "name": "Model controlled simulated robot", "profile_node": profile},
         "eos_instances": {
             instance: {
                 **(

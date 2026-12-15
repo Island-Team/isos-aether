@@ -220,6 +220,8 @@ mkdir -p "$STAGE/share/isos/config"
 for config_name in ei.toml prompt.md eos.toml isos.toml ui.toml; do
   cp "$CANONICAL/$config_name" "$STAGE/share/isos/config/"
 done
+# The operator's local goal must never seed a product bundle.
+: > "$STAGE/share/isos/config/mission.md"
 # End shipped configuration staging.
 cp "$ROOT/LICENSE" "$STAGE/share/isos/LICENSE"
 cp "$ROOT/install.sh" "$STAGE/share/isos/install.sh"

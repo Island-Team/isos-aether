@@ -1,0 +1,83 @@
+.mission-monitor {
+  padding: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+
+  &__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+    margin-bottom: 8px;
+
+    button[aria-pressed='true'] {
+      border-color: var(--primary);
+    }
+
+    select {
+      max-width: 160px;
+      font-family: monospace;
+      font-size: 0.72rem;
+    }
+  }
+
+  details {
+    padding: 4px 6px;
+    border-block-start: 1px solid var(--border);
+  }
+
+  summary {
+    cursor: pointer;
+
+    > * + * {
+      margin-inline-start: 7px;
+    }
+  }
+
+  &__plan {
+    margin-block: 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  &__step {
+    padding-inline-start: 8px;
+  }
+
+  &__id,
+  time {
+    display: inline-block;
+    max-width: min(24ch, 100%);
+    vertical-align: middle;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font: 0.68rem monospace;
+    user-select: all;
+
+    &:hover,
+    &:focus {
+      white-space: normal;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  h3,
+  h4,
+  h5 {
+    font-size: inherit;
+    margin-block: 8px 4px;
+  }
+
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__markdown {
+    overflow-wrap: anywhere;
+  }
+}

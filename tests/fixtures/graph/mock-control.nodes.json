@@ -30,7 +30,7 @@
         "max_result_bytes": 65536
       }
     },
-    "ei/mission/input/trigger": {
+    "ei/system/transfer/trigger": {
       "description": "Receive button activation",
       "inputs": {
         "activation": {
@@ -39,7 +39,7 @@
         }
       },
       "label": "EI input",
-      "node_type": "ei.mission.input.trigger@v0.2"
+      "node_type": "ei.system.transfer.trigger@v0.2"
     },
     "eos/primary/hardware/mock/arm": {
       "adapter": {
@@ -93,7 +93,7 @@
       "description": "Map activation to a standard joint position command",
       "inputs": {
         "activation": {
-          "node": "ei/mission/input/trigger",
+          "node": "ei/system/transfer/trigger",
           "output": "activation"
         }
       },
@@ -152,8 +152,8 @@
       },
       "label": "Model context compiler"
     },
-    "ei/mission/command/translator": {
-      "node_type": "ei.mission.command.translator@v0.2",
+    "ei/cognition/output/translator": {
+      "node_type": "ei.cognition.output.translator@v0.2",
       "settings": {
         "target": "arm",
         "primitive": "move",
@@ -187,13 +187,6 @@
       },
       "description": "Local proposal only; no EOS operation or physical hardware route is connected.",
       "label": "Semantic action proposal"
-    },
-    "ei/mission/queue/pending": {
-      "node_type": "ei.mission.queue.priority@v0.2",
-      "label": "Mission queue",
-      "description": "Existing priority Mission queue; not connected to model proposals or execution",
-      "settings": {},
-      "inputs": {}
     }
   },
   "requirements": {

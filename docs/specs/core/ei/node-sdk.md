@@ -259,23 +259,19 @@ Construction must release acquired resources if it raises before returning. A re
 | ei.cognition.model.infer@v0.2 | cognition/model | available |
 | ei.cognition.model.llama@v0.2 | cognition/model | available |
 | ei.cognition.model.openai@v0.2 | cognition/model | available |
-| ei.cognition.model.parse@v0.2 | cognition/model | available |
 | [ei.cognition.monitor.arm_status@v0.2](../../node/ei/cognition/monitor.md) | cognition/monitor | available |
 | ei.cognition.monitor.health@v0.2 | cognition/monitor | available |
+| [ei.cognition.output.translator@v0.2](../../node/ei/cognition/output.md) | cognition/output | available |
 | [ei.cognition.policy.system1_native@v0.2](../../node/ei/cognition/policy.md) | cognition/policy | isolated_node_only |
 | ei.cognition.policy.system1_python@v0.2 | cognition/policy | isolated_node_only |
 | ei.cognition.policy.vla@v0.2 | cognition/policy | isolated_node_only |
 | [ei.cognition.world.predictor@v0.2](../../node/ei/cognition/world.md) | cognition/world | isolated_node_only |
 | [ei.mission.command.execute@v0.2](../../node/ei/mission/command.md) | mission/command | available |
-| ei.mission.command.translator@v0.2 | mission/command | available |
-| [ei.mission.decision.history@v0.2](../../node/ei/mission/decision.md) | mission/decision | available |
-| ei.mission.decision.planner@v0.2 | mission/decision | missing_model_package |
-| ei.mission.decision.system2@v0.2 | mission/decision | available |
-| [ei.mission.input.trigger@v0.2](../../node/ei/mission/input.md) | mission/input | available |
-| [ei.mission.memory.recall@v0.2](../../node/ei/mission/memory.md) | mission/memory | isolated_node_only |
-| ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
-| [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue.md) | mission/queue | available |
+| [ei.mission.decision.mission@v0.2](../../node/ei/mission/decision.md) | mission/decision | available |
+| [ei.mission.memory.history@v0.2](../../node/ei/mission/memory.md) | mission/memory | available |
+| [ei.mission.plan.plan@v0.2](../../node/ei/mission/queue.md) | mission/plan | available |
 | [ei.system.transfer.model_monitor@v0.2](../../node/ei/system/transfer.md) | system/transfer | available |
+| [ei.system.transfer.trigger@v0.2](../../node/ei/system/transfer/trigger.md) | system/transfer | available |
 
 <!-- ei-builtins:end -->
 

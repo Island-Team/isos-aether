@@ -375,14 +375,30 @@ fn invoke_with_env(
     TIMEOUT
   };
   let mut command = Command::new(program);
-  command
-    .args(["setup", "--json"])
-    .stdin(Stdio::piped())
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped());
+  command.args(["setup", "--json"]);
   if let Some(environment) = environment {
     command.envs(environment);
   }
+  let (status, reply) = read_adapter(command, serde_json::to_vec(request)?, reply_limit, timeout)?;
+  validate_reply(request, &reply)?;
+  ensure!(
+    status.success() || reply["ok"] == false,
+    "setup adapter exited with rejection status but reported success"
+  );
+  Ok(reply)
+}
+
+/// Read one bounded reply in a separate process group and enforce its deadline.
+pub(super) fn read_adapter(
+  mut command: Command,
+  input: Vec<u8>,
+  reply_limit: usize,
+  timeout: Duration,
+) -> Result<(std::process::ExitStatus, Value)> {
+  command
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped());
   command.env_remove(crate::runtime::process::skill_selection::ENV);
   unsafe {
     command.pre_exec(|| {
@@ -392,11 +408,8 @@ fn invoke_with_env(
       Ok(())
     });
   }
-  let mut child = command
-    .spawn()
-    .with_context(|| format!("start setup adapter {}", program.display()))?;
+  let mut child = command.spawn().context("start owner adapter")?;
   let group = child.id() as i32;
-  let input = serde_json::to_vec(request)?;
   let writer = child.stdin.take().unwrap();
   let (write_tx, write_rx) = mpsc::channel();
   thread::spawn(move || {
@@ -445,7 +458,7 @@ fn invoke_with_env(
       unsafe { libc::kill(-group, libc::SIGKILL) };
       let _ = child.kill();
       let _ = child.wait();
-      bail!("setup adapter timed out");
+      bail!("owner adapter timed out");
     }
     thread::sleep(Duration::from_millis(10));
   }
@@ -454,20 +467,15 @@ fn invoke_with_env(
   let _stderr = stderr.unwrap()?;
   ensure!(
     output.len() <= reply_limit,
-    "setup adapter response exceeds limit"
+    "owner adapter response exceeds limit"
   );
   let status = status.unwrap();
   if !status.success() && status.code() != Some(2) {
-    bail!("setup adapter failed; inspect the selected owner's private diagnostics");
+    bail!("owner adapter failed; inspect the selected owner's private diagnostics");
   }
   let reply: Value = crate::runtime::process::reader_features::parse_unique_json(&output)
-    .context("parse setup adapter response")?;
-  validate_reply(request, &reply)?;
-  ensure!(
-    status.success() || reply["ok"] == false,
-    "setup adapter exited with rejection status but reported success"
-  );
-  Ok(reply)
+    .context("parse owner adapter response")?;
+  Ok((status, reply))
 }
 
 fn validate_reply(request: &Value, reply: &Value) -> Result<()> {

@@ -97,6 +97,9 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     self.eos_activation_path: str | None = None
     self.eos_sessions: dict[str, str] = {}
     self.activation_graph: dict[str, Any] | None = None
+    self.mission_config: Path | None = None
+    self.mission_data: Path | None = None
+    self.mission_profile: dict[str, Any] = {}
     self.custom_nodes: dict[str, Node] = {}
     self.node_debug = NodeDebug()
     self.node_outputs: dict[str, list[dict[str, Any]]] = {}
@@ -623,6 +626,10 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 if isinstance(self.custom_nodes[source], Runtime) and isinstance(
                   self.custom_nodes[target], Runtime
                 ):
+                  destination = self.custom_nodes[target]
+                  assert isinstance(destination, Runtime)
+                  if destination.compiled.inputs[input_name].action_client:
+                    continue
                   publication_edges.append(
                     Connection(source, link["output"], target, input_name)
                   )
@@ -1126,6 +1133,22 @@ class _Handler(socketserver.StreamRequestHandler):
       endpoints = request.get("endpoints")
       if not isinstance(endpoints, dict):
         return 400, {"error": "invalid_owner_endpoints"}
+      mission = endpoints.get("mission")
+      server.mission_profile = {}
+      if mission is not None:
+        if (
+          not isinstance(mission, dict)
+          or set(mission) != {"config", "data", "profile"}
+          or any(
+            not isinstance(mission[key], str) or not Path(mission[key]).is_absolute()
+            for key in ("config", "data")
+          )
+          or not isinstance(mission["profile"], dict)
+        ):
+          return 400, {"error": "invalid_mission_resources"}
+        server.mission_config = Path(mission["config"])
+        server.mission_data = Path(mission["data"])
+        server.mission_profile = mission["profile"]
       cross_edges = endpoints.get("ei_to_eos_edges", [])
       if not isinstance(cross_edges, list):
         return 400, {"error": "invalid_ei_to_eos_edges"}
@@ -1162,7 +1185,7 @@ class _Handler(socketserver.StreamRequestHandler):
           if pair:
             eos_sessions[eos_path] = pair[1]
         if eos_instance_id is not None:
-          from ei.node.mission.input.trigger.owner import activation_eos_path
+          from ei.node.system.transfer.trigger.owner import activation_eos_path
 
           eos_activation_path = activation_eos_path(
             request["graph"], endpoints, eos_instance_id, eos_path
@@ -1410,13 +1433,13 @@ class _Handler(socketserver.StreamRequestHandler):
     }
 
   def _activate(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.mission.input.trigger.owner import activate
+    from ei.node.system.transfer.trigger.owner import activate
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
     return activate(request, server, post=server.post_eos_owner, log=_core_log)
 
   def _result(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.mission.input.trigger.owner import result
+    from ei.node.system.transfer.trigger.owner import result
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
     return result(request, server, post=server.post_eos_owner)

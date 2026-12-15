@@ -264,7 +264,7 @@ it('labels a health-only node without creating graph ports', async () => {
   vi.unstubAllGlobals();
 });
 
-it('renders one integrated port anchor per endpoint and keeps independent response wires', async () => {
+it('renders independently ordered endpoint ports with matching input and output shapes', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
@@ -319,53 +319,42 @@ it('renders one integrated port anchor per endpoint and keeps independent respon
   await act(async () => root.render(<FlowNode {...props} />));
   const card = container.querySelector('.node-graph-card--selected')!;
   expect(card.querySelector('.node-graph-card__role-strip')).toBeNull();
-  const service = card.querySelector('[aria-label="Service read"]')!;
-  expect(service.querySelector('[data-shape="notch"] [data-id="in:request"]')).not.toBeNull();
-  expect(service.querySelector('[data-id="in:request"] [data-lobes="2"]')).not.toBeNull();
-  expect(service.querySelectorAll('svg rect')).toHaveLength(2);
-  expect(service.querySelector('.graph-port__response')?.textContent).toBe('Reply reply · data@v1');
-  const action = card.querySelector('[aria-label="Action run"]')!;
-  expect(action.querySelectorAll('svg rect')).toHaveLength(1);
-  expect(action.querySelectorAll('svg circle')).toHaveLength(1);
-  expect(action.querySelectorAll('[data-shape="notch"]')).toHaveLength(1);
-  expect(action.querySelector('[data-id="in:goal"] [data-lobes="3"]')).not.toBeNull();
-  expect(action.querySelector('[data-id="in:goal"]')?.getAttribute('aria-label')).toContain(
-    'Feedback progress',
+  const handle = (id: string) => card.querySelector(`[data-id="${id}"]`)!;
+  expect(handle('in:request').closest('.graph-port')?.getAttribute('data-shape')).toBe('notch');
+  expect(handle('out:reply').closest('.graph-port')?.getAttribute('data-shape')).toBe('tab');
+  expect(handle('in:goal').getAttribute('aria-label')).toContain('Action request');
+  expect(handle('out:progress').getAttribute('aria-label')).toContain('Action feedback');
+  expect(handle('in:stop').closest('.graph-port')?.getAttribute('data-carrier-shape')).toBe(
+    'diamond',
   );
-  expect(
-    [...action.querySelectorAll('.graph-port__response')].map((item) => item.textContent),
-  ).toEqual(['Result result · data@v1', 'Feedback progress · data@v1']);
-  const halt = card.querySelector('[aria-label="Action halt"]')!;
-  expect(halt.querySelector('[data-carrier-shape="diamond"]')).not.toBeNull();
-  expect(halt.querySelector('[data-id="in:stop"] [data-lobes="3"]')).not.toBeNull();
-  expect(halt.textContent).not.toContain('Feedback');
-  expect(card.querySelectorAll('[data-testid="port"]')).toHaveLength(3);
-  expect(card.querySelector('[data-shape="tab"]')).toBeNull();
+  const reorder = vi.fn();
   await act(async () =>
     root.render(
       <FlowNode
         {...props}
         data={{
           ...props.data,
-          lang: 'cn',
           mirrored: true,
-          connectedOutputs: ['reply', 'progress', 'progress'],
+          portOrder: { input: ['stop', 'goal', 'request'] },
+          onPortOrder: reorder,
         }}
       />,
     ),
   );
-  expect(card.querySelector('[aria-label="动作 run"]')?.textContent).toContain('反馈');
+  expect(handle('in:request').getAttribute('data-position')).toBe('right');
+  expect(handle('out:reply').getAttribute('data-position')).toBe('left');
   expect(
-    card
-      .querySelector('[aria-label="服务 read"] [data-id="in:request"]')
-      ?.getAttribute('data-position'),
-  ).toBe('right');
-  expect(card.querySelectorAll('[data-testid="port"]')).toHaveLength(5);
-  expect(card.querySelector('[data-id="out:reply"]')?.getAttribute('data-position')).toBe('left');
-  expect(card.querySelectorAll('[data-id="out:progress"]')).toHaveLength(1);
-  expect(card.querySelector('[data-id="out:result"]')).toBeNull();
-  await act(async () => root.render(<FlowNode {...props} />));
-  expect(card.querySelectorAll('[data-testid="port"]')).toHaveLength(3);
+    [...card.querySelectorAll('[data-side="right"] [data-testid="port"]')].map((item) =>
+      item.getAttribute('data-id'),
+    ),
+  ).toEqual(['in:stop', 'in:goal', 'in:request']);
+  const grip = card.querySelector(
+    '[aria-label="Reorder port goal"], [aria-label="移动端口 goal"]',
+  )!;
+  await act(async () =>
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })),
+  );
+  expect(reorder).toHaveBeenCalledWith('input', ['goal', 'stop', 'request']);
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
@@ -443,25 +432,20 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
   const card = container.querySelector('.node-graph-card')!;
-  expect(card.querySelector('.node-graph-card__endpoint')?.textContent).toBe(
-    'Service command · Action goal',
-  );
   expect(card.querySelectorAll('[data-id="in:command"]')).toHaveLength(1);
   expect(card.querySelector('[data-id="in:command"]')?.getAttribute('aria-label')).toContain(
-    'Goal / Request',
+    'Action request / Service request',
   );
-  expect(card.querySelectorAll('[data-testid="port"]')).toHaveLength(1);
-  expect(card.querySelector('[data-id="in:command"] [data-lobes="3"]')).not.toBeNull();
-  expect(card.querySelector('.graph-port__response')?.textContent).toBe(
-    'Result / Reply receipt · command_receipt@v0.2',
+  expect(card.querySelector('[data-id="out:receipt"]')?.getAttribute('aria-label')).toContain(
+    'Action result / Service reply',
   );
   await act(async () => card.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
   const details = document.querySelector('.node-graph-info-card')!;
-  expect(details.textContent).toContain('Request command · normalized_axes_command@v0.2');
-  expect(details.textContent).toContain('Reply receipt · command_receipt@v0.2');
-  expect(details.textContent).toContain('Goal command · normalized_axes_command@v0.2');
-  expect(details.textContent).toContain('Result receipt · command_receipt@v0.2');
-  expect(details.textContent).toContain('Feedback observation · pose_state@v0.2');
+  expect(details.textContent).toContain('Service request command · normalized_axes_command@v0.2');
+  expect(details.textContent).toContain('Service reply receipt · command_receipt@v0.2');
+  expect(details.textContent).toContain('Action request command · normalized_axes_command@v0.2');
+  expect(details.textContent).toContain('Action result receipt · command_receipt@v0.2');
+  expect(details.textContent).toContain('Action feedback observation · pose_state@v0.2');
   expect(details.textContent).toContain('Debug enabled in graph · subject to owner admission');
   expect(details.textContent).toContain('Debug disabled in graph');
   await act(async () =>

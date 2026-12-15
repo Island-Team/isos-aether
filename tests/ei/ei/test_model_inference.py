@@ -453,7 +453,7 @@ def test_demo_model_node_consumes_compiled_context_with_generic_settings():
   }
   assert "model" not in node["settings"]
   assert node["settings"]["port"] == 18011
-  translator = graph["nodes"]["ei/mission/command/translator"]
+  translator = graph["nodes"]["ei/cognition/output/translator"]
   assert translator["inputs"]["result"] == {"node": path, "output": "result"}
   from ei.node.cognition.model.infer import InferenceSettings
 

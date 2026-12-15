@@ -14,34 +14,31 @@
 
 ```mermaid
 flowchart LR
-    Hardware[机器人状态] --> Ingest[状态接入]
-    Agent[智能体相机] --> ImageIngest[图像接入]
-    Status[状态池] --> Observations
-    Vision[图像池] --> Observations
-    Observations -->|快照与可选图像| Environment
-    Sender[UI speak_text] -->|hear_text| Environment
-    Environment -->|请求或观测及图像| Llama
-    Llama -->|result| System2[System 2]
-    System2 -->|state| History
-    Llama -->|speech| Speak[EOS 对话输出]
-    Speak -->|speak_text| Listener[UI hear_text]
-    Llama -->|result 和 info| Transfer[模型转接]
-    Transfer --> Monitor[模型监控]
-    Llama -->|decision| Execute
-    Status -->|snapshot| Execute
-    Execute -->|step| Dispatcher
-    Dispatcher --> Actuators[机器人控制]
-    Free[自由相机] --> View[EOS 视觉接口]
-    View --> UI[视觉画布]
+  Pools[EOS 池] --> Context[Observations 与 Environment]
+  Chat[Workbench 对话] --> Context
+  Context --> Llama
+  Context -->|turn| Mission
+  Llama -->|result| Mission
+  Llama --> Monitor[模型监视器]
+  Mission -->|cell| Plan
+  Mission -->|speech| Speak[EOS Speak]
+  Plan -->|next| Execute
+  Execute -->|step| Dispatcher[EOS Dispatcher]
+  Context --> Pin
+  Plan --> Pin
+  Execute --> Pin
+  Execute -->|result| Plan
+  Pin --> Memory
+  Memory -->|context| Context
 ```
 
-接入节点结束采集链，状态与图像池是读取链的起点。[Observations 和 Environment][doc:nodes.ei.cognition.context] 分别负责池访问与提示词组装。监控将两个[文本节点][doc:node.isos-ui.text]组合成对话面板。[Mission][doc:node.ei-mission.decision] 记录模型回复和提议的命令。Llama 将结果与配套信息发送给[模型转接节点][doc:node.ei-system.transfer]，将文本发送给 [EOS Speak][doc:node.ei-bridge.output]，并将结构化目标计划发送给 [Execute][doc:nodes.ei.bridge.command]。
+接入节点完成采集链，状态与图像池为观测链供数。[Environment][doc:nodes.ei.cognition.context] 将池观测与 Memory 及排队的操作员文本组合。Llama 把 `result` 发往 Mission 和模型监视器。Mission 运行单元，Plan 应用编辑，[Execute][doc:nodes.ei.bridge.command] 检查并将所选步骤提交给 EOS Dispatcher。Mission 将符合条件的对话字符串发往 [EOS Speak][doc:node.ei-bridge.output]。
 
-图将 `Execute.step` 连接到 `Dispatcher.step`。Execute 通过同一 EOS 所有者读取关联的 `step_receipt`。Dispatcher 核验整步，并持久预留所有互不相交的动作后提交。每个执行器仅经选定的 Dispatcher 部件接收对应的类型化载荷。模型上下文展示当前计划、步骤及最近接纳的目标。[Mission][doc:nodes.ei.mission]
+图将 `Execute.step` 连接到 `Dispatcher.step`。Execute 通过同一 EOS 归属方读取匹配的 `step_receipt`。Dispatcher 在提交前校验完整步骤，并持久预留各个不重叠动作。[Mission][doc:nodes.ei.mission] 定义任务、步骤与动作的层级。
 
 每个硬件状态源及智能体相机都经过现有 `eos.pool.ingest.writer@v0.2` 显式节点。其 `data` 输入派生生产者描述符，目标池绑定相同类型的 `data` 输出。该输出标识向资源发布，不要求额外下游转发进程。写入保留源时间、接收年龄及精确载荷。组合、新鲜度、预算与 Stop 栅栏继续使用现有池机制；机器人业务逻辑不进入 Core。
 
-Run 内的 `system2_state_v1` 存储按 Environment 实例隔离对话历史、执行状态及冻结的请求证据。这些记录不会建立返回 Context 的图连线。硬件控制器维持仿真频率。
+当前输出直接连接到 [Memory][doc:node.ei-mission.memory]。Memory 为下一轮提供上下文。硬件控制器维持仿真频率。
 
 ## 机器人发现与控制含义
 
@@ -77,7 +74,7 @@ Environment 按到达顺序排队处理文本，每个显式请求冻结目标�
 
 ## 执行及故障
 
-Launch 自动启动观测。只读观测无法授权动作。Execute 要求显式请求与结果匹配，先按冻结证据校验完整计划，再在每条命令前检查实时状态。执行忙碌或阻塞时会拒绝计划。Dispatcher 回执说明命令结果，验证预期效果还需单独观测。
+Launch 后开始观测。Memory 与新鲜观测可用时可以开始 Mission 轮次。Execute 在提交前依据配置档和实时状态验证整步。Dispatcher 回执报告命令结果，物理效果由新鲜观测提供证据。
 
 Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契约中和或到期。部署 Stop 是完整物理停止的权威操作。命令回复丢失意味着结果不确定，不能自动重放。发现阶段缺少可选传感器不应使无关部件失效，但共享服务故障仍可能按现有全局健康策略使所有依赖失效；部分状态快照不能削弱 EOS 准入。
 
@@ -102,9 +99,7 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 [doc:design.isos.ui.webui]: <workbench_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:node.ei-bridge.output]: <../../node/eos/hardware/speech_cn.md>
-[doc:node.ei-mission.decision]: <../../node/ei/mission/decision_cn.md>
-[doc:node.ei-system.transfer]: <../../node/ei/system/transfer_cn.md>
-[doc:node.isos-ui.text]: <../../node/isos/ui/text_cn.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
 [doc:nodes.ei.bridge.command]: <../../node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:nodes.ei.mission]: <../../node/ei/mission_cn.md>

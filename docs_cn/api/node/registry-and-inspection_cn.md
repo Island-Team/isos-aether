@@ -46,10 +46,10 @@ IsOS 使用本地声明及所选 EI、EOS 归属方目录，为该图组成一�
 管理器提供上述 mock 控制图时，可检查示例中的同一 EI 输入节点。
 
 ```sh
-isos node info ei/mission/input/trigger --json
+isos node info ei/system/transfer/trigger --json
 ```
 
-**身份与端口。** `node_type_path` 是工作台中的节点类型，例如 `ei/mission/input/trigger`。`definition_id` 是所选定义的版本化 ID。查看 `definition.inputs` 与 `definition.outputs` 中各自的[端口类型][doc:sdk.node.node-ports]。
+**身份与端口。** `node_type_path` 是工作台中的节点类型，例如 `ei/system/transfer/trigger`。`definition_id` 是所选定义的版本化 ID。查看 `definition.inputs` 与 `definition.outputs` 中各自的[端口类型][doc:sdk.node.node-ports]。
 
 - **图中配置。** `node` 与 `instance` 标识保存的条目。`connections` 列出指向它和从它出发的连接引用。`revision` 标识保存的图修订。
 - **所选声明。** `definition` 是与该实例及其软件包选择匹配的注册类型。`data_types` 给出端口绑定的载荷描述符及来源，可用来查询声明的类型、编解码方式和字节上限。
@@ -69,7 +69,7 @@ isos node info ei/mission/input/trigger --json
 
 ```json
 {
-  "node_type": "ei.mission.input.trigger@v0.2",
+  "node_type": "ei.system.transfer.trigger@v0.2",
   "debug_inputs": ["activation"],
   "inputs": {
     "activation": {

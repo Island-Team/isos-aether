@@ -10,24 +10,27 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from ei.core.system.owner_service import (
   _Handler,
   _OwnerServer,
 )
-from ei.node.mission.input.trigger.owner import (
+from ei.node.system.transfer.trigger.owner import (
   activation_eos_path as _activation_eos_path,
 )
-from ei.node.mission.input.trigger.owner import activation_path as _activation_path
+from ei.node.system.transfer.trigger.owner import activation_path as _activation_path
 
 
 def _activation_graph(source, input_id):
   node = {
-    "node_type": "ei.mission.input.trigger@v0.2",
+    "node_type": "ei.system.transfer.trigger@v0.2",
     "inputs": {"activation": {"node": source, "output": "activation"}},
   }
   return {
     "cores": {
-      "ei": {"layers": {"mission": {"groups": {"input": {"nodes": {input_id: node}}}}}}
+      "ei": {
+        "layers": {"system": {"groups": {"transfer": {"nodes": {input_id: node}}}}}
+      }
     }
   }
 
@@ -75,7 +78,7 @@ def test_disconnected_activation_cannot_reach_eos() -> None:
   source = "isos/ui/button/trigger"
   graph = _activation_graph(source, "trigger")
   assert _activation_path(graph, source)
-  graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"][
+  graph["cores"]["ei"]["layers"]["system"]["groups"]["transfer"]["nodes"]["trigger"][
     "inputs"
   ] = {}
   assert not _activation_path(graph, source)
@@ -85,7 +88,7 @@ def test_disconnected_activation_cannot_reach_eos() -> None:
 def test_activation_uses_normalized_single_source_binding(form) -> None:
   source = "isos/ui/button/trigger"
   graph = _activation_graph(source, "trigger")
-  for group in graph["cores"]["ei"]["layers"]["mission"]["groups"].values():
+  for group in graph["cores"]["ei"]["layers"]["system"]["groups"].values():
     for node in group["nodes"].values():
       binding = {**node["inputs"]["activation"], "priority": 1}
       if form == "array":
@@ -118,7 +121,7 @@ def test_activation_uses_normalized_single_source_binding(form) -> None:
 def test_activation_rejects_empty_ambiguous_or_invalid_binding(binding) -> None:
   source = "isos/ui/button/trigger"
   graph = _activation_graph(source, "trigger")
-  graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"][
+  graph["cores"]["ei"]["layers"]["system"]["groups"]["transfer"]["nodes"]["trigger"][
     "inputs"
   ]["activation"] = binding
   assert not _activation_path(graph, source)
@@ -130,12 +133,12 @@ def test_activation_resolves_independent_chains_and_rejects_ambiguous_successors
   first_source, second_source = "isos/ui/button/first", "isos/ui/button/second"
   graph = _activation_graph(first_source, "first")
   second = _activation_graph(second_source, "second")
-  groups = graph["cores"]["ei"]["layers"]["mission"]["groups"]
-  for name, group in second["cores"]["ei"]["layers"]["mission"]["groups"].items():
+  groups = graph["cores"]["ei"]["layers"]["system"]["groups"]
+  for name, group in second["cores"]["ei"]["layers"]["system"]["groups"].items():
     groups[name]["nodes"].update(group["nodes"])
   assert _activation_path(graph, first_source)
   assert _activation_path(graph, second_source)
-  groups["input"]["nodes"]["duplicate"] = groups["input"]["nodes"]["first"]
+  groups["transfer"]["nodes"]["duplicate"] = groups["transfer"]["nodes"]["first"]
   assert not _activation_path(graph, first_source)
   assert _activation_path(graph, second_source)
 
@@ -143,7 +146,7 @@ def test_activation_resolves_independent_chains_and_rejects_ambiguous_successors
 def test_activation_uses_the_declared_eos_instance_owner() -> None:
   graph = _activation_graph("isos/ui/button/trigger", "trigger")
   edge = {
-    "source": "ei/mission/input/trigger",
+    "source": "ei/system/transfer/trigger",
     "output": "activation",
     "target": "eos/primary/skill/demo/trigger",
     "input": "activation",
@@ -363,7 +366,7 @@ def test_catalog_reports_node_mismatch_at_exact_graph_path(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize("unrelated_trigger", [False, True])
-def test_activation_follows_mission_trigger_and_fences_run(
+def test_activation_follows_trigger_and_fences_run(
   tmp_path: Path, monkeypatch, unrelated_trigger: bool
 ) -> None:
   from unittest.mock import Mock
@@ -380,12 +383,12 @@ def test_activation_follows_mission_trigger_and_fences_run(
   source = "isos/ui/button/trigger"
   server.activation_graph = _activation_graph(source, "input")
   if unrelated_trigger:
-    group = server.activation_graph["cores"]["ei"]["layers"]["mission"]["groups"][
-      "input"
+    group = server.activation_graph["cores"]["ei"]["layers"]["system"]["groups"][
+      "transfer"
     ]
     group["nodes"] = {
       "debug": {
-        "node_type": "ei.mission.input.trigger@v0.2",
+        "node_type": "ei.system.transfer.trigger@v0.2",
         "inputs": {
           "activation": {
             "node": "isos/ui/button/debug",

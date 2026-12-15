@@ -165,6 +165,7 @@ pub fn compiled() -> Result<CompiledNode> {
 pub fn routes() -> Vec<Value> {
   vec![
     json!({"source_type":"ei.cognition.model.llama@v0.2","output":"speech","target_type":TYPE_ID,"input":"text"}),
+    json!({"source_type":"ei.mission.decision.mission@v0.2","output":"speech","target_type":TYPE_ID,"input":"text"}),
     json!({"source_type":TYPE_ID,"output":"speak_text","target_type":"isos.ui.text.hear_text@v0.2","input":"text"}),
   ]
 }

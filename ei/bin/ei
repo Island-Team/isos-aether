@@ -20,6 +20,8 @@ if [[ "${1:-}" == "package-inspect" ]]; then
   EI_COMMAND_MODE=package-inspect
 elif [[ "${1:-}" == "package-proto" ]]; then
   EI_COMMAND_MODE=package-proto
+elif [[ "${1:-}" == "mission-monitor" ]]; then
+  EI_COMMAND_MODE=mission-monitor
 else
   for arg in "$@"; do
     if [[ "$arg" == "--capabilities" ]]; then
@@ -80,6 +82,10 @@ case "$EI_COMMAND_MODE" in
   package-proto)
     shift
     exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.lib.node.proto" "$@"
+    ;;
+  mission-monitor)
+    shift
+    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.core.mission.journal_reader" "$@"
     ;;
   run)
     exec "$PYTHON" -m "$MODULE_ROOT.main" "$@"

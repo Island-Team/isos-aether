@@ -46,7 +46,7 @@ isos doctor
 
 Use `./isos` for the commands below. Rebuild changed components before restarting the manager. [Source build options][doc:isos.development]
 
-**Install once.** After installing IsOS, run `isos build` whenever saved graphs or their package requirements change. Build lists the exact packages for each graph, estimates the extra disk space, and installs missing releases after you type `y`. Workbench uses the package profile for the graph you open. [Package preparation][doc:packages]
+**Prepare graph packages.** After preparing the development build or installing the product, run `isos build` whenever saved graphs or their package requirements change. Build lists the exact packages for each graph, estimates extra disk space, and installs missing releases after you type `y`. Workbench uses the package profile for the graph you open. [Package preparation][doc:packages]
 
 <a id="run-the-demo"></a><a id="configure-and-run-the-demo"></a>
 
@@ -77,7 +77,7 @@ isos deployment stop
 
 The quick start uses the shipped settings with no `.env` required. See first use for configuration overrides.
 
-Run `isos tui` to monitor from the terminal client. Use `isos stop` for emergency workspace shutdown. [CLI guide][doc:isos.commands]
+Run `isos tui` to monitor from the terminal client. In a development checkout, use `./isos stop` for emergency workspace shutdown. [CLI guide][doc:isos.commands]
 
 ## Components and graphs
 
@@ -165,7 +165,7 @@ For a new device, implement an EOS adapter with explicit units, limits and Stop 
 
 **EOS reflexes:** Turn observations into bounded action decisions with software nodes and brokered Rust skills. See the EOS built-in node overview.
 
-> **Note:** The built-in Mission planner lacks verified model-package wiring and rejects graph selection. Custom behavior still requires admitted routes and Stop handling.
+The MuJoCo graph runs [Mission][doc:nodes.ei.mission] once Memory and observations are ready. Set the live goal in `config/mission.md` and configure the selected model and simulator before Launch.
 
 ### Understand and extend
 
@@ -185,6 +185,7 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 [doc:isos.first-deployment]: <docs/start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <docs/start.md>
 [doc:isos.production]: <docs/start.md#doc-isos-production>
+[doc:nodes.ei.mission]: <docs/specs/node/ei/mission.md>
 [doc:packages]: <docs/start/packages.md>
 [doc:project.deployment-lifecycle]: <#deployment-lifecycle>
 [doc:project:zh]: <README_cn.md>

@@ -22,7 +22,7 @@ stateDiagram-v2
 
 Apply requires the graph-pool file’s exact current revision.
 
-`serve` starts the manager and leaves deployment workers idle. `run` starts the deployment workers. `deployment stop` stops them and retains owner services. `isos stop` is the separate emergency shutdown path.
+`serve` starts the manager and leaves deployment workers idle. `run` starts the deployment workers. `deployment stop` stops them and retains owner services. The separate `./isos stop` emergency command requires a development binary under the checkout's `target` directory. Use `isos deployment stop` with an installed product, including when the checkout launcher selects product mode.
 
 <a id="complete-command-index"></a>
 

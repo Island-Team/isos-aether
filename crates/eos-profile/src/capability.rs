@@ -4,7 +4,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use crate::{DataClass, NodeKind, NodeProfile, NodeTypeRegistry, Profile, ProfileError};
+use crate::{
+  DataClass, DataTypeDescriptor, NodeKind, NodeProfile, NodeTypeRegistry, Port, Profile,
+  ProfileError,
+};
 
 pub const FEATURE: &str = "protobuf-command-v1";
 
@@ -15,6 +18,67 @@ struct Binding {
   part_port: String,
   #[serde(default)]
   prerequisites: Vec<String>,
+}
+
+pub(crate) struct CommandBinding<'a> {
+  pub dispatcher: &'a NodeProfile,
+  pub target: &'a NodeProfile,
+  pub port: &'a Port,
+  pub descriptor: &'a DataTypeDescriptor,
+}
+
+/// Bind the existing Dispatcher route to its registered target input and datatype.
+pub(crate) fn command_binding<'a>(
+  profile: &'a Profile,
+  registry: &'a NodeTypeRegistry,
+  dispatcher: &str,
+  part_port: &str,
+  version: &str,
+  fail: &impl Fn(&str) -> ProfileError,
+) -> Result<CommandBinding<'a>, ProfileError> {
+  let dispatcher = profile
+    .node(dispatcher)
+    .filter(|n| crate::is_dispatcher_type(&n.node_type))
+    .ok_or_else(|| fail("selected capability Dispatcher is unavailable"))?;
+  profile.effective_ports(dispatcher, registry)?;
+  let parts = dispatcher.dispatcher_parts();
+  let part = parts
+    .iter()
+    .find(|p| p.get("port").and_then(toml::Value::as_str) == Some(part_port))
+    .ok_or_else(|| fail("selected capability part is unavailable"))?;
+  let target = part
+    .get("hardware_node")
+    .and_then(toml::Value::as_str)
+    .and_then(|path| profile.node(path))
+    .filter(|n| !matches!(n.kind, NodeKind::Software | NodeKind::Camera))
+    .ok_or_else(|| fail("selected capability target is not an actuator"))?;
+  let port = registry
+    .get(&target.node_type)
+    .and_then(|d| {
+      d.inputs
+        .iter()
+        .find(|p| part.get("hardware_input").and_then(toml::Value::as_str) == Some(p.name.as_str()))
+    })
+    .filter(|p| {
+      p.data_class == Some(DataClass::Command)
+        && p.contract.as_ref().is_some_and(|contract| {
+          contract.owner == "isos" && contract.id == p.data_type.id() && contract.version == version
+        })
+    })
+    .ok_or_else(|| {
+      fail(&format!(
+        "capability requires a registered IsOS {version} command port"
+      ))
+    })?;
+  let descriptor = registry
+    .data_type(port.data_type.id())
+    .ok_or_else(|| fail("selected capability datatype is unavailable"))?;
+  Ok(CommandBinding {
+    dispatcher,
+    target,
+    port,
+    descriptor,
+  })
 }
 
 /// Resolve a selected capability list without accepting authored schemas or URLs.
@@ -59,40 +123,19 @@ pub fn resolve(
         "capability prerequisites must name distinct admitted resources",
       ));
     }
-    let dispatcher = profile
-      .node(&binding.dispatcher)
-      .filter(|n| crate::is_dispatcher_type(&n.node_type))
-      .ok_or_else(|| fail("selected capability Dispatcher is unavailable"))?;
-    profile.effective_ports(dispatcher, registry)?;
-    let parts = dispatcher.dispatcher_parts();
-    let part = parts
-      .iter()
-      .find(|p| p.get("port").and_then(toml::Value::as_str) == Some(binding.part_port.as_str()))
-      .ok_or_else(|| fail("selected capability part is unavailable"))?;
-    let target = part
-      .get("hardware_node")
-      .and_then(toml::Value::as_str)
-      .and_then(|path| profile.node(path))
-      .filter(|n| !matches!(n.kind, NodeKind::Software | NodeKind::Camera))
-      .ok_or_else(|| fail("selected capability target is not an actuator"))?;
-    let port = registry
-      .get(&target.node_type)
-      .and_then(|d| {
-        d.inputs.iter().find(|p| {
-          part.get("hardware_input").and_then(toml::Value::as_str) == Some(p.name.as_str())
-        })
-      })
-      .filter(|p| {
-        p.data_class == Some(DataClass::Command)
-          && p
-            .contract
-            .as_ref()
-            .is_some_and(|c| c.owner == "isos" && c.id == p.data_type.id() && c.version == "1.1")
-      })
-      .ok_or_else(|| fail("capability requires a registered IsOS 1.1 command port"))?;
-    let descriptor = registry
-      .data_type(port.data_type.id())
-      .ok_or_else(|| fail("selected capability datatype is unavailable"))?;
+    let CommandBinding {
+      dispatcher,
+      target,
+      port,
+      descriptor,
+    } = command_binding(
+      profile,
+      registry,
+      &binding.dispatcher,
+      &binding.part_port,
+      "1.1",
+      &fail,
+    )?;
     let metadata =
       island_node_sdk::command_metadata(descriptor).map_err(|e| fail(&e.to_string()))?;
     if metadata

@@ -1,4 +1,4 @@
-"""Node-owned model decision protocol and measured evidence checks."""
+"""Typed actions and measured evidence checks."""
 
 from __future__ import annotations
 
@@ -6,8 +6,6 @@ import math
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-from ei.node.cognition.model.compact import parse as parse_compact
 
 
 class StrictTaskValue(BaseModel):
@@ -66,37 +64,6 @@ def declared_checks(
     )
     for check in checks
   ]
-
-
-class TaskStep(StrictTaskValue):
-  actions: list[TaskAction] = Field(min_length=1, max_length=16)
-
-
-class TaskDecision(StrictTaskValue):
-  protocol: Literal["robot_task/3"]
-  request_id: str = Field(min_length=1, max_length=128)
-  snapshot_id: str = Field(min_length=1, max_length=128)
-  kind: Literal["clarify", "plan", "unsupported", "done"]
-  observation: str = Field(min_length=1, max_length=2048)
-  message: str = Field(min_length=1, max_length=1024)
-  steps: list[TaskStep] = Field(default_factory=list, max_length=16)
-
-  @model_validator(mode="after")
-  def exclusive(self) -> TaskDecision:
-    if bool(self.steps) != (self.kind == "plan"):
-      raise ValueError("only a plan has steps, and a plan must have steps")
-    if sum(len(step.actions) for step in self.steps) > 16:
-      raise ValueError("plan exceeds total action limit")
-    return self
-
-
-def parse_decision(text: str, key: str, snapshot_id: str) -> TaskDecision:
-  if len(text.encode()) > 16000:
-    raise ValueError("task answer exceeds text budget")
-  value = TaskDecision.model_validate(parse_compact(text))
-  if value.request_id != key or value.snapshot_id != snapshot_id:
-    raise ValueError("task answer identity does not match current request")
-  return value
 
 
 def evidence_value(snapshot: dict[str, Any], check: EvidenceCheck) -> Any:

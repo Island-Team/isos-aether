@@ -473,6 +473,11 @@
       "sha256": "69499c0e6efc0a1fbd82564e3ee7a54efa57f450a5292b50e1a484a2ee7905a0"
     },
     {
+      "path": "foundation/schemas/node/mission_event.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "4841afe57a4f15010aae85ebf9144e2931cf64bdf53f5de72805596442a59aab"
+    },
+    {
       "path": "foundation/schemas/node/mission_intent.v0.2.schema.json",
       "catalog": "node-payload-schemas",
       "sha256": "f0dcd5f4e8b6edaffd7a2c4629dc3aca1f340626159d694b0ae87b603968dff2"
@@ -530,7 +535,7 @@
     {
       "path": "foundation/schemas/node/payloads.json",
       "catalog": "node-payload-catalog",
-      "sha256": "b5381ebb9cd3e5d87717d3fb85b1294dfb742bff2545dcd6e89f92c8747a65a6"
+      "sha256": "ae5a0bf2ac67ac6affcd830f67d548add2a4451919126015cad5956b22e0f5a9"
     },
     {
       "path": "foundation/schemas/node/physical_detection.v0.2.schema.json",
@@ -768,6 +773,11 @@
       "sha256": "58816ae170df1d0328e1c0874d3313e5398c3e94fb21ddb6025a2fc79450c484"
     },
     {
+      "path": "isos/client/mission-monitor.v0.1.0.ts",
+      "catalog": "isos-client-models",
+      "sha256": "21d301e31e8de343ebcbab6196a17b9856ca3ea2d42342e0d37b28e31b860668"
+    },
+    {
       "path": "isos/client/monitor.v0.2.0.ts",
       "catalog": "isos-client-models",
       "sha256": "fafb24d5c540cbec1672c80b81deb8cd16b4917f8a3c8063e0f41729c239b2bd"
@@ -790,7 +800,7 @@
     {
       "path": "isos/client/web-ui-layout.v0.1.0.ts",
       "catalog": "isos-client-models",
-      "sha256": "f26cb66f9ef3da51fa8c17c1817907d88ce2da01e5a70831323df6c1e922bacc"
+      "sha256": "37844e641a8944082d91f0c9393fec52eb14e0d578b6171438721106756bbb3f"
     },
     {
       "path": "node/isos_node.h",
@@ -2093,6 +2103,13 @@
       "sha256": "69499c0e6efc0a1fbd82564e3ee7a54efa57f450a5292b50e1a484a2ee7905a0",
       "locations": [
         "foundation/schemas/node/memory_reference.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.mission_event.v0.1",
+      "sha256": "4841afe57a4f15010aae85ebf9144e2931cf64bdf53f5de72805596442a59aab",
+      "locations": [
+        "foundation/schemas/node/mission_event.v0.1.schema.json#"
       ]
     },
     {

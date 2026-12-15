@@ -1125,10 +1125,20 @@ fn admit_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Box<Diagnost
             .or_default()
             .push(pointer.clone());
         }
-        successors
-          .entry(source_path.into())
-          .or_default()
-          .push((target.path.clone(), pointer.clone()));
+        let feedback = generic_publication
+          && target.value.get("package").is_none()
+          && target.definition["capabilities"]
+            .as_array()
+            .is_some_and(|values| {
+              let capability = format!("stateful_feedback_v1:{input_name}");
+              values.iter().any(|value| value == &capability)
+            });
+        if !feedback {
+          successors
+            .entry(source_path.into())
+            .or_default()
+            .push((target.path.clone(), pointer.clone()));
+        }
         edges.push(Edge {
           reference: EdgeReference {
             output: PortReference::new(

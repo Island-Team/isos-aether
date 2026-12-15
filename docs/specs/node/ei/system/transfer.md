@@ -2,7 +2,7 @@
 
 [中文][doc:node.ei-system.transfer:zh] | [EI I/O][doc:nodes.ei.bridge] | [`model_monitor`](../../../../../ei/node/system/transfer/model_monitor.py)
 
-The built-in `ei.system.transfer.model_monitor@v0.2` retains EI inference results and request information for Workbench.
+EI transfer nodes carry operator activation and inference information across owner boundaries. [Trigger][doc:node.ei-bridge.input] sends button events to the EOS demo skill. The built-in `ei.system.transfer.model_monitor@v0.2` retains EI inference results and request information for Workbench.
 
 ## Ports
 
@@ -95,6 +95,7 @@ Stop fences reads and event delivery for the ended run.
 Compare the snapshot correlation rules in the implementation with the Workbench inputs. [IsOS model][doc:node.isos-ui.model]
 
 <!-- doc-links:start -->
+[doc:node.ei-bridge.input]: <transfer/trigger.md>
 [doc:node.ei-system.transfer:zh]: <../../../../../docs_cn/specs/node/ei/system/transfer_cn.md>
 [doc:node.isos-ui.model]: <../../isos/ui/model.md>
 [doc:nodes.ei.bridge]: <../composition.md>

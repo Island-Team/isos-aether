@@ -98,7 +98,7 @@ Apply 将保存图绑定到已验证的输入并生成归属方配置。Run 复�
 
 ## EI
 
-EI 聚焦通用决策系统运行框架和模型推理框架。**Cognition** 负责观测、模型上下文与推理。**Mission** 负责激活、任务、记忆和命令执行。**System** 监管归属方，并托管在不同载体间传递载荷的图节点。[EI 设计规格][doc:design.ei]
+EI 聚焦通用决策系统运行框架和模型推理框架。**Cognition** 负责观测、模型上下文与推理。**Mission** 通过模型编写的任务与步骤编辑追求持久目标。**System** 监管归属方，并托管在不同载体间传递载荷的图节点。[EI 设计规格][doc:design.ei]
 
 **推理框架目标。** 在 EI 的推理图中，节点表示模型权重及使用这些权重的计算，边在节点之间传递张量。推理图位于 EI 的推理实现内部，部署图声明推理能力及其公开端口。目标是用 Rust 实现决策框架与推理框架的共享基础设施，并将可复用的模型执行机制放在 `crates/island-infra/`。当前已实现的推理节点调用外部 HTTP 模型服务，由该服务持有模型权重。[当前推理运行时][doc:design.ei.cognition.model]
 
@@ -230,11 +230,11 @@ EI 托管接收观测与目标、准备模型上下文及处理任务的节点�
 
 <a id="节点层-1"></a>
 
-**System。** 将 EI 本地交付的模型观测传给 IsOS 监视器使用的载体。EOS Dispatcher 负责准入来自 Mission 的执行器命令。
+**System。** 将模型观测传给 IsOS 监视器，并将当前 Mission 记录传给 Memory。EOS Dispatcher 负责准入来自 Mission 的执行器命令。
 
 **[Cognition][doc:node.ei-cognition]。** [上下文节点][doc:nodes.ei.cognition.context]组装观测和目标。[模型节点][doc:nodes.ei.cognition.model]运行推理并报告提供方的可用性，包括 llama 和兼容 OpenAI 的接口。
 
-**[Mission][doc:nodes.ei.mission]。** 按优先级选择待处理任务，并报告规划器的可用性。
+**[Mission][doc:nodes.ei.mission]。** 对模型的 Python 回复求值，更新当前 Plan 并向 EOS 提交已准入步骤。Memory 保存当前上下文和结果，以供后续轮次使用。
 
 需要从代码直接调用时，请使用 [Cognition 与 Mission 库接口][doc:sdk.ei.library]。更新旧图时，请查阅[节点替换与迁移记录][doc:versions]。已移除的 ID 没有别名。
 

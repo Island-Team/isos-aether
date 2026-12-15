@@ -1,8 +1,8 @@
-# 输入
+# 触发
 
-[English][doc:node.ei-bridge.input:en] | [接收与转发 EI 观测和事件][doc:nodes.ei.bridge] | [`trigger`](../../../../../ei/node/mission/input/trigger/__init__.py)
+[English][doc:node.ei-bridge.input:en] | [转接][doc:node.ei-system.transfer] | [`trigger`](../../../../../../ei/node/system/transfer/trigger/__init__.py)
 
-内置节点 `ei.mission.input.trigger@v0.2` 为 EOS 演示技能准入操作员激活事件。
+内置节点 `ei.system.transfer.trigger@v0.2` 为 EOS 演示技能准入操作员激活事件。
 
 <a id="bridge_input_cn"></a><a id="bridge_input_cn--bridge--input"></a><a id="bridge--input"></a><a id="bridge_input_cn--arm-status"></a><a id="arm-status"></a><a id="bridge_input_cn--eibridgeinputarmstatusv02"></a><a id="eibridgeinputarm_statusv02"></a><a id="目录端口与默认设置"></a><a id="bridge_input_cn--trigger"></a><a id="trigger"></a><a id="bridge_input_cn--eibridgeinputtriggerv02"></a><a id="eibridgeinputtriggerv02"></a>
 
@@ -44,15 +44,15 @@ Stop 关闭本次运行的投递。
 
 ### 设置
 
-**`ei.mission.input.trigger@v0.2`**
+**`ei.system.transfer.trigger@v0.2`**
 
-<!-- ei-node:ei.mission.input.trigger@v0.2:settings:start -->
+<!-- ei-node:ei.system.transfer.trigger@v0.2:settings:start -->
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
 | `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
-<!-- ei-node:ei.mission.input.trigger@v0.2:settings:end -->
+<!-- ei-node:ei.system.transfer.trigger@v0.2:settings:end -->
 
 ## 链接与验证
 
@@ -61,10 +61,10 @@ Stop 关闭本次运行的投递。
 参见[机械臂观测输入][doc:node.ei-cognition.input]。
 
 <!-- doc-links:start -->
-[doc:node.ei-bridge.input:en]: <../../../../../docs/specs/node/ei/mission/input.md>
-[doc:node.ei-cognition.input]: <../cognition/input_cn.md>
-[doc:nodes.ei.bridge]: <../composition_cn.md>
-[doc:nodes.isos.ui.input]: <../../isos/ui/button_cn.md>
-[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
-[doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>
+[doc:node.ei-bridge.input:en]: <../../../../../../docs/specs/node/ei/system/transfer/trigger.md>
+[doc:node.ei-cognition.input]: <../../cognition/input_cn.md>
+[doc:node.ei-system.transfer]: <../transfer_cn.md>
+[doc:nodes.isos.ui.input]: <../../../isos/ui/button_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:types.button-activation]: <../../../../../api/type/descriptors_cn.md#doc-types-button-activation>
 <!-- doc-links:end -->

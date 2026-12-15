@@ -98,7 +98,7 @@ Apply binds the saved graph to verified inputs and generates owner configuration
 
 ## EI
 
-EI focuses on a common harness for decision systems and a framework for model inference. **Cognition** owns observation, model context and inference. **Mission** owns activation, tasks, memory and command execution. **System** supervises the owner and hosts graph nodes that transfer payloads between carriers. [EI design specs][doc:design.ei]
+EI focuses on a common harness for decision systems and a framework for model inference. **Cognition** owns observation, model context and inference. **Mission** pursues a persistent goal through model-authored task and step edits. **System** supervises the owner and hosts graph nodes that transfer payloads between carriers. [EI design specs][doc:design.ei]
 
 **Inference framework target.** Within EI’s inference graph, a node represents model weights and the computation that uses them. An edge carries tensors between those nodes. This graph sits inside EI’s inference implementation. The deployment graph declares the inference capability and its public ports. The target uses Rust for shared infrastructure across the decision harness and inference framework, with reusable model execution in `crates/island-infra/`. Today, the implemented inference node calls an external HTTP model service that owns the weights. [Current inference runtime][doc:design.ei.cognition.model]
 
@@ -230,11 +230,11 @@ EI hosts the nodes that receive observations and goals, prepare model context, a
 
 <a id="node-layers-1"></a>
 
-**System.** Transfers model observations from local EI delivery to the IsOS monitor carrier. EOS Dispatcher admits actuator commands from Mission.
+**System.** Transfers model observations to IsOS Monitor and current Mission records to Memory. EOS Dispatcher admits actuator commands from Mission.
 
 **[Cognition][doc:node.ei-cognition].** Assembles observations and goals in [context nodes][doc:nodes.ei.cognition.context]. [Model nodes][doc:nodes.ei.cognition.model] run inference and report provider availability, including the llama and OpenAI-compatible interfaces.
 
-**[Mission][doc:nodes.ei.mission].** Selects pending work by priority and reports planner availability.
+**[Mission][doc:nodes.ei.mission].** Evaluates the model’s Python replies, updates a current Plan and sends admitted steps to EOS. Memory records current context and results for subsequent turns.
 
 For calls made directly from code, use the [Cognition and Mission library interfaces][doc:sdk.ei.library]. When updating an older graph, check [node replacements and migration history][doc:versions]. Removed IDs have no aliases.
 
