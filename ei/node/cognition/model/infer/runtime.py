@@ -22,7 +22,6 @@ from ei.node.cognition.model.infer.client import (
   OpenAIClient,
 )
 from ei.node.cognition.model.model import (
-  ImagePart,
   InferenceControl,
   InferenceRequest,
   LargeInferenceRequest,
@@ -60,15 +59,10 @@ class InferenceNode:
       if isinstance(settings, settings_type)
       else settings_type.model_validate(settings)
     )
-    self._validation_context = (
-      {
-        "max_request_bytes": self.settings.max_request_bytes,
-        "max_image_bytes": self.settings.max_image_bytes,
-        "max_text_chars": 1048576,
-      }
-      if direct_media
-      else None
-    )
+    self._validation_context = {
+      "max_request_bytes": self.settings.max_request_bytes,
+      "max_image_bytes": self.settings.max_image_bytes,
+    }
     self._request_type = LargeInferenceRequest if direct_media else InferenceRequest
     self._client = client
     self._max_text_bytes = max_text_bytes
@@ -116,20 +110,6 @@ class InferenceNode:
       if port == "request":
         assert isinstance(request, (InferenceRequest, LargeInferenceRequest))
         encoded = compact_json(request.model_dump())
-        if len(encoded) > self.settings.max_request_bytes:
-          raise InferenceAdmissionError("inference request exceeds configured bound")
-        for message in request.messages:
-          if isinstance(message.content, list):
-            for part in message.content:
-              if isinstance(part, ImagePart):
-                image = part.image_url.url.partition(",")[2]
-                decoded_bytes = len(image) // 4 * 3 - (
-                  len(image) - len(image.rstrip("="))
-                )
-                if decoded_bytes > self.settings.max_image_bytes:
-                  raise InferenceAdmissionError(
-                    "inference image exceeds configured bound"
-                  )
         signature = hashlib.sha256(
           encoded + (b"\x00token-budget-v1" if budgeted else b"")
         ).hexdigest()

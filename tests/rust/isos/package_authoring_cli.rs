@@ -363,7 +363,7 @@ fn scaffold_build_verify_and_install_source() {
     "{stderr}"
   );
   assert!(!temp.path().join("retired-source/release.json").exists());
-  let retired = invoke(&["pkg", "add-path", "./filter", "--allow-source-build"]);
+  let retired = invoke(&["pkg", "add-path", "./filter"]);
   assert!(!retired.status.success());
   let stderr = String::from_utf8_lossy(&retired.stderr);
   assert!(
@@ -373,7 +373,7 @@ fn scaffold_build_verify_and_install_source() {
   fs::remove_file(json_entry).unwrap();
   let different_uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
   fs::write(&source_path, source_text.replace(uuid, different_uuid)).unwrap();
-  let refresh = invoke(&["pkg", "add-path", "./filter", "--allow-source-build"]);
+  let refresh = invoke(&["pkg", "add-path", "./filter"]);
   assert!(!refresh.status.success());
   assert!(String::from_utf8_lossy(&refresh.stderr).contains("source package lineage changed"));
   let sources: Value = serde_json::from_slice(&isos(&["pkg", "list", "--json"])).unwrap();

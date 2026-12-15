@@ -34,7 +34,7 @@ class PartSettings(BaseModel):
   part_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
   source_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
   max_age_ms: int = Field(default=5000, ge=1, le=60000)
-  max_text_bytes: int = Field(default=16384, ge=128, le=16384)
+  max_text_bytes: int = Field(default=0, ge=0, le=16384)
 
 
 @node(PART, documentation="ei/cognition/context.md")
@@ -76,7 +76,8 @@ class PartContext(Node[PartSettings]):
       allow_nan=False,
       separators=(",", ":"),
     )
-    if len(text.encode()) > self.settings.max_text_bytes:
+    budget = self.settings.max_text_bytes
+    if budget and len(text.encode()) > budget:
       raise ValueError("part context text exceeds configured bound")
     section = {key: item for key, item in payload.items() if key != "status"}
     section["text"] = text

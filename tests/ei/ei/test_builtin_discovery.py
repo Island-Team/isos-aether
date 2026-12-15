@@ -210,7 +210,7 @@ def test_removed_graph_nodes_are_not_discovered_or_admitted(identifier):
   assert error.value.code == "unsupported_node_type_version"
 
 
-def test_sdk_migration_preserves_shipped_contracts():
+def test_catalog_matches_shipped_contracts():
   import json
   from pathlib import Path
 

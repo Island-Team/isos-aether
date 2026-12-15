@@ -39,7 +39,7 @@ type = "live"
 def _mode_root(tmp_path, text: str):
   root = tmp_path / "etc"
   root.mkdir(exist_ok=True)
-  (root / "modes.toml").write_text(
+  (root / "ei.toml").write_text(
     'default = "sim"\n[modes.sim]\n' + text, encoding="utf-8"
   )
   return root
@@ -102,19 +102,10 @@ def test_endpoint_synthesizes_default_alias(launch_config) -> None:
   assert endpoint.gateway == launch_config.gateway
 
 
-def test_launch_config_carries_named_endpoint(tmp_path, etc_root) -> None:
-  for name in ("ei.toml",):
-    source = etc_root / name
-    target = tmp_path / name
-    if source.is_dir():
-      shutil.copytree(source, target)
-    else:
-      shutil.copy(source, target)
-  (tmp_path / "modes.toml").write_text(
-    'default = "sim"\n[modes.sim]\n' + _SINGLE_ENDPOINT, encoding="utf-8"
-  )
+def test_launch_config_carries_named_endpoint(tmp_path) -> None:
+  _mode_root(tmp_path, _SINGLE_ENDPOINT)
   config = load_launch_config(
-    etc=str(tmp_path),
+    etc=str(tmp_path / "etc"),
   )
   assert config.endpoint().id == "robot-a"
 
@@ -135,13 +126,10 @@ def test_launch_rejects_removed_top_level_configuration(
     load_launch_config(etc=str(root))
 
 
-@pytest.mark.parametrize("filename", ["ei.toml", "models.toml"])
-def test_launch_rejects_removed_speech_configuration(
-  tmp_path, etc_root, filename: str
-) -> None:
+def test_launch_rejects_removed_speech_configuration(tmp_path, etc_root) -> None:
   root = tmp_path / "etc"
   shutil.copytree(etc_root, root)
-  config_file = root / filename
+  config_file = root / "ei.toml"
   config_file.write_text(
     (config_file.read_text(encoding="utf-8") if config_file.is_file() else "")
     + "\n[speech]\n",

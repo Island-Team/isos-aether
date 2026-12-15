@@ -416,11 +416,26 @@ def test_address_and_port_only_discover_one_loaded_model(backend, mode, expected
     node.stop()
 
 
-def test_configured_payload_limits_reject_before_http(backend):
-  node, _ = make_node(backend, max_request_bytes=1024)
+@pytest.mark.parametrize(
+  ("settings", "content"),
+  [
+    ({"max_request_bytes": 1024}, "x" * 1024),
+    (
+      {"max_image_bytes": 8},
+      [
+        {
+          "type": "image_url",
+          "image_url": {"url": "data:image/png;base64,iVBORw0KGgpmaXh0dXJl"},
+        }
+      ],
+    ),
+  ],
+)
+def test_configured_payload_limits_reject_before_http(backend, settings, content):
+  node, _ = make_node(backend, **settings)
   try:
-    with pytest.raises(ValueError, match="configured bound"):
-      submit(node, messages=[{"role": "user", "content": "x" * 1024}])
+    with pytest.raises(ValidationError, match="bound"):
+      submit(node, messages=[{"role": "user", "content": content}])
     assert not backend[1]
   finally:
     node.stop()

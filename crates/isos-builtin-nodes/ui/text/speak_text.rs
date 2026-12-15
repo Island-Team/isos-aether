@@ -12,7 +12,9 @@ pub(crate) const UI_EVENT: crate::UiEvent = crate::UiEvent {
     let text = payload
       .as_str()
       .ok_or_else(|| SdkError("expected a text string".into()))?;
-    super::validate_text(text)?;
+    if text.trim().is_empty() {
+      return Err(SdkError("text cannot be blank".into()));
+    }
     Ok(payload)
   },
 };

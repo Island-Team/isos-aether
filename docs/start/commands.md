@@ -161,12 +161,12 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg requirements --graph <file>` | Refresh the requirements summary in the specified saved graph after editing package references. |
 | `isos --profile <name> pkg select <id@version>...` | Replace profile selections with verified named pins and their dependencies without a graph. |
 | `isos pkg install <id@version> --source <absolute-dir> --offline` | Build and install from local source and already verified dependencies with networking disabled. |
-| `isos pkg sync [--graph <file>] [--approve-download <digest>]... [--approve-plan <digest>]` | Prepare the graph’s exact pins. Omitting the file selects the deployment binding. |
+| `isos pkg sync [--graph <file>] [--approve-plan <digest>]` | Prepare the graph’s exact pins. Omitting the file selects the deployment binding. |
 | `isos pkg add-path <checkout> [--rebind-from <previous-absolute-path>]` | Build and register a private source slot, or explicitly move a lineaged checkout. |
 | `isos pkg install [<id>] [install-options]` | Verify and install one selected package using the shared install options. |
-| `isos pkg install --graph <file> [--approve-download <digest>]... [--approve-plan <digest>]` | Use the same exact-pin preparation as pkg sync with this graph file. |
+| `isos pkg install --graph <file> [--approve-plan <digest>]` | Use the same exact-pin preparation as pkg sync with this graph file. |
 | `isos pkg update` | Refresh the upgrade list for locally installed packages. |
-| `isos pkg upgrade [id] [--approve-download <digest>]` | Install releases selected from the last update through the package installer. Download approval requires an ID. |
+| `isos pkg upgrade [id] [--approve-plan <digest>]` | Install releases selected from the last update through the package installer. Plan approval requires an ID. |
 | `isos pkg init <pin> [--service <instance>] [--values <file>]` | Report local prerequisites and validate the configuration used to satisfy them. |
 | `isos pkg configure <pin> [--service <instance>]` | Edit TOML for one installed pin in this deployment and save against its original revision. |
 | `isos pkg config show <pin>` | Print the pin’s current package TOML. |
@@ -182,7 +182,7 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg uninstall <id> <version>` | Remove an exact release after checking references. |
 | `isos pkg remove <id> <version>` | Alias for pkg uninstall with identical reference checks. |
 
-**Install options.** Single-package installers share `--version` (default `latest`), `--manifest`, `--asset`, `--allow-unapproved`, `--reinstall`, repeatable `--approve-download` and `--approve-plan`. Use digests from the actual preview.
+**Install options.** Single-package installers share `--version` (default `latest`), `--manifest`, `--asset`, `--allow-unapproved`, `--reinstall`, and `--approve-plan`. Use digests from the actual preview.
 
 Use `pkg install` for graph preparation, local builds and signed Center installation. For a configured signed source, give `--center <source>` and an exact package pin. Graph preparation takes `--graph` and optional approval digests. An explicit `--source` checkout authorizes its build. Repair with `--reinstall` requires an exact release. The skill, backend and service installers reject graph preparation and local builds. See the [package operator guide][doc:packages] for pins, conflicts and approval rules.
 

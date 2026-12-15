@@ -107,7 +107,7 @@ def _page(
     predicate = f"({predicate}) AND sequence < ?"
     args = (*args, cursor)
   rows = db.execute(
-    f"SELECT * FROM monitor_events WHERE {predicate} ORDER BY sequence DESC LIMIT ?",
+    f"SELECT * FROM events WHERE {predicate} ORDER BY sequence DESC LIMIT ?",
     (*args, _PAGE_SIZE + 1),
   ).fetchall()
   return rows[:_PAGE_SIZE], rows[_PAGE_SIZE - 1]["sequence"] if len(
@@ -127,7 +127,7 @@ def _runs(
   result = []
   for row in rows:
     end = db.execute(
-      """SELECT recorded_at FROM monitor_events
+      """SELECT recorded_at FROM events
         WHERE run_id = ? AND kind = 'run_stopped' ORDER BY sequence DESC LIMIT 1""",
       (row["run_id"],),
     ).fetchone()
@@ -140,62 +140,30 @@ def _runs(
         "stopped_at": end["recorded_at"] if end else None,
       }
     )
-  if (
-    before is None
-    and revision is None
-    and db.execute(
-      "SELECT 1 FROM monitor_events WHERE run_id IS NULL LIMIT 1"
-    ).fetchone()
-  ):
-    if len(result) == _PAGE_SIZE:
-      return result, rows[-1]["sequence"]
-    result.append(
-      {
-        "id": "legacy",
-        "revision": None,
-        "epoch": 0,
-        "started_at": None,
-        "stopped_at": None,
-      }
-    )
   return result, before
 
 
 def _read_events(db: sqlite3.Connection, query: argparse.Namespace) -> dict[str, Any]:
-  # An UPDATE migration is EI writer-only. A stopped deployment can still
-  # inspect the initial journal schema without creating sidecar files.
-  columns = {row["name"] for row in db.execute("PRAGMA table_info(events)")}
-  projection = (
-    "*"
-    if "run_id" in columns
-    else "*, NULL AS run_id, NULL AS revision, NULL AS recorded_at, 0 AS epoch"
-  )
-  db.execute(f"CREATE TEMP VIEW monitor_events AS SELECT {projection} FROM main.events")
   db.execute("BEGIN")
   runs, runs_before = _runs(db, query.revision, query.runs_before)
   run_id = query.run_id
   if run_id is None:
     latest = db.execute(
-      """SELECT run_id FROM monitor_events WHERE kind = 'run_started'
+      """SELECT run_id FROM events WHERE kind = 'run_started'
         AND (? IS NULL OR revision = ?) ORDER BY sequence DESC LIMIT 1""",
       (query.revision, query.revision),
     ).fetchone()
     if latest is not None:
       run_id = latest["run_id"]
-    elif any(run["id"] == "legacy" for run in runs):
-      run_id = "legacy"
   scope = "0"
   args: tuple[Any, ...] = ()
   if run_id is not None:
-    if run_id == "legacy":
-      scope = "run_id IS NULL" if query.revision is None else "0"
-    else:
-      scope, args = "run_id = ?", (run_id,)
-      if query.revision is not None:
-        scope += " AND revision = ?"
-        args = (*args, query.revision)
+    scope, args = "run_id = ?", (run_id,)
+    if query.revision is not None:
+      scope += " AND revision = ?"
+      args = (*args, query.revision)
   plan = db.execute(
-    f"SELECT * FROM monitor_events WHERE {scope} AND kind = 'plan' ORDER BY sequence DESC LIMIT 1",
+    f"SELECT * FROM events WHERE {scope} AND kind = 'plan' ORDER BY sequence DESC LIMIT 1",
     args,
   ).fetchone()
   tasks, tasks_before = _page(
@@ -211,7 +179,7 @@ def _read_events(db: sqlite3.Connection, query: argparse.Namespace) -> dict[str,
   detail = None
   if query.sequence is not None:
     row = db.execute(
-      f"SELECT * FROM monitor_events WHERE {scope} AND sequence = ?",
+      f"SELECT * FROM events WHERE {scope} AND sequence = ?",
       (*args, query.sequence),
     ).fetchone()
     if row is not None:
@@ -219,7 +187,7 @@ def _read_events(db: sqlite3.Connection, query: argparse.Namespace) -> dict[str,
   attempt = []
   if query.dispatch_id is not None:
     rows = db.execute(
-      f"""SELECT * FROM monitor_events WHERE {scope} AND kind IN ('step','step_result')
+      f"""SELECT * FROM events WHERE {scope} AND kind IN ('step','step_result')
       AND CASE WHEN encoding = 'json' THEN
         json_extract(CAST(body AS TEXT), '$.dispatch_id') = ? ELSE 0 END
       ORDER BY sequence DESC LIMIT 16""",

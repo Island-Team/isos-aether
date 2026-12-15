@@ -32,7 +32,7 @@ impl EpisodeRecorder {
   ) -> Result<Self, DirectError> {
     if !valid_identity(run_id, 128)
       || !valid_identity(episode_id, 128)
-      || !(128..=16_777_216).contains(&max_bytes)
+      || !(1..=16_777_216).contains(&max_bytes)
     {
       return Err(DirectError(
         "invalid episode identity or byte budget".into(),

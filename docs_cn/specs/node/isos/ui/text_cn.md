@@ -38,13 +38,15 @@
 
 **`text`**（`hear_text`）。输入必须为字符串。投递成功后，话语可在 Monitor 中查看。
 
-**`text`**（`speak_text`）。每次提交须含 1–16,384 个字符，其中至少一个为非空白字符。IsOS 核验当前运行和图中绑定，每次运行中为每个发送节点最多保留 256 条不同消息。重试时复用事件 ID 和原文。编辑草稿不会发布事件。
+**`text`**（`speak_text`）。每次提交须含 1–16,384 个字符，其中至少一个为非空白字符。IsOS 核验当前运行和图中绑定。EI Environment 在配置的容量内保留已准入的事件标识。重试时复用事件 ID 和原文。编辑草稿不会发布事件。
 
 两个节点的设置均为空，端口均由事件驱动。
 
 ## 链接与验证
 
 在声明与共享实现中核对端口方向、必需连接与文本校验。通过服务端契约核对提交与重试行为。[文本提交接口][doc:interfaces.server.isos.text-input]
+
+准备好源码构建产物和 EI 环境后，在仓库根目录运行 `ei/.venv/bin/python tests/rust/isos/mock_product_lifecycle.py --ui-events --evidence data/test/text-input`。测试覆盖第 257 条消息、相同内容重试、复用事件标识提交不同文本以及 Stop 确认。
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.text-input]: <../../../../api/server/isos_cn.md#doc-interfaces-server-isos-text-input>

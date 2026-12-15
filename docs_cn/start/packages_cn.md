@@ -293,7 +293,7 @@ isos pkg sync --graph /absolute/path/to/graph.nodes.json
 
 </details>
 
-Sync 读取图，不修改文件字节或版本引用。它验证已安装发行版，并安装缺失的精确版本；不会解析 `latest` 或升级版本引用。缺失目录包沿用现有精确工件预览与摘要批准，非交互批准使用 `--approve-download '<approval-digest>'`，可重复传入以批准多个精确工件。
+Sync 读取图，不修改文件字节或版本引用。它验证已安装发行版，并安装缺失的精确版本；不会解析 `latest` 或升级版本引用。非交互批准使用完整计划预览中的摘要，传入 `--approve-plan '<plan-digest>'`。
 
 显式执行 `pkg install --source /absolute/package-checkout --version '<exact-version>'` 成功后，会在本地 `config/package-sources.json` 登记软件包级源码绑定，记住为该软件包 ID 构建该检出的授权，包括后续图选择的缺失版本。Sync 只为缺失版本使用该绑定，已有源码安装直接复用已验证文件，不重新构建；不会从其他版本的回执推断检出，也不搜索附近目录。已有源码安装需显式重新安装一次，以登记绑定。选定检出构建当前磁盘内容，且必须产出请求的精确版本；绑定的源码构建失败保留旧候选并拒绝同步，不回退到目录。已安装的已批准目录版本保留其已验证字节，不切换到源码。登记后 sync 无需额外源码构建参数。
 

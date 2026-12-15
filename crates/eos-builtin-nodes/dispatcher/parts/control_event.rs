@@ -110,7 +110,11 @@ impl<const REMOTE: bool> Node for Control<REMOTE> {
     if value["dispatcher"].as_str() != Some(self.runtime.instance()) {
       return Err(SdkError("dispatcher_grant_mismatch".into()));
     }
-    if REMOTE && serde_json::to_vec(&value)?.len() > self.settings.max_command_bytes {
+    // The SDK host already enforces each command port's canonical byte bound.
+    if REMOTE
+      && self.settings.max_command_bytes < default_bound()
+      && serde_json::to_vec(&value)?.len() > self.settings.max_command_bytes
+    {
       return Err(SdkError("command_byte_limit".into()));
     }
     if port == "step" {

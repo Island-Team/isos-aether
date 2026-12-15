@@ -19,6 +19,9 @@ EOS 入口将 EI 激活事件送给演示技能，将 Mission 步骤送给远程
 **`control`**，输入，MuJoCo 相机控制需要连接 Workbench 来源，`camera_control@v0.1`\
 `eos.hardware.camera.control@v0.2` 接收已验证相机服务的会话与视角请求。
 
+**`step`**，输入，远程 Dispatcher 可选连接，`robot_step@v0.1`\
+EI Execute 向此端口发布 Mission 步骤。步骤和回执契约见 [Dispatcher 参考][doc:node.eos-dispatcher.parts]。
+
 ## 类型
 
 以下 protobuf 文本记法用于展示字段，线上格式由各载荷的 JSON v1 契约定义。

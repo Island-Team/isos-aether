@@ -19,6 +19,9 @@ Each target owns its input route. Actuator commands and scoped Stop go through D
 **`control`**, input, MuJoCo camera control requires a Workbench source, `camera_control@v0.1`\
 `eos.hardware.camera.control@v0.2` receives session and pose requests for the verified camera service.
 
+**`step`**, input, optional on remote Dispatcher, `robot_step@v0.1`\
+EI Execute publishes Mission steps to this port. See the [Dispatcher reference][doc:node.eos-dispatcher.parts] for the step and receipt contracts.
+
 ## Types
 
 The examples use illustrative protobuf text notation. Each registered datatype defines its JSON v1 encoding.

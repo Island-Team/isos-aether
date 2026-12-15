@@ -278,7 +278,7 @@ Stop cancels observation polling, closes admission and fences publication. Node 
 
 ### ei.cognition.context.part@v0.2
 
-Configure one instance for each selected logical robot part. Input `status` is `part_status@v0.1`; output `section` is `context_section@v0.1`. The builder checks configured part/source identity, source time, freshness, strictly increasing sequence and the previous message identity, then renders `status` as compact JSON with sorted keys. Source metadata is preserved unchanged. It derives no additional semantics, polls no hardware and rejects oversized status without truncation.
+Configure one instance for each selected logical robot part. Input `status` is `part_status@v0.1`; output `section` is `context_section@v0.1`. The builder checks configured part/source identity, source time, freshness, strictly increasing sequence and the previous message identity, then renders `status` as compact JSON with sorted keys. Source metadata is preserved unchanged. It derives no additional semantics, polls no hardware and rejects oversized status without truncation. The shared section contract sets the default size limit. Set a positive `max_text_bytes` to enforce a smaller UTF-8 budget. The default `0` uses the shared limit alone.
 
 ### ei.cognition.context.compiler@v0.2
 
@@ -332,7 +332,7 @@ Declarations, settings and direct adapters live in [`part.py`](../../../../../ei
 | `part_id` | string | — | true | — |
 | `source_id` | string | — | true | — |
 | `max_age_ms` | integer | `5000` | false | 1..60000 |
-| `max_text_bytes` | integer | `16384` | false | 128..16384 |
+| `max_text_bytes` | integer | `0` | false | 0..16384 |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.context.part@v0.2:settings:end -->

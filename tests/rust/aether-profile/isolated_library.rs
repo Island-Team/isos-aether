@@ -110,6 +110,10 @@ fn record(id: &str) -> serde_json::Value {
 #[test]
 fn episode_and_manifest_preserve_provenance_and_visible_gaps() {
   let temp = tempfile::tempdir().unwrap();
+  let mut tiny = EpisodeRecorder::start(temp.path(), "run_1", "tiny", 1).unwrap();
+  let gap = tiny.input("record", &record("one")).unwrap();
+  assert_eq!(gap[0].payload["reason"], "byte_budget");
+  assert_eq!(tiny.stop().unwrap().payload["record_count"], 0);
   let mut recorder = EpisodeRecorder::start(temp.path(), "run_1", "ep_1", 128).unwrap();
   assert!(recorder.input("record", &record("one")).unwrap().is_empty());
   assert!(recorder.input("record", &record("one")).is_err());

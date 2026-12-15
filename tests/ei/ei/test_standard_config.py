@@ -80,67 +80,25 @@ def test_commented_reference_values_match_the_builtin_preset():
   assert_documented_values(document, builtins)
 
 
-def test_legacy_selected_factory_profile_overrides_builtin_mode(tmp_path):
+def test_local_settings_override_inline_factory_mode(tmp_path):
   factory = tmp_path / "factory"
   local = tmp_path / "local"
-  profiles = factory / "profiles"
-  profiles.mkdir(parents=True)
+  factory.mkdir()
   local.mkdir()
-  (profiles / "live.toml").write_text("[modes.live.gateway]\ngrpc_port=17003\n")
-  assert load_mode_config(local, "live", defaults=factory).gateway.grpc_port == 17003
   (factory / "ei.toml").write_text("[modes.live.gateway]\ngrpc_port=18003\n")
   assert load_mode_config(local, "live", defaults=factory).gateway.grpc_port == 18003
   (local / "ei.toml").write_text("[modes.live.gateway]\ngrpc_port=19003\n")
   assert load_mode_config(local, "live", defaults=factory).gateway.grpc_port == 19003
 
 
-@pytest.mark.parametrize(
-  "source",
-  [
-    "[modes.other.gateway]\ngrpc_port=17013\n",
-    "[modes]\nlive=42\n",
-    "modes=[]\n",
-  ],
-)
-def test_invalid_selected_factory_profile_cannot_hide_behind_builtin_mode(
-  tmp_path, source
-):
-  factory = tmp_path / "factory"
-  local = tmp_path / "local"
-  profiles = factory / "profiles"
-  profiles.mkdir(parents=True)
-  local.mkdir()
-  (factory / "modes.toml").write_text('default="live"\n')
-  (profiles / "live.toml").write_text(source)
-  with pytest.raises(ConfigError, match="factory profile.*table"):
-    load_mode_config(local, defaults=factory)
-
-
-def test_comment_only_selected_factory_profile_keeps_builtin_mode(tmp_path):
-  factory = tmp_path / "factory"
-  local = tmp_path / "local"
-  profiles = factory / "profiles"
-  profiles.mkdir(parents=True)
-  local.mkdir()
-  (profiles / "live.toml").write_text("# Defaults remain built in.\n")
-  assert load_mode_config(local, "live", defaults=factory).gateway.grpc_port == 17002
-
-
-@pytest.mark.parametrize(
-  "source", ["factory_inline", "local_inline", "factory_profile", "local_profile"]
-)
+@pytest.mark.parametrize("source", ["factory", "local"])
 def test_explicit_uds_transport_does_not_inherit_builtin_tcp_fields(tmp_path, source):
   factory = tmp_path / "factory"
   local = tmp_path / "local"
   factory.mkdir()
   local.mkdir()
-  directory = factory if source.startswith("factory") else local
-  if source.endswith("profile"):
-    directory = directory / "profiles"
-    directory.mkdir()
-    path = directory / "live.toml"
-  else:
-    path = directory / "ei.toml"
+  directory = factory if source == "factory" else local
+  path = directory / "ei.toml"
   path.write_text('[modes.live.gateway]\ntransport="uds"\npath="/tmp/eos-test.sock"\n')
   config = load_mode_config(local, "live", defaults=factory)
   assert config.gateway.transport == "uds"
@@ -162,10 +120,7 @@ def test_explicit_uds_tcp_host_conflict_is_not_removed_with_defaults(tmp_path):
     load_mode_config(local, "live", defaults=factory)
 
 
-@pytest.mark.parametrize("profile", [False, True])
-def test_explicit_transport_conflict_between_sources_keeps_legacy_rejection(
-  tmp_path, profile
-):
+def test_explicit_transport_conflict_between_sources_rejects(tmp_path):
   factory = tmp_path / "factory"
   local = tmp_path / "local"
   factory.mkdir()
@@ -174,9 +129,6 @@ def test_explicit_transport_conflict_between_sources_keeps_legacy_rejection(
     '[modes.live.gateway]\nhost="127.0.0.1"\ngrpc_port=17003\n'
   )
   target = local / "ei.toml"
-  if profile:
-    (local / "profiles").mkdir()
-    target = local / "profiles/live.toml"
   target.write_text(
     '[modes.live.gateway]\ntransport="uds"\npath="/tmp/eos-test.sock"\n'
   )
@@ -229,10 +181,8 @@ def test_private_prompt_document_replaces_factory_and_toml_arrays_replace_defaul
   }
 
 
-def test_private_profile_configures_single_named_endpoint(tmp_path):
-  profiles = tmp_path / "profiles"
-  profiles.mkdir()
-  (profiles / "live.toml").write_text(
+def test_inline_mode_configures_single_named_endpoint(tmp_path):
+  (tmp_path / "ei.toml").write_text(
     '[modes.live.backend]\nid="local-robot"\n'
     'gateway={host="127.0.0.1",grpc_port=17013}\n'
   )
@@ -283,56 +233,28 @@ def test_one_private_ei_file_selects_models_modes_and_scalar_settings(tmp_path):
   assert load_mode_config(tmp_path, "live", defaults=FACTORY).mode == "live"
 
 
-def test_explicit_legacy_module_overrides_combined_local_settings(tmp_path):
+def test_removed_overlay_files_are_outside_the_settings_source(tmp_path):
   (tmp_path / "ei.toml").write_text(
-    'default="custom"\n[models.gemma4-fast]\n'
+    'default="live"\n[models.gemma4-fast]\n'
     'endpoint="http://127.0.0.1:17011/v1"\n'
     "[modes.live.gateway]\ngrpc_port=17003\n"
   )
-  (tmp_path / "models.toml").write_text(
-    '[models.gemma4-fast]\nendpoint="http://127.0.0.1:18011/v1"\n'
-  )
-  (tmp_path / "modes.toml").write_text(
-    'default="live"\n[modes.live.gateway]\ngrpc_port=18003\n'
-  )
+  (tmp_path / "models.toml").write_text("unused")
+  (tmp_path / "modes.toml").write_text("unused")
   profiles = tmp_path / "profiles"
   profiles.mkdir()
-  (profiles / "live.toml").write_text("[modes.live.gateway]\ngrpc_port=19003\n")
+  (profiles / "live.toml").write_text("unused")
   assert load_model_config(str(tmp_path), "gemma4-fast", defaults=FACTORY).endpoint == (
-    "http://127.0.0.1:18011/v1"
-  )
-  config = load_mode_config(tmp_path, defaults=FACTORY)
-  assert config.mode == "live"
-  assert config.gateway.grpc_port == 19003
-
-
-def test_legacy_factory_module_does_not_override_combined_private_values(tmp_path):
-  factory = tmp_path / "factory"
-  local = tmp_path / "local"
-  factory.mkdir()
-  local.mkdir()
-  (factory / "ei.toml").write_text((FACTORY / "ei.toml").read_text())
-  (factory / "prompt.md").write_text((FACTORY / "prompt.md").read_text())
-  (factory / "models.toml").write_text(
-    '[models.gemma4-fast]\nendpoint="http://127.0.0.1:16011/v1"\n'
-  )
-  (local / "ei.toml").write_text(
-    '[models.gemma4-fast]\nendpoint="http://127.0.0.1:17011/v1"\n'
-  )
-  assert load_model_config(str(local), "gemma4-fast", defaults=factory).endpoint == (
     "http://127.0.0.1:17011/v1"
   )
+  assert load_mode_config(tmp_path, defaults=FACTORY).gateway.grpc_port == 17003
 
 
-@pytest.mark.parametrize("name", ["ei.toml", "models.toml", "modes.toml", "prompt.md"])
+@pytest.mark.parametrize("name", ["ei.toml", "prompt.md"])
 def test_existing_non_file_configuration_source_rejects(tmp_path, name):
   (tmp_path / name).mkdir()
   loader = {
     "ei.toml": lambda: load_launch_config(str(tmp_path), defaults=FACTORY),
-    "models.toml": lambda: load_model_config(
-      str(tmp_path), "gemma4-fast", defaults=FACTORY
-    ),
-    "modes.toml": lambda: load_mode_config(tmp_path, defaults=FACTORY),
     "prompt.md": lambda: load_prompt_config(tmp_path, defaults=FACTORY),
   }[name]
   with pytest.raises(ConfigError, match="regular file"):

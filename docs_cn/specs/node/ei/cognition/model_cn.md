@@ -235,9 +235,9 @@ HTTP 使用 `POST /v1/chat/completions`、`stream:false`、内联消息内容和
 
 Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_message@v0.1` 中的序列化请求。`request` 和 `observation` 直接接收结构化值。可选的 `image` 携带对应图像。完成时在 `result` 发布完整结果，在 `info` 发布元数据，在 `text` 发布最终回答。MuJoCo 图将 `result` 连接到 Mission 和 Model Monitor。
 
-端点、模型别名、思考模式、采样、连接/请求/Stop 超时、结果保留和媒体预算沿用上述推理设置，但默认 `enable_thinking=false`、`max_image_bytes=2097152`（1–4194304）、`max_request_bytes=4194304`（1024–8388608）。新增 `max_text_bytes=16000`（1–16000 编码字节）和 `poll_interval_seconds=0.05`（0.01–1）。所有设置及 SDK 队列限制均显示在节点面板。
+端点、模型别名、思考模式、采样、连接/请求/Stop 超时、结果保留和媒体预算沿用上述推理设置，但默认 `enable_thinking=false`、`max_image_bytes=2097152`（1–4194304）、`max_request_bytes=4194304`（1024–8388608）。将 `max_text_bytes` 设为正整数可进一步限制文本的 UTF-8 字节数。默认由结果和文本数据类型限制输出。轮询间隔默认为 `poll_interval_seconds=0.05`（0.01–1）。所有设置及 SDK 队列限制均显示在节点面板。
 
-**请求准入。** 通过 `{owner:"ei",id:"model-input",version:"1"}` 连接[模型输入][doc:types.cognition]，显式配置模型别名。请求共用标识、媒体和取消检查。每个请求只走一个输入。HTTP 请求须符合 `max_request_bytes`，生成文本须符合 `max_text_bytes`。
+**请求准入。** 通过 `{owner:"ei",id:"model-input",version:"1"}` 连接[模型输入][doc:types.cognition]，显式配置模型别名。请求共用标识、媒体和取消检查。每个请求只走一个输入。HTTP 请求须符合 `max_request_bytes`，生成文本须符合输出数据类型以及显式设置的 `max_text_bytes`。
 
 不再设置独立输入 token 上限。`context_window_tokens` 默认且最多为 131,072 tokens（128K，可向下配置至 2），表示获准的客户端窗口上限，不是后端实测值。输出预留大于或等于窗口时，配置直接拒绝。Check 前须删除此前的 `input_token_budget` 设置，并替换旧的 262,144-token 窗口覆盖值。推理前使用同一服务、模型及选项的 `/apply-template` 和 `/tokenize`，统计模板处理后的文字 token，不统计传输 JSON 转义。计数接口缺失或返回无效结果时，在生成前拒绝；走此端口的 OpenAI 兼容服务也须提供这些 llama 兼容接口，Anthropic 占位节点仍不可用。不回退到字符估算。输入加上 `max_tokens` 输出预留不得超过窗口；默认 `max_tokens:1024` 时，可用输入额度为 130,048 tokens。图片按显式 `image_token_reserve` 每张预留，默认 8,192（1–262,144），加在实测文字 token 上；这不是精确视觉 token 计数，须针对所选模型验证。发布答案前再次检查后端报告的输入用量。不自动截断能力或观测。
 
@@ -308,7 +308,7 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `i
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
 | `input_protocol` | string | `"model_input/1"` | false | — |
-| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `max_text_bytes` | integer | — | false | — |
 | `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `context_window_tokens` | integer | `131072` | false | 2..131072 |
 | `image_token_reserve` | integer | `8192` | false | 1..262144 |
@@ -338,7 +338,7 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `i
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
 | `input_protocol` | string | `"model_input/1"` | false | — |
-| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `max_text_bytes` | integer | — | false | — |
 | `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `context_window_tokens` | integer | `131072` | false | 2..131072 |
 | `image_token_reserve` | integer | `8192` | false | 1..262144 |
@@ -367,7 +367,7 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `i
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
 | `input_protocol` | string | `"model_input/1"` | false | — |
-| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `max_text_bytes` | integer | — | false | — |
 | `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `context_window_tokens` | integer | `131072` | false | 2..131072 |
 | `image_token_reserve` | integer | `8192` | false | 1..262144 |

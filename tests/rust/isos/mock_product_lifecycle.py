@@ -102,7 +102,7 @@ def add_ui_text_profile(graph: dict) -> None:
 
 
 def exercise_ui_events(
-    port: int, run: dict, runtime: Path, record: Callable[[str, dict], None]
+    port: int, run: dict, record: Callable[[str, dict], None]
 ) -> tuple[dict, dict]:
     status, catalog = ui_exchange(port, "library/nodes")
     assert status == 200 and catalog["ok"], catalog
@@ -152,11 +152,6 @@ def exercise_ui_events(
         "event_id": "id1_0123456789abcdef0123456789abcdef",
         "text": "Send a fixture message.",
     }
-    retired = {key: value for key, value in text.items() if key != "event_id"}
-    retired.update(schema_version=2, request_id="old-ui")
-    status, reply = ui_exchange(port, "nodes/text", retired)
-    assert status == 400 and not reply["ok"], reply
-    record("ui-text-retired-wire", reply)
     status, reply = ui_exchange(port, "nodes/text", {**text, "text": " "})
     assert status == 400 and not reply["ok"], reply
     record("ui-text-invalid", reply)
@@ -164,13 +159,17 @@ def exercise_ui_events(
     assert status == 200 and reply["ok"], reply
     assert reply["data"]["event_id"] == text["event_id"], reply
     record("ui-text-accepted", reply)
-    [retention] = (runtime / "text-input").glob("*.json")
-    [message] = json.loads(retention.read_bytes())
-    assert message["source_id"] == UI_TEXT_NODE and message["text"] == text["text"], (
-        message
-    )
-    assert message["sequence"] == 0, message
-    record("ui-text-publication", message)
+    status, reply = ui_exchange(port, "nodes/text", text)
+    assert status == 200 and reply["data"]["event_id"] == text["event_id"], reply
+    record("ui-text-retry", reply)
+    status, reply = ui_exchange(port, "nodes/text", {**text, "text": "Different text."})
+    assert status == 422 and reply["error"]["code"] == "text_input_rejected", reply
+    record("ui-text-conflict", reply)
+    for sequence in range(1, 257):
+        event_id = f"{text['event_id']}_{sequence}"
+        status, reply = ui_exchange(port, "nodes/text", {**text, "event_id": event_id})
+        assert status == 200 and reply["data"]["event_id"] == event_id, reply
+    record("ui-text-message-257", reply)
     return event, text
 
 
@@ -713,9 +712,7 @@ def run(
                     )
                     record("arm-observation", json.loads(sample.stdout))
                 ui_event = (
-                    exercise_ui_events(
-                        int(env["ISOS_HTTP_PORT"]), owner_run, runtime, record
-                    )
+                    exercise_ui_events(int(env["ISOS_HTTP_PORT"]), owner_run, record)
                     if ui_events
                     else None
                 )

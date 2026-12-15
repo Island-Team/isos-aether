@@ -113,11 +113,10 @@ pub fn resolve(
       return Err(fail("invalid or duplicate selected capability ID"));
     }
     let mut prerequisites = BTreeSet::new();
-    if binding.prerequisites.len() > 16
-      || binding
-        .prerequisites
-        .iter()
-        .any(|id| !reader.resources.contains_key(id) || !prerequisites.insert(id))
+    if binding
+      .prerequisites
+      .iter()
+      .any(|id| !reader.resources.contains_key(id) || !prerequisites.insert(id))
     {
       return Err(fail(
         "capability prerequisites must name distinct admitted resources",

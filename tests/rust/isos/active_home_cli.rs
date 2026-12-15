@@ -200,43 +200,4 @@ fn installed_configuration_defaults_to_data_and_preserves_an_existing_xdg_tree()
   assert!(canonical.join("graph-pool/demo.nodes.json").is_file());
   assert!(!legacy.join("graph-pool").exists());
   assert!(!canonical.join("site.note").exists());
-  fs::remove_dir_all(&canonical).unwrap();
-
-  assert!(!run("migrate").status.success());
-  assert!(!canonical.exists());
-  assert_eq!(
-    fs::read(legacy.join("site.note")).unwrap(),
-    b"installed configuration"
-  );
-
-  fs::remove_dir_all(&legacy).unwrap();
-  assert!(run("init").status.success());
-  assert!(canonical.join("graph-pool/demo.nodes.json").is_file());
-  assert!(!legacy.exists());
-}
-
-#[test]
-fn retired_migration_commands_are_absent_from_cli() {
-  let home = tempfile::tempdir().unwrap();
-  for (group, retired) in [
-    (&["config"][..], "migrate"),
-    (&["pkg", "config"][..], "migrate"),
-    (&["graph"][..], "cutover"),
-  ] {
-    let run = |argument: &str| {
-      Command::new(env!("CARGO_BIN_EXE_isos"))
-        .args(group)
-        .arg(argument)
-        .env("ISOS_HOME", home.path())
-        .output()
-        .unwrap()
-    };
-    let help = run("--help");
-    assert!(help.status.success());
-    assert!(!String::from_utf8_lossy(&help.stdout).contains(retired));
-    let rejected = run(retired);
-    assert_eq!(rejected.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&rejected.stderr).contains("unrecognized subcommand"));
-  }
-  assert_eq!(fs::read_dir(home.path()).unwrap().count(), 0);
 }

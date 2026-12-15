@@ -562,7 +562,7 @@ While process status is `starting`, the current-log view uses the receipt's run 
 | `view` | literal `current` / — | Required for current-run navigation; any other value is an IsOS error. |
 | `source`, `level` | source ID or `all`; severity enum / — | Default `all` and `info`; filter detail only. Do not use source/level to select an anchor. |
 | `node_path` | canonical saved-graph node JSON Pointer / — | Optional exact filter, at most 512 UTF-8 bytes; reject malformed or member pointers before request. A rejected filter returns HTTP 400 `log_node_path_invalid` at `/query/node_path`. |
-| `correlation_id` | ASCII ID / — | Optional identity filter, 1–64 letters, digits, `_` or `-`. A canonical foundation ID matches itself and complete-segment descendants; legacy IDs match exactly. Never free-text search. A rejected filter returns HTTP 400 `log_correlation_id_invalid` at `/query/correlation_id`. |
+| `correlation_id` | ASCII ID / — | Optional canonical foundation ID. Matches the ID and complete-segment descendants. A rejected filter returns HTTP 400 `log_correlation_id_invalid` at `/query/correlation_id`. |
 | `limit` | integer / events | Default 100, range 1–200; clamp UI input before request. |
 | `cursor`, `next_cursor` | opaque ASCII string / position | Incoming cursor is at most 4096 bytes; pass the returned value unchanged with the same query. Never parse or store across runs; changed filters reset it. Reusing a filter-mismatched cursor returns HTTP 400 `log_cursor_filter_mismatch` at `/query/cursor`; a malformed or tampered cursor returns `log_cursor_invalid` at the same path. The fixed diagnostic omits the token and filter values. |
 | `scope` | object `{kind,run_id,active_revision}` / — | Required; `kind` is `manager_session` or `deployment_run`, ID is 1–64 ASCII bytes, active revision is a digest or null. Identity selects log history, not live health. |
@@ -573,7 +573,7 @@ While process status is `starting`, the current-log view uses the receipt's run 
 
 IsOS publishes the new run scope before starting children. HTTP 500 `log_scope_publish_failed` at `/run_id` means scope publication was uncertain, not that the previous run remains current. Re-read process status and `view=current` before selecting a run; no child readiness follows from that error.
 
-**Indexed operation tracking:** Use the existing `correlation_id` filter with a canonical foundation scope to retrieve that scope and its descendants across the selected sources/run. For example, querying `id1_0123456789abcdef0123456789abcdef_1` can include `_1_2`, but not sibling `_10` or another root. Matching compares parsed segments, not raw string prefixes. Unknown/malformed candidate IDs cannot broaden the scope; noncanonical legacy queries remain exact. Cursors retain their original query/filter binding, so changing the scope requires a fresh cursor. The `correlation_unavailable` HTTP marker is not a tracking scope.
+**Indexed operation tracking:** Use the existing `correlation_id` filter with a canonical foundation scope to retrieve that scope and its descendants across the selected sources/run. For example, querying `id1_0123456789abcdef0123456789abcdef_1` can include `_1_2`, but not sibling `_10` or another root. Matching compares parsed segments, not raw string prefixes. The filter rejects malformed query IDs and skips malformed record IDs. Cursors retain their original query/filter binding, so changing the scope requires a fresh cursor. The `correlation_unavailable` HTTP marker is not a tracking scope.
 
 ### POST /api/isos/v1/runtime/logs/browser
 
@@ -995,7 +995,7 @@ When the active run uses an older saved revision, the endpoint returns `graph_fe
 
 `GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. The transfer takes `info` directly from the model. It accepts `result` directly from the same model. The reported `source_path` identifies the original model. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
 
-`GET /api/isos/v1/monitor/mission` reads committed records for the deployment served by this manager, including after Stop. The snapshot contains the current UTF-8 Mission document, journal runs, the selected run's latest plan, finished task summaries, and a timeline. Without `run_id`, the latest saved run is selected. `revision` optionally restricts run and event reads to an exact applied graph digest. `run_id=legacy` selects records from before run identity was journaled.
+`GET /api/isos/v1/monitor/mission` reads committed records for the deployment served by this manager, including after Stop. The snapshot contains the current UTF-8 Mission document, journal runs, the selected run's latest plan, finished task summaries, and a timeline. Without `run_id`, the latest saved run is selected. `revision` optionally restricts run and event reads to an exact applied graph digest. Mission Monitor requires a journal with run identity.
 
 Use `runs_before`, `tasks_before`, or `history_before` to retrieve the next page from the corresponding response cursor. Lists are newest first and each page contains up to 25 records. `sequence` retrieves an exact event, including compressed task detail decoded by EI. `dispatch_id` retrieves the prepared step and its recorded results. Both lookups stay within the selected run. The current document comes from `config/mission.md`. Saved revisions appear in the timeline. This route has no write or command operation.
 
@@ -1065,7 +1065,7 @@ A service definition does not provide a package-specific parser or bypass the ge
 
 ## POST /api/isos/v1/nodes/text
 
-Send operator text through the [UI publisher][doc:node.isos-ui.text]. The [client type](../../../contract/isos/client/text-input.v0.1.ts) identifies the active Run, applied revision and sender. IsOS requires exactly one authored connection from the sender’s `text` output to [Environment][doc:nodes.ei.cognition.context] on `hear_text`. EI receives the original string with source and event IDs in the delivery envelope. Reuse the same event ID and identical text for retries.
+Send operator text through the [UI publisher][doc:node.isos-ui.text]. The [client type](../../../contract/isos/client/text-input.v0.1.ts) identifies the active Run, applied revision and sender. IsOS requires exactly one authored connection from the sender’s `text` output to [Environment][doc:nodes.ei.cognition.context] on `hear_text`. EI receives the original string with source and event IDs in the delivery envelope. Reuse the same event ID and identical text for retries. EI Environment recognizes retries by that ID and rejects reuse with changed text.
 
 Acceptance confirms delivery to EI. Model completion, speech and execution are separate events. A stale Run or revision returns 409. EI rejection returns 422 with `text_input_rejected`.
 

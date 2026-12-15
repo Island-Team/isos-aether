@@ -1,7 +1,6 @@
 """The installed-style EI reader exposes durable Mission history without a live owner."""
 
 import json
-import sqlite3
 import subprocess
 from pathlib import Path
 
@@ -82,22 +81,3 @@ def test_stopped_and_archived_history_has_attempts_and_exact_results(
   assert any(event["kind"] == "step" for event in older["history"])
   assert older["history_before"] is None
   assert _fetch(tmp_path, f"--sequence={terminal}")["detail"] is None
-
-
-def test_legacy_history_opens_without_migration(tmp_path: Path) -> None:
-  directory = tmp_path / "history"
-  directory.mkdir(mode=0o700)
-  path = directory / "context.sqlite3"
-  path.touch(mode=0o600)
-  with sqlite3.connect(path) as db:
-    db.execute(
-      """CREATE TABLE events (
-        sequence INTEGER PRIMARY KEY, kind TEXT, body BLOB, encoding TEXT, summary BLOB
-      )"""
-    )
-    db.execute("INSERT INTO events VALUES (1, 'plan', ?, 'json', NULL)", (b"{}",))
-  before = path.read_bytes()
-  snapshot = _fetch(tmp_path)
-  assert snapshot["run_id"] == "legacy"
-  assert snapshot["plan"]["sequence"] == 1
-  assert path.read_bytes() == before

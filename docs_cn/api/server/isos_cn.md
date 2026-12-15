@@ -564,7 +564,7 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 | `view` | 固定 `current`／— | 当前运行导航必需；其他值由 IsOS 报错。 |
 | `source`、`level` | 来源 ID 或 `all`；级别枚举／— | 默认 `all` 和 `info`；仅筛选详情，不能用于选锚点。 |
 | `node_path` | 规范保存图节点 JSON Pointer／— | 可选精确筛选，最多 512 UTF-8 字节；请求前拒绝错误或成员指针。拒绝时在 `/query/node_path` 返回 HTTP 400 `log_node_path_invalid`。 |
-| `correlation_id` | ASCII ID／— | 可选身份筛选，1–64 个字母、数字、`_` 或 `-`。规范 foundation ID 匹配自身与完整段后代；旧 ID 仍精确匹配。不是自由文本搜索。拒绝时在 `/query/correlation_id` 返回 HTTP 400 `log_correlation_id_invalid`。 |
+| `correlation_id` | ASCII ID／— | 可选规范 foundation ID，匹配自身与完整段后代。拒绝时在 `/query/correlation_id` 返回 HTTP 400 `log_correlation_id_invalid`。 |
 | `limit` | 整数／事件 | 默认 100，范围 1–200；请求前限制 UI 输入。 |
 | `cursor`、`next_cursor` | 不透明 ASCII 字符串／位置 | 输入游标最多 4096 字节；保持相同查询并原样传回返回值。不解析，也不跨运行保存；筛选变化时重置。复用筛选不匹配的游标时返回 HTTP 400 `log_cursor_filter_mismatch`，路径为 `/query/cursor`；损坏或伪造的游标在同一路径返回 `log_cursor_invalid`。固定诊断不回显令牌或筛选值。 |
 | `scope` | 对象 `{kind,run_id,active_revision}`／— | 必需；`kind` 为 `manager_session` 或 `deployment_run`，ID 为 1–64 ASCII 字节，活动修订为摘要或 null。身份选择日志历史，不代表实时健康。 |
@@ -575,7 +575,7 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 
 IsOS 在启动子进程前发布新运行范围。`/run_id` 上的 HTTP 500 `log_scope_publish_failed` 表示范围发布不确定，不能据此认定旧运行仍为当前运行。选择运行前重新读取进程状态和 `view=current`；该错误不证明子进程就绪。
 
-**索引操作追踪：** 现有 `correlation_id` 筛选接受规范 foundation 作用域，返回所选来源／Run 中该作用域及其后代。例如查询 `id1_0123456789abcdef0123456789abcdef_1` 可包含 `_1_2`，但不包含同级 `_10` 或其他 root。匹配比较解析后的完整段，不使用原始字符串前缀。未知／格式错误的候选身份不能扩大作用域，非规范旧查询仍精确匹配。游标继续绑定原查询／筛选，切换作用域需要新游标。HTTP 标记 `correlation_unavailable` 不是追踪作用域。
+**索引操作追踪：** 现有 `correlation_id` 筛选接受规范 foundation 作用域，返回所选来源／Run 中该作用域及其后代。例如查询 `id1_0123456789abcdef0123456789abcdef_1` 可包含 `_1_2`，但不包含同级 `_10` 或其他 root。匹配比较解析后的完整段，不使用原始字符串前缀。筛选拒绝格式错误的查询标识，并跳过记录中格式错误的标识。游标继续绑定原查询／筛选，切换作用域需要新游标。HTTP 标记 `correlation_unavailable` 不是追踪作用域。
 
 ### POST /api/isos/v1/runtime/logs/browser
 
@@ -997,7 +997,7 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 `GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
 
-`GET /api/isos/v1/monitor/mission` 读取此管理器所服务部署的已提交记录，停止后仍可查看。快照包含当前 UTF-8 使命文档、运行记录、所选运行的最新计划、已完成任务摘要和时间线。省略 `run_id` 时选择最近保存的运行。`revision` 可将运行和事件限定到指定的已应用图摘要。`run_id=legacy` 用于查看引入运行标识前的记录。
+`GET /api/isos/v1/monitor/mission` 读取此管理器所服务部署的已提交记录，停止后仍可查看。快照包含当前 UTF-8 使命文档、运行记录、所选运行的最新计划、已完成任务摘要和时间线。省略 `run_id` 时选择最近保存的运行。`revision` 可将运行和事件限定到指定的已应用图摘要。使命监控需要带运行标识的日志。
 
 使用响应中的相应游标 `runs_before`、`tasks_before` 或 `history_before` 加载下一页。列表从新到旧排列，每页最多 25 条。`sequence` 可获取精确事件，EI 会解码压缩的任务详情。`dispatch_id` 可获取已准备的步骤及其记录结果。两种查询均限定在所选运行内。当前文档来自 `config/mission.md`，已保存的版本出现在时间线中。此路由只读。
 
@@ -1067,7 +1067,7 @@ target = "127.0.0.1:18003"
 
 ## POST /api/isos/v1/nodes/text
 
-通过 [UI 发送节点][doc:node.isos-ui.text] 提交操作员文本。[客户端类型](../../../contract/isos/client/text-input.v0.1.ts) 指定当前 Run、已应用修订和发送节点。IsOS 要求发送节点的 `text` 输出唯一连接到 [Environment][doc:nodes.ei.cognition.context] 的 `hear_text`。EI 收到原始字符串，来源和事件标识由投递信封携带。重试时复用相同事件标识与原文。
+通过 [UI 发送节点][doc:node.isos-ui.text] 提交操作员文本。[客户端类型](../../../contract/isos/client/text-input.v0.1.ts) 指定当前 Run、已应用修订和发送节点。IsOS 要求发送节点的 `text` 输出唯一连接到 [Environment][doc:nodes.ei.cognition.context] 的 `hear_text`。EI 收到原始字符串，来源和事件标识由投递信封携带。重试时复用相同事件标识与原文。EI Environment 通过该标识识别重试，并拒绝使用同一标识提交不同文本。
 
 接收成功只确认已投递给 EI。模型完成、文本回复和命令执行是独立事件。Run 或修订过期返回 409。EI 拒绝时返回 422 和 `text_input_rejected`。
 

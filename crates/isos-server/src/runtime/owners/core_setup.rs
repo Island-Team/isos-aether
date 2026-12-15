@@ -138,7 +138,7 @@ fn command_arg(graph: &Value, node: &str, flag: &str) -> Result<Option<String>> 
   };
   let args = settings["args"]
     .as_array()
-    .with_context(|| format!("{node} process requires settings.args; save the migrated graph"))?;
+    .with_context(|| format!("{node} process requires settings.args"))?;
   ensure!(
     args.iter().all(Value::is_string),
     "{node} settings.args must contain strings"

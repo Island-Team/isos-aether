@@ -701,7 +701,6 @@ fn private_source_move_requires_the_bound_path_and_verified_uuid() {
       "pkg",
       "add-path",
       path.to_str().unwrap(),
-      "--allow-source-build",
     ];
     args.extend_from_slice(extra);
     command(root, &args)
@@ -822,7 +821,6 @@ fn source_graph_reuses_installed_disk_until_explicit_source_install() {
       checkout.to_str().unwrap(),
       "--version",
       "source",
-      "--allow-source-build",
     ],
   ));
   assert_eq!(
@@ -878,7 +876,6 @@ fn source_graph_reuses_installed_disk_until_explicit_source_install() {
       checkout.to_str().unwrap(),
       "--version",
       "source",
-      "--allow-source-build",
     ],
   ));
   assert_eq!(

@@ -15,7 +15,7 @@ from ei.node.cognition.model.llama.runtime import GraphRuntime, GraphSettings
 class GraphInferenceSettings(DirectMediaSettings):
   input_protocol: Literal["model_input/1"] = "model_input/1"
   enable_thinking: bool = False
-  max_text_bytes: int = Field(default=16000, ge=1, le=16000)
+  max_text_bytes: int | None = Field(default=None, ge=1)
   poll_interval_seconds: float = Field(default=0.05, ge=0.01, le=1)
   context_window_tokens: int = Field(default=131072, ge=2, le=131072)
   image_token_reserve: int = Field(default=8192, ge=1, le=262144)

@@ -33,7 +33,7 @@ pub fn declaration() -> serde_json::Value { serde_json::json!({
   ],
   "settings": [
     {"name":"capability_bindings","data_type":"object","required":false,"description":"Select verified Protobuf command ports by logical ID mapped to dispatcher, part_port and prerequisite resource names. Schemas and targets are resolved from the applied registry; cannot combine with authored capabilities."},
-    {"name":"warmup","data_type":"object","required":false,"default":{},"description":"Optional required_members array and timeout_ms (0–60000); suppress partial exports until ready or deadline, then permit degraded available members."},
+    {"name":"warmup","data_type":"object","required":false,"default":{},"description":"Optional required_members array and a nonnegative timeout_ms; suppress partial exports until ready or deadline, then permit degraded available members."},
     {
       "name": "capabilities",
       "data_type": "object",

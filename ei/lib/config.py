@@ -167,7 +167,7 @@ class LoggingConfig(BaseModel):
 
 
 class ModelSelection(BaseModel):
-  """Which ``models.toml`` binding to use (``[model]`` in ``config/ei.toml``)."""
+  """Which inline model binding to use (``[model]`` in ``config/ei.toml``)."""
 
   name: str = "local"
 
@@ -607,7 +607,7 @@ class PromptConfig(BaseModel):
 
 
 class ModelConfig(BaseModel):
-  """Decision-model binding in combined ei.toml or legacy models.toml."""
+  """Decision model binding in ei.toml."""
 
   endpoint: str
   model: str
@@ -867,78 +867,9 @@ def _settings_with_defaults(explicit: dict[str, Any]) -> dict[str, Any]:
   return _deep_merge(defaults, explicit)
 
 
-def _settings_doc(
-  root: Path,
-  module: str,
-  defaults: Path | str | None,
-  *,
-  profile_mode: str | None = None,
-) -> dict[str, Any]:
-  """Compose explicit source precedence, then fill the built-in preset.
-
-  A selected legacy factory profile supplies a mode when no factory inline mode
-  exists. Factory ei.toml and the legacy module follow, then local ei.toml,
-  local legacy module and the selected local profile. Defaults fill that result.
-  """
-  factory = _defaults_root(defaults)
-  relatives = ("ei.toml",) if module == "ei.toml" else ("ei.toml", module)
-  factory_document: dict[str, Any] = {}
-  for relative in relatives:
-    factory_document = _deep_merge(
-      factory_document, _optional_config_doc(factory / relative)
-    )
-  document: dict[str, Any] = {}
-  if profile_mode is not None:
-    profile = _profile_file(factory, profile_mode)
-    inline = factory_document.get("modes", {})
-    if profile is not None and (
-      not isinstance(inline, dict) or profile_mode not in inline
-    ):
-      profile_document = _load_toml(profile)
-      if profile_document:
-        profile_modes = profile_document.get("modes")
-        if not isinstance(profile_modes, dict):
-          raise ConfigError(
-            f"factory profile for {profile_mode!r} [modes] must be a table"
-          )
-        if not isinstance(profile_modes.get(profile_mode), dict):
-          raise ConfigError(
-            f"factory profile for {profile_mode!r} must define "
-            f"[modes.{profile_mode}] as a table"
-          )
-        document = profile_document
-  document = _deep_merge(document, factory_document)
-  for relative in relatives:
-    document = _deep_merge(document, _optional_config_doc(root / relative))
-  if profile_mode is not None:
-    profile = _profile_file(root, profile_mode)
-    if profile is not None:
-      profile_modes = _load_toml(profile).get("modes", {})
-      if not isinstance(profile_modes, dict):
-        raise ConfigError(f"profile for {profile_mode!r} [modes] must be a table")
-      overlay_entry = profile_modes.get(profile_mode, {})
-      if not isinstance(overlay_entry, dict):
-        raise ConfigError(f"profile for {profile_mode!r} must be a table")
-      modes = document.get("modes", {})
-      if not isinstance(modes, dict):
-        raise ConfigError("EI settings [modes] must be a table")
-      entry = modes.get(profile_mode)
-      if entry is not None and not isinstance(entry, dict):
-        raise ConfigError(f"mode {profile_mode!r} must be a table")
-      document = _deep_merge(document, {"modes": {profile_mode: overlay_entry}})
-  return _settings_with_defaults(document)
-
-
-def _profile_file(root: Path, mode: str) -> Path | None:
-  """Return an actual profile; commented examples never supply runtime values."""
-  directory = root / "profiles"
-  if directory.exists() and not directory.is_dir():
-    raise ConfigError(f"profile configuration root must be a directory: {directory}")
-  candidate = directory / f"{mode}.toml"
-  if candidate.exists() or candidate.is_symlink():
-    _optional_config_doc(candidate)
-    return candidate
-  return None
+def _settings_doc(root: Path, defaults: Path | str | None) -> dict[str, Any]:
+  """Resolve factory and local ei.toml with product defaults."""
+  return _settings_with_defaults(_config_doc(root, "ei.toml", defaults))
 
 
 def load_environment_prompt(root: Path) -> EnvironmentPrompt:
@@ -989,33 +920,22 @@ def load_mode_config(
   *,
   defaults: Path | str | None = None,
 ) -> ModeConfig:
-  """Resolve an inline mode with optional legacy local profile overrides.
-
-  Built-in product settings own the defaults; ei.toml can override settings,
-  model bindings, default selection and [modes]. Legacy modes.toml remains an explicit override under the same root;
-  profiles/<mode>.toml then overlays that mode. Example notes are never loaded.
-  A legacy selected factory profile supplies a mode only when inline settings
-  do not already define it. Explicit mode selection wins over the default.
-  """
+  """Resolve a mode from the combined EI settings."""
   root = resolve_etc_root(str(etc) if isinstance(etc, Path) else etc)
-  factory_root = _defaults_root(defaults)
-  modes_doc = _settings_doc(root, "modes.toml", factory_root)
-  if not modes_doc:
-    raise ConfigError(f"EI mode settings not found in {root} or {factory_root}")
-  selected = mode or str(modes_doc.get("default", "live"))
+  return _mode_config(_settings_doc(root, defaults), mode)
+
+
+def _mode_config(document: dict[str, Any], mode: str | None) -> ModeConfig:
+  selected = mode or str(document.get("default", "live"))
   if selected == "sandbox":
     raise ConfigError("sandbox mode was removed; select an external EOS profile")
-  # Built-in inline modes must not hide an explicitly selected legacy factory
-  # profile. Resolve that lower-priority source before local overlays.
-  modes_doc = _settings_doc(root, "modes.toml", factory_root, profile_mode=selected)
-  modes = modes_doc.get("modes", {})
+  modes = document.get("modes", {})
   if not isinstance(modes, dict):
     raise ConfigError("EI settings [modes] must be a table")
   mode_entry = modes.get(selected)
   if not isinstance(mode_entry, dict):
     raise ConfigError(
-      f"unknown launch mode {selected!r}: no [modes.{selected}] in ei.toml, "
-      "legacy modes.toml or selected profile"
+      f"unknown launch mode {selected!r}: no [modes.{selected}] in ei.toml"
     )
 
   removed = sorted({"tools", "capabilities", "backends"}.intersection(mode_entry))
@@ -1062,7 +982,7 @@ def load_launch_config(
   """Load factory launch config with the resolved ``etc`` overlay applied."""
   root = resolve_etc_root(etc)
 
-  ei_doc = _settings_doc(root, "ei.toml", defaults)
+  ei_doc = _settings_doc(root, defaults)
   removed = sorted({"tools", "capabilities"}.intersection(ei_doc))
   if removed:
     raise ConfigError(
@@ -1093,10 +1013,9 @@ def load_launch_config(
     dict(perception_table) if isinstance(perception_table, dict) else {}
   )
   perception = PerceptionConfig.model_validate(perception_doc)
-  models_doc = _settings_doc(root, "models.toml", defaults)
-  if "speech" in ei_doc or "speech" in models_doc:
+  if "speech" in ei_doc:
     raise ConfigError("[speech] was removed from EI; configure ASR and TTS in EOS")
-  raw_bindings = models_doc.get("models", {})
+  raw_bindings = ei_doc.get("models", {})
   bindings = (
     {
       name: ModelConfig.model_validate(entry)
@@ -1124,7 +1043,7 @@ def load_launch_config(
     else MissionTemplateCatalog()
   )
 
-  preset = load_mode_config(root, mode, defaults=defaults)
+  preset = _mode_config(ei_doc, mode)
 
   return LaunchConfig(
     mode=preset.mode,
@@ -1149,20 +1068,19 @@ def load_logging_config(
 ) -> LoggingConfig:
   """Load the repository-wide logging policy without composing the pipeline."""
   root = resolve_etc_root(str(etc) if isinstance(etc, Path) else etc)
-  document = _settings_doc(root, "ei.toml", defaults)
+  document = _settings_doc(root, defaults)
   return LoggingConfig.model_validate(document.get("logging", {}))
 
 
 def load_model_bindings(
   etc: str | None = None, *, defaults: Path | str | None = None
 ) -> dict[str, ModelConfig]:
-  """Bindings in combined ei.toml plus legacy models.toml, keyed by name.
+  """Model bindings in ei.toml, keyed by name.
 
   Model bindings are independent of EOS primitive and skill discovery.
   """
   root = resolve_etc_root(etc)
-  factory_root = _defaults_root(defaults)
-  doc = _settings_doc(root, "models.toml", factory_root)
+  doc = _settings_doc(root, defaults)
   models = doc.get("models", {})
   if not isinstance(models, dict):
     raise ConfigError("malformed model bindings in selected EI configuration")
@@ -1178,7 +1096,7 @@ def load_model_selection(
 ) -> str | None:
   """The ``[model] name`` default selection from ``config/ei.toml``, if set."""
   root = resolve_etc_root(etc)
-  ei_doc = _settings_doc(root, "ei.toml", defaults)
+  ei_doc = _settings_doc(root, defaults)
   return ModelSelection.model_validate(ei_doc.get("model", {})).name
 
 
@@ -1188,7 +1106,7 @@ def load_model_config(
   *,
   defaults: Path | str | None = None,
 ) -> ModelConfig:
-  """Load a named binding from combined settings and legacy model overrides."""
+  """Load a named binding from ei.toml."""
   root = resolve_etc_root(etc)
   selected = name or load_model_selection(etc, defaults=defaults)
   bindings = load_model_bindings(etc, defaults=defaults)

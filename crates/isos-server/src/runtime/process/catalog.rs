@@ -340,45 +340,15 @@ pub(crate) fn merge_ei_stage_catalog(catalog: &mut Value, reply: &Value) -> Resu
     let catalog_data = catalog["data_types"]
       .as_array_mut()
       .context("aggregate catalog lacks data_types")?;
-    // Older EI stages advertise schema-only values. Preserve that legacy shape;
-    // complete descriptors always pass the shared registry and collision rules.
-    let complete = catalog_data
-      .iter()
-      .filter(|value| value.get("codec").is_some())
-      .cloned()
-      .collect::<Vec<_>>();
-    let mut registry = payload_registry(&complete)?;
+    let mut registry = payload_registry(catalog_data)?;
     for data_type in data_types {
-      let id = data_type["id"].as_str().context("EI data type lacks id")?;
-      ensure!(
-        data_type["schema"].is_object(),
-        "EI data type {id} lacks a schema"
-      );
-      let existing = catalog_data.iter().find(|item| item["id"] == id);
-      if data_type.get("codec").is_some() {
-        let descriptor = payload_descriptor(data_type)?;
-        let origin = registry.origin(id).unwrap_or(DataTypeOrigin::Canonical);
-        registry
-          .insert(descriptor, origin)
-          .with_context(|| format!("conflicting payload definition for {id}"))?;
-        ensure!(
-          existing.is_none_or(|value| value.get("codec").is_some()),
-          "conflicting payload definition for {id}"
-        );
-      } else {
-        ensure!(
-          data_type.as_object().is_some_and(|object| object.len() == 2
-            && object.contains_key("id")
-            && object.contains_key("schema")),
-          "EI data type {id} has an incomplete descriptor"
-        );
-        island_node_sdk::compiled_data_schema(&data_type["schema"])?;
-        ensure!(
-          existing.is_none_or(|value| value == data_type),
-          "conflicting payload definition for {id}"
-        );
-      }
-      if existing.is_none() {
+      let descriptor = payload_descriptor(data_type)?;
+      let id = descriptor.id.clone();
+      let origin = registry.origin(&id).unwrap_or(DataTypeOrigin::Canonical);
+      registry
+        .insert(descriptor, origin)
+        .with_context(|| format!("conflicting payload definition for {id}"))?;
+      if !catalog_data.iter().any(|item| item["id"] == id) {
         catalog_data.push(data_type.clone());
       }
     }
@@ -785,7 +755,11 @@ mod ei_stage_catalog_tests {
       .as_object_mut()
       .unwrap()
       .retain(|path, _| path.starts_with("isos/"));
-    // This test qualifies IsOS declarations only, not the discarded EOS graph.
+    // This test qualifies only the IsOS declarations.
+    graph["robot"]
+      .as_object_mut()
+      .unwrap()
+      .remove("profile_node");
     graph["eos_instances"]["primary"]
       .as_object_mut()
       .unwrap()
@@ -828,6 +802,7 @@ mod ei_stage_catalog_tests {
       "eos.pool.status.export@v0.2",
       "eos.pool.status.joint_export@v0.2",
       "eos.pool.status.status_snapshot@v0.2",
+      "eos.pool.status.robot_profile@v0.2",
       "eos.pool.vision.image_snapshot@v0.2",
       "eos.pool.ingest.writer@v0.2",
       "eos.pool.point_cloud.export@v0.2",
@@ -905,14 +880,18 @@ mod ei_stage_catalog_tests {
   fn ei_wrapper_catalog_completes_three_core_types() {
     let mut catalog = catalog_base().unwrap();
     let builtin_count = catalog["types"].as_array().unwrap().len();
-    merge_ei_stage_catalog(&mut catalog, &ei_reply()).unwrap();
+    let reply = ei_reply();
+    merge_ei_stage_catalog(&mut catalog, &reply).unwrap();
     let actual: BTreeSet<_> = catalog["types"]
       .as_array()
       .unwrap()
       .iter()
       .map(|entry| entry["id"].as_str().unwrap())
       .collect();
-    assert_eq!(actual.len(), builtin_count + 7);
+    assert_eq!(
+      actual.len(),
+      builtin_count + reply["catalog"]["stage_types"].as_array().unwrap().len()
+    );
     assert!(actual.contains("isos.ui.monitor.camera@v0.2"));
     assert!(!actual.contains("ei.governance.safety.gate@v0.2"));
     assert!(actual.contains("ei.system.transfer.trigger@v0.2"));
@@ -975,7 +954,7 @@ mod ei_stage_catalog_tests {
   }
 
   #[test]
-  fn payload_merge_validates_new_descriptors_and_preserves_legacy_ei_schemas() {
+  fn payload_merge_requires_complete_descriptors() {
     let descriptor = json!({"id":"vendor.sample@v1.0","version":"1.0","purpose":"sample","codec":"json_v1","media_type":"application/json","max_payload_bytes":1024,"schema":{"type":"object"}});
     for key in ["purpose", "codec", "version"] {
       let mut invalid = descriptor.clone();
@@ -994,18 +973,13 @@ mod ei_stage_catalog_tests {
     let mut incomplete = descriptor.clone();
     incomplete.as_object_mut().unwrap().remove("codec");
     let mut incoming = ei_reply();
-    incoming["catalog"]["data_types"] = json!([incomplete]);
-    assert!(merge_ei_stage_catalog(&mut json!({"types":[],"data_types":[]}), &incoming).is_err());
-    let legacy = json!({"id":"ei.stage.resource@v0.1", "schema":{"type":"object"}});
-    let mut incoming = ei_reply();
-    incoming["catalog"]["stage_types"] = json!([]);
-    incoming["catalog"]["data_types"] = json!([legacy.clone()]);
-    let mut catalog = json!({"types":[],"data_types":[]});
-    merge_ei_stage_catalog(&mut catalog, &incoming).unwrap();
-    merge_ei_stage_catalog(&mut catalog, &incoming).unwrap();
-    assert_eq!(catalog["data_types"], json!([legacy]));
-    incoming["catalog"]["data_types"][0]["schema"] = json!({"type":"string"});
-    assert!(merge_ei_stage_catalog(&mut catalog, &incoming).is_err());
+    for invalid in [
+      incomplete,
+      json!({"id": descriptor["id"], "schema": descriptor["schema"]}),
+    ] {
+      incoming["catalog"]["data_types"] = json!([invalid]);
+      assert!(merge_ei_stage_catalog(&mut json!({"types":[],"data_types":[]}), &incoming).is_err());
+    }
   }
 
   #[test]

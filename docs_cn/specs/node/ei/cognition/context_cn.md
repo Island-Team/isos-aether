@@ -278,7 +278,7 @@ Stop 取消观测轮询、关闭准入并阻断发布。节点设置规定本地
 
 ### ei.cognition.context.part@v0.2
 
-为每个所选机器人逻辑部件配置一个实例。输入 `status` 使用 `part_status@v0.1`，输出 `section` 使用 `context_section@v0.1`。构建器检查配置的部件与来源身份、来源时间、新鲜度、严格递增序号和最近消息身份，再按键排序将 `status` 渲染为紧凑 JSON 文本；来源元数据原样保留。它不推断额外语义、不轮询硬件，也不截断超限状态。
+为每个所选机器人逻辑部件配置一个实例。输入 `status` 使用 `part_status@v0.1`，输出 `section` 使用 `context_section@v0.1`。构建器检查配置的部件与来源身份、来源时间、新鲜度、严格递增序号和最近消息身份，再按键排序将 `status` 渲染为紧凑 JSON 文本；来源元数据原样保留。它不推断额外语义、不轮询硬件，也不截断超限状态。 默认大小上限由共享的分段契约规定。将 `max_text_bytes` 设为正值可施加更严格的 UTF-8 字节预算。默认值 `0` 只应用共享上限。
 
 ### ei.cognition.context.compiler@v0.2
 
@@ -332,7 +332,7 @@ Stop 取消观测轮询、关闭准入并阻断发布。节点设置规定本地
 | `part_id` | string | — | true | — |
 | `source_id` | string | — | true | — |
 | `max_age_ms` | integer | `5000` | false | 1..60000 |
-| `max_text_bytes` | integer | `16384` | false | 128..16384 |
+| `max_text_bytes` | integer | `0` | false | 0..16384 |
 | `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.context.part@v0.2:settings:end -->

@@ -155,7 +155,6 @@ function Conversation({
   const monitor = receiver?.path;
   const speaker = receiver?.peer;
   const cn = lang === 'cn';
-  const tooLong = [...draft].length > 16384;
   useEffect(() => {
     if (!monitor || !visible || !runId || !revision) return;
     const controller = new AbortController();
@@ -198,7 +197,7 @@ function Conversation({
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [messages]);
 
-  const canSend = !!runId && !!revision && visible && !!draft.trim() && !tooLong && !pending;
+  const canSend = !!runId && !!revision && visible && !!draft.trim() && !pending;
   const send = async (): Promise<void> => {
     if (!sender || !runId || !canSend) return;
     setPending(true);
@@ -276,11 +275,6 @@ function Conversation({
             {cn ? '发送' : 'Send'}
           </button>
         </form>
-      )}
-      {tooLong && (
-        <small role="alert">
-          {cn ? '消息不能超过 16,384 个字符' : 'Message exceeds 16,384 characters'}
-        </small>
       )}
       {error && <small role="alert">{error}</small>}
     </>

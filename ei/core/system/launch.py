@@ -71,7 +71,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
   parser.add_argument(
     "--mode",
     default=None,
-    help="launch mode from combined config/ei.toml (legacy modes.toml overrides supported)",
+    help="launch mode from config/ei.toml",
   )
   parser.add_argument(
     "--no-tui",

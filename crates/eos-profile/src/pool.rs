@@ -455,21 +455,30 @@ pub fn validate(profile: &mut Profile, registry: &NodeTypeRegistry) -> Result<()
             })
             || warmup
               .get("timeout_ms")
-              .is_some_and(|value| value.as_u64().is_none_or(|ms| ms > 60000))
+              .is_some_and(|value| value.as_u64().is_none())
             || warmup
               .get("required_members")
               .is_some_and(|value| !value.is_array())
             || warmup["required_members"].as_array().is_some_and(|ids| {
-              ids.len() > 16
-                || ids.iter().any(|id| {
-                  id.as_str()
-                    .is_none_or(|id| !node.resources.contains_key(id))
-                })
+              ids.iter().any(|id| {
+                id.as_str()
+                  .is_none_or(|id| !node.resources.contains_key(id))
+              })
             }))
         {
           return Err(fail(
-            "snapshot warmup requires admitted members and a 0–60000 ms deadline",
+            "snapshot warmup requires admitted members and a nonnegative deadline in milliseconds",
           ));
+        }
+        if let Some(members) = node
+          .settings
+          .get_mut("warmup")
+          .and_then(toml::Value::as_table_mut)
+          .and_then(|warmup| warmup.get_mut("required_members"))
+          .and_then(toml::Value::as_array_mut)
+        {
+          let mut admitted = BTreeSet::new();
+          members.retain(|member| admitted.insert(member.as_str().unwrap_or_default().to_owned()));
         }
         let min = node
           .settings

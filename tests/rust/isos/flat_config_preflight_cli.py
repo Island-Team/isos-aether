@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -18,7 +19,7 @@ EOS_BIN_DIR = Path(os.environ.get("ISOS_AETHER_BIN_DIR", WORKSPACE / "target/deb
 
 
 class FlatConfigPreflight(unittest.TestCase):
-    """Current 0.2.1 Apply qualification using the real source owner adapters."""
+    """Apply qualification using the real source owner adapters."""
 
     def test_current_flat_defaults_apply_without_capturing_other_owners(self):
         with tempfile.TemporaryDirectory(prefix="isos-flat-preflight-") as temporary:
@@ -76,7 +77,11 @@ class FlatConfigPreflight(unittest.TestCase):
             self.assertFalse((leaf / "ei/auth.json").exists())
             self.assertFalse((leaf / "ei/graph-pool").exists())
             self.assertTrue((leaf / "ei/prompt.md").is_file())
-            self.assertTrue((leaf / "ei/profiles/isos.toml").is_file())
+            owner_config = tomllib.loads((leaf / "ei/ei.toml").read_text())
+            self.assertEqual(owner_config["default"], "isos")
+            self.assertIn("gateway", owner_config["modes"]["isos"])
+            self.assertFalse((leaf / "ei/modes.toml").exists())
+            self.assertFalse((leaf / "ei/profiles").exists())
             (component / "ui.toml").write_text("different unrelated malformed TOML {{{")
             run("apply", "demo", "--file", graph, "--revision", revision)
             repeated = json.loads((generated / "selection.json").read_text())

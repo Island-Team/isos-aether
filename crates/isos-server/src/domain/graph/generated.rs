@@ -24,14 +24,12 @@ use std::{
 };
 
 // Owner-rendered execution overlays remain private generated interfaces.
-const REQUIRED_EI: &[&str] = &["ei.toml", "modes.toml", "profiles/isos.toml"];
+const REQUIRED_EI: &[&str] = &["ei.toml"];
 const REQUIRED_FACTORY_EI: &[&str] = &["ei.toml", "prompt.md", "eos.toml"];
 const EI_INPUTS: &[&str] = &[
   "ei.toml",
   "prompt.md",
   "eos.toml",
-  "models.toml",
-  "modes.toml",
   "prompts.toml",
   "missions.toml",
 ];
@@ -361,94 +359,6 @@ fn check_parent_dirs(path: &Path, stage: &'static str) -> Result<(), Diagnostic>
   Ok(())
 }
 
-#[cfg(test)]
-fn walk_tree(
-  root: &Path,
-  source: &str,
-  linked_defaults: Option<&Path>,
-) -> Result<(Vec<DefaultEntry>, Files), Diagnostic> {
-  if !root.is_absolute() {
-    return Err(unsafe_path("defaults"));
-  }
-  for ancestor in root.ancestors() {
-    if let Ok(metadata) = fs::symlink_metadata(ancestor)
-      && metadata.file_type().is_symlink()
-    {
-      return Err(unsafe_path("defaults"));
-    }
-  }
-  if !fs::symlink_metadata(root)
-    .map_err(|_| missing("defaults"))?
-    .file_type()
-    .is_dir()
-  {
-    return Err(unsafe_path("defaults"));
-  }
-  let mut pending = vec![root.to_path_buf()];
-  let mut entries = Vec::new();
-  let mut files = Vec::new();
-  while let Some(dir) = pending.pop() {
-    let children = fs::read_dir(&dir).map_err(|_| missing("defaults"))?;
-    for child in children {
-      let child = child.map_err(|_| missing("defaults"))?.path();
-      let metadata = fs::symlink_metadata(&child).map_err(|_| missing("defaults"))?;
-      let read_path = if metadata.file_type().is_symlink() {
-        let allowed = linked_defaults.ok_or_else(|| unsafe_path("defaults"))?;
-        let allowed = allowed
-          .canonicalize()
-          .map_err(|_| unsafe_path("defaults"))?;
-        let target = child.canonicalize().map_err(|_| unsafe_path("defaults"))?;
-        if !target.starts_with(&allowed) {
-          return Err(unsafe_path("defaults"));
-        }
-        target
-      } else {
-        child.clone()
-      };
-      if metadata.file_type().is_dir() {
-        pending.push(child);
-        continue;
-      }
-      if !metadata.file_type().is_file() && !metadata.file_type().is_symlink() {
-        return Err(unsafe_path("defaults"));
-      }
-      let relative = child
-        .strip_prefix(root)
-        .map_err(|_| unsafe_path("defaults"))?;
-      let path = checked_relative(relative).map_err(|_| unsafe_path("defaults"))?;
-      let bytes = inspect_regular(&read_path, "defaults")?;
-      if bytes.len() > 1024 * 1024 || entries.len() >= 128 {
-        return Err(unsafe_path("defaults"));
-      }
-      if child
-        .extension()
-        .is_some_and(|extension| extension == "toml")
-        && std::str::from_utf8(&bytes)
-          .ok()
-          .and_then(|source| toml::from_str::<toml::Value>(source).ok())
-          .is_none()
-      {
-        return Err(failure(
-          "generated_invalid_default",
-          "defaults",
-          "Restore valid EI defaults and Apply again",
-        ));
-      }
-      entries.push(DefaultEntry {
-        source: source.to_owned(),
-        path,
-        sha256: digest(&bytes),
-      });
-      files.push((relative.to_path_buf(), bytes));
-    }
-  }
-  entries.sort_by(|a, b| (&a.source, &a.path).cmp(&(&b.source, &b.path)));
-  files.sort_by(|a, b| a.0.cmp(&b.0));
-  Ok((entries, files))
-}
-
-/// Capture only EI-owned settings, prompt data and declared EOS resources.
-/// The shared config directory also contains manager/UI state and graph pools.
 fn walk_ei_inputs(root: &Path, source: &str) -> Result<(Vec<DefaultEntry>, Files), Diagnostic> {
   if !root.is_absolute() {
     return Err(unsafe_path("defaults"));
@@ -465,40 +375,9 @@ fn walk_ei_inputs(root: &Path, source: &str) -> Result<(Vec<DefaultEntry>, Files
   {
     return Err(unsafe_path("defaults"));
   }
-  let mut candidates: Vec<PathBuf> = EI_INPUTS.iter().map(|name| root.join(name)).collect();
-  let profiles = root.join("profiles");
-  let mut pending = match fs::symlink_metadata(&profiles) {
-    Ok(_) => vec![profiles],
-    Err(error) if error.kind() == std::io::ErrorKind::NotFound => vec![],
-    Err(_) => return Err(unsafe_path("defaults")),
-  };
-  while let Some(dir) = pending.pop() {
-    if !fs::symlink_metadata(&dir)
-      .map_err(|_| missing("defaults"))?
-      .file_type()
-      .is_dir()
-    {
-      return Err(unsafe_path("defaults"));
-    }
-    for child in fs::read_dir(&dir).map_err(|_| missing("defaults"))? {
-      let child = child.map_err(|_| missing("defaults"))?.path();
-      let meta = fs::symlink_metadata(&child).map_err(|_| missing("defaults"))?;
-      if meta.file_type().is_symlink() {
-        return Err(unsafe_path("defaults"));
-      }
-      if meta.file_type().is_dir() {
-        pending.push(child);
-      } else if child
-        .extension()
-        .is_some_and(|extension| extension == "toml")
-      {
-        candidates.push(child);
-      }
-    }
-  }
   let mut entries = Vec::new();
   let mut files = Vec::new();
-  for child in candidates {
+  for child in EI_INPUTS.iter().map(|name| root.join(name)) {
     match fs::symlink_metadata(&child) {
       Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
       Err(_) => return Err(unsafe_path("defaults")),
@@ -1060,7 +939,7 @@ fn effective_files(
 }
 
 fn is_ei_overlay(path: &Path, directory: &str) -> bool {
-  ["ei.toml", "modes.toml", "profiles/isos.toml", "stages.json"]
+  ["ei.toml", "stages.json"]
     .iter()
     .any(|allowed| path == Path::new(directory).join(allowed))
 }
@@ -1075,7 +954,7 @@ fn require_ei_owner_overlays(
   {
     return Err(unsafe_path("render"));
   }
-  for required in ["ei.toml", "modes.toml", "profiles/isos.toml"] {
+  for required in REQUIRED_EI {
     if !owner_files
       .iter()
       .any(|(path, _)| path == &Path::new(directory).join(required))
@@ -1707,7 +1586,10 @@ mod tests {
     assert_eq!(files.len(), 3);
     assert!(!entries.iter().any(|entry| entry.path.contains("auth")));
     fs::write(root.join("models.toml"), "[models]\n").unwrap();
-    assert_eq!(walk_ei_inputs(root, "component").unwrap().1.len(), 4);
+    fs::create_dir(root.join("profiles")).unwrap();
+    fs::write(root.join("profiles/live.toml"), "invalid TOML {{").unwrap();
+    fs::write(root.join("modes.toml"), "invalid TOML {{").unwrap();
+    assert_eq!(walk_ei_inputs(root, "component").unwrap().1.len(), 3);
     let prompt = root.join("prompt.md");
     let markdown = include_bytes!("../../../../../config/prompt.md");
     fs::write(&prompt, markdown).unwrap();
@@ -2270,45 +2152,22 @@ mod tests {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("defaults");
     fs::create_dir(&root).unwrap();
-    let file = root.join("models.toml");
+    let file = root.join("ei.toml");
     fs::write(&file, b"[models]\n").unwrap();
-    assert_eq!(walk_tree(&root, "component", None).unwrap().0.len(), 1);
+    assert_eq!(walk_ei_inputs(&root, "component").unwrap().0.len(), 1);
     fs::write(&file, b"[models\n").unwrap();
-    let error = walk_tree(&root, "component", None).unwrap_err();
+    let error = walk_ei_inputs(&root, "component").unwrap_err();
     assert_eq!(
       (error.code, error.stage),
       ("generated_invalid_default", "defaults")
     );
     fs::remove_file(&file).unwrap();
     std::os::unix::fs::symlink(temp.path().join("outside"), &file).unwrap();
-    let error = walk_tree(&root, "component", None).unwrap_err();
+    let error = walk_ei_inputs(&root, "component").unwrap_err();
     assert_eq!(
       (error.code, error.stage),
       ("generated_unsafe_path", "defaults")
     );
-  }
-
-  #[test]
-  fn source_factory_links_must_resolve_inside_ei_configuration() {
-    let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join("factory");
-    let allowed = temp.path().join("config/ei");
-    fs::create_dir_all(&root).unwrap();
-    fs::create_dir_all(&allowed).unwrap();
-    let canonical = allowed.join("modes.toml");
-    fs::write(&canonical, "[modes]\n").unwrap();
-    let link = root.join("modes.toml");
-    std::os::unix::fs::symlink(&canonical, &link).unwrap();
-    assert_eq!(
-      walk_tree(&root, "factory", Some(&allowed)).unwrap().0.len(),
-      1
-    );
-    assert!(walk_tree(&root, "factory", None).is_err());
-    fs::remove_file(&link).unwrap();
-    let outside = temp.path().join("outside.toml");
-    fs::write(&outside, "[modes]\n").unwrap();
-    std::os::unix::fs::symlink(&outside, &link).unwrap();
-    assert!(walk_tree(&root, "factory", Some(&allowed)).is_err());
   }
 
   #[test]
@@ -2489,36 +2348,21 @@ mod tests {
   }
 
   #[test]
-  fn ei_isos_profile_must_come_from_owner_render() {
-    let complete = vec![
-      (PathBuf::from("ei/ei.toml"), b"mode = 'isos'\n".to_vec()),
-      (PathBuf::from("ei/modes.toml"), b"mode = 'isos'\n".to_vec()),
-      (
-        PathBuf::from("ei/profiles/isos.toml"),
-        b"managed = true\n".to_vec(),
-      ),
-    ];
+  fn ei_configuration_must_come_from_owner_render() {
+    let complete = vec![(PathBuf::from("ei/ei.toml"), b"default = 'isos'\n".to_vec())];
     require_ei_owner_overlays(&complete, "ei").unwrap();
-    let mut extra = complete.clone();
+    let mut extra = complete;
     extra.push((PathBuf::from("ei/prompts.toml"), b"override".to_vec()));
     let error = require_ei_owner_overlays(&extra, "ei").unwrap_err();
     assert_eq!(
       (error.code, error.stage, error.path.as_str()),
       ("generated_unsafe_path", "render", "")
     );
-    for omitted in ["ei/ei.toml", "ei/modes.toml", "ei/profiles/isos.toml"] {
-      let incomplete: Vec<_> = complete
-        .iter()
-        .filter(|(path, _)| path != Path::new(omitted))
-        .cloned()
-        .collect();
-      let error = require_ei_owner_overlays(&incomplete, "ei").unwrap_err();
-      assert_eq!(
-        (error.code, error.stage, error.path.as_str()),
-        ("generated_missing_input", "render", ""),
-        "{omitted}"
-      );
-    }
+    let error = require_ei_owner_overlays(&[], "ei").unwrap_err();
+    assert_eq!(
+      (error.code, error.stage, error.path.as_str()),
+      ("generated_missing_input", "render", "")
+    );
   }
 
   #[test]

@@ -79,7 +79,7 @@ The recorder runs on demand. Graph setup rejects it with `isolated_node_graph_ru
 
 **`episode`**. A flush or digest failure returns an error. A successful reference reports the count of written records.
 
-There are no graph settings. The caller supplies the storage root, run identity, episode ID and byte budget of 128–16,777,216 bytes.
+There are no graph settings. The caller supplies the storage root, run identity, episode ID and byte budget of 1–16,777,216 bytes.
 
 ## Links and verification
 

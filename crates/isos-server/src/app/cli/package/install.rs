@@ -19,13 +19,7 @@ pub(in crate::app::cli) fn install_package(
       kind.is_none(),
       "--graph is available through isos pkg install"
     );
-    return sync_graph_packages(
-      paths,
-      deployment,
-      file,
-      &args.approve_download,
-      args.approve_plan.as_deref(),
-    );
+    return sync_graph_packages(paths, deployment, file, args.approve_plan.as_deref());
   }
   if let Some(raw) = args.id.clone()
     && let Some((id, version)) = raw.split_once('@')
@@ -68,7 +62,7 @@ pub(in crate::app::cli) fn install_package(
       );
     }
     print_plan_space(paths, &plan)?;
-    approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+    approve_install_plan(&plan, args.approve_plan.as_deref())?;
     packages::plan::execute_center(
       paths,
       id,
@@ -98,7 +92,7 @@ pub(in crate::app::cli) fn install_package(
     }];
     let plan = packages::plan::plan_pins(paths, &roots, packages::catalog_release)?;
     print_plan_space(paths, &plan)?;
-    approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+    approve_install_plan(&plan, args.approve_plan.as_deref())?;
     packages::plan::execute(paths, &plan, &plan.approval)?;
     println!("installed {id} source");
     return Ok(());
@@ -109,11 +103,8 @@ pub(in crate::app::cli) fn install_package(
       "source installation is available through isos pkg install"
     );
     ensure!(
-      args.manifest.is_none()
-        && args.asset.is_none()
-        && !args.allow_unapproved
-        && args.approve_download.is_empty(),
-      "--source cannot be combined with --manifest, --asset, --allow-unapproved, or --approve-download"
+      args.manifest.is_none() && args.asset.is_none() && !args.allow_unapproved,
+      "--source cannot be combined with --manifest, --asset, or --allow-unapproved"
     );
     if args.approve_plan.is_some() {
       let source = fs::canonicalize(source)?;
@@ -145,7 +136,7 @@ pub(in crate::app::cli) fn install_package(
       }];
       let plan = packages::plan::plan_pins(paths, &roots, packages::catalog_release)?;
       print_plan_space(paths, &plan)?;
-      approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+      approve_install_plan(&plan, args.approve_plan.as_deref())?;
       packages::plan::execute(paths, &plan, &plan.approval)?;
       println!("installed {} {} (source)", roots[0].id, roots[0].version);
       return Ok(());
@@ -184,20 +175,12 @@ pub(in crate::app::cli) fn install_package(
       .any(|package| !package.installed && package.id != release.id)
     {
       print_plan_space(paths, &plan)?;
-      approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+      approve_install_plan(&plan, args.approve_plan.as_deref())?;
       packages::plan::execute(paths, &plan, &plan.approval)?;
     }
 
     return Ok(());
   }
-  ensure!(
-    !args.allow_source_build,
-    "--allow-source-build requires --source"
-  );
-  ensure!(
-    args.approve_download.len() <= 1,
-    "individual package installation accepts one --approve-download"
-  );
   let release = match (&args.id, &args.manifest) {
     (Some(id), None) => packages::catalog_release(id, &args.version)?,
     (_, Some(file)) => {
@@ -239,7 +222,7 @@ pub(in crate::app::cli) fn install_package(
       packages::plan::plan_release(paths, &release, packages::catalog_release)?
     };
     print_plan_space(paths, &plan)?;
-    approve_install_plan(&plan, args.approve_plan.as_deref(), &args.approve_download)?;
+    approve_install_plan(&plan, args.approve_plan.as_deref())?;
     if args.reinstall {
       packages::plan::execute_reinstall(
         paths,
@@ -253,11 +236,6 @@ pub(in crate::app::cli) fn install_package(
     }
     println!("installed {} {} (release)", release.id, release.version);
     return Ok(());
-  } else {
-    ensure!(
-      args.approve_download.is_empty(),
-      "--approve-download applies only to catalog downloads"
-    );
   }
   let path = if let Some(asset) = args.asset.as_deref() {
     ensure!(args.allow_unapproved, "--asset requires --allow-unapproved");
@@ -267,7 +245,7 @@ pub(in crate::app::cli) fn install_package(
       packages::plan::plan_local(paths, &release, packages::catalog_release)?
     };
     print_plan_space(paths, &plan)?;
-    approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+    approve_install_plan(&plan, args.approve_plan.as_deref())?;
     packages::plan::execute_with_local(
       paths,
       &plan,
@@ -295,12 +273,11 @@ pub(super) fn sync_graph_packages(
   paths: &config::Paths,
   deployment: &str,
   file: &Path,
-  approvals: &[String],
   approval: Option<&str>,
 ) -> Result<()> {
   let source = fs::read_to_string(file).context("cannot read package sync graph")?;
   let graph = process::normalize_saved_source(&source)?;
-  prepare_graph_packages(paths, &graph, approvals, approval, true)?;
+  prepare_graph_packages(paths, &graph, approval, true)?;
   println!("Prepared graph packages for {}", file.display());
   if let Ok(file) = file.canonicalize() {
     let pool = paths.config.join("graph-pool").canonicalize().ok();
@@ -327,14 +304,13 @@ pub(super) fn sync_graph_packages(
 pub(super) fn prepare_graph_packages(
   paths: &config::Paths,
   graph: &Value,
-  approvals: &[String],
   approval: Option<&str>,
   commit_selection: bool,
 ) -> Result<()> {
   crate::domain::graph::requirements::check_isos(graph, env!("CARGO_PKG_VERSION"))?;
   let plan = packages::plan::plan_graph(paths, graph, packages::catalog_release)?;
   print_plan_space(paths, &plan)?;
-  approve_install_plan(&plan, approval, approvals)?;
+  approve_install_plan(&plan, approval)?;
   packages::plan::execute_graph(paths, graph, &plan, &plan.approval)?;
   if commit_selection {
     crate::domain::profiles::commit(paths, graph)?;
@@ -361,11 +337,7 @@ fn print_plan_space(paths: &config::Paths, plan: &packages::plan::InstallPlan) -
   Ok(())
 }
 
-fn approve_install_plan(
-  plan: &packages::plan::InstallPlan,
-  approval: Option<&str>,
-  legacy: &[String],
-) -> Result<()> {
+fn approve_install_plan(plan: &packages::plan::InstallPlan, approval: Option<&str>) -> Result<()> {
   println!("{}", serde_json::to_string_pretty(plan)?);
   if plan.packages.iter().all(|package| package.installed) {
     return Ok(());
@@ -374,18 +346,6 @@ fn approve_install_plan(
     ensure!(
       approval == plan.approval,
       "install plan approval is stale; review the new plan"
-    );
-    return Ok(());
-  }
-  // Preserve exact-asset scripting only for an independent single release.
-  if plan.center.is_none()
-    && plan.packages.len() == 1
-    && !legacy.is_empty()
-    && let Some(release) = &plan.packages[0].release
-  {
-    ensure!(
-      legacy.contains(&packages::download_preview(release)?.approval),
-      "download approval does not match asset"
     );
     return Ok(());
   }

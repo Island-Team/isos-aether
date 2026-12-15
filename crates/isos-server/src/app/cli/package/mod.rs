@@ -366,7 +366,6 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
     PackageCommand::AddPath {
       path,
       id,
-      allow_source_build,
       rebind_from,
       approve_plan,
     } => {
@@ -383,7 +382,6 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
           source: Some(source),
           rebind_from,
           version: "source".into(),
-          allow_source_build,
           approve_plan,
           ..InstallArgs::default()
         },
@@ -463,17 +461,10 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
     }
     PackageCommand::Sync {
       graph,
-      approve_download,
       approve_plan,
     } => {
       let file = graph.unwrap_or_else(|| paths.node_graph_path(deployment));
-      sync_graph_packages(
-        paths,
-        deployment,
-        &file,
-        &approve_download,
-        approve_plan.as_deref(),
-      )?;
+      sync_graph_packages(paths, deployment, &file, approve_plan.as_deref())?;
     }
     PackageCommand::Update { signed } => {
       if signed {
@@ -506,13 +497,10 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
         }
       }
     }
-    PackageCommand::Upgrade {
-      id,
-      approve_download,
-    } => {
+    PackageCommand::Upgrade { id, approve_plan } => {
       ensure!(
-        id.is_some() || approve_download.is_none(),
-        "--approve-download requires one package ID"
+        id.is_some() || approve_plan.is_none(),
+        "--approve-plan requires one package ID"
       );
       let selected = packages::updates::selected(paths, id.as_deref())?;
       if selected.is_empty() {
@@ -540,12 +528,10 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
             source: None,
             offline: false,
             rebind_from: None,
-            allow_source_build: false,
             allow_unapproved: false,
             graph: None,
             reinstall: false,
-            approve_download: approve_download.iter().cloned().collect(),
-            approve_plan: None,
+            approve_plan: approve_plan.clone(),
           },
           None,
         )?;
@@ -628,7 +614,7 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
         "graph already exists: {}",
         destination.display()
       );
-      prepare_graph_packages(paths, &graph, &[], approve_plan.as_deref(), false)?;
+      prepare_graph_packages(paths, &graph, approve_plan.as_deref(), false)?;
       let path = packages::graphs::import(paths, &name, &bytes)?;
       crate::domain::profiles::commit(paths, &graph)?;
       println!(
@@ -695,7 +681,7 @@ mod package_update_cli_tests {
       "default",
       PackageCommand::Upgrade {
         id: None,
-        approve_download: Some("digest".to_owned()),
+        approve_plan: Some("digest".to_owned()),
       },
     )
     .unwrap_err();

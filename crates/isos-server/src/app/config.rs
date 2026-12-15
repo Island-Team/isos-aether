@@ -1562,26 +1562,6 @@ mod tests {
   }
 
   #[test]
-  fn prepare_leaves_retired_deployment_graph_in_place() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    let legacy = paths.config.join("deployments/default.nodes.json");
-    let original = b"{\"id\":\"old\"}";
-    atomic_write(&legacy, original).unwrap();
-    atomic_write(&paths.graph_pool_path("demo"), b"{}").unwrap();
-    paths.prepare().unwrap();
-    assert_eq!(fs::read(&legacy).unwrap(), original);
-    assert_eq!(fs::read(paths.graph_pool_path("demo")).unwrap(), b"{}");
-    assert!(!paths.graph_binding_path("default").exists());
-    assert!(!paths.graph_pool_path("default-migrated").exists());
-  }
-
-  #[test]
   fn malformed_binding_does_not_select_demo() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {

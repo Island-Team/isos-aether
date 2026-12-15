@@ -12,8 +12,6 @@ from ei.node.cognition.model.infer.runtime import InferenceAdmissionError, Infer
 from ei.node.cognition.model.model import (
   MAX_REQUEST_BYTES,
   MAX_RESULT_BYTES,
-  InferenceControl,
-  InferenceRequest,
   StrictValue,
 )
 
@@ -136,13 +134,8 @@ class ModelInference(Node[InferenceSettings]):
 
   def _input(self, port: str, payload: dict[str, Any]) -> None:
     try:
-      model = InferenceRequest if port == "request" else InferenceControl
-      model.model_validate(payload)
-    except ValidationError as error:
-      raise Reject(str(error)) from error
-    try:
       self._service.input({"port": port, "payload": payload})
-    except InferenceAdmissionError as error:
+    except (InferenceAdmissionError, ValidationError) as error:
       raise Reject(str(error)) from error
 
   def on_request(self, payload: dict[str, Any]) -> None:

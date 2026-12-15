@@ -108,7 +108,7 @@ function RunContents({
   >({});
   const [loading, setLoading] = useState<Page>();
   const [failed, setFailed] = useState(false);
-  const runId = snapshot.run_id ?? 'legacy';
+  const runId = snapshot.run_id;
   const stopped = !snapshot.run_id || snapshot.run_id !== activeRunId;
   const plan = record(snapshot.plan?.record.plan);
   const tasks = orderedEntries(plan.tasks, plan.task_order);
@@ -116,7 +116,7 @@ function RunContents({
 
   const loadPage = async (name: Page) => {
     const before = more(name);
-    if (before == null || loading) return;
+    if (runId == null || before == null || loading) return;
     setLoading(name);
     setFailed(false);
     try {
@@ -160,6 +160,7 @@ function RunContents({
         )}
       </section>
     );
+  if (runId == null) return <p>{view === 'history' ? copy.noHistory : copy.noTasks}</p>;
   if (view === 'history') {
     const history = prependNew(snapshot.history, pages.history?.rows ?? [], eventId);
     return (
@@ -304,11 +305,7 @@ export function MissionMonitor({
               <option value="">{copy.latestRun}</option>
               {runs.map((run) => (
                 <option key={run.id} value={run.id}>
-                  {run.id === 'legacy'
-                    ? copy.legacy
-                    : run.started_at
-                      ? `${run.started_at} · ${run.id.slice(0, 10)}`
-                      : run.id}
+                  {run.started_at ? `${run.started_at} · ${run.id.slice(0, 10)}` : run.id}
                 </option>
               ))}
             </select>
@@ -328,7 +325,7 @@ export function MissionMonitor({
       {!error && !snapshot && <p role="status">{copy.loading}</p>}
       {snapshot && (
         <RunContents
-          key={snapshot.run_id ?? 'legacy'}
+          key={snapshot.run_id ?? ''}
           snapshot={snapshot}
           view={view}
           copy={copy}

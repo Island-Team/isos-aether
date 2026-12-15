@@ -318,6 +318,8 @@ function applyDispatcherBindings(
   )
     return graph;
   const oldParts = dispatcherBindings(selected);
+  const staticInputs = selected.node.node_type === partNodeType ? [] : ['request', 'step'];
+  const reservedPorts = [...staticInputs, 'receipt', 'step_receipt'];
   const oldHardwareInputs = new Map(
     oldParts.flatMap((part) => {
       const hardware = entries.find((entry) => entry.path === part.hardware_node);
@@ -328,8 +330,8 @@ function applyDispatcherBindings(
   const claimed = claimedHardware(entries, dispatcherPath);
   const used = new Set<string>();
   for (const part of parts) {
-    if (selected.node.node_type !== partNodeType && ['request', 'receipt'].includes(part.port))
-      throw new Error('Request and receipt are reserved Dispatcher control ports.');
+    if (selected.node.node_type !== partNodeType && reservedPorts.includes(part.port))
+      throw new Error(`The ${part.port} port is reserved for Dispatcher control.`);
     if (!part.hardware_node) continue;
     const path = part.hardware_node;
     const hardware = entries.find((entry) => entry.path === path);
@@ -379,9 +381,9 @@ function applyDispatcherBindings(
       : { ...dispatcher.settings, parts };
   if (selected.node.node_type === partNodeType) delete dispatcher.settings.port;
   dispatcher.inputs = {
-    ...(selected.node.node_type !== partNodeType && previousInputs.request
-      ? { request: previousInputs.request }
-      : {}),
+    ...Object.fromEntries(
+      staticInputs.flatMap((port) => (previousInputs[port] ? [[port, previousInputs[port]]] : [])),
+    ),
     ...Object.fromEntries(
       parts.flatMap((part) => {
         // Preserve a connection only when its exact hardware binding and input mode survive.

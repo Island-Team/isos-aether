@@ -150,7 +150,7 @@ position_rad: [0.05, -0.04, 0.03, -0.02, 0.01, -0.01]
 
 **`step_receipt`**。使用 `port: "step_receipt"` 读取当前运行的最新步骤结果。部分释放或结果不确定时禁止进一步运动，直至完成 Stop 恢复。
 
-**多部件设置。** `parts` 为必填项，包含 1–256 个绑定，每项仅包含必填字符串 `port`、`hardware_node` 和 `hardware_input`。`request`、`receipt`、`step` 和 `step_receipt` 为保留名称，重复部件名被拒绝。没有通用部件列表。只有远程版本使用 `max_command_bytes`，范围为 256–32768 字节，默认 32768 字节。更换单部件模式会改变输入契约，须在 Apply 前更新不兼容的接线。
+**多部件设置。** `parts` 为必填项，包含 1–256 个绑定，每项仅包含必填字符串 `port`、`hardware_node` 和 `hardware_input`。`request`、`receipt`、`step` 和 `step_receipt` 为保留名称，重复部件名被拒绝。没有通用部件列表。只有远程版本使用 `max_command_bytes`，范围为 256–32768 字节，默认 32768 字节。较小的值可对已注册的命令和步骤数据类型施加更严格的限制。更换单部件模式会改变输入契约，须在 Apply 前更新不兼容的接线。
 
 ## 链接与验证
 

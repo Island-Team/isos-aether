@@ -55,10 +55,6 @@ name = "cli_guide"
 path = "../../tests/rust/isos/cli_guide.rs"
 
 [[test]]
-name = "cli_removed_commands"
-path = "../../tests/rust/isos/cli_removed_commands.rs"
-
-[[test]]
 name = "edge_admission"
 path = "../../tests/rust/isos/edge_admission.rs"
 

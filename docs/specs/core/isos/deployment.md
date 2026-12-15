@@ -78,7 +78,7 @@ channel = "stable"
 └── v2/<revision>/<generation>/
     ├── manifest.json
     ├── core-setup/launch-inputs.json
-    ├── ei/profiles/isos.toml
+    ├── ei/ei.toml
     └── eos-<instance>/graph.json
 ```
 
@@ -175,7 +175,7 @@ Current rollout uses timestamped manager deployment IDs, authored node paths and
 
 ## Startup, readiness and reconnect
 
-Starting the manager opens its local listeners and starts the idle EI and EOS setup services concurrently. EOS uses the bound graph’s supported instance, or the legacy EOS endpoint when no instance graph is available. The manager logs startup failures and keeps serving requests. Run starts the deployment workers and can request any setup service selected by the deployment. A missing UI bundle leaves API and manager available. Quick owner health and identity checks are separate from expensive catalog and graph-readiness evaluation. A listener being available does not establish deployment readiness.
+Starting the manager opens its local listeners and starts the idle EI setup service. If the bound graph selects one EOS instance, its idle setup service starts concurrently. The manager logs startup failures and keeps serving requests. Run starts the deployment workers and can request any setup service selected by the deployment. A missing UI bundle leaves API and manager available. Quick owner health and identity checks are separate from expensive catalog and graph-readiness evaluation. A listener being available does not establish deployment readiness.
 
 Identical selected-catalog reads for the same graph and IsOS paths share one unfinished verification instead of occupying separate catalog slots. Completion removes the shared read; successful results and failures are not retained as a cache. A later read rechecks packages and owner state, and command admission performs its own verification. Cancelling one HTTP consumer does not cancel work still serving another consumer. The runtime log interface defines stage timing records for diagnosing Run preparation, service startup and owner startup separately.
 

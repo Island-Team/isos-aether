@@ -74,7 +74,7 @@ pub(crate) fn selected_keys(paths: &Paths, deployment: &str) -> Vec<String> {
     keys.push("ei".into());
     return keys;
   }
-  vec!["eos".into(), "ei".into()]
+  vec!["ei".into()]
 }
 
 pub(crate) fn running_keys(paths: &Paths) -> Vec<String> {
@@ -290,12 +290,9 @@ impl OwnerServices {
 
   pub(crate) fn start_initial(&mut self, deployment: &str) {
     let mut keys = selected_keys(&self.paths, deployment);
-    // Use the legacy EOS endpoint when there is no instance to select.
-    // Multi-EOS deployments cannot be admitted yet.
-    match keys.len() {
-      1 => keys.insert(0, "eos".into()),
-      2 => (),
-      _ => keys.retain(|key| key == "ei"),
+    // Start EOS early only when the bound graph selects one instance.
+    if keys.len() > 2 {
+      keys.retain(|key| key == "ei");
     }
     if let Err(error) = self.schedule(deployment, &keys, || false) {
       tracing::warn!(event_code = "owner_service_startup_failed", "{error:#}");
@@ -744,6 +741,7 @@ mod tests {
       qualification_projection: None,
     };
     paths.prepare().unwrap();
+    assert_eq!(selected_keys(&paths, "default"), vec!["ei"]);
     let mut graph = serde_json::json!({"version":crate::domain::graph::graph_contract::SAVED_VERSION,"robot":{"id":"r","name":"Robot"},"eos_instances":{"left":{},"right":{}},"nodes":{}});
     crate::domain::graph::requirements::refresh(&mut graph).unwrap();
     crate::app::config::atomic_write(

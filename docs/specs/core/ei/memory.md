@@ -10,6 +10,8 @@ The deployment's EI data directory contains `mission/<deployment>/context.sqlite
 
 Each monitored run records its run ID, applied revision, UTC commit timestamp, and history epoch. An epoch is the portion of the journal eligible for recent model recall. Starting fresh opens a new epoch in the same database and leaves earlier epochs readable for inspection. Memory observes Mission edits during context publication and on a one-second timer so direct file edits can enter the journal while the graph is idle.
 
+**Journal cutover.** The writer and Monitor require the current run-aware schema. Keep journals from before run identity was recorded as archives and open them with their original release. Starting a deployment on the current release requires a current journal or a new journal location.
+
 Stop closes the SQLite journal. The latest live goal and eligible history are available on the next Run. Plan and execution session state start afresh. [Context assembly][doc:design.ei.cognition.context]
 
 ## Reusable memory services

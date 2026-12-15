@@ -1472,9 +1472,9 @@ index_schema = 2
     let routes = catalog["port_routes"].as_array().unwrap();
     for (source, output, target, input) in [(
       "ei.mission.command.execute@v0.2",
-      "command",
+      "step",
       "eos.dispatcher.parts.control_remote@v0.2",
-      "request",
+      "step",
     )] {
       assert!(
         routes.iter().any(|route| {
