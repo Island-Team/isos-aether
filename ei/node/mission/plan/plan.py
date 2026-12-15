@@ -5,7 +5,7 @@ from typing import Any
 
 from isos_foundation.identity import new_id
 
-from ei.lib.node import Node, Setup, node
+from ei.lib.node import Node, Reject, Runtime, Setup, input_sources, node
 from ei.node.mission.mission import (
   EVENT_BYTES,
   EVENT_CONTRACT,
@@ -104,26 +104,40 @@ class Plan(Node):
     setup.input(
       "cell", event_codec(), self.on_cell, cardinality="one", contract=EVENT_CONTRACT
     )
-    setup.input(
+    setup.action_result(
       "execution",
       event_codec(),
-      self.on_execution,
+      self.reject_event,
       required=False,
-      cardinality="one",
-      feedback=True,
       contract=EVENT_CONTRACT,
     )
     setup.timer("settle", hz=20, callback=self.settle)
-    self.next = setup.output("next", event_codec(), contract=EVENT_CONTRACT)
     self.current = setup.output("current", event_codec(), contract=EVENT_CONTRACT)
+
+  def _bind_owner(
+    self, owner: Any, runtime: Runtime, instance: dict, path: str
+  ) -> None:
+    self._execution = None
+    binding = instance.get("inputs", {}).get("execution")
+    if binding is None:
+      return
+    (link,) = input_sources(binding)
+    host = owner.custom_nodes[link["node"]]
+    if not isinstance(host, Runtime):
+      raise TypeError("Plan execution requires a local SDK action.")
+    (self._endpoint,) = (
+      name
+      for name, endpoint in host.compiled.signature["endpoints"].items()
+      if endpoint["role"] == "action" and endpoint["output"] == link["output"]
+    )
+    self._execution = host.endpoints
 
   def on_start(self) -> None:
     self._tasks: dict[str, dict] = {}
     self._active: tuple[str, str, str] | None = None
-    self._receipt: dict | None = None
 
-  def on_execution(self, record: dict) -> None:
-    self._receipt = event_data(record, "step_result")
+  def reject_event(self, record: dict) -> None:
+    raise Reject("Execution results are read from the selected action.")
 
   def on_cell(self, record: dict) -> None:
     cell = event_data(record, "cell")
@@ -161,10 +175,38 @@ class Plan(Node):
     current = self._select_step() if not error else None
     self._publish_plan(resume=cell["request_id"] if self._active is None else None)
     if current is not None:
-      self.next.publish(event("step", current))
+      assert self._execution is not None
+      try:
+        self._execution.admit(
+          "action_send", self._endpoint, current["dispatch_id"], event("step", current)
+        )()
+      except ValueError as error:
+        self._settle(
+          {**current, "status": "rejected", "error": str(error)}, archive=True
+        )
 
   def settle(self) -> None:
-    receipt, self._receipt = self._receipt, None
+    if self._active is None or self._execution is None:
+      return
+    task_id, step_id, dispatch_id = self._active
+    reply = self._execution.take_completed(self._endpoint, dispatch_id)
+    if reply is None:
+      return
+    if reply["status"] == "succeeded":
+      self._settle(event_data(reply["result"], "step_result"))
+    else:
+      self._settle(
+        {
+          "task_id": task_id,
+          "step_id": step_id,
+          "dispatch_id": dispatch_id,
+          "status": "unknown",
+          "error": "Execution action " + reply["status"],
+        },
+        archive=True,
+      )
+
+  def _settle(self, receipt: dict, *, archive: bool = False) -> None:
     if receipt is None or self._active != (
       receipt["task_id"],
       receipt["step_id"],
@@ -178,10 +220,12 @@ class Plan(Node):
     }
     self._tasks[task_id]["settled"] += 1
     self._active = None
+    if archive:
+      self.current.publish(event("step_result", receipt))
     self._publish_plan(resume=receipt["dispatch_id"])
 
   def _select_step(self) -> dict | None:
-    if not self._tasks or "execution" not in self.context.instance.get("inputs", {}):
+    if not self._tasks or getattr(self, "_execution", None) is None:
       return None
     task_id = next(iter(self._tasks))
     for step_id, step in self._tasks[task_id]["steps"].items():

@@ -8,10 +8,11 @@
 
 | Port | Direction | Datatype | Use |
 | --- | --- | --- | --- |
-| `next` | Input, one source | `mission_event@v0.1` | Connect Plan's `next` output. |
+| `next` | Action request | `mission_event@v0.1` | Accept one step through `execute_step`. |
+| `result` | Action result | `mission_event@v0.1` | Return the correlated step outcome to Plan. |
 | `snapshot` | Input, one source, Unix socket | `robot_snapshot@v0.1` | Connect the selected EOS status snapshot. |
 | `step` | Output, Unix socket | `robot_step@v0.1` | Connect to the one selected EOS remote Dispatcher `step` input. |
-| `current` | Output | `mission_event@v0.1` | Feed the Plan's execution feedback input and Memory. |
+| `current` | Output | `mission_event@v0.1` | Publish the current result to Memory. |
 
 Execute uses the `applied_robot_profile_v1` dependency to match generated actions to the exact saved Dispatcher and snapshot source. It compares each control with the current EOS snapshot, checks observation prerequisites, validates arguments against the registered datatype and any legacy policy, and enforces distinct hardware targets within the complete step. EOS validates the typed batch and owns release. The EOS step carrier admits 1–16 actions and at most 32,768 encoded bytes. [Dispatcher parts][doc:nodes.eos.dispatcher]
 

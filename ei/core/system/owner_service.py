@@ -626,6 +626,10 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 if isinstance(self.custom_nodes[source], Runtime) and isinstance(
                   self.custom_nodes[target], Runtime
                 ):
+                  destination = self.custom_nodes[target]
+                  assert isinstance(destination, Runtime)
+                  if destination.compiled.inputs[input_name].action_client:
+                    continue
                   publication_edges.append(
                     Connection(source, link["output"], target, input_name)
                   )

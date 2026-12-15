@@ -40,6 +40,7 @@ class Port:
   feedback: bool = False
   owner_delivery: bool = False
   endpoint_roles: tuple[str, ...] = ()
+  action_client: bool = False
 
   @property
   def port_type(self) -> str:
@@ -117,7 +118,7 @@ class Setup:
         or not all(isinstance(v, str) and v for v in contract.values())
       ):
         raise ValueError("SDK port contract requires nonblank owner, id and version")
-    if {"endpoint_roles", "port_type", "port_types"} & options.keys():
+    if {"action_client", "endpoint_roles", "port_type", "port_types"} & options.keys():
       raise ValueError("port types derive from direction and declared endpoints")
     port = Port(name, codec, contract=copy.deepcopy(contract), **options)
     if any(
@@ -176,6 +177,13 @@ class Setup:
     options.setdefault("cardinality", "one" if options.get("owner_only") else "many")
     self.inputs[name] = self._port(
       name, model, handler=self._handler(handler), **options
+    )
+
+  def action_result(self, name: str, model: Any, handler: Any, **options: Any) -> None:
+    """Declare the result port used to select an outgoing local action call."""
+    self.input(name, model, handler, cardinality="one", **options)
+    self.inputs[name] = replace(
+      self.inputs[name].bind_endpoint("action"), action_client=True
     )
 
   def owner_input(self, name: str, model: Any, handler: Any) -> None:
@@ -379,6 +387,11 @@ class CompiledNode:
       if p.owner_delivery
     )
     feedback = [p.name for p in self.inputs.values() if p.feedback]
+    catalog["capabilities"].extend(
+      "action_result_binding_v1:" + p.name
+      for p in self.inputs.values()
+      if p.action_client
+    )
     if feedback:
       catalog["capabilities"].extend(
         "stateful_feedback_v1:" + name for name in feedback

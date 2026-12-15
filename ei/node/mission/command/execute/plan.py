@@ -109,8 +109,10 @@ def _check_running(host: Any, stopped: threading.Event) -> None:
     raise InterruptedError("task stopped")
 
 
-def _wait_result(host: Any, key: str, stopped: threading.Event) -> dict[str, Any]:
-  deadline = time.monotonic() + host.settings.feedback_timeout_seconds
+def _wait_result(
+  host: Any, key: str, stopped: threading.Event, deadline: float
+) -> dict[str, Any]:
+  deadline = min(deadline, time.monotonic() + host.settings.feedback_timeout_seconds)
   while True:
     _check_running(host, stopped)
     receipt = host._read_receipt()
@@ -127,14 +129,18 @@ def execute_step(
   snapshot: dict[str, Any],
   batch: dict[str, Any],
   stopped: threading.Event,
+  *,
+  deadline: float,
 ) -> dict[str, Any]:
   """Release one group, correlate its complete receipt and verify one fresh snapshot."""
   _check_running(host, stopped)
   host._state.update(state="executing", command_outcome="awaiting_receipt")
   try:
     _check_running(host, stopped)
+    if time.monotonic() >= deadline:
+      raise TimeoutError("Step action deadline expired.")
     host.step.publish(batch)
-    result = _wait_result(host, batch["step_id"], stopped)
+    result = _wait_result(host, batch["step_id"], stopped, deadline)
   except (OSError, ValueError, TypeError, KeyError, IndexError, SchemaError):
     # A lost receipt or cancellation cannot prove non-delivery or physical Stop.
     host._state["command_outcome"] = "unknown"
@@ -180,7 +186,7 @@ def execute_step(
   ):
     return result
 
-  deadline = time.monotonic() + host.settings.task_verification_seconds
+  deadline = min(deadline, time.monotonic() + host.settings.task_verification_seconds)
   host._state["state"] = "verifying"
   previous = snapshot["snapshot_id"]
   while True:

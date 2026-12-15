@@ -6,7 +6,7 @@
 
 [Plan][doc:node.ei-mission.queue] stores the current task list for one Run. It copies the list before applying each ordered batch of Python edits. If an edit violates the current step state or the resulting list cannot fit the Mission carrier, the node keeps the prior list and publishes an error. Task and step counts are governed by the available data and execution capacities.
 
-The first task owns the active step. A cell selects a task through `set_task`, which moves that task to the front. Plan releases its first pending step after a successful cell when execution feedback is configured. Plan accepts the matching result into its feedback input, and a 20 Hz timer settles that step independently of the callback. The result advances Environment to a new model turn. Python can then edit pending steps, finish the task or release another step through a successful cell. In-flight steps remain owned by Execute and the EOS Dispatcher during Stop.
+The first task owns the active step. A cell selects a task through `set_task`, which moves that task to the front. Plan releases its first pending step after a successful cell through Execute's SDK action. Plan uses the dispatch ID to consume the correlated terminal result on its settlement timer. The result advances Environment to a new model turn. Python can then edit pending steps, finish the task or release another step through a successful cell. In-flight steps remain owned by Execute and the EOS Dispatcher during Stop.
 
 ## Reusable Mission scheduling services
 

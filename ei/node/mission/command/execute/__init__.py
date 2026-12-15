@@ -31,8 +31,9 @@ class Execute(ExecuteRuntime):
     setup.input(
       "next",
       event_codec(),
-      self.on_next,
+      self.reject_event,
       cardinality="one",
+      required=False,
       contract=EVENT_CONTRACT,
     )
     setup.input(
@@ -45,6 +46,8 @@ class Execute(ExecuteRuntime):
       contract={"owner": "eos", "id": "robot_snapshot@v0.1", "version": "0.1"},
     )
     setup.ingress("snapshot", "eos.pool.status.status_snapshot@v0.2", "snapshot")
+    setup.output("result", event_codec(), contract=EVENT_CONTRACT)
+    setup.endpoint("execute_step", "action", "next", "result", self.execute_action)
     self.current = setup.output("current", event_codec(), contract=EVENT_CONTRACT)
     self.step = setup.output(
       "step",

@@ -9,6 +9,7 @@ from jsonschema.exceptions import ValidationError
 
 from ei.core.system.owner_transport import eos_route_node
 from ei.lib.node import Node, Publisher, Reject, shared_payload
+from ei.lib.node.endpoints import EndpointContext
 from ei.node.cognition.model.decision import TaskAction, declared_checks
 from ei.node.mission.command.dispatch_contract import (
   STEP_CONTRACT,
@@ -90,13 +91,23 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
     ):
       raise Reject("Execution snapshot identity mismatch.")
 
-  def on_next(self, record: dict) -> None:
+  def reject_event(self, record: dict) -> None:
+    raise Reject("Submit steps through the execute_step action.")
+
+  def execute_action(self, record: dict, operation: EndpointContext) -> dict:
     step = event_data(record, "step")
     with self._guard:
       if self._accepted is not None or self._cancel.is_set():
-        raise Reject("Execution already has a current step.")
+        return event(
+          "step_result",
+          {
+            **{key: step[key] for key in ("task_id", "step_id", "dispatch_id")},
+            "status": "rejected",
+            "error": "Execution already has a current step.",
+          },
+        )
       self._accepted = step["dispatch_id"]
-    self.spawn(step["dispatch_id"], lambda stopped: self._run(step, stopped))
+    return self._run(step, operation.cancel, operation.deadline)
 
   def _fresh_snapshot(
     self,
@@ -113,7 +124,7 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
       self._receipt_contract.validate(receipt)
     return receipt
 
-  def _run(self, step: dict, stopped: threading.Event) -> None:
+  def _run(self, step: dict, stopped: threading.Event, deadline: float) -> dict:
     result = {key: step[key] for key in ("task_id", "step_id", "dispatch_id")}
     self._state: dict[str, Any] = {
       "command_outcome": "rejected",
@@ -124,7 +135,7 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
         raise ValueError(
           "Dispatcher outcome is uncertain. Stop the deployment to recover."
         )
-      snapshot = self._fresh_snapshot(None, stopped)
+      snapshot = self._fresh_snapshot(None, stopped, deadline=deadline)
       actions, commands = self._prepare(step, snapshot)
       batch = {
         "protocol": "robot_step/1",
@@ -136,7 +147,7 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
       self._state["step"]["actions"] = [
         {"action_id": command["event_id"]} for command in commands
       ]
-      receipt = execute_step(self, actions, snapshot, batch, stopped)
+      receipt = execute_step(self, actions, snapshot, batch, stopped, deadline=deadline)
       proof = self._state["action_history"]
       result.update(
         status="completed",
@@ -164,8 +175,13 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
       with self._guard:
         self._outcome_uncertain |= self._state["command_outcome"] == "unknown"
         self._accepted = None
+    record = event("step_result", result)
     if not stopped.is_set() and not self._cancel.is_set():
-      self.current.publish(event("step_result", result))
+      try:
+        self.current.publish(record)
+      except Reject:
+        self.logger.warning("execution_record_publication_failed")
+    return record
 
   def _prepare(self, step: dict, snapshot: dict) -> tuple[list[TaskAction], list[dict]]:
     available = {entry["id"] for entry in snapshot["members"]}

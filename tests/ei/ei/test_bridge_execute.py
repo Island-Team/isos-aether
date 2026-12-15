@@ -105,22 +105,22 @@ class Harness:
 
   def send(self, actions=None):
     dispatch_id = new_id()
-    self.runtime.input(
-      {
-        "port": "next",
-        "payload": event(
-          "step",
-          {
-            "task_id": "task",
-            "step_id": "step",
-            "dispatch_id": dispatch_id,
-            "actions": actions
-            if actions is not None
-            else [{"callable": CALLABLE, "arguments": ARGUMENTS}],
-          },
-        ),
-      }
-    )
+    self.runtime.endpoints.admit(
+      "action_send",
+      "execute_step",
+      dispatch_id,
+      event(
+        "step",
+        {
+          "task_id": "task",
+          "step_id": "step",
+          "dispatch_id": dispatch_id,
+          "actions": actions
+          if actions is not None
+          else [{"callable": CALLABLE, "arguments": ARGUMENTS}],
+        },
+      ),
+    )()
     return dispatch_id
 
   def settle(self, **overrides):

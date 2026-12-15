@@ -3009,14 +3009,14 @@
         "inputs": [
           {
             "name": "next",
-            "port_type": "sub",
+            "port_type": "action",
             "description": "EI-local current context, plan edit, execution and memory records.",
             "data_type": "mission_event@v0.1",
             "transport": "in_process",
             "delivery_mode": "event",
             "data_class": "event",
             "cardinality": "one",
-            "required": true,
+            "required": false,
             "contract": {
               "owner": "ei",
               "id": "mission-current",
@@ -3041,6 +3041,22 @@
           }
         ],
         "outputs": [
+          {
+            "name": "result",
+            "port_type": "action",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "mission-current",
+              "version": "1"
+            }
+          },
           {
             "name": "current",
             "port_type": "pub",
@@ -3072,6 +3088,14 @@
               "id": "robot_step@v0.1",
               "version": "0.1"
             }
+          }
+        ],
+        "endpoints": [
+          {
+            "name": "execute_step",
+            "role": "action",
+            "input": "next",
+            "output": "result"
           }
         ],
         "bridge": {
@@ -3323,7 +3347,7 @@
         },
         "capabilities": [
           "publication_router_v1",
-          "stateful_feedback_v1:execution"
+          "action_result_binding_v1:execution"
         ],
         "settings_fields": [
           {
@@ -3360,7 +3384,7 @@
           },
           {
             "name": "execution",
-            "port_type": "sub",
+            "port_type": "action",
             "description": "EI-local current context, plan edit, execution and memory records.",
             "data_type": "mission_event@v0.1",
             "transport": "in_process",
@@ -3376,22 +3400,6 @@
           }
         ],
         "outputs": [
-          {
-            "name": "next",
-            "port_type": "pub",
-            "description": "EI-local current context, plan edit, execution and memory records.",
-            "data_type": "mission_event@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "mission-current",
-              "version": "1"
-            }
-          },
           {
             "name": "current",
             "port_type": "pub",

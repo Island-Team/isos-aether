@@ -136,10 +136,6 @@
     },
     "ei/mission/command/execute": {
       "inputs": {
-        "next": {
-          "node": "ei/mission/plan/plan",
-          "output": "next"
-        },
         "snapshot": {
           "node": "eos/primary/pool/status/status",
           "output": "snapshot"
@@ -193,7 +189,7 @@
         },
         "execution": {
           "node": "ei/mission/command/execute",
-          "output": "current"
+          "output": "result"
         }
       },
       "label": "Plan",

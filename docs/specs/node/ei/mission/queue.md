@@ -9,13 +9,12 @@
 | Port | Direction | Datatype | Use |
 | --- | --- | --- | --- |
 | `cell` | Input, one source | `mission_event@v0.1` | Accept the Mission cell result. |
-| `execution` | Optional feedback input, one source | `mission_event@v0.1` | Receive Execute's current step result. |
-| `next` | Output | `mission_event@v0.1` | Release one step to Execute with its task, step and dispatch IDs. |
+| `execution` | Action binding, one source | `mission_event@v0.1` | Select Execute's `result` port. Plan submits a step and reads its result through the same action. |
 | `current` | Output | `mission_event@v0.1` | Send the current tasks and steps, cell outputs, proposed mission replacements and completed task results to Memory. |
 
 Steps retain insertion order. Setting a task moves it to the front of the list and makes it current. Replacement and removal apply to pending steps. A task can finish after pending steps have run or have been removed. When an edit batch is invalid, the current task list remains intact and the error is routed to Memory. A mission replacement travels with the digest seen by the cell for Memory to check.
 
-When execution feedback is connected, Plan releases one step at a time. Its settlement timer consumes feedback and updates the current step before publishing the next turn's resume identity. The model sees the result before Plan releases another step. Stop ends this Run's Plan and fences work in flight. [Plan design][doc:design.ei.mission.missions]
+When an action is connected, Plan submits one step at a time. Its settlement timer consumes the correlated terminal result and updates the current step before publishing the next turn's resume identity. The model sees the result before Plan releases another step. Stop ends this Run's Plan and fences work in flight. [Plan design][doc:design.ei.mission.missions]
 
 ## Settings
 

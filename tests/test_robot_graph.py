@@ -172,12 +172,10 @@ class RobotGraphTest(unittest.TestCase):
                 nodes[plan]["inputs"],
                 {
                     "cell": {"node": mission, "output": "cell"},
-                    "execution": {"node": execute, "output": "current"},
+                    "execution": {"node": execute, "output": "result"},
                 },
             )
-            self.assertEqual(
-                nodes[execute]["inputs"]["next"], {"node": plan, "output": "next"}
-            )
+            self.assertNotIn("next", nodes[execute]["inputs"])
             self.assertEqual(
                 nodes["eos/primary/hardware/speech/speak"]["inputs"]["text"],
                 {"node": mission, "output": "speech"},
@@ -186,8 +184,8 @@ class RobotGraphTest(unittest.TestCase):
                 nodes["eos/primary/dispatcher/parts/control"]["inputs"]["step"],
                 {"node": execute, "output": "step"},
             )
-            # Only the two declared feedback latches close cycles in the graph.
-            feedback = {(context, "memory"), (plan, "execution")}
+            # Memory latches the model context feedback.
+            feedback = {(context, "memory")}
             dependencies = {
                 path: {
                     link["node"]

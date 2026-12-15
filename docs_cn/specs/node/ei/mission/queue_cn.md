@@ -9,13 +9,12 @@
 | 端口 | 方向 | 数据类型 | 用途 |
 | --- | --- | --- | --- |
 | `cell` | 输入，单一来源 | `mission_event@v0.1` | 接收 Mission 单元结果。 |
-| `execution` | 可选反馈输入，单一来源 | `mission_event@v0.1` | 接收 Execute 的当前步骤结果。 |
-| `next` | 输出 | `mission_event@v0.1` | 向 Execute 发布一个步骤，附任务、步骤和派发标识。 |
+| `execution` | 动作绑定，单一来源 | `mission_event@v0.1` | 选定 Execute 的 `result` 端口。Plan 通过同一次动作提交步骤并读取结果。 |
 | `current` | 输出 | `mission_event@v0.1` | 将当前任务与步骤、单元输出、拟议 Mission 文件替换及已完成任务结果发送给 Memory。 |
 
 步骤保留插入顺序。设置任务会将它移到列表首位，设为当前任务。可以替换和移除待执行的步骤。待执行步骤运行结束或被移除后，任务可结束。若编辑批次无效，则保留当前任务列表并将错误送往 Memory。Mission 文件替换携带单元所见版本的摘要，供 Memory 检查。
 
-已连接执行反馈时，Plan 每次发布一个步骤。其定时器消费反馈，更新当前步骤后发布下一轮的恢复标识。模型先看到结果，Plan 再发布新的步骤。Stop 结束本次 Run 的 Plan，并隔离尚在处理的工作。[Plan 设计][doc:design.ei.mission.missions]
+已连接执行动作时，Plan 每次提交一个步骤。其定时器读取关联的终结结果，更新当前步骤后发布下一轮的恢复标识。模型先看到结果，Plan 再发布新的步骤。Stop 结束本次 Run 的 Plan，并隔离尚在处理的工作。[Plan 设计][doc:design.ei.mission.missions]
 
 ## 设置
 

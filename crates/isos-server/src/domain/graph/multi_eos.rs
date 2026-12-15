@@ -209,9 +209,9 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
     ));
   }
   if profile_nodes.is_empty()
-    && nodes.values().any(|node| {
-      node["node_type"] == "ei.mission.command.execute@v0.2" && node["inputs"].get("next").is_some()
-    })
+    && nodes
+      .values()
+      .any(|node| node["node_type"] == "ei.mission.command.execute@v0.2")
   {
     return Err(problem(
       "/robot/profile_node",
