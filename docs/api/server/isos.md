@@ -991,7 +991,7 @@ When the active run uses an older saved revision, the endpoint returns `graph_fe
 
 `GET /api/isos/v1/monitor/text` returns `{run_id,revision,monitors}`. Each admitted [text monitor][doc:node.isos-ui.text] contributes `{monitor_path,source_path,messages}`. `monitor_path` identifies the `hear_text` node and `source_path` identifies EOS Speak. The graph edge `speak_text → text` carries a plain string. Polling returns a `text_message@v0.1` array with source and message IDs for deduplication. An unavailable or stale owner reply yields `messages:null`. An unavailable run or stale graph revision rejects the read.
 
-`GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. The transfer takes `info` directly from the model. It accepts `result` from the same model directly or through one [Parse bridge][doc:nodes.ei.bridge.command] relay. The reported `source_path` identifies the original model. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
+`GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. The transfer takes `info` directly from the model. It accepts `result` directly from the same model. The reported `source_path` identifies the original model. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
 
 <a id="doc-interfaces-server-isos-vision-bindings-and-websocket-frames"></a>
 

@@ -993,7 +993,7 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 `GET /api/isos/v1/monitor/text` 返回 `{run_id,revision,monitors}`。每个已准入的 [文本监控节点][doc:node.isos-ui.text] 对应 `{monitor_path,source_path,messages}`，`monitor_path` 指向 `hear_text` 节点，`source_path` 指向 EOS Speak。图中 `speak_text → text` 只传递字符串。轮询响应中的 `messages` 为 `text_message@v0.1` 数组，包含来源和消息 ID，便于客户端去重。归属方不可用或回复过期时为 `null`。运行不可用或修订过期时拒绝读取。
 
-`GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接或经一个 [Parse 桥][doc:nodes.ei.bridge.command] 接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
+`GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
 
 <a id="doc-interfaces-server-isos-vision-bindings-and-websocket-frames"></a>
 

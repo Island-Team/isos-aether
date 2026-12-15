@@ -153,6 +153,10 @@ Result compact JSON is at most 65,536 bytes. No token count, transport acknowled
 
 <a id="ei-owner-and-mission-objects"></a>
 
+## Mission graph event
+
+The [`mission_event@v0.1` schema](../../../contract/foundation/schemas/node/mission_event.v0.1.schema.json) defines an EI-local, JSON-encoded record with `kind` and object `data`. The encoded limit is 262,144 bytes. The node group declares which current record kinds each port accepts and produces. [EI Mission][doc:nodes.ei.mission]
+
 ## EI owner and Mission objects
 
 `gateway_endpoint@v0.2`, `discovery_result@v0.2`, `operation_result@v0.2`, `health_status@v0.2`, `mission_intent@v0.2`, `mission_lifecycle@v0.2` and `plan_state@v0.2` retain their existing catalog identities. Their canonical descriptors now live in the [payload catalog](../../../contract/foundation/schemas/node/payloads.json). Each is a JSON object using `json_v1`, `application/json`, version `0.2`, with a 65,536-byte encoded limit (65,561 bytes for `health_status`, allowing a maximum-size health update plus its fixed wrapper); unknown object properties are permitted at the envelope boundary. The envelope supplies no defaults, units, execution authority or new route. Receivers validate their domain fields using the owning [gateway][doc:nodes.ei.bridge], health monitor, [Mission queue][doc:nodes.ei.mission] or gated planner contract. Gateway configuration and Mission intent remain owner-injected, and planner graph execution remains unavailable. These envelopes are independent of the `ei.stage.*@v0.1` managed-runtime values.

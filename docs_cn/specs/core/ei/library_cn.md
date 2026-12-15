@@ -266,7 +266,7 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
 
 ## Python 调用入口
 
-`ei.node.cognition.context.part` 与 `.compiler` 拥有各自设置及直接调用适配器 `PartContextNode` / `ContextCompilerNode`。`ei.node.cognition.model.infer` 拥有 HTTP 节点，该文件也声明设置，`infer/runtime.py` 拥有准入及工作线程生命周期，`model.py` 在组内共享推理请求、控制与结果值。`ei.node.bridge.command.translator` 拥有节点声明和设置，其 `runtime.py` 模块拥有转换行为。这些图专属模块组合可复用 Core 客户端和构建器。
+`ei.node.cognition.context.part` 与 `.compiler` 拥有各自设置及直接调用适配器 `PartContextNode` / `ContextCompilerNode`。`ei.node.cognition.model.infer` 拥有 HTTP 节点，该文件也声明设置，`infer/runtime.py` 拥有准入及工作线程生命周期，`model.py` 在组内共享推理请求、控制与结果值。`ei.node.cognition.output.translator` 拥有节点声明和设置，其 `runtime.py` 模块拥有转换行为。这些图专属模块组合可复用 Core 客户端和构建器。
 
 | 模块 | 调用与职责 |
 | --- | --- |
@@ -480,13 +480,12 @@ EI Linux 宿主消费导出 `isos_node_v1` 的 `.so`，函数表含 `create`、`
 
 `ei.node.node.IsolatedNode` 拥有共享直接宿主的准入及生命周期。逐节点声明与处理器位于 `ei/node/cognition/{policy,world}/` 及 `ei/node/mission/memory/`；policy 组内复用归 `policy/policy.py`，记忆组内复用归 `memory/memory.py`。原生加载仍是通用所有者服务，`core/system/` 不再保存直接处理器。
 
-EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点类型。它们没有 `port_routes`、桥接适配器、跨核心投递或图执行路线。`ei-config catalog` 描述这些类型；图校验以 `isolated_node_only` 拒绝实例。这些直接调用类型不出现在当前起始图中。直接调用按精确类型解析受信任的 SDK 声明，由声明提供处理器和端口类型。直接调用宿主在执行处理器前校验配置和类型化输入。
+EI 注册四个可直接调用的 `@v0.2` 策略与世界节点类型。它们没有 `port_routes`、桥接适配器、跨核心投递或图执行路线。`ei-config catalog` 描述这些类型；图校验以 `isolated_node_only` 拒绝实例。这些直接调用类型不出现在当前起始图中。直接调用按精确类型解析受信任的 SDK 声明，由声明提供处理器和端口类型。直接调用宿主在执行处理器前校验配置和类型化输入。
 
 | 节点组 | 类型 ID | 载荷、配置与行为 |
 | --- | --- | --- |
 | [策略][doc:node.ei-cognition.policy] | `ei.cognition.policy.system1_python@v0.2`、`ei.cognition.policy.system1_native@v0.2`、`ei.cognition.policy.vla@v0.2` | 目标和提议输入输出、VLA 图像及机器人状态引用、模型可用性。 |
 | [世界][doc:node.ei-cognition.world] | `ei.cognition.world.predictor@v0.2` | 候选提议输入和影子预测输出。 |
-| [记忆][doc:node.ei-mission.memory] | `ei.mission.memory.remember@v0.2`、`ei.mission.memory.recall@v0.2` | 类型化引用及有界认知存储。 |
 
 [共享认知类型][doc:types.cognition]定义这些组复用的溯源字段和值。之前的六个流水线数据 ID（`resource_bundle`、`observation_set`、`context_snapshot`、`selected_mission`、`primitive_proposal`、`health_update`，均为 `@v0.2`）仍使用宽泛对象模式。现有阶段输出采用不同的旧载荷形状；只有处理器和直接测试统一输出带来源信息且有界的传输值后，才能注册严格描述符。直接认知验证器不验证这些值。
 
@@ -578,38 +577,6 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 | `shadow_mode` | boolean | `true` | false | — |
 
 <!-- ei-node:ei.cognition.world.predictor@v0.2:settings:end -->
-
-**`ei.mission.memory.recall@v0.2`**
-
-<!-- ei-node:ei.mission.memory.recall@v0.2:settings:start -->
-
-| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
-| --- | --- | --- | --- | --- |
-| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
-| `frame_id` | string | — | false | — |
-| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
-| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
-| `max_records` | integer | `32` | false | 1..256 |
-
-<!-- ei-node:ei.mission.memory.recall@v0.2:settings:end -->
-
-**`ei.mission.memory.remember@v0.2`**
-
-<!-- ei-node:ei.mission.memory.remember@v0.2:settings:start -->
-
-| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
-| --- | --- | --- | --- | --- |
-| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
-| `frame_id` | string | — | false | — |
-| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
-| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
-| `max_records` | integer | `32` | false | 1..256 |
-
-<!-- ei-node:ei.mission.memory.remember@v0.2:settings:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>

@@ -55,7 +55,7 @@ control_primary__opening_args = TypedDict("control_primary__opening_args", {
 def control_primary__opening(arguments: control_primary__opening_args) -> Action: ...
 ```
 
-Each callable validates arguments and returns one typed `Action` for `append_step` or `replace_step`. Execution submits actions on the selected Dispatcher lane. Dispatcher owns runtime admission and reports a receipt. Evidence that the gripper reached its target comes from observations. [Dispatcher design][doc:design.eos.dispatcher]
+Each callable returns one typed `Action` for `append_step` or `replace_step`. Execution validates its arguments and submits actions on the selected Dispatcher lane. Dispatcher owns runtime admission and reports a receipt. Evidence that the gripper reached its target comes from observations. [Dispatcher design][doc:design.eos.dispatcher]
 
 ## Fixed pool node
 

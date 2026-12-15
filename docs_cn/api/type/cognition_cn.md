@@ -153,6 +153,10 @@ EI 认知节点共享带来源的文本、部件状态、模型上下文和语�
 
 <a id="ei-owner-and-mission-objects"></a>
 
+## Mission 图事件
+
+[`mission_event@v0.1` 模式](../../../contract/foundation/schemas/node/mission_event.v0.1.schema.json)定义 EI 本地 JSON 记录，包含 `kind` 和对象 `data`。编码上限为 262,144 字节。各端口接收与生成的当前记录种类由节点组声明。[EI Mission][doc:nodes.ei.mission]
+
 ## EI 所有者与 Mission 对象
 
 `gateway_endpoint@v0.2`、`discovery_result@v0.2`、`operation_result@v0.2`、`health_status@v0.2`、`mission_intent@v0.2`、`mission_lifecycle@v0.2` 和 `plan_state@v0.2` 保留现有目录身份，其规范描述符现位于[载荷目录](../../../contract/foundation/schemas/node/payloads.json)。各载荷均为 JSON 对象，使用 `json_v1`、`application/json`、版本 `0.2`，编码上限为 65,536 字节（`health_status` 为 65,561 字节，用于容纳最大健康更新及固定包装）；信封边界允许未知对象属性。信封不提供默认值、单位、执行权限或新增路由。接收方按所属 [gateway][doc:nodes.ei.bridge]、健康监视器、[Mission queue][doc:nodes.ei.mission] 或受门控 planner 契约验证领域字段。gateway 配置与 Mission intent 仍由所有者注入，planner 图执行仍不可用。这些信封独立于 `ei.stage.*@v0.1` 托管运行值。

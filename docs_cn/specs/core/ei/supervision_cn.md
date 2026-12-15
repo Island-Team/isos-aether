@@ -18,7 +18,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 ## 任务失败与恢复
 
-失败的模型请求或 Python 单元不产生可执行的编辑。[Execute][doc:nodes.ei.bridge.command] 根据已应用配置档检查所选步骤与实时证据，并读取匹配的 Dispatcher 结果。Memory 记录错误供下一轮使用。结果不确定时，已提交步骤不能自动重放。
+失败的模型请求或 Python 单元不产生可执行的编辑。[Execute][doc:nodes.ei.bridge.command] 根据已应用配置档检查所选步骤与实时证据，并读取匹配的 Dispatcher 结果。Memory 记录错误供下一轮使用。释放结果不确定时 Execute 在 Stop 前禁止继续提交，Mission 仍可处理上下文。
 
 ## 时钟、诊断与存储
 

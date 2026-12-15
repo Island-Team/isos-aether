@@ -268,7 +268,7 @@ A complete authored EOS hardware→EI built-in context→model→Mission→Bridg
 
 ## Python entry points
 
-`ei.node.cognition.context.part` and `.compiler` own their settings and direct `PartContextNode` / `ContextCompilerNode` adapters. `ei.node.cognition.model.infer` owns the HTTP node and its settings. `infer/runtime.py` owns admission and worker lifetime, and `model.py` shares inference request/control/result values within the group. `ei.node.bridge.command.translator` owns the declaration and settings. Its `runtime.py` module owns translation behavior. These graph-specific modules compose reusable Core clients and builders.
+`ei.node.cognition.context.part` and `.compiler` own their settings and direct `PartContextNode` / `ContextCompilerNode` adapters. `ei.node.cognition.model.infer` owns the HTTP node and its settings. `infer/runtime.py` owns admission and worker lifetime, and `model.py` shares inference request/control/result values within the group. `ei.node.cognition.output.translator` owns the declaration and settings. Its `runtime.py` module owns translation behavior. These graph-specific modules compose reusable Core clients and builders.
 
 | Module | Calls and responsibility |
 | --- | --- |
@@ -490,19 +490,18 @@ The Linux EI host consumes a `.so` exporting `isos_node_v1`, with `create`, `sta
 
 ## Isolated EI cognition nodes
 
-EI registers six direct-call `@v0.2` cognition node types. They have no `port_routes`, bridge adapter, cross-core delivery, or authored graph execution route. `ei-config catalog` describes them; graph validation rejects instances with `isolated_node_only`. These direct-call types do not appear in the current starter. Direct callers resolve the trusted SDK declaration for the exact type. The declaration supplies the handler and port types. The direct host validates settings and typed input before invoking the handler.
+EI registers four direct-call `@v0.2` cognition node types. They have no `port_routes`, bridge adapter, cross-core delivery, or authored graph execution route. `ei-config catalog` describes them; graph validation rejects instances with `isolated_node_only`. These direct-call types do not appear in the current starter. Direct callers resolve the trusted SDK declaration for the exact type. The declaration supplies the handler and port types. The direct host validates settings and typed input before invoking the handler.
 
 | Node group | Type IDs | Payloads, settings, and behavior |
 | --- | --- | --- |
 | [Policy][doc:node.ei-cognition.policy] | `ei.cognition.policy.system1_python@v0.2`, `ei.cognition.policy.system1_native@v0.2`, `ei.cognition.policy.vla@v0.2` | Goal/proposal inputs and outputs, VLA image and robot-state references, model availability. |
 | [World][doc:node.ei-cognition.world] | `ei.cognition.world.predictor@v0.2` | Candidate proposal input and shadow prediction output. |
-| [Memory][doc:node.ei-mission.memory] | `ei.mission.memory.remember@v0.2`, `ei.mission.memory.recall@v0.2` | Typed references and bounded cognitive store. |
 
 The [shared cognition types][doc:types.cognition] define attribution fields and values used across those groups. The six earlier pipeline data IDs (`resource_bundle`, `observation_set`, `context_snapshot`, `selected_mission`, `primitive_proposal`, and `health_update`, each `@v0.2`) still have broad object schemas. Their current stage outputs use different legacy payload shapes, so strict descriptors cannot be registered until handlers and direct fixtures emit the same attributed, bounded wire values. They are not validated by the direct cognition validator.
 
 Built-ins now use unified descriptor discovery and lazy factories; reusable transport interfaces are in the [foundation library SDK](#foundation). The owner no longer maintains a separate built-in construction conditional.
 
-`ei.node.node.IsolatedNode` owns shared direct-host admission and lifecycle. Per-node handlers and declarations live under `ei/node/cognition/{policy,world}/` and `ei/node/mission/memory/`; policy group reuse is `policy/policy.py`, and memory group reuse is `memory/memory.py`. Native loading remains a generic owner service. No direct handler remains in `core/system/`.
+`ei.node.node.IsolatedNode` owns shared direct-host admission and lifecycle. Per-node handlers and declarations live under `ei/node/cognition/{policy,world}/` with policy group reuse in `policy/policy.py`. Native loading remains a generic owner service. No direct handler remains in `core/system/`.
 
 <a id="hosting-verification"></a><a id="verification"></a>
 
@@ -590,38 +589,6 @@ Built-ins now use unified descriptor discovery and lazy factories; reusable tran
 | `shadow_mode` | boolean | `true` | false | — |
 
 <!-- ei-node:ei.cognition.world.predictor@v0.2:settings:end -->
-
-**`ei.mission.memory.recall@v0.2`**
-
-<!-- ei-node:ei.mission.memory.recall@v0.2:settings:start -->
-
-| Setting | Type / unit | Default | Required | Limits |
-| --- | --- | --- | --- | --- |
-| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
-| `frame_id` | string | — | false | — |
-| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
-| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
-| `max_records` | integer | `32` | false | 1..256 |
-
-<!-- ei-node:ei.mission.memory.recall@v0.2:settings:end -->
-
-**`ei.mission.memory.remember@v0.2`**
-
-<!-- ei-node:ei.mission.memory.remember@v0.2:settings:start -->
-
-| Setting | Type / unit | Default | Required | Limits |
-| --- | --- | --- | --- | --- |
-| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
-| `frame_id` | string | — | false | — |
-| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
-| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
-| `max_records` | integer | `32` | false | 1..256 |
-
-<!-- ei-node:ei.mission.memory.remember@v0.2:settings:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>

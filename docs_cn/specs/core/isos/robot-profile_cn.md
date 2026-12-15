@@ -55,7 +55,7 @@ control_primary__opening_args = TypedDict("control_primary__opening_args", {
 def control_primary__opening(arguments: control_primary__opening_args) -> Action: ...
 ```
 
-每个可调用函数验证参数并返回一个带类型的 `Action`，供 `append_step` 或 `replace_step` 使用。Execution 通过所选 Dispatcher 通道提交动作。Dispatcher 负责运行时准入并报告回执。夹爪达到目标的证据来自观测。[Dispatcher 设计][doc:design.eos.dispatcher]
+每个可调用函数返回一个带类型的 `Action`，供 `append_step` 或 `replace_step` 使用。Execution 验证参数，并通过所选 Dispatcher 通道提交动作。Dispatcher 负责运行时准入并报告回执。夹爪达到目标的证据来自观测。[Dispatcher 设计][doc:design.eos.dispatcher]
 
 ## 固定池节点
 

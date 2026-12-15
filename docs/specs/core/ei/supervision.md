@@ -18,7 +18,7 @@ Owner inputs, cross-owner data and debugging check current run identity and life
 
 ## Task failures and recovery
 
-A failed model request or Python cell produces no executable edits. [Execute][doc:nodes.ei.bridge.command] matches the selected step to the applied profile, checks live evidence and reads the matching Dispatcher result. Memory records errors for the next turn. Uncertain results carry no authorization to replay a submitted step.
+A failed model request or Python cell produces no executable edits. [Execute][doc:nodes.ei.bridge.command] matches the selected step to the applied profile, checks live evidence and reads the matching Dispatcher result. Memory records errors for the next turn. An uncertain release blocks further Execute submissions until deployment Stop. Mission can continue processing context.
 
 ## Clocks, diagnostics and storage
 
