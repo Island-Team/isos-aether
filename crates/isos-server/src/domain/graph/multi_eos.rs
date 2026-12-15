@@ -1938,8 +1938,9 @@ mod tests {
     };
     let direct = selected(&eos["types"], "id", direct_type);
     let route = selected(&eos["port_routes"], "target_type", direct_type);
-    let mut status = selected(&eos["types"], "id", "eos.pool.status.status_snapshot@v0.2");
-    status["id"] = json!("eos.pool.status.test_snapshot@v0.2");
+    let status_type = "eos.pool.status.status_snapshot@v0.2";
+    let status = selected(&eos["types"], "id", status_type);
+    let snapshot_route = selected(&eos["port_routes"], "target_type", execute_type);
     let mut command = direct["inputs"][0].clone();
     command["name"] = json!("command");
     let executable = json!({"id":execute_type,"inputs":[status["outputs"][0]],"outputs":[command]});
@@ -1947,17 +1948,15 @@ mod tests {
       .as_array_mut()
       .unwrap()
       .extend([direct, status, executable]);
-    catalog["port_routes"] = json!([route,{
-      "source_type":"eos.pool.status.test_snapshot@v0.2","output":"snapshot",
-      "target_type":execute_type,"input":"snapshot","transport":"unix_socket",
-      "delivery_mode":"event","data_type":"robot_snapshot@v0.1",
-      "contract":{"owner":"eos","id":"robot_snapshot@v0.1","version":"0.1"}
-    }]);
+    catalog["port_routes"] = json!([route, snapshot_route]);
     saved["nodes"]
       .as_object_mut()
       .unwrap()
       .remove("eos/left/skill/demo/joint_position");
-    saved["nodes"][snapshot] = json!({"node_type":"eos.pool.status.test_snapshot@v0.2"});
+    saved["nodes"][snapshot] = json!({
+      "node_type": status_type,
+      "resources": {"arm": {"pool": "arm_state", "access": "copy"}}
+    });
     saved["nodes"][execute] =
       json!({"node_type":execute_type,"inputs":{"snapshot":{"node":snapshot,"output":"snapshot"}}});
     saved["nodes"][dispatcher]["node_type"] = json!(direct_type);
