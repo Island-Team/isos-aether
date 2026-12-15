@@ -540,7 +540,7 @@ mod tests {
     let mut flat = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"R"},
     "eos_instances":{},"nodes":{
       "isos/ui/button/trigger":{"node_type":"isos.ui.button.trigger@v0.2"},
-      "ei/mission/input/trigger":{"node_type":"ei.mission.input.trigger@v0.2",
+      "ei/system/transfer/trigger":{"node_type":"ei.system.transfer.trigger@v0.2",
         "inputs":{"activation":{"node":"isos/ui/button/trigger","output":"activation"}}}
     }});
     super::super::requirements::refresh(&mut flat).unwrap();
@@ -548,7 +548,7 @@ mod tests {
     assert_eq!(flat["version"], SAVED_VERSION);
     assert!(flat.get("cores").is_none());
     assert!(
-      flat["nodes"]["ei/mission/input/trigger"]
+      flat["nodes"]["ei/system/transfer/trigger"]
         .get("id")
         .is_none()
     );
@@ -558,7 +558,7 @@ mod tests {
     let ei_projection = super::super::multi_eos::ei_owner_projection(&internal).unwrap();
     assert_eq!(ei_projection["robot"], json!({"id":"r","name":"R"}));
     assert_eq!(
-      ei_projection["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["inputs"]
+      ei_projection["cores"]["ei"]["layers"]["system"]["groups"]["transfer"]["nodes"]["trigger"]["inputs"]
         ["activation"]["node"],
       "isos/ui/button/trigger"
     );
@@ -584,14 +584,14 @@ mod tests {
 
   #[test]
   fn flat_graph_rejects_ambiguous_identity_and_bad_path() {
-    let mut graph = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"Robot"},"eos_instances":{"primary":{}},"nodes":{"ei/mission/input/trigger":{"node_type":"ei.mission.input.trigger@v0.2"}}});
-    graph["nodes"]["ei/mission/input/trigger"]["id"] = json!("other");
+    let mut graph = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"Robot"},"eos_instances":{"primary":{}},"nodes":{"ei/system/transfer/trigger":{"node_type":"ei.system.transfer.trigger@v0.2"}}});
+    graph["nodes"]["ei/system/transfer/trigger"]["id"] = json!("other");
     assert_eq!(to_internal(&graph).unwrap_err().code, "invalid_node");
     graph["nodes"]
       .as_object_mut()
       .unwrap()
-      .remove("ei/mission/input/trigger");
-    graph["nodes"]["ei/bridge/trigger"] = json!({"node_type":"ei.mission.input.trigger@v0.2"});
+      .remove("ei/system/transfer/trigger");
+    graph["nodes"]["ei/bridge/trigger"] = json!({"node_type":"ei.system.transfer.trigger@v0.2"});
     assert_eq!(to_internal(&graph).unwrap_err().code, "invalid_node_path");
   }
 

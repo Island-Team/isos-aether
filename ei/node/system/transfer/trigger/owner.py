@@ -216,7 +216,7 @@ def activation_path(graph: dict[str, Any] | None, source: str) -> bool:
 
 
 def _activation_nodes(graph: dict[str, Any] | None, source: str) -> str | None:
-  """Resolve the unique Mission trigger connected to this activation source."""
+  """Resolve the unique Trigger connected to this activation source."""
   from ei.core.system.setup import _input_sources
 
   if graph is None:
@@ -225,16 +225,16 @@ def _activation_nodes(graph: dict[str, Any] | None, source: str) -> str | None:
     graph.get("cores", {})
     .get("ei", {})
     .get("layers", {})
-    .get("mission", {})
+    .get("system", {})
     .get("groups", {})
-    .get("input", {})
+    .get("transfer", {})
     .get("nodes", {})
   )
   matching = []
   for node_id, node in nodes.items():
     if (
       not isinstance(node, dict)
-      or node.get("node_type") != "ei.mission.input.trigger@v0.2"
+      or node.get("node_type") != "ei.system.transfer.trigger@v0.2"
     ):
       continue
     try:
@@ -249,7 +249,7 @@ def _activation_nodes(graph: dict[str, Any] | None, source: str) -> str | None:
       matching.append(node_id)
   if len(matching) != 1:
     return None
-  return f"ei/mission/input/{matching[0]}"
+  return f"ei/system/transfer/{matching[0]}"
 
 
 def activation_eos_path(
@@ -258,8 +258,8 @@ def activation_eos_path(
   instance_id: str,
   eos_path: str,
 ) -> str | None:
-  """Select the sole EOS owner reached by the Mission trigger."""
-  triggers = _node_paths(graph, "ei.mission.input.trigger@v0.2")
+  """Select the sole EOS owner reached by Trigger."""
+  triggers = _node_paths(graph, "ei.system.transfer.trigger@v0.2")
   edges = endpoints.get("ei_to_eos_edges")
   if not triggers or not isinstance(edges, list):
     return None

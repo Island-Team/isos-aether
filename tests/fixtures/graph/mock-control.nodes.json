@@ -30,7 +30,7 @@
         "max_result_bytes": 65536
       }
     },
-    "ei/mission/input/trigger": {
+    "ei/system/transfer/trigger": {
       "description": "Receive button activation",
       "inputs": {
         "activation": {
@@ -39,7 +39,7 @@
         }
       },
       "label": "EI input",
-      "node_type": "ei.mission.input.trigger@v0.2"
+      "node_type": "ei.system.transfer.trigger@v0.2"
     },
     "eos/primary/hardware/mock/arm": {
       "adapter": {
@@ -93,7 +93,7 @@
       "description": "Map activation to a standard joint position command",
       "inputs": {
         "activation": {
-          "node": "ei/mission/input/trigger",
+          "node": "ei/system/transfer/trigger",
           "output": "activation"
         }
       },

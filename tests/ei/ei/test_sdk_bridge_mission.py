@@ -3,14 +3,15 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+
 from ei.lib.node import Reject, compile_node, start
 from ei.lib.node.models import json_bytes
 from ei.node.cognition.input.arm_status import ArmStatusInput
-from ei.node.mission.input.trigger import Trigger
 from ei.node.cognition.link.gateway import Gateway
 from ei.node.cognition.monitor.arm_status import ArmStatusMonitor
 from ei.node.cognition.monitor.health import HealthMonitor
 from ei.node.mission.queue.priority import PriorityQueue
+from ei.node.system.transfer.trigger import Trigger
 
 
 def test_activation_trigger_validates_forwards_and_stops():

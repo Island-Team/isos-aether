@@ -26,7 +26,7 @@ export type NodeMirrors = Record<string, boolean>;
 
 const forwardDemoPath = [
   'isos/ui/button/trigger',
-  'ei/mission/input/trigger',
+  'ei/system/transfer/trigger',
   'eos/skill/demo/joint_position',
   'eos/dispatcher/parts/control',
   'eos/hardware/mock/arm',

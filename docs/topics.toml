@@ -1187,9 +1187,9 @@ page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-pool-origin"
 
 [pages."node.ei-bridge.input"]
-en = "docs/specs/node/ei/mission/input.md"
-zh = "docs_cn/specs/node/ei/mission/input_cn.md"
-parent = "nodes.ei.bridge"
+en = "docs/specs/node/ei/system/transfer/trigger.md"
+zh = "docs_cn/specs/node/ei/system/transfer/trigger_cn.md"
+parent = "node.ei-system.transfer"
 
 [pages."node.ei-bridge.link"]
 en = "docs/specs/node/ei/cognition/link.md"

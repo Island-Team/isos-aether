@@ -306,7 +306,7 @@ The current saved graph format is `0.2.2`. See saved node instances for placemen
 
 ### EI-to-EOS projection compatibility
 
-IsOS preserves the activation source `ei/mission/input/<id>` in saved graphs, EI projections and EOS owner projections. The Mission trigger and EOS demo skill declare the direct route. EOS validates the same canonical source at setup, preflight and Run. Projection converts EOS instance paths to the selected owner's local paths without renaming EI nodes. Package nodes and other sources still require their own admitted declarations and routes.
+IsOS preserves the activation source `ei/system/transfer/<id>` in saved graphs, EI projections and EOS owner projections. The EI Trigger and EOS demo skill declare the direct route. EOS validates the same canonical source at setup, preflight and Run. Projection converts EOS instance paths to the selected owner's local paths without renaming EI nodes. Package nodes and other sources still require their own admitted declarations and routes.
 
 <a id="http_owners"></a><a id="http_owners--owner-control-projection"></a><a id="doc-interfaces-server-isos-owner-control-projection"></a>
 
@@ -1116,7 +1116,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 {
   "schema_version": 1,
   "op": "echo",
-  "node": "ei/mission/input/debug",
+  "node": "ei/system/transfer/debug",
   "port": "activation",
   "run_id": "run_1",
   "active_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

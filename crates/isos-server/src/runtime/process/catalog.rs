@@ -754,7 +754,7 @@ mod ei_stage_catalog_tests {
 
   fn ei_reply() -> Value {
     json!({"ok":true,"catalog":{"stage_types":[
-      ei_wrapper("ei.mission.input.trigger@v0.2","mission","input")
+      ei_wrapper("ei.system.transfer.trigger@v0.2","system","transfer")
       ,ei_wrapper("ei.cognition.input.arm_status@v0.2","cognition","input")
       ,ei_wrapper("ei.cognition.monitor.arm_status@v0.2","cognition","monitor")
       ,ei_pipeline("ei.cognition.link.gateway@v0.2","cognition","link")
@@ -917,7 +917,7 @@ mod ei_stage_catalog_tests {
     assert_eq!(actual.len(), builtin_count + 7);
     assert!(actual.contains("isos.ui.monitor.camera@v0.2"));
     assert!(!actual.contains("ei.governance.safety.gate@v0.2"));
-    assert!(actual.contains("ei.mission.input.trigger@v0.2"));
+    assert!(actual.contains("ei.system.transfer.trigger@v0.2"));
     assert_eq!(
       catalog["types"]
         .as_array()
@@ -949,7 +949,7 @@ mod ei_stage_catalog_tests {
     wrong["catalog"]["stage_types"][0]["group"] = json!("wrong");
     assert!(merge_ei_stage_catalog(&mut json!({"types":[],"data_types":[]}), &wrong).is_err());
     let mut unknown = ei_reply();
-    unknown["catalog"]["stage_types"][0]["id"] = json!("ei.mission.input.unknown@v0.2");
+    unknown["catalog"]["stage_types"][0]["id"] = json!("ei.system.transfer.unknown@v0.2");
     assert!(merge_ei_stage_catalog(&mut json!({"types":[],"data_types":[]}), &unknown).is_ok());
   }
 

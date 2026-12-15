@@ -1619,7 +1619,7 @@ mod tests {
   fn qualified_routes_preserve_target_instance_and_local_eos_path() {
     let graph = json!({"version":"0.3.1","eos_instances":{
       "left":{"layers":{"dispatcher":{"groups":{"parts":{"nodes":{"drive":{"inputs":{
-        "command":{"node":"ei/mission/input/trigger","output":"command"}
+        "command":{"node":"ei/system/transfer/trigger","output":"command"}
       }}}}}}}}
     },"cores":{"ei":{"layers":{"cognition":{"groups":{"context":{"nodes":{"feedback":{"inputs":{
       "observation":{"node":"eos/left/hardware/mock/arm","output":"state"}

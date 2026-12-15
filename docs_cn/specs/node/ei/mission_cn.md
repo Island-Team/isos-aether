@@ -22,7 +22,7 @@ Environment 向下一次请求提供当前计划、当前步骤及简要目标�
 优先队列为规划器选择待处理任务。内置规划器仍需验证模型包接线。Remember 和 Recall 通过直接调用运行。[队列][doc:node.ei-mission.queue]、[记忆][doc:node.ei-mission.memory]
 
 <!-- doc-links:start -->
-[doc:node.ei-bridge.input]: <mission/input_cn.md>
+[doc:node.ei-bridge.input]: <system/transfer/trigger_cn.md>
 [doc:node.ei-mission.decision]: <mission/decision_cn.md>
 [doc:node.ei-mission.memory]: <mission/memory_cn.md>
 [doc:node.ei-mission.queue]: <mission/queue_cn.md>

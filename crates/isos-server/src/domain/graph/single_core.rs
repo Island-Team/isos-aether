@@ -79,10 +79,10 @@ mod tests {
   #[test]
   fn demo_owner_projection_preserves_the_authored_activation_source() {
     let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{
-      "ei":{"layers":{"mission":{"groups":{"input":{"nodes":{"trigger":{"node_type":"ei.mission.input.trigger@v0.2"}}}}}}},
+      "ei":{"layers":{"system":{"groups":{"transfer":{"nodes":{"trigger":{"node_type":"ei.system.transfer.trigger@v0.2"}}}}}}},
       "eos":{"layers":{"skill":{"groups":{"demo":{"nodes":{"trigger":{
         "node_type":"eos.skill.demo.joint_position@v0.2",
-        "inputs":{"activation":{"node":"ei/mission/input/trigger","output":"activation"}}
+        "inputs":{"activation":{"node":"ei/system/transfer/trigger","output":"activation"}}
       }}}}}}}
     }});
     let original = graph.clone();
@@ -90,7 +90,7 @@ mod tests {
     assert_eq!(
       projected["cores"]["eos"]["layers"]["skill"]["groups"]["demo"]["nodes"]["trigger"]["inputs"]
         ["activation"]["node"],
-      "ei/mission/input/trigger"
+      "ei/system/transfer/trigger"
     );
     assert_eq!(graph, original);
   }

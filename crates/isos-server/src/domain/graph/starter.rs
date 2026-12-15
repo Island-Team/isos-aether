@@ -353,8 +353,8 @@ mod tests {
         "isos.ui.button.trigger@v0.2",
       ),
       (
-        "/cores/ei/layers/mission/groups/input/nodes/trigger/node_type",
-        "ei.mission.input.trigger@v0.2",
+        "/cores/ei/layers/system/groups/transfer/nodes/trigger/node_type",
+        "ei.system.transfer.trigger@v0.2",
       ),
       (
         "/eos_instances/primary/layers/skill/groups/demo/nodes/joint_position/node_type",
@@ -400,8 +400,8 @@ mod tests {
       6
     );
     assert_eq!(
-      graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
-        ["node"],
+      graph["cores"]["ei"]["layers"]["system"]["groups"]["transfer"]["nodes"]["trigger"]["inputs"]
+        ["activation"]["node"],
       "isos/ui/button/trigger"
     );
     let observer = &graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["mock"]["nodes"]

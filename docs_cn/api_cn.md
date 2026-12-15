@@ -226,7 +226,7 @@ flowchart LR
       "label": "Send activation",
       "node_type": "isos.ui.button.trigger@v0.2"
     },
-    "ei/mission/input/trigger": {
+    "ei/system/transfer/trigger": {
       "description": "Receive button activation",
       "inputs": {
         "activation": {
@@ -235,13 +235,13 @@ flowchart LR
         }
       },
       "label": "EI input",
-      "node_type": "ei.mission.input.trigger@v0.2"
+      "node_type": "ei.system.transfer.trigger@v0.2"
     }
   }
 }
 ```
 
-先读接收方。`ei/mission/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-builtin-nodes/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/mission/input/trigger/__init__.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
+先读接收方。`ei/system/transfer/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-builtin-nodes/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/system/transfer/trigger/__init__.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
 
 <a id="doc-api-datatypes"></a><a id="数据类型接口"></a>
 

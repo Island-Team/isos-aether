@@ -22,7 +22,7 @@ Environment supplies the current plan, current step and a short goal history in 
 The priority queue selects pending work for the planner. The built-in planner still requires verified model-package wiring. Remember and Recall run as direct calls. [Queue][doc:node.ei-mission.queue], [Memory][doc:node.ei-mission.memory]
 
 <!-- doc-links:start -->
-[doc:node.ei-bridge.input]: <mission/input.md>
+[doc:node.ei-bridge.input]: <system/transfer/trigger.md>
 [doc:node.ei-mission.decision]: <mission/decision.md>
 [doc:node.ei-mission.memory]: <mission/memory.md>
 [doc:node.ei-mission.queue]: <mission/queue.md>

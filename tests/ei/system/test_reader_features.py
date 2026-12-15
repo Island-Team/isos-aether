@@ -78,7 +78,7 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
     "ei.mission.decision.history@v0.2",
     "ei.mission.decision.planner@v0.2",
     "ei.mission.decision.system2@v0.2",
-    "ei.mission.input.trigger@v0.2",
+    "ei.system.transfer.trigger@v0.2",
     "ei.mission.queue.priority@v0.2",
     "ei.system.transfer.model_monitor@v0.2",
   ]

@@ -273,11 +273,11 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | [ei.mission.decision.history@v0.2](../../node/ei/mission/decision_cn.md) | mission/decision | 可用 |
 | ei.mission.decision.planner@v0.2 | mission/decision | missing_model_package |
 | ei.mission.decision.system2@v0.2 | mission/decision | 可用 |
-| [ei.mission.input.trigger@v0.2](../../node/ei/mission/input_cn.md) | mission/input | 可用 |
 | [ei.mission.memory.recall@v0.2](../../node/ei/mission/memory_cn.md) | mission/memory | isolated_node_only |
 | ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
 | [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue_cn.md) | mission/queue | 可用 |
 | [ei.system.transfer.model_monitor@v0.2](../../node/ei/system/transfer_cn.md) | system/transfer | 可用 |
+| [ei.system.transfer.trigger@v0.2](../../node/ei/system/transfer/trigger_cn.md) | system/transfer | 可用 |
 
 <!-- ei-builtins:end -->
 

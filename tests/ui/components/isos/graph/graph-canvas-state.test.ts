@@ -13,7 +13,7 @@ import {
 const graph = (id: string): NodeGraph => ({ version: '0.2.2', robot: { id, name: id }, cores: {} });
 const forwardDemoPaths = [
   'isos/ui/button/trigger',
-  'ei/mission/input/trigger',
+  'ei/system/transfer/trigger',
   'eos/primary/skill/demo/joint_position',
   'eos/primary/dispatcher/parts/control',
   'eos/primary/hardware/mock/arm',

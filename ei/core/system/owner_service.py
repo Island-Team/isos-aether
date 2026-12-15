@@ -1162,7 +1162,7 @@ class _Handler(socketserver.StreamRequestHandler):
           if pair:
             eos_sessions[eos_path] = pair[1]
         if eos_instance_id is not None:
-          from ei.node.mission.input.trigger.owner import activation_eos_path
+          from ei.node.system.transfer.trigger.owner import activation_eos_path
 
           eos_activation_path = activation_eos_path(
             request["graph"], endpoints, eos_instance_id, eos_path
@@ -1410,13 +1410,13 @@ class _Handler(socketserver.StreamRequestHandler):
     }
 
   def _activate(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.mission.input.trigger.owner import activate
+    from ei.node.system.transfer.trigger.owner import activate
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
     return activate(request, server, post=server.post_eos_owner, log=_core_log)
 
   def _result(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.mission.input.trigger.owner import result
+    from ei.node.system.transfer.trigger.owner import result
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
     return result(request, server, post=server.post_eos_owner)

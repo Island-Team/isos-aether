@@ -46,10 +46,10 @@ The [type interface][doc:sdk.node.type] defines node metadata for readers; a reg
 With the manager serving the mock control graph, inspect the same EI input from the example.
 
 ```sh
-isos node info ei/mission/input/trigger --json
+isos node info ei/system/transfer/trigger --json
 ```
 
-**Identity and ports.** `node_type_path` gives the Workbench node type, here `ei/mission/input/trigger`. `definition_id` gives its versioned definition. Inspect the [port types][doc:sdk.node.node-ports] on `definition.inputs` and `definition.outputs`.
+**Identity and ports.** `node_type_path` gives the Workbench node type, here `ei/system/transfer/trigger`. `definition_id` gives its versioned definition. Inspect the [port types][doc:sdk.node.node-ports] on `definition.inputs` and `definition.outputs`.
 
 - **Authored configuration.** `node` and `instance` identify the saved entry. `connections` lists its incoming and outgoing references. `revision` identifies the saved graph.
 - **Selected declaration.** `definition` is the registered type matching that instance and its package selection. `data_types` gives the payload descriptors and provenance for the bound ports. Use these fields for declared types, codecs and byte bounds.
@@ -69,7 +69,7 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 
 ```json
 {
-  "node_type": "ei.mission.input.trigger@v0.2",
+  "node_type": "ei.system.transfer.trigger@v0.2",
   "debug_inputs": ["activation"],
   "inputs": {
     "activation": {

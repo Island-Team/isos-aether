@@ -678,7 +678,7 @@ describe('IsOS v1 graph and process API', () => {
       })
       .mockResolvedValueOnce({ started: ['ei'] });
     const applied = await applyNodeGraph('demo', 'saved-revision', graph);
-    expect(applied.graph.cores.ei.layers.mission.groups.input.nodes.trigger.id).toBe('trigger');
+    expect(applied.graph.cores.ei.layers.system.groups.transfer.nodes.trigger.id).toBe('trigger');
     await controlProcesses('run', 'saved-revision');
     expect(vi.mocked(request).mock.calls).toEqual([
       [

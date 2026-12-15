@@ -226,7 +226,7 @@ External types select their exact release in `package`. `resources` and `service
       "label": "Send activation",
       "node_type": "isos.ui.button.trigger@v0.2"
     },
-    "ei/mission/input/trigger": {
+    "ei/system/transfer/trigger": {
       "description": "Receive button activation",
       "inputs": {
         "activation": {
@@ -235,13 +235,13 @@ External types select their exact release in `package`. `resources` and `service
         }
       },
       "label": "EI input",
-      "node_type": "ei.mission.input.trigger@v0.2"
+      "node_type": "ei.system.transfer.trigger@v0.2"
     }
   }
 }
 ```
 
-Read the destination first. The `inputs.activation` entry on `ei/mission/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-builtin-nodes/ui/button/trigger.rs) and [EI input declaration](../ei/node/mission/input/trigger/__init__.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
+Read the destination first. The `inputs.activation` entry on `ei/system/transfer/trigger` names the source instance and its output. The [button declaration](../crates/isos-builtin-nodes/ui/button/trigger.rs) and [EI input declaration](../ei/node/system/transfer/trigger/__init__.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
 
 <a id="doc-api-datatypes"></a><a id="datatype-interfaces"></a>
 

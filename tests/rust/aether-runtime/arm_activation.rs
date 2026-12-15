@@ -72,7 +72,7 @@ fn node(id: &str, ty: &str, input: Option<(&str, &str, &str)>) -> Value {
 }
 fn graph() -> Value {
   let mut graph = json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{"layers":{
-    "skill":{"groups":{"demo":{"nodes":{"joint_position":node("joint_position","eos.skill.demo.joint_position@v0.2",Some(("activation","ei/mission/input/main","activation")))}}}},
+    "skill":{"groups":{"demo":{"nodes":{"joint_position":node("joint_position","eos.skill.demo.joint_position@v0.2",Some(("activation","ei/system/transfer/main","activation")))}}}},
     "dispatcher":{"groups":{"parts":{"nodes":{"control":node("control","eos.dispatcher.parts.control_event@v0.2",Some(("arm","eos/skill/demo/joint_position","command")))}}}},
     "hardware":{"groups":{"mock":{"nodes":{"arm":node("arm","eos.hardware.mock.arm@v0.2",Some(("command","eos/dispatcher/parts/control","arm"))),"arm_observer":node("arm_observer","eos.hardware.mock.arm_observer@v0.2",None)}},
       "status":{"nodes":{"arm":node("arm","eos.hardware.status.pool@v0.2",None)}}}}

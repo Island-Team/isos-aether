@@ -337,7 +337,7 @@ mod tests {
       assert!(inference_source(&graph, &transfer).is_none());
     }
     graph.pointer_mut(voice).unwrap()["inputs"]["result"] = direct;
-    graph.pointer_mut(voice).unwrap()["node_type"] = json!("ei.mission.input.trigger@v0.2");
+    graph.pointer_mut(voice).unwrap()["node_type"] = json!("ei.system.transfer.trigger@v0.2");
     assert!(inference_source(&graph, &transfer).is_none());
   }
 

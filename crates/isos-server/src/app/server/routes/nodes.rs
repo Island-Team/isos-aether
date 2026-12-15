@@ -12,7 +12,11 @@ const MAX_EVENT_BYTES: usize = 2048;
 const MONITOR_TYPE: &str = "arm_monitor_state@v0.2";
 
 const CHAIN: [(&str, &str, &str); 4] = [
-  ("ei.mission.input.trigger@v0.2", "activation", "activation"),
+  (
+    "ei.system.transfer.trigger@v0.2",
+    "activation",
+    "activation",
+  ),
   (
     "eos.skill.demo.joint_position@v0.2",
     "command",
@@ -711,8 +715,8 @@ mod tests {
       ("isos", "ui", "button", "trigger", BUTTON_TYPE, None),
       (
         "ei",
-        "mission",
-        "input",
+        "system",
+        "transfer",
         "trigger",
         CHAIN[0].0,
         Some("isos/ui/button/trigger"),
@@ -723,7 +727,7 @@ mod tests {
         "demo",
         "joint_position",
         CHAIN[1].0,
-        Some("ei/mission/input/trigger"),
+        Some("ei/system/transfer/trigger"),
       ),
       (
         "eos",
@@ -818,7 +822,7 @@ mod tests {
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["button"]["nodes"]["second"] =
       json!({"node_type":BUTTON_TYPE});
     for binding in [sources.clone(), json!({"sources":sources})] {
-      graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["inputs"]
+      graph["cores"]["ei"]["layers"]["system"]["groups"]["transfer"]["nodes"]["trigger"]["inputs"]
         ["activation"] = binding;
       assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));
       assert!(!chain_is_declared(&graph, "isos/ui/button/second"));
@@ -830,8 +834,8 @@ mod tests {
     let mut graph = graph();
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["button"]["nodes"]["second"] =
       json!({"node_type":BUTTON_TYPE});
-    graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
-      ["node"] = json!("isos/ui/button/second");
+    graph["cores"]["ei"]["layers"]["system"]["groups"]["transfer"]["nodes"]["trigger"]["inputs"]
+      ["activation"]["node"] = json!("isos/ui/button/second");
     assert!(chain_is_declared(&graph, "isos/ui/button/second"));
     assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));
   }

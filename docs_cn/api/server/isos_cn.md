@@ -306,7 +306,7 @@ IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/
 
 ### EI 到 EOS 的投影兼容
 
-IsOS 在保存图、EI 投影和 EOS 所有者投影中均保留激活来源 `ei/mission/input/<id>`。Mission 触发节点与 EOS 示例技能共同声明直连路由。EOS 在 setup、preflight 和 Run 验证同一规范来源。投影只将 EOS 实例路径转为所选所有者的本地路径，不重命名 EI 节点。软件包节点及其他来源仍须具有各自准入的声明与路由。
+IsOS 在保存图、EI 投影和 EOS 所有者投影中均保留激活来源 `ei/system/transfer/<id>`。EI Trigger 节点与 EOS 示例技能共同声明直连路由。EOS 在 setup、preflight 和 Run 验证同一规范来源。投影只将 EOS 实例路径转为所选所有者的本地路径，不重命名 EI 节点。软件包节点及其他来源仍须具有各自准入的声明与路由。
 
 <a id="http_owners"></a><a id="http_owners--所有者控制投影"></a><a id="doc-interfaces-server-isos-owner-control-projection"></a>
 
@@ -1118,7 +1118,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 {
   "schema_version": 1,
   "op": "echo",
-  "node": "ei/mission/input/debug",
+  "node": "ei/system/transfer/debug",
   "port": "activation",
   "run_id": "run_1",
   "active_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

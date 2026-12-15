@@ -10,9 +10,9 @@ The EI owner runs built-in activation and observation callbacks in its local run
 
 A node instance may omit `description` or set it to an empty string; EI retains it as optional display text.
 
-The owner catalog declares boundary stages with `ei.owner.stage.v1`. Actual construction follows `owner_service.py`. Mission trigger and Cognition arm-status consumers execute through SDK `Runtime`. Contributed native nodes follow the `isos_node_v1` lifecycle. The starter’s `ei.mission.input.trigger@v0.2` uses default execution settings and delivers `button_activation@v0.2` events to the EOS demo skill through the owner interface. Planner graph selection still rejects with `missing_model_package`. Isolated cognition types reject with `isolated_node_only`.
+The owner catalog declares boundary stages with `ei.owner.stage.v1`. Actual construction follows `owner_service.py`. EI Trigger and Cognition arm-status consumers execute through SDK `Runtime`. Contributed native nodes follow the `isos_node_v1` lifecycle. The starter’s `ei.system.transfer.trigger@v0.2` uses default execution settings and delivers `button_activation@v0.2` events to the EOS demo skill through the owner interface. Planner graph selection still rejects with `missing_model_package`. Isolated cognition types reject with `isolated_node_only`.
 
-The Mission trigger receives the IsOS event over `unix_socket` with contract `{owner:isos,id:button-activation,version:1}`. Its Unix socket output uses `{owner:ei,id:activation-to-eos,version:1}` and connects directly to the EOS demo skill. IsOS validates the complete path.
+The EI Trigger receives the IsOS event over `unix_socket` with contract `{owner:isos,id:button-activation,version:1}`. Its Unix socket output uses `{owner:ei,id:activation-to-eos,version:1}` and connects directly to the EOS demo skill. IsOS validates the complete path.
 
 EI carries `{event_id,kind:"activate"}` unchanged. The owner checks the selected run, revision, live worker, route and EOS endpoint, and serializes activation with Stop. EOS admits the resulting command through its Dispatcher. IsOS [preserves the canonical EI activation source in EOS projections][doc:interfaces.server.isos.ei-to-eos-projection-compatibility].
 
