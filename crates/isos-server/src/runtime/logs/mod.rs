@@ -94,29 +94,22 @@ fn token_valid(value: &str, max: usize) -> bool {
       .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-/// Query one existing correlation field; canonical IDs select their complete scope.
-/// Legacy strings keep exact matching, and ancestry never grants owner authority.
-struct CorrelationFilter<'a> {
-  query: Option<&'a str>,
-  scope: Option<island_foundation::identity::Id>,
-}
+/// A canonical correlation ID selects itself and its complete scope.
+struct CorrelationFilter(Option<island_foundation::identity::Id>);
 
-impl<'a> CorrelationFilter<'a> {
-  fn new(query: Option<&'a str>) -> Self {
-    Self {
-      query,
-      scope: query.and_then(|value| island_foundation::identity::Id::parse(value).ok()),
-    }
+impl CorrelationFilter {
+  fn new(query: Option<&str>) -> Result<Self, String> {
+    query
+      .map(island_foundation::identity::Id::parse)
+      .transpose()
+      .map(Self)
   }
 
   fn matches(&self, candidate: Option<&str>) -> bool {
-    let Some(query) = self.query else { return true };
-    candidate.is_some_and(|value| {
-      value == query
-        || self.scope.as_ref().is_some_and(|scope| {
-          island_foundation::identity::Id::parse(value).is_ok_and(|id| scope.is_ancestor_of(&id))
-        })
-    })
+    let Some(scope) = &self.0 else { return true };
+    candidate
+      .and_then(|value| island_foundation::identity::Id::parse(value).ok())
+      .is_some_and(|id| id == *scope || scope.is_ancestor_of(&id))
   }
 }
 

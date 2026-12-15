@@ -293,7 +293,7 @@ To upgrade an already bound UUID graph, install the intended release and edit th
 
 </details>
 
-Sync reads the graph without changing its bytes or pins. It verifies installed releases and installs missing exact versions; it never resolves `latest` or upgrades a pin. Missing catalog packages use the existing exact-asset preview and digest approval, including repeatable `--approve-download '<approval-digest>'` arguments for noninteractive approval of multiple exact assets.
+Sync reads the graph without changing its bytes or pins. It verifies installed releases and installs missing exact versions; it never resolves `latest` or upgrades a pin. For noninteractive approval, pass `--approve-plan '<plan-digest>'` using the digest from the complete plan preview.
 
 An explicit successful `pkg install --source /absolute/package-checkout --version '<exact-version>'` records a package-level source binding in local `config/package-sources.json`. This remembers authorization to build that checkout for the package ID, including missing versions selected by later graphs. Sync uses that binding only for missing pins and reuses verified installed source files without rebuilding; it never infers a checkout from another version’s receipt or discovers nearby directories. Existing source installations need one explicit source reinstall to register their binding. The selected checkout builds its current disk content and must produce the requested exact version; a failed bound source build preserves the previous candidate and rejects synchronization without falling back to the catalog. Already installed approved catalog pins retain their verified bytes and do not switch to source. Sync needs no additional source-build flag after registration.
 

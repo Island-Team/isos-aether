@@ -164,12 +164,12 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg requirements --graph <file>` | 编辑包引用后，更新指定已保存图中的需求摘要。 |
 | `isos --profile <name> pkg select <id@version>...` | 用已验证的具名槽位及其依赖替换 profile 选择，无需图。 |
 | `isos pkg install <id@version> --source <absolute-dir> --offline` | 离线构建源码并安装，要求依赖已在本地验证。 |
-| `isos pkg sync [--graph <file>] [--approve-download <digest>]... [--approve-plan <digest>]` | 准备图中指定的精确版本；省略文件时使用部署已绑定的图。 |
+| `isos pkg sync [--graph <file>] [--approve-plan <digest>]` | 准备图中指定的精确版本；省略文件时使用部署已绑定的图。 |
 | `isos pkg add-path <checkout> [--rebind-from <previous-absolute-path>]` | 构建并登记私有源码槽，或显式移动有谱系绑定的检出目录。 |
 | `isos pkg install [<id>] [install-options]` | 按共享安装选项验证并安装所选软件包。 |
-| `isos pkg install --graph <file> [--approve-download <digest>]... [--approve-plan <digest>]` | 对此图文件复用 pkg sync 的精确版本准备流程。 |
+| `isos pkg install --graph <file> [--approve-plan <digest>]` | 对此图文件复用 pkg sync 的精确版本准备流程。 |
 | `isos pkg update` | 刷新本地已安装包的可升级列表。 |
-| `isos pkg upgrade [id] [--approve-download <digest>]` | 通过包安装器安装上次更新列表选定的发行版；下载批准需要指定 ID。 |
+| `isos pkg upgrade [id] [--approve-plan <digest>]` | 通过包安装器安装上次更新列表选定的发行版；计划批准需要指定 ID。 |
 | `isos pkg init <pin> [--service <instance>] [--values <file>]` | 报告本地先决条件并验证满足条件的配置。 |
 | `isos pkg configure <pin> [--service <instance>]` | 编辑本部署中一个已安装版本的 TOML，并按原修订保存。 |
 | `isos pkg config show <pin>` | 输出该版本当前的包 TOML。 |
@@ -185,7 +185,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg uninstall <id> <version>` | 检查引用后移除精确发行版。 |
 | `isos pkg remove <id> <version>` | pkg uninstall 的别名，执行相同引用检查。 |
 
-**安装选项。** 单包安装器共享 `--version`（默认 `latest`）、`--manifest`、`--asset`、`--allow-unapproved`、`--reinstall`、可重复的 `--approve-download` 和 `--approve-plan`。请使用实际预览中的批准摘要。
+**安装选项。** 单包安装器共享 `--version`（默认 `latest`）、`--manifest`、`--asset`、`--allow-unapproved`、`--reinstall`、以及 `--approve-plan`。请使用实际预览中的批准摘要。
 
 `pkg install` 还支持按图准备、本地构建及签名 Center 安装。使用已配置的签名来源时，传入 `--center <source>` 和精确软件包引用。按图准备使用 `--graph`，可带批准摘要。显式指定 `--source` 即授权构建该检出目录。用 `--reinstall` 修复时需要精确发行版。技能、后端和服务安装器会拒绝按图准备及本地构建。版本选择、参数互斥与批准规则见[包操作指南][doc:packages]。
 

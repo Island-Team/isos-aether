@@ -67,7 +67,12 @@ describe('P07 current-run log state', () => {
     expect(validNodeFilter('/cores/isos/layers/ei_agent/groups/runtime/nodes/a')).toBe(true);
     expect(validNodeFilter('/cores/isos/layers/ei_agent/groups/runtime/nodes/a/settings')).toBe(false);
     expect(validNodeFilter('/tmp/private')).toBe(false);
-    expect(validCorrelationFilter('op_7-ok')).toBe(true);
+    const root = 'id1_0123456789abcdef0123456789abcdef';
+    expect(validCorrelationFilter(root)).toBe(true);
+    expect(validCorrelationFilter(`${root}_1_4294967295`)).toBe(true);
+    expect(validCorrelationFilter(`${root}_01`)).toBe(false);
+    expect(validCorrelationFilter(`${root}_4294967296`)).toBe(false);
+    expect(validCorrelationFilter('op_7-ok')).toBe(false);
     expect(validCorrelationFilter('with space')).toBe(false);
     expect(validCorrelationFilter('x'.repeat(65))).toBe(false);
   });

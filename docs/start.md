@@ -197,7 +197,7 @@ For browser monitoring, open `isos` before `isos launch`. Starting the deploymen
 
 Use the [GUI](#doc-start-gui) for the Workbench or the [TUI](#doc-start-tui) for terminal monitoring and controls. The CLI can manage deployments and inspect their diagnostics directly.
 
-**Operation tracking.** Copy an operation correlation ID from its diagnostic record into the current-log API or Web correlation filter. New [foundation IDs][doc:sdk.foundation] include indexed ancestry; selecting a canonical parent includes its descendant records, while legacy identities remain exact matches. Preserve the selected run and source filters. A matching trace never substitutes for the actual EOS command receipt.
+**Operation tracking.** Copy an operation correlation ID from its diagnostic record into the current-log API or Web correlation filter. [Foundation IDs][doc:sdk.foundation] include indexed ancestry. Selecting a canonical parent includes its descendant records. Preserve the selected run and source filters. A matching trace never substitutes for the actual EOS command receipt.
 
 **Logs and recovery.** Open current-run logs or use `isos logs --current`; start at the first ready or failure event. Compare status and receipts for the same run before retrying. A command timeout is uncertain, and a Stop click is pending until IsOS returns its outcome. Use `isos doctor` for local setup failures. [Log selection][doc:interfaces.server.isos.logcursors] and [Stop outcomes][doc:interfaces.server.isos.dependent-stop-contract] define the exact rules.
 

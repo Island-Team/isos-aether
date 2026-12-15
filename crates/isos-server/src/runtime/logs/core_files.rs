@@ -125,17 +125,13 @@ fn read(
       "Log node path invalid",
     ));
   }
-  if query
-    .correlation_id
-    .is_some_and(|id| id.len() > 64 || id.is_empty())
-  {
-    return Err(invalid(
+  let correlation = CorrelationFilter::new(query.correlation_id).map_err(|_| {
+    invalid(
       "log_correlation_id_invalid",
       "/query/correlation_id",
       "Log correlation ID invalid",
-    ));
-  }
-  let correlation = CorrelationFilter::new(query.correlation_id);
+    )
+  })?;
   let (run_id, known) = store.run_identity();
   let manager_id = store
     .manager_scope_id()
@@ -604,32 +600,26 @@ mod tests {
   const ROOT: &str = "id1_0123456789abcdef0123456789abcdef";
 
   #[test]
-  fn correlation_scope_matches_only_parsed_descendants_or_exact_legacy() {
+  fn correlation_scope_matches_only_canonical_ids() {
     let child = format!("{ROOT}_1");
     let descendant = format!("{child}_2");
     let tenth = format!("{ROOT}_10");
     let malformed = format!("{ROOT}_01");
     let other = "id1_ffffffffffffffffffffffffffffffff_1";
-    let scope = CorrelationFilter::new(Some(&child));
+    let scope = CorrelationFilter::new(Some(&child)).unwrap();
     assert!(scope.matches(Some(&child)));
     assert!(scope.matches(Some(&descendant)));
     for value in [ROOT, &tenth, &malformed, other, "legacy"] {
       assert!(!scope.matches(Some(value)), "{value}");
     }
     assert!(!scope.matches(None));
-    let root = CorrelationFilter::new(Some(ROOT));
+    let root = CorrelationFilter::new(Some(ROOT)).unwrap();
     assert!(root.matches(Some(ROOT)));
     assert!(root.matches(Some(&descendant)));
     assert!(!root.matches(Some(&malformed)));
     assert!(!root.matches(Some(other)));
-    let legacy = CorrelationFilter::new(Some("legacy"));
-    assert!(legacy.matches(Some("legacy")));
-    assert!(!legacy.matches(Some("legacy_1")));
-    let malformed_scope = CorrelationFilter::new(Some(&malformed));
-    assert!(malformed_scope.matches(Some(&malformed)));
-    assert!(!malformed_scope.matches(Some(&format!("{malformed}_2"))));
-    assert!(!malformed_scope.matches(Some(&descendant)));
-    assert!(CorrelationFilter::new(None).matches(None));
+    assert!(CorrelationFilter::new(Some(&malformed)).is_err());
+    assert!(CorrelationFilter::new(None).unwrap().matches(None));
   }
 
   #[test]
@@ -698,9 +688,9 @@ mod tests {
     assert_eq!(changed.path, "/query/cursor");
     let all = read_current(&store, &paths, Some(&scope), filtered(None, 10, ROOT)).unwrap();
     assert_eq!(all["lines"].as_array().unwrap().len(), 3);
-    let legacy = read_current(&store, &paths, Some(&scope), filtered(None, 10, "legacy")).unwrap();
-    assert_eq!(legacy["lines"].as_array().unwrap().len(), 1);
-    assert_eq!(legacy["lines"][0]["correlation_id"], "legacy");
+    let invalid =
+      read_current(&store, &paths, Some(&scope), filtered(None, 10, &malformed)).unwrap_err();
+    assert_eq!(invalid.code, "log_correlation_id_invalid");
   }
 
   #[test]

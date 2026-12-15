@@ -313,9 +313,6 @@ pub(crate) enum PackageCommand {
     /// Graph file; defaults to the selected deployment's bound graph.
     #[arg(long)]
     graph: Option<PathBuf>,
-    /// Asset-bound download approvals printed by a previous sync (repeatable).
-    #[arg(long)]
-    approve_download: Vec<String>,
     /// Approval digest covering the complete dependency and disk-space plan.
     #[arg(long)]
     approve_plan: Option<String>,
@@ -323,9 +320,9 @@ pub(crate) enum PackageCommand {
   /// Install catalog upgrades found by the last package update.
   Upgrade {
     id: Option<String>,
-    /// Approval digest for one exact package asset (requires ID).
+    /// Approval digest for the exact upgrade plan (requires ID).
     #[arg(long)]
-    approve_download: Option<String>,
+    approve_plan: Option<String>,
   },
   Install(InstallArgs),
   /// Inspect and prepare local prerequisites for an installed package.
@@ -463,7 +460,7 @@ pub(crate) struct InstallArgs {
   #[arg(long, conflicts_with_all = ["id", "version", "manifest", "asset", "source", "allow_source_build", "allow_unapproved", "reinstall"])]
   pub(super) graph: Option<PathBuf>,
   /// Resolve an exact pin and its dependencies using one configured, signed Center cache.
-  #[arg(long, conflicts_with_all = ["graph", "manifest", "source", "allow_source_build", "allow_unapproved", "approve_download", "reinstall"])]
+  #[arg(long, conflicts_with_all = ["graph", "manifest", "source", "allow_source_build", "allow_unapproved", "reinstall"])]
   pub(super) center: Option<String>,
   /// Install signed releases into the UUID-keyed store.
   #[arg(long, requires = "center")]
@@ -490,9 +487,6 @@ pub(crate) struct InstallArgs {
   pub(super) allow_source_build: bool,
   #[arg(long)]
   pub(super) allow_unapproved: bool,
-  /// Approval digest printed with the exact catalog asset preview (for scripts).
-  #[arg(long)]
-  pub(super) approve_download: Vec<String>,
   /// Approve the complete resolved dependency and disk-space plan.
   #[arg(long)]
   pub(super) approve_plan: Option<String>,

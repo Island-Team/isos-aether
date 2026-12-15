@@ -1993,14 +1993,20 @@ mod tests {
     let direct = selected(&eos["types"], "id", direct_type);
     let route = selected(&eos["port_routes"], "target_type", direct_type);
     let status_type = "eos.pool.status.status_snapshot@v0.2";
+    let profile_type = "eos.pool.status.robot_profile@v0.2";
+    let profile_path = "eos/left/pool/status/profile";
+    saved["robot"]["profile_node"] = json!(profile_path);
+    saved["nodes"][profile_path] = json!({"node_type":profile_type});
     let status = selected(&eos["types"], "id", status_type);
     let snapshot_route = selected(&eos["port_routes"], "target_type", execute_type);
     let step = selected(&direct["inputs"], "name", "step");
     let executable = json!({"id":execute_type,"inputs":[status["outputs"][0]],"outputs":[step]});
-    catalog["types"]
-      .as_array_mut()
-      .unwrap()
-      .extend([direct, status, executable]);
+    catalog["types"].as_array_mut().unwrap().extend([
+      direct,
+      status,
+      executable,
+      selected(&eos["types"], "id", profile_type),
+    ]);
     catalog["port_routes"] = json!([route, snapshot_route]);
     saved["nodes"]
       .as_object_mut()

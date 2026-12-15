@@ -718,14 +718,9 @@ fn active_packages(paths: &Paths) -> Result<Vec<ActivePackage>> {
         continue;
       };
       let state: serde_json::Value = serde_json::from_slice(&fs::read(entry.path())?)?;
-      let inventory = match state.get("package_inventory") {
-        Some(inventory) => inventory.clone(),
-        None => legacy_active_inventory(paths, deployment, &state)?,
-      };
-      for package in inventory
-        .as_array()
-        .context("active run package inventory missing")?
-      {
+      for package in state["package_inventory"].as_array().context(
+        "active run requires an exact package inventory; complete Stop before changing packages",
+      )? {
         let id = package["id"]
           .as_str()
           .context("active package ID missing")?;
@@ -746,34 +741,6 @@ fn active_packages(paths: &Paths) -> Result<Vec<ActivePackage>> {
   .context("active or interrupted owner run inventory unavailable")
 }
 
-fn legacy_active_inventory(
-  paths: &Paths,
-  deployment: &str,
-  state: &serde_json::Value,
-) -> Result<serde_json::Value> {
-  let revision = state["revision"]
-    .as_str()
-    .context("active run revision missing")?;
-  let root = paths.generated(deployment);
-  let selection: serde_json::Value =
-    serde_json::from_slice(&fs::read(root.join("selection.json"))?)?;
-  let generation = selection["entries"][revision]["generation"]
-    .as_str()
-    .context("active run generation missing")?;
-  let valid_hash = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
-  ensure!(
-    valid_hash(revision) && valid_hash(generation),
-    "invalid active run generation identity"
-  );
-  let mut manifest: serde_json::Value = serde_json::from_slice(&fs::read(
-    root
-      .join("v2")
-      .join(revision)
-      .join(generation)
-      .join("manifest.json"),
-  )?)?;
-  Ok(manifest["packages"].take())
-}
 pub(crate) fn ensure_active_unreferenced(
   paths: &Paths,
   slot: packages::StoreSlot<'_>,
@@ -903,7 +870,7 @@ mod tests {
     assert!(ensure_source_refresh_safe(&default, "test/node", "2.0.0").is_err());
   }
   #[test]
-  fn implicit_home_checks_running_generation_when_saved_graph_was_edited() {
+  fn implicit_home_checks_active_inventory_when_saved_graph_was_edited() {
     let (_temp, paths) = fixture();
     fs::remove_file(paths.config.join("profile.json")).unwrap();
     let package = paths.data.join("fixture-package");
@@ -924,31 +891,9 @@ mod tests {
     )
     .unwrap();
     packages::link_with_manifest(&paths, "test/node", "1.0.0", &package, None).unwrap();
-    let revision = "a".repeat(64);
-    let generation = "b".repeat(64);
     config::atomic_write(
       &paths.runtime.join("default.owner-run.json"),
-      &serde_json::to_vec(&serde_json::json!({"revision":revision})).unwrap(),
-    )
-    .unwrap();
-    let mut entries = serde_json::Map::new();
-    entries.insert(
-      revision.clone(),
-      serde_json::json!({"kind":"v2","generation":generation}),
-    );
-    config::atomic_write(
-      &paths.generated("default").join("selection.json"),
-      &serde_json::to_vec(&serde_json::json!({"entries":entries})).unwrap(),
-    )
-    .unwrap();
-    config::atomic_write(
-      &paths
-        .generated("default")
-        .join("v2")
-        .join(&revision)
-        .join(&generation)
-        .join("manifest.json"),
-      br#"{"packages":[{"id":"test/node","version":"1.0.0"}]}"#,
+      br#"{"package_inventory":[{"id":"test/node","version":"1.0.0"}]}"#,
     )
     .unwrap();
     config::atomic_write(&paths.node_graph_path("default"), b"edited draft").unwrap();
@@ -967,31 +912,9 @@ mod tests {
       &serde_json::to_vec(&profile).unwrap(),
     )
     .unwrap();
-    let revision = "a".repeat(64);
-    let generation = "b".repeat(64);
     config::atomic_write(
       &paths.runtime.join("default.owner-run.json"),
-      &serde_json::to_vec(&serde_json::json!({"revision":revision})).unwrap(),
-    )
-    .unwrap();
-    let mut entries = serde_json::Map::new();
-    entries.insert(
-      revision.clone(),
-      serde_json::json!({"kind":"v2","generation":generation}),
-    );
-    config::atomic_write(
-      &paths.generated("default").join("selection.json"),
-      &serde_json::to_vec(&serde_json::json!({"entries":entries})).unwrap(),
-    )
-    .unwrap();
-    config::atomic_write(
-      &paths
-        .generated("default")
-        .join("v2")
-        .join(&revision)
-        .join(&generation)
-        .join("manifest.json"),
-      br#"{"packages":[{"id":"test/node","version":"1.0.0"}]}"#,
+      br#"{"package_inventory":[{"id":"test/node","version":"1.0.0"}]}"#,
     )
     .unwrap();
     config::atomic_write(&paths.node_graph_path("default"), b"edited draft").unwrap();
@@ -999,7 +922,7 @@ mod tests {
     assert!(packages::ensure_local_unreferenced(&paths, "test/node", "2.0.0").is_ok());
     assert!(ensure_unreferenced(&paths, "test/node", "1.0.0").is_err());
     assert!(packages::ensure_local_unreferenced(&paths, "test/node", "1.0.0").is_err());
-    fs::write(paths.generated("default").join("selection.json"), b"broken").unwrap();
+    fs::write(paths.runtime.join("default.owner-run.json"), b"{}").unwrap();
     assert!(ensure_unreferenced(&paths, "test/node", "2.0.0").is_err());
   }
   #[test]

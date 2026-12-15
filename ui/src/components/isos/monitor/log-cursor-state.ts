@@ -92,5 +92,9 @@ export function validNodeFilter(value: string): boolean {
 }
 
 export function validCorrelationFilter(value: string): boolean {
-  return /^[A-Za-z0-9_-]{1,64}$/.test(value);
+  if (value.length > 64 || !/^id1_[0-9a-f]{32}(?:_[1-9][0-9]{0,9}){0,4}$/.test(value)) return false;
+  return value
+    .split('_')
+    .slice(2)
+    .every((index) => Number(index) <= 0xffffffff);
 }

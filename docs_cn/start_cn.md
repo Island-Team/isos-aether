@@ -197,7 +197,7 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 
 通过 [GUI](#doc-start-gui) 使用 Workbench，或通过 [TUI](#doc-start-tui) 使用终端客户端。CLI 可直接操作部署并检查诊断。
 
-**操作追踪。** 将诊断记录中的操作关联 ID 复制到当前日志 API 或 Web 的关联筛选。新的 [foundation 身份][doc:sdk.foundation] 包含索引祖先关系，选择规范父身份会包含后代记录，旧身份仍精确匹配。保留所选 Run 与来源筛选；匹配追踪永远不能替代实际 EOS 命令回执。
+**操作追踪。** 将诊断记录中的操作关联 ID 复制到当前日志 API 或 Web 的关联筛选。[Foundation 身份][doc:sdk.foundation] 包含索引祖先关系，选择规范父身份会包含后代记录。保留所选 Run 与来源筛选；匹配追踪永远不能替代实际 EOS 命令回执。
 
 **日志与恢复。** 打开当前运行日志或使用 `isos logs --current`，从首次就绪或失败事件开始。重试前对照同一运行的状态和回执。命令超时表示结果不确定；Stop 点击需等待 IsOS 返回结果。使用 `isos doctor` 排查本地准备失败。[日志选择][doc:interfaces.server.isos.logcursors]及 [Stop 结果][doc:interfaces.server.isos.dependent-stop-contract]定义精确规则。
 

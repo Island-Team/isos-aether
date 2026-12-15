@@ -822,17 +822,14 @@ pub(super) fn read_current(
       400,
     ));
   }
-  if let Some(id) = query.correlation_id
-    && !token_valid(id, 64)
-  {
-    return Err(CurrentError::new(
+  let correlation = CorrelationFilter::new(query.correlation_id).map_err(|_| {
+    CurrentError::new(
       "log_correlation_id_invalid",
       "/query/correlation_id",
       "Log correlation ID invalid",
       400,
-    ));
-  }
-  let correlation = CorrelationFilter::new(query.correlation_id);
+    )
+  })?;
   let filters = filter_hash(
     query.source,
     query.level,

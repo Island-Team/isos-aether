@@ -260,8 +260,7 @@ mod tests {
     assert_eq!(
       nodes["ei/mission/command/execute"]["inputs"],
       json!({
-        "snapshot":{"node":"eos/primary/pool/status/status","output":"snapshot"},
-        "next":{"node":"ei/mission/plan/plan","output":"next"}
+        "snapshot":{"node":"eos/primary/pool/status/status","output":"snapshot"}
       })
     );
     assert_eq!(
