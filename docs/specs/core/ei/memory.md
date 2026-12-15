@@ -2,9 +2,17 @@
 
 [中文][doc:design.ei.mission.memory:zh] | [Context, inference and mission execution][doc:design.ei] > Memory and recall
 
-Mission memory makes working, episodic, and reference records available for recall. Consolidation persists admitted evidence, and an operator review records a judgment about a past result.
+## Graph context journal
 
-**Runtime scope.** These are reusable library APIs. The graph owner does not start the retired pipeline or automatically wire its model, memory, queue or operation services. Explicit callers own construction and cleanup.
+[Memory][doc:node.ei-mission.memory] owns the journal and the live Mission file. The manager creates an empty `config/mission.md` when the selected EI graph first needs it and preserves an existing file. Memory reads exact UTF-8 bytes up to 1 MiB. A model edit carries the digest of its source version. EI serializes competing writers, checks the current file and publishes the replacement atomically. A concurrent change resumes context with a diagnostic so the model can work from the new contents.
+
+The deployment's EI data directory contains `mission/<deployment>/context.sqlite3`. The journal appends accepted context, plan, cell, step-result and task-outcome events in commit order. Finished task bodies are compressed with zlib and have a compact summary. For model requests, Memory builds a byte-bounded recent projection in order, using the summaries and marking omitted bodies. Context may further omit records to fit the carrier or model budget. The stored events stay available independently of those per-turn budgets. Context records include selected observations and optional image references, while image bytes remain on the inference path.
+
+Stop closes the SQLite journal. The latest live goal and retained history are available on the next Run. Plan and execution session state start afresh. [Context assembly][doc:design.ei.cognition.context]
+
+## Reusable memory services
+
+The remaining memory stores and consolidation algorithms describe direct EI library use.
 
 <a id="contents"></a>
 

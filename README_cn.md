@@ -165,7 +165,7 @@ isos pkg install island/mujoco-sim
 
 **EOS 反射：** 通过软件节点和受代理的 Rust 技能将观测转为有界动作决策。参阅 EOS 内置节点概览。
 
-> **说明：** 内置 Mission 规划器缺少已验证模型包接线，拒绝图选择。自定义行为仍须具备已准入路由及 Stop 处理。
+MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。Launch 前可在 `config/mission.md` 设置实时目标，并配置所选模型和仿真服务。
 
 ### 理解与扩展
 

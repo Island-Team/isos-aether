@@ -1,182 +1,36 @@
-# 决策
-
-[English][doc:node.ei-mission.decision:en] | [EI Mission][doc:nodes.ei.mission] | [`planner`](../../../../../ei/node/mission/decision/planner.py)、[System 2](../../../../../ei/node/mission/decision/system2.py)、[History](../../../../../ei/node/mission/decision/history.py)
-
-Mission System 2 和 History 保留已完成的模型回复，供后续请求使用。内置规划器声明由模型支持的规划路径，并要求已验证的模型包接线。
+# Mission 决策
 
 <a id="mission_decision_cn"></a><a id="mission_decision_cn--cognition--decision"></a><a id="mission--decision"></a><a id="mission_decision_cn--planner"></a><a id="planner"></a><a id="mission_decision_cn--eimissiondecisionplannerv02"></a><a id="eimissiondecisionplannerv02"></a><a id="doc-nodes-ei-mission-eimissiondecisionplannerv02"></a>
 
-## 端口
+[English][doc:node.ei-mission.decision:en] | [EI Mission][doc:nodes.ei.mission] > Mission 决策 | [声明](../../../../../ei/node/mission/decision/mission.py)
 
-节点声明进程内事件。将 System 2 的状态输出连接至 History。规划器端口声明受可用性限制的接口。
+`ei.mission.decision.mission@v0.2` 对当前轮次求值一份 Python 源码回复。回复来自配置的模型，并遵循 [Mission Python 执行契约][doc:design.ei.mission.decision]。
 
-**`result`**（`system2`），输入，必需连接，`model_result@v0.2`\
-接收当前运行的已完成回复。
+| 端口 | 方向 | 数据类型 | 用途 |
+| --- | --- | --- | --- |
+| `turn` | 输入，单一来源 | `mission_event@v0.1` | 接收 Environment 提供的请求标识和有大小预算的上下文。 |
+| `result` | 输入，单一来源 | `model_result@v0.2` | 接收匹配 Run、修订和请求的模型终态结果。 |
+| `cell` | 输出 | `mission_event@v0.1` | 向 Plan 发送拟议编辑、有序输出值和错误。 |
+| `speech` | 输出，Unix 套接字 | `text_message@v0.1` | 将 Chat 轮次的字符串输出拼接后发送到所选 EOS Speak 输入，遵守载荷预算。 |
 
-**`state`**（`history`），输入，必需连接，`text_message@v0.1`\
-接收 System 2 带来源归属的状态。
+Mission 声明 `mission_python_v1` 与 `applied_robot_profile_v1` 归属方依赖。所选已应用配置档提供生成的控制函数名。运行时等待匹配当前 `turn` 的终态结果，并忽略无关结果。未完整结束的推理产生错误结果，编辑列表为空。
 
-**`selected`**（`planner`），输入，可选连接，`selected_mission@v0.2`\
-声明来自队列的已选任务。
+使用 `set_task(id, text)` 新建任务或更新描述并将它设为当前任务，用 `append_step(task_id, step_id, *actions)` 新增步骤，用 `replace_step(task_id, step_id, *actions)` 或 `remove_step(task_id, step_id)` 修改待执行步骤，并在步骤结束后调用 `finish_task(task_id, result)`。硬件参考提供动作构造函数，例如已应用图选择的夹爪函数。`replace_mission(markdown)` 请求 [Memory][doc:node.ei-mission.memory] 按模型所见版本替换实时文件的完整内容。
 
-**`snapshot`**（`planner`），输入，可选连接，`context_snapshot@v0.2`\
-声明由构建器提供的上下文。
+单元可以保持计划内容并产生多个输出值。
 
-**`state`**（`system2`），输出，可选连接，`text_message@v0.1`\
-在文本字段中发布 JSON 编码的历史记录及拟议命令。
-
-**`state`**（`history`），输出，可选连接，`text_message@v0.1`\
-发布保留历史及最新命令供检查。
-
-**`proposal`**（`planner`），输出，可选连接，`primitive_proposal@v0.2`\
-声明类型化原语提案。
-
-**`plan_state`**（`planner`），输出，可选连接，`plan_state@v0.2`\
-声明计划状态更新。
-
-## 类型
-
-链接中的契约定义 JSON 序列化。示例用 protobuf 文本记法展示对应字段。
-
-**`result`**（`system2`），`model_result@v0.2`。[共享 Cognition 数据类型契约][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "Ready."
-finish_reason: "stop"
+```python
+def main():
+    display(context["plan"])
+    print("已检查当前计划。")
+    return {"reviewed": True}
 ```
 
-**`state`**（`history`），`text_message@v0.1`。[共享 Cognition 数据类型契约][doc:types.cognition]
+语法和运行时异常返回有大小限制的诊断，能定位时包含源码行。已产生的输出保留，单元的拟议编辑被丢弃。Stop 取消进程并隔离其输出。
 
-```textproto
-message_id: "request-1"
-source_id: "ei/mission/decision/system2"
-source_time: "2026-12-15T09:00:00+08:00"
-sequence: 1
-text: "{\"history\":[{\"request_id\":\"request-1\",\"message\":\"Ready.\"}],\"current_commands\":[]}"
-```
+## 设置
 
-**`selected`**（`planner`），`selected_mission@v0.2`。[载荷目录](../../../../../contract/foundation/schemas/node/payloads.json)
+**`ei.mission.decision.mission@v0.2`**
 
-```textproto
-mission_id: "mission-1"
-text: "Observe the workspace."
-priority: 0
-```
-
-**`snapshot`**（`planner`），`context_snapshot@v0.2`。[载荷目录](../../../../../contract/foundation/schemas/node/payloads.json)
-
-```textproto
-context_id: "request-1"
-```
-
-**`state`**（`system2`），`text_message@v0.1`。[共享 Cognition 数据类型契约][doc:types.cognition]
-
-```textproto
-message_id: "request-1"
-source_id: "ei/mission/decision/system2"
-source_time: "2026-12-15T09:00:00+08:00"
-sequence: 1
-text: "{\"history\":[{\"request_id\":\"request-1\",\"message\":\"Ready.\"}],\"current_commands\":[]}"
-```
-
-**`state`**（`history`），`text_message@v0.1`。[共享 Cognition 数据类型契约][doc:types.cognition]
-
-```textproto
-message_id: "request-1"
-source_id: "ei/mission/decision/system2"
-source_time: "2026-12-15T09:00:00+08:00"
-sequence: 1
-text: "{\"history\":[{\"request_id\":\"request-1\",\"message\":\"Ready.\"}],\"current_commands\":[]}"
-```
-
-**`proposal`**（`planner`），`primitive_proposal@v0.2`。[载荷目录](../../../../../contract/foundation/schemas/node/payloads.json)
-
-```textproto
-backend: "mock"
-device: "arm"
-primitive: "observe"
-version: "1"
-target_id: "arm"
-arguments {
-
-}
-expires_at: "2026-12-15T09:00:01+08:00"
-```
-
-**`plan_state`**（`planner`），`plan_state@v0.2`。[载荷目录](../../../../../contract/foundation/schemas/node/payloads.json)
-
-```textproto
-state: "abstained"
-```
-
-## 限制与安全
-
-### ei.mission.decision.system2@v0.2
-
-[System 2](../../../../../ei/node/mission/decision/system2.py) 接收同一模型在当前 Run 和修订下完成的回复，跳过空闲观测。每次在 `state` 上发布一个 JSON 文本，`history` 仅包含本次请求 ID 和最多 512 个字符的回复。`current_commands` 包含本次提议的动作，纯文本回复对应空列表。若超过 16,384 个字符，动作仅保留控制 ID。[Bridge Execute][doc:nodes.ei.bridge.command] 独立检查并提交命令。Stop 后停止接收结果。
-
-### ei.mission.decision.history@v0.2
-
-将 System 2 的 `state` 连接到 [History](../../../../../ei/node/mission/decision/history.py) 的 `state` 输入。History 跳过仍在历史中的重复请求 ID，默认保留最近八条回复。`current_commands` 只包含最新回复提议的动作。为满足文本上限，节点从最早的历史开始裁剪。
-
-启动时，EI 沿输入连线回溯到 [Environment][doc:nodes.ei.cognition.context]，定位本次 Run 的共享存储（`system2_state_v1`）。上游路径缺失或不唯一时无法启动。History 将完整消息写入该存储，并在 `state` 上发布相同的消息以便检查。Stop 清空本地历史。
-
-### ei.mission.decision.planner@v0.2
-
-**可用性：** 图选择以 `missing_model_package` 拒绝，未提供已验证模型包接线。直接调用无模型时输出 abstained / missing_model，不产生运动。
-
-简要模式：`context_snapshot@v0.2`, `primitive_proposal@v0.2`, `selected_mission@v0.2` 当前只要求 JSON object，`json_v1` / `application/json`，上限 65,536 字节。
-
-Stop 关闭输入；直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
-
-### 设置
-
-**`ei.mission.decision.system2@v0.2`**
-
-<!-- ei-node:ei.mission.decision.system2@v0.2:settings:start -->
-
-| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
-| --- | --- | --- | --- | --- |
-| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-
-<!-- ei-node:ei.mission.decision.system2@v0.2:settings:end -->
-
-**`ei.mission.decision.history@v0.2`**
-
-<!-- ei-node:ei.mission.decision.history@v0.2:settings:start -->
-
-| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
-| --- | --- | --- | --- | --- |
-| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-| `retained_results` | integer | `8` | false | 1..16 |
-
-<!-- ei-node:ei.mission.decision.history@v0.2:settings:end -->
-
-**`ei.mission.decision.planner@v0.2`**
-
-<!-- ei-node:ei.mission.decision.planner@v0.2:settings:start -->
-
-| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
-| --- | --- | --- | --- | --- |
-| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-
-<!-- ei-node:ei.mission.decision.planner@v0.2:settings:end -->
-
-## 链接与验证
-
-通过 [EI 直接调用 SDK][doc:sdk.ei.worker.direct-stage-calls] 核对所有者调用的准入与校验。
-
-<!-- doc-links:start -->
-[doc:node.ei-mission.decision:en]: <../../../../../docs/specs/node/ei/mission/decision.md>
-[doc:nodes.ei.bridge.command]: <command_cn.md>
-[doc:nodes.ei.cognition.context]: <../cognition/context_cn.md>
-[doc:nodes.ei.mission]: <../mission_cn.md>
-[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
-[doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>
-[doc:types.cognition]: <../../../../api/type/cognition_cn.md>
-<!-- doc-links:end -->
+<!-- ei-node:ei.mission.decision.mission@v0.2:settings:start -->
+<!-- ei-node:ei.mission.decision.mission@v0.2:settings:end -->

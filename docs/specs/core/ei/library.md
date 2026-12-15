@@ -520,7 +520,7 @@ Built-ins now use unified descriptor discovery and lazy factories; reusable tran
 
 <a id="direct-memory"></a><a id="doc-sdk-ei-library-direct-call-memory"></a><a id="direct-call-memory"></a><a id="memory-memory-reference-payload-and-behavior"></a><a id="memory-reference-payload-and-behavior"></a><a id="memory-memoryreferencev02-schema"></a><a id="memory_referencev02-schema"></a><a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
 
-[Direct-call memory][doc:node.ei-mission.memory]
+[Memory libraries][doc:sdk.ei.library.memory-stores-recall]
 
 ## Configuration reference
 

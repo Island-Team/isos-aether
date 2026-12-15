@@ -2,9 +2,15 @@
 
 [中文][doc:design.ei.mission.missions:zh] | [Context, inference and mission execution][doc:design.ei] > Mission scheduling and lifecycle
 
-Mission tracks admitted work from queueing through execution. The queue orders pending work, the decision loop selects one Mission at a time, and the work session retains its goal, Plan, and Turn state.
+## Graph Plan lifecycle
 
-**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+[Plan][doc:node.ei-mission.queue] stores the current task list for one Run. It copies the list before applying each ordered batch of Python edits. If an edit violates the current step state or the resulting list cannot fit the Mission carrier, the node keeps the prior list and publishes an error. Task and step counts are governed by the available data and execution capacities.
+
+The first task owns the active step. A cell selects a task through `set_task`, which moves that task to the front. Plan releases its first pending step after a successful cell when execution feedback is configured. Plan accepts the matching result into its feedback input, and a 20 Hz timer settles that step independently of the callback. The result advances Environment to a new model turn. Python can then edit pending steps, finish the task or release another step through a successful cell. In-flight steps remain owned by Execute and the EOS Dispatcher during Stop.
+
+## Reusable Mission scheduling services
+
+The remaining queue, planner and working-session APIs describe direct EI library use. Their priorities, work templates, preemption and budgets apply to callers of those APIs.
 
 <a id="contents"></a>
 

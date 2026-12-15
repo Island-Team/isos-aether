@@ -33,7 +33,7 @@ The [architecture][doc:system.overview.ei] defines system boundaries, [first use
 
 ## MuJoCo graph
 
-[Observations and Environment][doc:nodes.ei.cognition.context] assemble the model input from the pools and operator text. One model result reaches two consumers. [Mission][doc:node.ei-mission.decision] records the reply, history and current commands. [Bridge][doc:nodes.ei.bridge.command] parses the result and handles speech and execution independently. See the [graph and data flow][doc:design.isos.robot] for the EOS boundary.
+[Observations and Environment][doc:nodes.ei.cognition.context] combine the EOS pools, Memory and operator text for model inference. [Mission][doc:nodes.ei.mission] executes the model’s Python cell, applies plan edits and submits the selected step through Execute. EOS Dispatcher admits commands. System Transfer forwards current records to Memory for the next turn. [Graph and data flow][doc:design.isos.robot]
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context.md>

@@ -94,6 +94,15 @@ Stop 封锁本次运行的读取与事件投递。
 
 对照实现核对快照关联字段，并核对工作台接收端。[IsOS 模型][doc:node.isos-ui.model]
 
+## Mission 上下文 Pin
+
+`ei.system.transfer.pin@v0.2` 将当前 `mission_event@v0.1` 记录转发给 [Memory][doc:node.ei-mission.memory]。将 Environment、Plan 和 Execute 的 `current` 输出连接到 Pin 的进程内 `current` 输入。Pin 从 `current` 输出原样发布每条记录。持久历史由 Memory 维护。Workbench 使用其[穿越引脚][doc:node.isos-system.transfer]显示跨平面连接。Stop 关闭 Pin 的转发路径。
+
+**`ei.system.transfer.pin@v0.2`**
+
+<!-- ei-node:ei.system.transfer.pin@v0.2:settings:start -->
+<!-- ei-node:ei.system.transfer.pin@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.input]: <transfer/trigger_cn.md>
 [doc:node.ei-system.transfer:en]: <../../../../../docs/specs/node/ei/system/transfer.md>

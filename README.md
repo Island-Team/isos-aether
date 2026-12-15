@@ -165,7 +165,7 @@ For a new device, implement an EOS adapter with explicit units, limits and Stop 
 
 **EOS reflexes:** Turn observations into bounded action decisions with software nodes and brokered Rust skills. See the EOS built-in node overview.
 
-> **Note:** The built-in Mission planner lacks verified model-package wiring and rejects graph selection. Custom behavior still requires admitted routes and Stop handling.
+The MuJoCo graph runs [Mission][doc:nodes.ei.mission] once Memory and observations are ready. Set the live goal in `config/mission.md` and configure the selected model and simulator before Launch.
 
 ### Understand and extend
 

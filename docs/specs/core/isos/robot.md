@@ -14,34 +14,31 @@ The [applied robot hardware profile][doc:design.isos.robot-profile] specifies a 
 
 ```mermaid
 flowchart LR
-    Hardware[Robot status] --> Ingest[Pool ingest]
-    Agent[Agent cameras] --> ImageIngest[Vision ingest]
-    Status[Status pool] --> Observations
-    Vision[Vision pool] --> Observations
-    Observations -->|snapshot and optional image| Environment
-    Sender[UI speak_text] -->|hear_text| Environment
-    Environment -->|request or observation and image| Llama
-    Llama -->|result| System2[System 2]
-    System2 -->|state| History
-    Llama -->|speech| Speak[EOS speech]
-    Speak -->|speak_text| Listener[UI hear_text]
-    Llama -->|result and info| Transfer[Model transfer]
-    Transfer --> Monitor[Model monitor]
-    Llama -->|decision| Execute
-    Status -->|snapshot| Execute
-    Execute -->|step| Dispatcher
-    Dispatcher --> Actuators[Robot controls]
-    Free[Free camera] --> View[EOS vision]
-    View --> UI[Vision canvas]
+  Pools[EOS pools] --> Context[Observations and Environment]
+  Chat[Workbench Chat] --> Context
+  Context --> Llama
+  Context -->|turn| Mission
+  Llama -->|result| Mission
+  Llama --> Monitor[Model Monitor]
+  Mission -->|cell| Plan
+  Mission -->|speech| Speak[EOS Speak]
+  Plan -->|next| Execute
+  Execute -->|step| Dispatcher[EOS Dispatcher]
+  Context --> Pin
+  Plan --> Pin
+  Execute --> Pin
+  Execute -->|result| Plan
+  Pin --> Memory
+  Memory -->|context| Context
 ```
 
-Ingest ends the capture chain. Status and vision pools start the read chain. [Observations and Environment][doc:nodes.ei.cognition.context] separate pool access from prompt assembly. Monitor discovers the two [text nodes][doc:node.isos-ui.text] as one chat panel. [Mission][doc:node.ei-mission.decision] records model replies and proposed commands. Llama sends result and info to the [model transfer][doc:node.ei-system.transfer], text to [EOS Speak][doc:node.ei-bridge.output], and structured goal plans to [Execute][doc:nodes.ei.bridge.command].
+Ingest completes the capture path. Status and vision pools supply the observation path. [Environment][doc:nodes.ei.cognition.context] combines those observations with Memory and queued operator text. Llama publishes its `result` to Mission and Model Monitor. Mission runs the cell, Plan applies edits, and [Execute][doc:nodes.ei.bridge.command] checks and submits the selected step to EOS Dispatcher. Mission sends eligible Chat strings to [EOS Speak][doc:node.ei-bridge.output].
 
-The graph connects `Execute.step` to `Dispatcher.step`. Execute reads the correlated `step_receipt` through the same EOS owner. The Dispatcher checks the whole step and reserves its disjoint actions durably before submitting them. Each actuator receives its typed payload only through the selected Dispatcher part. The model context renders the active plan and step with a short history of accepted goals. [Mission][doc:nodes.ei.mission]
+The graph connects `Execute.step` to `Dispatcher.step`. Execute reads the correlated `step_receipt` through the same EOS owner. The Dispatcher verifies the complete step and reserves its disjoint actions durably before submitting them. [Mission][doc:nodes.ei.mission] owns the task, step and action hierarchy.
 
 Each hardware status source and agent camera has an explicit existing `eos.pool.ingest.writer@v0.2` node. Its `data` input derives the producer descriptor, and the destination pool binds the same-typed `data` output. This output identifies publication into the resource; no downstream forwarding process is required. Source timestamps, receive age and exact payloads survive ingestion. Collection, freshness, budgets and Stop fences remain existing pool mechanisms; robot-specific logic does not move into Core.
 
-The Run-local `system2_state_v1` store scopes conversation history, execution status and frozen request evidence to one Environment instance. These records do not create graph edges back to Context. Hardware controllers maintain simulation cadence.
+System Transfer Pin forwards current records into [Memory][doc:node.ei-mission.memory]. Memory feeds the next turn’s context. Hardware controllers maintain simulation cadence.
 
 ## Robot discovery and control meaning
 
@@ -77,7 +74,7 @@ Environment queues text in arrival order. Each explicit request freezes its goal
 
 ## Execution and failure
 
-Observation begins at Launch. Read-only observations cannot authorize movement. Execute requires a matching explicit request, checks the complete plan against frozen evidence and checks live state before each command. It rejects a plan while busy or blocked. A Dispatcher receipt establishes the command outcome. Verifying the intended effect requires separate observations.
+Launch starts observation. A Mission turn can begin when Memory and fresh observations are available. Execute checks the complete selected step against the profile and live state before submitting it. The Dispatcher receipt reports command outcome. Fresh observations provide evidence of physical effects.
 
 Stop cancels pending inference and prevents new submissions. Hardware motion must neutralize or expire under its admitted bounded controller contract; deployment Stop remains the authoritative complete physical-stop operation. A lost command reply is an uncertain outcome, not permission to replay a movement. An optional sensor missing at discovery should not disable unrelated parts. A shared hardware service fault may still invalidate all dependent parts under current owner health rules; partial snapshots do not weaken EOS global health admission.
 

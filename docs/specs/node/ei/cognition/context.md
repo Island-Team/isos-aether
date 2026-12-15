@@ -58,6 +58,15 @@ Renders the part status while preserving source metadata.
 **`request`** on `compiler`, output, optional connection, `model_request@v0.2`\
 Publishes the compiled system and user messages.
 
+**`memory`** on `environment`, optional queued feedback input, `mission_event@v0.1`\
+Receives recent Memory context and the resume identity.
+
+**`turn`** on `environment`, output, `mission_event@v0.1`\
+Arms Mission with the request identity and current turn context.
+
+**`current`** on `environment`, output, `mission_event@v0.1`\
+Sends the turn's selected observations, operator text and optional image reference to System Transfer Pin.
+
 ## Types
 
 The linked contracts own JSON serialization. The examples use protobuf text notation for the corresponding fields.
@@ -265,9 +274,7 @@ Stop cancels observation polling, closes admission and fences publication. Node 
 
 ### ei.cognition.context.environment@v0.2
 
-[Environment](../../../../../ei/node/cognition/context/environment.py) uses the [Markdown arrangement][doc:design.ei.cognition.context] loaded once at Run initialization. Connect both observation ports to the same Observations instance, omitting the image link for text-only inference. Each fresh snapshot advances one pending message from [UI Speak text][doc:node.isos-ui.text] in arrival order. The optional JPEG is published first and its sample and digest identify it in the model input. Without pending text, a change to the snapshot, image sample or Mission state produces a read-only `observation`.
-
-For an explicit `hear_text` string, Environment validates the sender and event identifiers and assigns a request ID, then freezes the goal and snapshot before publishing `request`. The Run-local `system2_state_v1` store supplies the current plan and step, execution status and recent operator goals for [model context][doc:design.ei.cognition.context]. Only explicit requests retain evidence for [Bridge Execute][doc:nodes.ei.bridge.command]. All three outputs feed inference. No start signal or model result is required. Stop clears pending text and image state.
+[Environment](../../../../../ei/node/cognition/context/environment.py) uses the [applied Markdown arrangement][doc:design.ei.cognition.context]. Connect both observation ports to the same Observations instance, omitting the image link for text-only inference. With `memory` connected, Environment waits for Memory and a usable snapshot, then publishes `turn` and the corresponding model `request`. It advances when feedback carries a new resume identity and an observation batch arrives. Operator text is queued in arrival order. Without Mission feedback, current observation changes can produce a read-only `observation`. Images are published separately from model text and retain their source sample and digest. Stop closes publication and clears pending values.
 
 ### ei.cognition.context.part@v0.2
 

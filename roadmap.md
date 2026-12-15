@@ -25,22 +25,9 @@ Record each port independently for the active run using elapsed monotonic time a
 3. Coordinate the manager, owner SDKs, graph validators and Workbench. Remove redundant controls, surface actual scheduling settings with their provenance, and show observed rates in Monitor. Update the shared contracts and affected bilingual group references alongside the code.
 4. Verify that a graph with no port frequency declarations passes Check, Apply and Launch. Confirm that the runtime measures an event-driven publisher and a multi-source subscriber independently, and that measurements reset for the next run. Verify fan-out and Stop. Include a burst with a slow consumer, a node-generated rate warning or error, an oversized value at a retained boundary, and invalid service or action routing. Verify a legacy saved graph and an exact installed package pin. Check bounded backpressure, failure diagnostics and rejection of stale delivery after confirmed Stop.
 
-## Mission step execution limits under review
+## Mission qualification
 
-Mission is the general-purpose container and currently projects as an empty object. Each operator goal owns one plan. A plan orders steps. A step groups one or more actions, with one action per robot part and pairwise-disjoint part sets. The current action selects one named hardware part. The EOS Dispatcher owns release and the EI Execute node waits for the correlated step outcome before advancing.
-
-| Boundary | Current limit |
-| --- | --- |
-| Model decision | 16,000 UTF-8 bytes, observation up to 2,048 characters, reply up to 1,024 characters and up to eight evidence predicates per action. |
-| Plan and step | Up to 16 ordered steps and 16 total actions per plan. A step contains 1–16 actions and targets one Dispatcher in one EOS instance. A plan with effect verification disabled is limited to one step. |
-| Run and graph | Exact run and applied revision, registered route, selected Dispatcher and exact hardware binding. Each actuator command input is below its owning Dispatcher. The same hardware node cannot appear twice in a step. |
-| Request and broker | The step and receipt each have a 32,768-byte encoded bound. The selected Dispatcher's `max_command_bytes` can bound the entire request more tightly. One step runs at a time. Step and action IDs are correlated and each action consumes one durable command slot, up to 4,096 per Dispatcher run. Conflicting reuse and mixed old/new reservations reject. |
-| Hardware and time | Keep the selected datatype, target, frames, units, motion bounds, freshness, deadlines, admission fence and Stop proof. An active movement lease reserves its part. Where an omitted hold lease uses a device default, the Dispatcher reserves the declared maximum. |
-| Feedback | Execute defaults to effect verification using one fresh snapshot for the completed step. Defaults are 5 s for observation and effect waits, 90 s for feedback, 50 ms polling, 5,000 ms snapshot age and a 1,000 ms explicit lease limit. Partial or uncertain release inhibits further motion. |
-| Speech | EOS Speak retains 16 messages by default, configurable from 1 to 32, with a 128 KiB encoded transcript budget. Reads require the exact node, run and revision. |
-| Context | Expose current plan and step status and the latest 16 accepted goals, with goal and optional reply previews capped at 512 characters each. Keep the model-facing view free of raw action payloads and the detailed receipt ledger. |
-
-The Dispatcher reserves all actions durably before submitting the disjoint parts together. Adapter callbacks can still serialize within a shared worker. The step is neither an atomic physical transaction nor a synchronized controller start. A rejection before reservation releases zero actions. If release succeeds for only part of a step, retain the individual outcomes and require Stop recovery. Port frequency remains runtime telemetry.
+The [Mission graph](docs/specs/node/ei/mission.md) owns current task and step behavior. The remaining qualification covers repeatable model turns against the exact installed simulator and model combination, including multi-part step outcomes, correction after a Python error, retained Memory after restart, and confirmed Stop. Record observed outcomes at the Dispatcher boundary and keep local model and device evidence with the run.
 
 ## Applied robot hardware profile
 

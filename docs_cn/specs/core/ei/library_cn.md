@@ -508,7 +508,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 <a id="direct-memory"></a><a id="doc-sdk-ei-library-direct-call-memory"></a><a id="直接调用记忆"></a><a id="memory-记忆引用载荷与行为"></a><a id="记忆引用载荷与行为"></a><a id="memory-memoryreferencev02-结构"></a><a id="memory_referencev02-结构"></a><a id="memory-调用载体与时序"></a><a id="调用载体与时序-2"></a>
 
-[直接调用记忆][doc:node.ei-mission.memory]
+[记忆库][doc:sdk.ei.library.memory-stores-recall]
 
 ## 配置参考
 

@@ -4,38 +4,19 @@
 
 Cognition 将已准入的观测、Mission 状态和保留的证据组合为各模型通道的有界上下文。运行时发布上下文，构建器生成消息，排序服务跟踪各部分的变更。
 
-**运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
-
 ## Environment 配置
 
-[Observations 和 Environment 节点][doc:nodes.ei.cognition.context] 使用图中指定的池来源。EI owner 沿已配置的上游连线将本次 Run 的 `system2_state_v1` 存储绑定到单个 Environment 实例。组装时，Environment 一次读取当前 Mission 投影和近期目标。Mission 通过所有者依赖更新存储，图中无需向 Context 添加反馈连线。
+[Observations 与 Environment 节点][doc:nodes.ei.cognition.context] 读取图所选的 EOS 池。Environment 将当前已准入的观测与排队反馈端口 `memory` 提供的一份投影组合。在 Mission 图中，它等待 Memory 与首份可用观测，然后发出一个模型请求及对应的 Mission 轮次。收到新的恢复标识与下一份观测后才开始新轮次。操作员消息按到达顺序排队，在下一可用轮次使用。
 
-节点检查中的 `owner_dependency_v1:system2_state_v1` 标明共享状态依赖，不授予执行权限。每个 Environment 同时只允许一个显式请求占用模型，直到推理完成。存储保留最近两份可供 Execute 一次性读取的请求证据。目标历史按接纳顺序最多保留 16 条，每条包含目标 ID、最新状态，以及操作员目标和相应模型回复各自的前 512 个字符。Stop 清空这些数据。
+Environment 的 `current` 输出包含本轮选用的上下文，可带图像引用。[System Transfer Pin][doc:node.ei-system.transfer] 将记录转发给 [Memory][doc:node.ei-mission.memory]。图像字节沿图像连线送入所选模型。此边界只记录选中的上下文和图像引用。
 
-在选定的 EI 配置目录编辑 [prompt.md](../../../../config/prompt.md)。Apply 保存文件的原始 UTF-8 字节（最多 1 MiB）。每次 Run 初始化时，EI owner 仅读取一次已应用的文件，校验后将不可变的 Environment 模板共享给内置节点。区块无效或缺失会阻止启动。修改后重新 Apply 并启动才会生效。
+Apply 记录 [prompt.md](../../../../config/prompt.md) 的精确字节，上限为 1 MiB。Run 初始化时，EI 归属方验证并加载不可变的 Environment 模板。提示变更后重新 Apply 和 Launch。实时 Mission Markdown 由 Memory 独立读取。
 
-`Environment` 区段定义 System 2 模型输入。显式文本请求的第一条系统消息按文档顺序组合 `Task`、`Verify` 和 `Limits`。没有待处理文本时，`Observe` 要求仅做简短描述，不发出命令。`history` 包含预留的空 `mission`、最近的 `current_plan` 和 `current_step`、可用的命令完成和验证状态，以及有界的 `goal_history`。步骤列出动作标识、对应部件及可用的执行器投递结果。原始命令载荷和详细执行记录留在所属证据与执行状态中。执行开始前计划和步骤均为 null；已结束的步骤保留到下一计划替换它。即使硬件快照未变化，Mission 投影的变化也可刷新观测请求。
+Mission 轮次的首条系统消息组合 `Task`、`Verify` 和 `Limits`。没有 Mission 反馈的 Environment 图可通过 `Observe` 请求只读的图像辅助观测。其余消息按照配置顺序插入已应用的硬件参考、排队的操作员目标、Memory 视图及当前观测。快照与图像保留各自标识。模型节点依据配置的上下文窗口与输出预留检查请求预算。
 
-模型可查看当前步骤及其部件，并根据近期目标进行后续对话。
+## 可复用的 Context 服务
 
-```text
-mission={}
-current_plan={id="goal-4",step_count=2,completed_steps=0}
-current_step={index=1,id="first",actions=[{action_id="action-1",control_id="lift",part_port="body"}]}
-execution={request_id="goal-4",state="executing"}
-goal_history=[{goal_id="goal-4",goal="Raise the lift",status="executing"}]
-```
-
-`Messages` 列表决定后续记录的顺序。稳定的能力信息放在首位，高频观测放在末尾，中间两项可以互换。每个键必须且只能出现一次。owner 按原样传入完整记录，记录内的文本无法添加模板槽位。
-
-```markdown
-### Messages
-
-- {capabilities}
-- {goal}
-- {history}
-- {observations}
-```
+下列模型通道配置和组装算法适用于直接调用的库。图中的 Environment 使用上述配置和数据流。
 
 ## 消息形状与预算
 

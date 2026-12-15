@@ -10,14 +10,14 @@ flowchart LR
     Observations --> Environment
     Goal[操作员文本] --> Environment
     Environment --> Llama
-    Llama -->|speech| Speak[EOS Speak]
+    Mission -->|speech| Speak[EOS Speak]
     Llama --> Transfer[模型转接]
     Llama --> Mission
 ```
 
 在 `demo-mujoco` 中，Observations 将机器人快照和可选图像交给 Environment。Environment 将其与排队的操作员文本组合，并向 Llama 发送任务请求。在显式上下文链路中，Part 分别生成各部件的状态片段，Compiler 在收到触发后将片段与目标组装为请求。[上下文][doc:nodes.ei.cognition.context]
 
-Llama 向 EOS Speak 发布文本，为模型转接发布结果及配套信息，并在回复包含符合条件的计划时向 Mission Execute 发布决策。Mission 也可记录已完成的回复。需要通过独立节点分发结果和决策的图可使用 Parse。[模型][doc:nodes.ei.cognition.model]、[对话输出][doc:node.ei-bridge.output]、[模型转接][doc:node.ei-system.transfer]、[Mission][doc:nodes.ei.mission]
+Llama 将结果发布给 [Mission][doc:nodes.ei.mission]，并将结果与配套信息发布给[模型转接][doc:node.ei-system.transfer]。Mission 可将对话字符串发布到 [EOS Speak][doc:node.ei-bridge.output]。显式语义动作链使用 [Translator][doc:node.ei-cognition.output]。[模型][doc:nodes.ei.cognition.model]
 
 机械臂状态输入将观测转发给 EI 机械臂监控节点供检查。策略和预测是可通过库直接调用的独立节点组。[机械臂观测输入][doc:node.ei-cognition.input]、[监控][doc:node.ei-bridge.monitor]、[策略][doc:node.ei-cognition.policy]、[世界][doc:node.ei-cognition.world]
 

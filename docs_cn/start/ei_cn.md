@@ -16,11 +16,11 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 通过 IsOS 状态和日志检查精确 Run 与图修订。使用 `isos deployment stop` 并等待 owner 确认和直接子进程退出。`ei-config` 与 `ei --capabilities` 仍提供配置准备和 reader 检查，不授予执行器权限。凭据保留在私有配置中，不进入图诊断。
 
-**网页任务通道。** 选择当前 `demo-mujoco`，配置仿真服务和模型后执行 Check、Apply、Launch。[Observations][doc:nodes.ei.cognition.context] 自动读取池更新，Environment 在首条消息到达前即可发送只读观测。修改 `prompt.md` 后重新 Apply 并启动新 Run 才会生效。
+**运行 Mission。** 选用 `demo-mujoco`，配置仿真服务和模型后执行 Check 和 Apply。如果希望机器人追求特定目标，请在当前 IsOS 主目录准备 `config/mission.md`。新建的 Mission 配置为空。Launch 后，Memory 就绪且有新鲜观测时开始 Mission 循环。模型可以选择任务和发出已准入命令，无需等待对话消息。通过[监控][doc:design.isos.ui.webui]查看运行并发送指令。Run 期间，[Mission][doc:node.ei-mission.decision] 可以通过 Memory 替换实时目标。修改 `prompt.md` 后重新 Apply 和 Launch 以更新系统指令。
 
-打开[监控][doc:design.isos.ui.webui]。对话面板自动发现两个[文本节点][doc:node.isos-ui.text]。直接输入消息，模型追问时在同一输入框回复，无需启动会话。[Speak][doc:node.ei-bridge.output] 显示模型回复，[Mission][doc:node.ei-mission.decision] 保留对话历史。[Parse 和 Execute][doc:nodes.ei.bridge.command] 分离模型输出与执行，只有匹配显式请求的计划才可进入命令检查。模型回复不能证明动作已完成。参见[仿真图][doc:start.graph-pool]。
+[Speak][doc:node.ei-bridge.output] 显示对话轮次的字符串输出。运动结果可通过 [Execute][doc:nodes.ei.bridge.command] 与匹配的 Dispatcher 回执检查。[Memory][doc:node.ei-mission.memory] 将当前目标、计划及近期结果提供给后续轮次。完成后运行 `isos deployment stop`，并检查归属方的停止确认。
 
-**任务上下文预算：** 将 Environment 的 `request` 输出接到模型 `request` 输入，选择明确模型别名及 `model_input/1`。不单独限制输入 token；输入加上预留输出不得超过 128K-token 客户端窗口。完整能力和必要观测保留，不另设任务传输字节上限；共享载荷／SDK 边界仍保留。旧图须重新 Check、Apply 并启动新 Run。精确设置、计数服务要求和失败诊断见[模型节点][doc:nodes.ei.cognition.model]。
+**任务上下文预算。** 将 Environment 的 `request` 输出接到模型的 `request` 输入，配置确切的模型别名并使用 `model_input/1`。输入及预留输出都必须适配配置的模型上下文窗口。Mission 单元和传输还各有字节预算。设置及诊断见[模型节点][doc:nodes.ei.cognition.model]和 [Mission Python 执行][doc:design.ei.mission.decision]。
 
 <a id="ei-命令参考"></a>
 
@@ -85,7 +85,7 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 
 ## 部件上下文与语义动作
 
-使用[上下文测试夹具](../../tests/fixtures/graph/mock-control.nodes.json)中的上下文链；激活及监控路线也在同一张图内。验证和 Apply 前，配置部件/来源标识、推理端点和转换器的精确绑定。通过当前私有 owner node-input 边界向部件节点 `status` 提交新鲜的 `part_status@v0.1`，向编译器 `goal` 提交操作者 `text_message@v0.1`。向 `compile` 提交新的 `{request_id}`；请求同时送往推理并为转换器建立围栏。使用同一标识轮询推理直至结束。有效完成的语义动作仅产生一份原语提案，可在 owner 输出中检查。该上下文分支不向 EOS 提交动作，也不驱动 MuJoCo 硬件；夹具另有独立激活分支。通过 IsOS Stop；重启后需重新提交上下文和显式请求。详见上下文与[转换][doc:nodes.ei.bridge.command]的格式、限制和拒绝行为。
+使用[上下文测试夹具](../../tests/fixtures/graph/mock-control.nodes.json)中的上下文链；激活及监控路线也在同一张图内。验证和 Apply 前，配置部件/来源标识、推理端点和转换器的精确绑定。通过当前私有 owner node-input 边界向部件节点 `status` 提交新鲜的 `part_status@v0.1`，向编译器 `goal` 提交操作者 `text_message@v0.1`。向 `compile` 提交新的 `{request_id}`；请求同时送往推理并为转换器建立围栏。使用同一标识轮询推理直至结束。有效完成的语义动作仅产生一份原语提案，可在 owner 输出中检查。该上下文分支不向 EOS 提交动作，也不驱动 MuJoCo 硬件；夹具另有独立激活分支。通过 IsOS Stop；重启后需重新提交上下文和显式请求。详见上下文与[转换][doc:node.ei-cognition.output]的格式、限制和拒绝行为。
 
 连接 EI 本地 SDK 事件端口时，选择匹配的载荷／协议／载体声明，并通过 IsOS 校验；已声明通用发布能力的端点不需要节点组合路由条目。输出向全部已连接输入广播，多个生产者共享目标输入的 FIFO 队列。Apply 前配置每个实例的 `settings.execution` 队列预算及发布超时，详见[执行设置][doc:sdk.ei.authoring.graph-connections-and-execution-settings]。慢消费者施加反压。修改设置或连接后重新 Apply，再 Run 并确认 Stop。跨核心及软件包 worker 边界保留已记录的路由限制。
 

@@ -58,6 +58,15 @@ EOS 观测和 Workbench 文本通过 Unix 套接字事件进入，其余连线�
 **`request`**（`compiler`），输出，可选连接，`model_request@v0.2`\
 发布编译后的系统和用户消息。
 
+**`memory`**（`environment`），可选排队反馈输入，`mission_event@v0.1`\
+接收近期 Memory 上下文与恢复标识。
+
+**`turn`**（`environment`），输出，`mission_event@v0.1`\
+把请求标识和当前轮次上下文交给 Mission。
+
+**`current`**（`environment`），输出，`mission_event@v0.1`\
+将本轮所选观测、操作员文本和可选图像引用发给 System Transfer Pin。
+
 ## 类型
 
 链接中的契约定义 JSON 序列化。示例用 protobuf 文本记法展示对应字段。
@@ -265,9 +274,7 @@ Stop 取消观测轮询、关闭准入并阻断发布。节点设置规定本地
 
 ### ei.cognition.context.environment@v0.2
 
-[Environment](../../../../../ei/node/cognition/context/environment.py) 使用 Run 初始化时一次性加载的 [Markdown 配置][doc:design.ei.cognition.context]。两个观测端口应连接同一个 Observations 实例，纯文本推理可省略图像连线。每份新鲜快照按到达顺序处理一条来自 [UI 发送节点][doc:node.isos-ui.text] 的待处理消息。如有 JPEG，先发布图像，再用样本标识和摘要在模型输入中引用它。没有待处理文本时，快照、图像样本或 Mission 状态变化会产生只读的 `observation`。
-
-收到显式 `hear_text` 字符串后，Environment 校验来源和事件标识并分配请求标识，在发布 `request` 之前冻结目标与快照。本次 Run 的 `system2_state_v1` 存储将当前计划和步骤、执行状态及近期操作员目标提供给[模型上下文][doc:design.ei.cognition.context]。只有显式请求为 [Bridge Execute][doc:nodes.ei.bridge.command] 保留证据。三个输出均连接推理节点，无需启动信号或模型结果。Stop 清空待处理文本和图像状态。
+[Environment](../../../../../ei/node/cognition/context/environment.py) 使用[已应用的 Markdown 布局][doc:design.ei.cognition.context]。两个观测端口连接到同一个 Observations 实例，纯文本推理可省略图像连线。连接 `memory` 后，Environment 等待 Memory 和可用快照，然后发布 `turn` 和相应的模型 `request`。反馈带来新的恢复标识且有观测批次到达时进入下一轮。操作员文本按到达顺序排队。没有 Mission 反馈时，当前观测的变化可产生只读 `observation`。图像与模型文本分别发布，并保留源样本标识与摘要。Stop 关闭发布并清除待处理值。
 
 ### ei.cognition.context.part@v0.2
 

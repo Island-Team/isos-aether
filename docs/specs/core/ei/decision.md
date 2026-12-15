@@ -4,9 +4,19 @@
 
 Decision turns an admitted `MissionRecord` into an editable semantic Plan, validated primitive barriers, and a durable `PlanRecord`. Models interpret goals and propose edits. Deterministic code parses, validates, schedules, records, and sends actions. An action reaches EOS through Decision, execution bookkeeping, and the link; its acknowledgement returns through perception as a `result` observation.
 
-**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+## Graph Mission Python execution
 
-The graph path accepts one `robot_task/3` plan for a goal and sends ordered batches of disjoint actions to EOS Dispatcher. The graph keeps current execution state for later model context. [Graph Mission][doc:nodes.ei.mission]
+[Mission][doc:node.ei-mission.decision] correlates a terminal model result with the Environment turn by request, Run and revision. The reply is Python source. Each cell runs in a fresh CPython 3.12 process and namespace. The runtime provides the current context and the generated action constructors from the applied robot reference. Module-level statements run before optional `main()`. Calls to `display`, the lines written by `print` and a non-None return from `main()` yield ordered JSON-compatible outputs. Python definitions and variables last for one cell. The next turn receives the state and records published through Memory.
+
+A cell can propose edits to the live goal, task list and pending steps. The process exposes these edits as data. Plan applies the ordered edit batch after a successful evaluation and sends goal replacements to Memory. EOS routes and credentials are owned outside Python. Action constructors return descriptions that Execute validates at dispatch.
+
+The cell worker uses a read-only minimal Python runtime with Bubblewrap, isolated namespaces and a seccomp filter on Linux x86-64 and aarch64. EI probes the sandbox before admitting the Mission graph. The worker has a 256 KiB encoded request budget, 64 KiB reply budget and 256 MiB address-space ceiling. Mission's configurable deadline defaults to five seconds. Timeout, sandbox failure and Python exceptions produce bounded diagnostics. A failed cell's edits are discarded and previously captured outputs may be retained. Stop kills active cell work and fences its results.
+
+[Plan lifecycle][doc:design.ei.mission.missions] · [Context assembly][doc:design.ei.cognition.context]
+
+## Reusable decision services
+
+The remaining planner, proposer and reasoner details apply to direct EI library consumers. Their command grammar and budgets belong to that interface.
 
 ## Design and boundary
 

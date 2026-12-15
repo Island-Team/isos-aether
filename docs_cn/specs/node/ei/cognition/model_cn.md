@@ -1,14 +1,14 @@
 # 模型
 
-[English][doc:nodes.ei.cognition.model:en] | [EI 认知节点][doc:node.ei-cognition] | [`infer`](../../../../../ei/node/cognition/model/infer/__init__.py)、[`llama`](../../../../../ei/node/cognition/model/llama/__init__.py)、[`openai`](../../../../../ei/node/cognition/model/openai.py)、[`anthropic`](../../../../../ei/node/cognition/model/anthropic.py)、[`parse`](../../../../../ei/node/cognition/model/parse.py)
+[English][doc:nodes.ei.cognition.model:en] | [EI 认知节点][doc:node.ei-cognition] | [`infer`](../../../../../ei/node/cognition/model/infer/__init__.py)、[`llama`](../../../../../ei/node/cognition/model/llama/__init__.py)、[`openai`](../../../../../ei/node/cognition/model/openai.py)、[`anthropic`](../../../../../ei/node/cognition/model/anthropic.py)
 
-内置 Infer 节点向 llama.cpp 提交有界的结构化请求。Llama 和 OpenAI 兼容节点接受图文本、结构化请求及可选图像。Anthropic 为预留声明。Parse 将当前运行的推理结果转发给消费者，并将完成的计划发送给 Execute。
+内置 Infer 节点向 llama.cpp 提交有界的结构化请求。Llama 和 OpenAI 兼容节点接受图文本、结构化请求及可选图像。Anthropic 为预留声明。模型结果发送到 [Mission][doc:node.ei-mission.decision] 和模型监视器。
 
 <a id="cognition-模型"></a>
 
 ## 端口
 
-本地端口使用进程内事件。Infer 接受显式请求、轮询和取消输入。Llama、OpenAI 和预留的 Anthropic 共用以下图端口声明。可用的后端返回可关联的结果与配套信息快照，显式计划还可产生决策。
+本地端口使用进程内事件。Infer 接受显式请求、轮询和取消输入。Llama、OpenAI 和预留的 Anthropic 共用以下图端口声明。可用的后端返回可关联的结果与配套信息快照，
 
 **`request`**（`infer`），输入，可选连接，`model_request@v0.2`\
 发起一次有界的生成请求。
@@ -34,9 +34,6 @@
 **`cancel`**（`llama / openai / anthropic`），输入，可选连接，`model_control@v0.2`\
 取消匹配的本地推理请求。
 
-**`result`**（`parse`），输入，必需连接，`model_result@v0.2`\
-接收当前运行的模型回复。
-
 **`result`**（`infer`），输出，可选连接，`model_result@v0.2`\
 发布保留的请求结果或状态。
 
@@ -52,17 +49,8 @@
 **`result`**（`llama / openai / anthropic`），输出，可选连接，`model_result@v0.2`\
 发布可关联的完整推理结果。
 
-**`decision`**（`llama / openai / anthropic`），输出，可选连接，`model_result@v0.2`\
-对通过校验的显式计划发布原始已完成结果。
-
 **`info`**（`llama / openai / anthropic`），输出，可选连接，`model_result@v0.2`\
 发布匹配的状态和可用指标，不含生成文本。
-
-**`result`**（`parse`），输出，可选连接，`model_result@v0.2`\
-原样转发结果至对话和监视链路。
-
-**`decision`**（`parse`），输出，可选连接，`model_result@v0.2`\
-向 Execute 转发显式请求的已完成计划。
 
 ## 类型
 
@@ -145,18 +133,6 @@ image_ref: null
 request_id: "request-1"
 ```
 
-**`result`**（`parse`），`model_result@v0.2`。[共享 Cognition 数据类型契约][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
-finish_reason: "stop"
-```
-
 **`result`**（`infer`），`model_result@v0.2`。[共享 Cognition 数据类型契约][doc:types.cognition]
 
 ```textproto
@@ -212,18 +188,6 @@ text: "Ready."
 finish_reason: "stop"
 ```
 
-**`decision`**（`llama / openai / anthropic`），`model_result@v0.2`。[共享 Cognition 数据类型契约][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
-finish_reason: "stop"
-```
-
 **`info`**（`llama / openai / anthropic`），`model_result@v0.2`。[共享 Cognition 数据类型契约][doc:types.cognition]
 
 ```textproto
@@ -232,30 +196,6 @@ run_id: "run-1"
 revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 status: "completed"
 model: "local-model"
-finish_reason: "stop"
-```
-
-**`result`**（`parse`），`model_result@v0.2`。[共享 Cognition 数据类型契约][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
-finish_reason: "stop"
-```
-
-**`decision`**（`parse`），`model_result@v0.2`。[共享 Cognition 数据类型契约][doc:types.cognition]
-
-```textproto
-request_id: "request-1"
-run_id: "run-1"
-revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-status: "completed"
-model: "local-model"
-text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
 finish_reason: "stop"
 ```
 
@@ -305,7 +245,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 ### `ei.cognition.model.openai@v0.2`
 
-OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result`、`decision` 和 `info` 端口。它调用 `/v1/chat/completions`，省略 llama 的思考扩展字段。可配置 IP 地址（或 localhost）、端口、HTTP／HTTPS、模型别名、可选凭据环境变量引用 `api_key_env` 和模态 `modalities`（`text` 或 `text_image`）。Bearer 凭据要求 HTTPS 或本机回环 HTTP。Stop 关闭本地推理 I/O。
+OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `info` 端口。它调用 `/v1/chat/completions`，省略 llama 的思考扩展字段。可配置 IP 地址（或 localhost）、端口、HTTP／HTTPS、模型别名、可选凭据环境变量引用 `api_key_env` 和模态 `modalities`（`text` 或 `text_image`）。Bearer 凭据要求 HTTPS 或本机回环 HTTP。Stop 关闭本地推理 I/O。
 
 两个节点都使用 `model_input/1`。文本信封标识必须匹配请求标识。引用图像时，声明的来源、帧元数据和解码后 JPEG 的 SHA-256 必须匹配。节点在后台处理前冻结图像字节。引用为空时不发送图像。无效绑定在 HTTP 调用前拒绝。纯文本配置拒绝图像连线。回答超限时，两个监视输出均报告 `failed` 和 `response_too_large`，不发布文本。
 
@@ -319,25 +259,9 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result`、`dec
 
 ### `ei.cognition.model.anthropic@v0.2`
 
-`input_protocol` 默认为 `model_input/1`，配置校验拒绝其他模式，包括 `legacy`。此预留 C2 节点提供通用的 text、image、cancel、result、decision 和 info 端口，便于准备图。Anthropic 服务传输尚未实现。请求会立即返回 `failed/backend_unavailable`；节点不会读取凭据，也不会发起网络请求。请勿用于真实推理。目前可用的推理节点仍是 llama 和 OpenAI 兼容节点。
-
-### ei.cognition.model.parse@v0.2
-
-Parse 接收同一模型的结果，并将当前运行与修订的事件原样转发给已连接的结果消费者。只有明确请求对应的完整计划才从 `decision` 发往 Execute。空闲观测、澄清消息、空计划和解析失败均不会触发执行。此节点不保留状态，Stop 关闭发布。
-
-**决策格式。** [提示配置](../../../../../config/prompt.md) 定义紧凑的 `robot_task/3` 记录。[决策解析器](../../../../../ei/node/cognition/model/decision.py) 解析决策，执行时必须匹配 `request_id` 和 `snapshot_id`。回复包含观测（1–2,048 个字符）、消息（1–1,024 个字符）和类型。`plan` 包含 1–16 个顺序步骤，且动作总数不超过 16。每个步骤包含一个或多个指向不同 Dispatcher 部件的动作。每个动作指定控制项、类型化载荷和最多八个实测检查。检查通过成员和 JSON 指针选值，支持 `equals`、`near`、`at_least` 和 `at_most`。其余三种类型 `clarify`、`unsupported` 和 `done` 均不携带步骤。
+`input_protocol` 默认为 `model_input/1`，配置校验拒绝其他模式，包括 `legacy`。此预留 C2 节点提供通用的 text、image、cancel、result 和 info 端口，便于准备图。Anthropic 服务传输尚未实现。请求会立即返回 `failed/backend_unavailable`；节点不会读取凭据，也不会发起网络请求。请勿用于真实推理。目前可用的推理节点仍是 llama 和 OpenAI 兼容节点。
 
 ### 设置
-
-**`ei.cognition.model.parse@v0.2`**
-
-<!-- ei-node:ei.cognition.model.parse@v0.2:settings:start -->
-
-| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
-| --- | --- | --- | --- | --- |
-| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-
-<!-- ei-node:ei.cognition.model.parse@v0.2:settings:end -->
 
 **`ei.cognition.model.infer@v0.2`**
 
@@ -460,7 +384,7 @@ Parse 接收同一模型的结果，并将当前运行与修订的事件原样�
 
 核对[推理载荷契约][doc:types.cognition.model-inference-values]，通过 [IsOS 模型监控参考页][doc:node.isos-ui.model]核对结果和信息的接线。
 
-在 Parse 实现中核对结果转发与决策输出。[Execute][doc:nodes.ei.bridge.command]
+[Mission 决策节点][doc:node.ei-mission.decision] 对当前模型结果中的 Python 源码求值。
 
 <!-- doc-links:start -->
 [doc:node.ei-bridge.output]: <../../eos/hardware/speech_cn.md>

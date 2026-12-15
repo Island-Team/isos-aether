@@ -615,7 +615,7 @@ page = "node.ei-cognition.world"
 anchor = "doc-sdk-ei-library-direct-call-prediction"
 
 [topics."sdk.ei.library.direct-call-memory"]
-page = "node.ei-mission.memory"
+page = "sdk.ei.library"
 anchor = "doc-sdk-ei-library-direct-call-memory"
 
 [topics."sdk.ei.library.foundation"]
@@ -1485,3 +1485,8 @@ parent = "node.ei-cognition"
 en = "docs/specs/node/ei/system/transfer.md"
 zh = "docs_cn/specs/node/ei/system/transfer_cn.md"
 parent = "nodes.ei.bridge"
+
+[pages."node.ei-cognition.output"]
+en = "docs/specs/node/ei/cognition/output.md"
+zh = "docs_cn/specs/node/ei/cognition/output_cn.md"
+parent = "node.ei-cognition"
