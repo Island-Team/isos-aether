@@ -4,7 +4,7 @@
 
 先用纯软件演示体验部署生命周期。需要模拟观测或命令时，选择仿真图，并在 Check、Apply 和 Run 前配置其精确软件包版本及服务。
 
-初始化只补齐缺失的图文件，并保留已保存的草稿。纯软件演示和 MuJoCo 演示采用 `0.2.2` 扁平图格式，每张图包含一个机器人。MuJoCo 演示使用 [Observations 与 Environment][doc:nodes.ei.cognition.context] 构建模型输入。模型将回复发送到 Mission 和 Speak，并将符合条件的计划直接发送到 Execute。Execute 通过 Foundation 数据会话向选定的 EOS Dispatcher 提交已核验的命令。自定义提示以当前 [prompt.md](../prompt.md) 为基础。MuJoCo 自由相机将画面送至共用的 EOS 池写入节点，由其发布至 Vision 池。独立的图像快照导出节点读取该池并向自由相机卡片发送画面。同一卡片将姿态事件发送至独立的 MuJoCo 相机控制节点。卡片的两个端口均可不连接。Apply 保存、检查并准备草稿，再由 Launch 启动。
+初始化补齐缺失的图文件，并保留已保存的草稿。Workbench 使用[随附画布布局](web-ui-demo-mujoco.json)打开 MuJoCo 演示。初始化仅在布局文件缺失时补齐，并保留已保存的布局。纯软件演示和 MuJoCo 演示采用 `0.2.2` 扁平图格式，每张图包含一个机器人。MuJoCo 演示使用 [Observations 与 Environment][doc:nodes.ei.cognition.context] 构建模型输入。模型将回复发送到 Mission 和 Speak，并将符合条件的计划直接发送到 Execute。Execute 通过 Foundation 数据会话向选定的 EOS Dispatcher 提交已核验的命令。自定义提示以当前 [prompt.md](../prompt.md) 为基础。MuJoCo 自由相机将画面送至共用的 EOS 池写入节点，由其发布至 Vision 池。独立的图像快照导出节点读取该池并向自由相机卡片发送画面。同一卡片将姿态事件发送至独立的 MuJoCo 相机控制节点。卡片的两个端口均可不连接。Apply 保存、检查并准备草稿，再由 Launch 启动。
 
 | 跟踪的节点图 | 使用范围 | 当前限制 |
 | --- | --- | --- |

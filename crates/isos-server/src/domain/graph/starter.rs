@@ -13,6 +13,9 @@ use std::{
 const DEMO: &str = include_str!("../../../../../config/graph-pool/demo.nodes.json");
 const DEMO_MUJOCO: &str = include_str!("../../../../../config/graph-pool/demo-mujoco.nodes.json");
 
+const MUJOCO_LAYOUT: &[u8] =
+  include_bytes!("../../../../../config/graph-pool/web-ui-demo-mujoco.json");
+
 fn template(bytes: &str, name: &str) -> Result<Value> {
   let mut flat: Value = serde_json::from_str(bytes)?;
   super::hardware_bindings::allocate_draft(&mut flat)?;
@@ -119,15 +122,21 @@ pub fn init_template(paths: &Paths, name: &str, selected: &str) -> Result<PathBu
     );
     let draft = selected_draft(paths, name, selected)?;
     let bytes = serde_json::to_vec_pretty(&super::graph_contract::to_flat(&draft)?)?;
-    write_missing_graph(&path, &bytes)?;
+    write_missing_pool_file(&path, &bytes)?;
   }
   for (graph, bytes) in [("demo", DEMO), ("demo-mujoco", DEMO_MUJOCO)] {
-    write_missing_graph(&paths.graph_pool_path(graph), bytes.as_bytes())?;
+    write_missing_pool_file(&paths.graph_pool_path(graph), bytes.as_bytes())?;
   }
+  write_missing_pool_file(
+    &paths
+      .graph_pool_path("demo-mujoco")
+      .with_file_name("web-ui-demo-mujoco.json"),
+    MUJOCO_LAYOUT,
+  )?;
   Ok(path)
 }
 
-fn write_missing_graph(path: &Path, bytes: &[u8]) -> Result<()> {
+fn write_missing_pool_file(path: &Path, bytes: &[u8]) -> Result<()> {
   match fs::symlink_metadata(path) {
     Ok(_) => return Ok(()),
     Err(error) if error.kind() == ErrorKind::NotFound => {}

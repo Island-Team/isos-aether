@@ -1,0 +1,240 @@
+{
+  "mirrors": {
+    "ei/cognition/model/llama": false,
+    "ei/mission/command/execute": false,
+    "ei/system/transfer/model_monitor": false,
+    "eos/primary/dispatcher/parts/control": false,
+    "isos/ui/model/monitor": false
+  },
+  "positions": {
+    "ei/cognition/context/environment": {
+      "x": -1920,
+      "y": 1560
+    },
+    "ei/cognition/context/observations": {
+      "x": -2280,
+      "y": 1560
+    },
+    "ei/cognition/model/llama": {
+      "x": -1560,
+      "y": 1560
+    },
+    "ei/mission/command/execute": {
+      "x": -1220,
+      "y": 2120
+    },
+    "ei/mission/decision/history": {
+      "x": -880,
+      "y": 1640
+    },
+    "ei/mission/decision/system2": {
+      "x": -1220,
+      "y": 1640
+    },
+    "ei/system/transfer/model_monitor": {
+      "x": -1220,
+      "y": 1840
+    },
+    "eos/primary/dispatcher/parts/control": {
+      "x": -880,
+      "y": 2120
+    },
+    "eos/primary/hardware/base/mobile-base": {
+      "x": -500,
+      "y": 2120
+    },
+    "eos/primary/hardware/camera/agentview-left": {
+      "x": -2600,
+      "y": 2240
+    },
+    "eos/primary/hardware/camera/agentview-right": {
+      "x": -2600,
+      "y": 2440
+    },
+    "eos/primary/hardware/camera/eye-in-hand": {
+      "x": -2600,
+      "y": 2040
+    },
+    "eos/primary/hardware/camera/free": {
+      "x": -2600,
+      "y": 1840
+    },
+    "eos/primary/hardware/camera/spectator_0_control": {
+      "x": -1400,
+      "y": 2440
+    },
+    "eos/primary/hardware/gripper/right-gripper": {
+      "x": -500,
+      "y": 1800
+    },
+    "eos/primary/hardware/manipulator/right-arm": {
+      "x": -500,
+      "y": 1360
+    },
+    "eos/primary/hardware/speech/speak": {
+      "x": -1220,
+      "y": 1360
+    },
+    "eos/primary/hardware/torso/torso": {
+      "x": -500,
+      "y": 2560
+    },
+    "eos/primary/pool/ingest/agent_image_0": {
+      "x": -2480,
+      "y": 2220
+    },
+    "eos/primary/pool/ingest/agent_image_1": {
+      "x": -2480,
+      "y": 2640
+    },
+    "eos/primary/pool/ingest/agent_image_2": {
+      "x": -2480,
+      "y": 2420
+    },
+    "eos/primary/pool/ingest/spectator_0": {
+      "x": -2480,
+      "y": 2860
+    },
+    "eos/primary/pool/ingest/state_0": {
+      "x": -1260,
+      "y": 2200
+    },
+    "eos/primary/pool/ingest/state_1": {
+      "x": -1260,
+      "y": 2560
+    },
+    "eos/primary/pool/ingest/state_2": {
+      "x": -1260,
+      "y": 2380
+    },
+    "eos/primary/pool/ingest/state_3": {
+      "x": -1260,
+      "y": 2760
+    },
+    "eos/primary/pool/status/status": {
+      "x": -580,
+      "y": 2140
+    },
+    "eos/primary/pool/vision/model_image": {
+      "x": -2180,
+      "y": 2200
+    },
+    "eos/primary/pool/vision/spectator_0": {
+      "x": -2180,
+      "y": 2860
+    },
+    "isos/ui/model/monitor": {
+      "x": -880,
+      "y": 1840
+    },
+    "isos/ui/monitor/camera_0": {
+      "x": -1700,
+      "y": 2440
+    },
+    "isos/ui/text/hear_text": {
+      "x": -880,
+      "y": 1360
+    },
+    "isos/ui/text/speak_text": {
+      "x": -2240,
+      "y": 1360
+    },
+    "passage:main:ei/cognition/context/observations:image:0:eos/primary/pool/vision/model_image:frame": {
+      "x": -2600,
+      "y": 1620
+    },
+    "passage:main:ei/cognition/context/observations:snapshot:0:eos/primary/pool/status/status:snapshot": {
+      "x": -2600,
+      "y": 1420
+    },
+    "passage:main:ei/mission/command/execute:snapshot:0:eos/primary/pool/status/status:snapshot": {
+      "x": -1520,
+      "y": 2120
+    },
+    "passage:main:eos/primary/pool/ingest/agent_image_0:data:0:eos/primary/hardware/camera/agentview-left:frame": {
+      "x": -2280,
+      "y": 2240
+    },
+    "passage:main:eos/primary/pool/ingest/agent_image_1:data:0:eos/primary/hardware/camera/agentview-right:frame": {
+      "x": -2280,
+      "y": 2440
+    },
+    "passage:main:eos/primary/pool/ingest/agent_image_2:data:0:eos/primary/hardware/camera/eye-in-hand:frame": {
+      "x": -2280,
+      "y": 2040
+    },
+    "passage:main:eos/primary/pool/ingest/spectator_0:data:0:eos/primary/hardware/camera/free:frame": {
+      "x": -2280,
+      "y": 1840
+    },
+    "passage:main:eos/primary/pool/ingest/state_0:data:0:eos/primary/hardware/manipulator/right-arm:observation": {
+      "x": -160,
+      "y": 1360
+    },
+    "passage:main:eos/primary/pool/ingest/state_1:data:0:eos/primary/hardware/gripper/right-gripper:observation": {
+      "x": -160,
+      "y": 1800
+    },
+    "passage:main:eos/primary/pool/ingest/state_2:data:0:eos/primary/hardware/base/mobile-base:observation": {
+      "x": -160,
+      "y": 2120
+    },
+    "passage:main:eos/primary/pool/ingest/state_3:data:0:eos/primary/hardware/torso/torso:observation": {
+      "x": -160,
+      "y": 2560
+    },
+    "passage:main:isos/ui/monitor/camera_0:frame:0:eos/primary/pool/vision/spectator_0:frame": {
+      "x": -1980,
+      "y": 2440
+    },
+    "passage:pool:ei/cognition/context/observations:image:0:eos/primary/pool/vision/model_image:frame": {
+      "x": -1840,
+      "y": 2200
+    },
+    "passage:pool:ei/cognition/context/observations:snapshot:0:eos/primary/pool/status/status:snapshot": {
+      "x": -160,
+      "y": 2340
+    },
+    "passage:pool:ei/mission/command/execute:snapshot:0:eos/primary/pool/status/status:snapshot": {
+      "x": -160,
+      "y": 2540
+    },
+    "passage:pool:eos/primary/pool/ingest/agent_image_0:data:0:eos/primary/hardware/camera/agentview-left:frame": {
+      "x": -2760,
+      "y": 2200
+    },
+    "passage:pool:eos/primary/pool/ingest/agent_image_1:data:0:eos/primary/hardware/camera/agentview-right:frame": {
+      "x": -2760,
+      "y": 2640
+    },
+    "passage:pool:eos/primary/pool/ingest/agent_image_2:data:0:eos/primary/hardware/camera/eye-in-hand:frame": {
+      "x": -2760,
+      "y": 2420
+    },
+    "passage:pool:eos/primary/pool/ingest/spectator_0:data:0:eos/primary/hardware/camera/free:frame": {
+      "x": -2760,
+      "y": 2860
+    },
+    "passage:pool:eos/primary/pool/ingest/state_0:data:0:eos/primary/hardware/manipulator/right-arm:observation": {
+      "x": -1540,
+      "y": 2200
+    },
+    "passage:pool:eos/primary/pool/ingest/state_1:data:0:eos/primary/hardware/gripper/right-gripper:observation": {
+      "x": -1540,
+      "y": 2560
+    },
+    "passage:pool:eos/primary/pool/ingest/state_2:data:0:eos/primary/hardware/base/mobile-base:observation": {
+      "x": -1540,
+      "y": 2380
+    },
+    "passage:pool:eos/primary/pool/ingest/state_3:data:0:eos/primary/hardware/torso/torso:observation": {
+      "x": -1540,
+      "y": 2760
+    },
+    "passage:pool:isos/ui/monitor/camera_0:frame:0:eos/primary/pool/vision/spectator_0:frame": {
+      "x": -1840,
+      "y": 2860
+    }
+  },
+  "schema_version": "0.1.0"
+}

@@ -423,6 +423,35 @@ mod tests {
     )
   }
 
+  #[tokio::test]
+  async fn bundled_mujoco_layout_covers_the_demo_and_preserves_saved_geometry() {
+    let (_temp, app) = layout_app();
+    crate::domain::graph::starter::init(&app.paths, "default").unwrap();
+    let name = "demo-mujoco";
+    let layout = get_layout(State(app.clone()), HeaderMap::new(), UrlPath(name.into()))
+      .await
+      .unwrap()
+      .0;
+    let graph: Value =
+      serde_json::from_slice(&fs::read(app.paths.graph_pool_path(name)).unwrap()).unwrap();
+    assert!(
+      graph["nodes"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .all(|node| layout["data"]["layout"]["positions"].get(node).is_some())
+    );
+    let saved = json!({"schema_version":"0.1.0","positions":{},"mirrors":{}});
+    let path = layout_path(&app, name).unwrap();
+    fs::write(&path, serde_json::to_vec(&saved).unwrap()).unwrap();
+    crate::domain::graph::starter::init(&app.paths, "default").unwrap();
+    let reloaded = get_layout(State(app), HeaderMap::new(), UrlPath(name.into()))
+      .await
+      .unwrap()
+      .0;
+    assert_eq!(reloaded["data"]["layout"], saved);
+  }
+
   #[test]
   fn custom_planes_must_be_declared() {
     let mut layout = json!({
