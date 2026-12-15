@@ -1,0 +1,227 @@
+"""Exercise the Mission cell through its real OS sandbox."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from ei.node.mission.decision import runner
+
+
+@pytest.fixture(scope="module")
+def sandbox() -> None:
+  try:
+    architecture, _ = runner._architecture()
+  except ValueError:
+    pytest.skip("Mission Python does not support this host architecture")
+  libseccomp = Path("/lib") / architecture / "libseccomp.so.2"
+  if not all(path.is_file() for path in (runner._BWRAP, runner._PYTHON, libseccomp)):
+    pytest.skip("Mission Python sandbox host dependencies are unavailable")
+  probe = subprocess.run(
+    [
+      str(runner._BWRAP),
+      "--unshare-all",
+      "--unshare-user",
+      "--disable-userns",
+      "--ro-bind",
+      "/usr",
+      "/usr",
+      "--symlink",
+      "usr/lib",
+      "/lib",
+      "--symlink",
+      "usr/lib64",
+      "/lib64",
+      "--",
+      "/usr/bin/true",
+    ],
+    check=False,
+    capture_output=True,
+    timeout=5,
+  )
+  if probe.returncode:
+    pytest.skip("This host does not permit Bubblewrap namespaces")
+  runner.check_sandbox()
+
+
+def test_python_cell_runs_functions_and_shows_multiple_outputs(sandbox: None) -> None:
+  source = """\
+from math import sqrt
+
+set_task("measure", "Check distances")
+replace_mission("# Keep exploring\\n")
+
+def make_actions():
+    for count in [1, 4]:
+        display(sqrt(count))
+    return control_primary__inspect({"count": count})
+
+def main():
+    print("Preparing a step")
+    action = make_actions()
+    append_step("measure", "before", action)
+    replace_step("measure", "before", action)
+    remove_step("measure", "before")
+    finish_task("measure", "checked")
+    action["arguments"]["count"] = 50
+    return {"purpose": context["purpose"]}
+"""
+  cell = runner.run_cell(
+    source,
+    {"purpose": "Observe"},
+    ["control_primary__inspect"],
+    threading.Event(),
+  )
+  action = {"callable": "control_primary__inspect", "arguments": {"count": 4}}
+  assert cell == {
+    "edits": [
+      {"op": "set_task", "id": "measure", "text": "Check distances"},
+      {"op": "replace_mission", "markdown": "# Keep exploring\n"},
+      {
+        "op": "append_step",
+        "task_id": "measure",
+        "step_id": "before",
+        "actions": [action],
+      },
+      {
+        "op": "replace_step",
+        "task_id": "measure",
+        "step_id": "before",
+        "actions": [action],
+      },
+      {"op": "remove_step", "task_id": "measure", "step_id": "before"},
+      {"op": "finish_task", "task_id": "measure", "result": "checked"},
+    ],
+    "outputs": ["Preparing a step", 1, 2, {"purpose": "Observe"}],
+    "error": None,
+  }
+
+
+def test_error_discards_edits_and_next_cell_has_fresh_globals(sandbox: None) -> None:
+  source = """\
+set_task("measure", "Check distances")
+display("ready")
+marker = 2
+def main():
+    return 1 / 0
+"""
+  value = runner.run_cell(source, {}, [], threading.Event())
+  assert value["edits"] == []
+  assert value["outputs"] == ["ready"]
+  assert value["error"] == "ZeroDivisionError at line 5: division by zero"
+  subsequent = runner.run_cell(
+    'display("marker" in globals())', {}, [], threading.Event()
+  )
+  assert subsequent["outputs"] == [False]
+  assert subsequent["error"] is None
+  syntax = runner.run_cell("def main(:", {}, [], threading.Event())
+  assert syntax["error"] is not None and syntax["error"].startswith(
+    "SyntaxError at line 1"
+  )
+
+
+def test_isolation_hides_host_state_and_denies_child_processes(
+  sandbox: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  marker = tmp_path / "operator.txt"
+  marker.write_text("operator state")
+  monkeypatch.setenv("MISSION_TEST_PRIVATE", "operator state")
+  with marker.open() as owner_file:
+    fd = owner_file.fileno()
+    os.set_inheritable(fd, True)
+    source = """\
+import os
+import posix
+try:
+    open(context["operator_path"])
+except FileNotFoundError:
+    display("host file hidden")
+try:
+    os.fstat(context["descriptor"])
+except OSError:
+    display("owner descriptor closed")
+try:
+    open("/cell-created", "w")
+except OSError:
+    display("filesystem read-only")
+try:
+    posix.fork()
+except PermissionError:
+    display("process creation denied")
+display(os.environ.get("MISSION_TEST_PRIVATE"))
+display(os.path.exists("/proc/self"))
+"""
+    reply = runner.run_cell(
+      source, {"operator_path": str(marker), "descriptor": fd}, [], threading.Event()
+    )
+  assert reply == {
+    "edits": [],
+    "outputs": [
+      "host file hidden",
+      "owner descriptor closed",
+      "filesystem read-only",
+      "process creation denied",
+      None,
+      False,
+    ],
+    "error": None,
+  }
+
+
+def test_time_and_byte_budgets_discard_pending_edits(sandbox: None) -> None:
+  stopped = threading.Event()
+  timeout = runner.run_cell("while True: pass", {}, [], stopped, timeout_seconds=0.15)
+  assert timeout == {"edits": [], "outputs": [], "error": "Mission Python timed out"}
+  overflow = runner.run_cell(
+    f'set_task("a", "b")\ndisplay("A" * {runner.MAX_RESULT_BYTES})', {}, [], stopped
+  )
+  assert overflow["error"] is not None and "byte budget" in overflow["error"]
+  assert overflow["edits"] == []
+  oversized = runner.run_cell(" " * runner.MAX_INPUT_BYTES, {}, [], stopped)
+  assert oversized == {
+    "edits": [],
+    "outputs": [],
+    "error": "Mission Python input exceeds its byte budget",
+  }
+
+
+def test_stop_reaps_the_sandbox(sandbox: None, monkeypatch: pytest.MonkeyPatch) -> None:
+  stopped = threading.Event()
+  started = threading.Event()
+  children: list[subprocess.Popen[bytes]] = []
+  popen = subprocess.Popen
+
+  def track(*args: Any, **kwargs: Any) -> subprocess.Popen[bytes]:
+    child = popen(*args, **kwargs)
+    children.append(child)
+    started.set()
+    return child
+
+  monkeypatch.setattr(runner.subprocess, "Popen", track)
+  with ThreadPoolExecutor(max_workers=1) as pool:
+    future = pool.submit(runner.run_cell, "while True: pass", {}, [], stopped)
+    assert started.wait(timeout=2)
+    stopped.set()
+    assert future.result(timeout=2) == {
+      "edits": [],
+      "outputs": [],
+      "error": "Mission Python stopped",
+    }
+  assert len(children) == 1 and children[0].poll() is not None
+
+
+def test_missing_sandbox_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+  monkeypatch.setattr(runner, "_BWRAP", Path("/nonexistent/bwrap"))
+  assert runner.run_cell("display('should not run')", {}, [], threading.Event()) == {
+    "edits": [],
+    "outputs": [],
+    "error": "Mission Python sandbox unavailable",
+  }
+  with pytest.raises(ValueError, match="Mission Python sandbox unavailable"):
+    runner.check_sandbox()
