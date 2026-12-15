@@ -289,7 +289,7 @@ pub fn validate(profile: &mut Profile, registry: &NodeTypeRegistry) -> Result<()
   for node in profile.all_nodes().filter(|n| is_snapshot(&n.node_type)) {
     crate::capability::resolve(profile, registry, node)?;
   }
-  let mut budget = 0u64;
+  let mut budget = crate::robot_profile::reservation(profile);
   let configured_budget = profile
     .cores
     .get("eos")
@@ -370,7 +370,8 @@ pub fn validate(profile: &mut Profile, registry: &NodeTypeRegistry) -> Result<()
         .iter()
         .find(|p| p.name == pool.source_port)
         .ok_or_else(|| fail(format!("missing producer output for {id}")))?;
-      if output.data_type.id() != pool.type_id
+      if producer.node_type == crate::robot_profile::TYPE_ID
+        || output.data_type.id() != pool.type_id
         || !matches!(
           output.data_class,
           Some(DataClass::Image | DataClass::Observation | DataClass::Event | DataClass::State)
@@ -890,6 +891,9 @@ pub fn runtime_budget(
   let mut mock = false;
   let mut owner_rpc = false;
   for node in profile.all_nodes() {
+    if node.node_type == crate::robot_profile::TYPE_ID {
+      continue;
+    }
     mock |= eos_builtin_nodes::runtime::binding(&node.node_type)
       .is_some_and(|binding| binding.mock_workspace);
     if eos_builtin_nodes::inference::definition(&node.node_type).is_some() {
@@ -993,6 +997,7 @@ pub fn runtime_budget(
   };
   let required_bytes = native_reserved_bytes
     .checked_add(mock_reserved_bytes)
+    .and_then(|bytes| bytes.checked_add(crate::robot_profile::reservation(profile)))
     .ok_or_else(|| fail("runtime budget overflow"))?;
   Ok(RuntimeBudget {
     required_bytes,

@@ -1188,6 +1188,16 @@ pub(crate) fn run(
       }));
     }
     let mut request = json!({"core":if eos_instance.is_some() {"eos"} else {&core},"op":"run","run_id":run_id,"session_id":session_id,"revision":revision,"graph":projection,"endpoints":endpoints,"packages":packages,"launch":{"sha256":digest,"args":[],"env":{}}});
+    if let Some(id) = eos_instance
+      && graph["robot"]["profile_node"]
+        .as_str()
+        .is_some_and(|node| node.starts_with(&format!("eos/{id}/")))
+    {
+      let root = generation
+        .as_ref()
+        .context("robot profile requires Apply before Run")?;
+      request["robot_profile"] = crate::domain::graph::robot_profile::read(root, &core)?;
+    }
     let environment = if core == "ei" {
       if let Some(root) = &generation {
         request["launch"]["env"]["EI_ETC"] = json!(root.join("ei"));

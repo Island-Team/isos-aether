@@ -36,6 +36,61 @@ mod transport;
 #[path = "process_inventory.rs"]
 mod process_inventory;
 
+fn applied_robot_profile(request: &Value) -> Result<Option<(String, Value)>, &'static str> {
+  let core = &request["graph"]["cores"]["eos"];
+  let nodes = core["layers"]["pool"]["groups"]["status"]["nodes"].as_object();
+  let mut declared = nodes
+    .into_iter()
+    .flatten()
+    .filter(|(_, node)| node["node_type"] == eos_lib::ROBOT_PROFILE_NODE);
+  let Some((id, _)) = declared.next() else {
+    return if request.get("robot_profile").is_none() {
+      Ok(None)
+    } else {
+      Err("unexpected_robot_profile")
+    };
+  };
+  if declared.next().is_some() {
+    return Err("duplicate_robot_profile");
+  }
+  let owner = core["instance_id"]
+    .as_str()
+    .ok_or("robot_profile_owner_missing")?;
+  let artifact = &request["robot_profile"];
+  if artifact["node"] != format!("eos/{owner}/pool/status/{id}") {
+    return Err("applied_robot_profile_missing");
+  }
+  let raw = &artifact["profile_raw"];
+  let markdown = &artifact["profile_markdown"];
+  if raw["format"] != eos_lib::ROBOT_PROFILE_FORMAT
+    || raw["revision"] != request["revision"]
+    || raw["robot"] != request["graph"]["robot"]
+    || markdown.as_str().is_none_or(str::is_empty)
+    || [raw, markdown].into_iter().any(|view| {
+      serde_json::to_vec(view).map_or(true, |bytes| bytes.len() > eos_lib::ROBOT_PROFILE_MAX_BYTES)
+    })
+  {
+    return Err("invalid_applied_robot_profile");
+  }
+  if artifact["markdown_digest"]
+    != format!(
+      "{:x}",
+      Sha256::digest(markdown.as_str().unwrap().as_bytes())
+    )
+  {
+    return Err("robot_profile_digest_mismatch");
+  }
+  let mut fingerprint = raw.clone();
+  let digest = fingerprint
+    .as_object_mut()
+    .and_then(|object| object.remove("digest"));
+  let canonical = serde_json::to_vec(&fingerprint).map_err(|_| "invalid_applied_robot_profile")?;
+  if digest != Some(json!(format!("{:x}", Sha256::digest(canonical)))) {
+    return Err("robot_profile_digest_mismatch");
+  }
+  Ok(Some((format!("eos/pool/status/{id}"), artifact.clone())))
+}
+
 // A declared node setting owns capture cadence; adapter frequency is legacy fallback.
 fn source_frequency(node: &eos_profile::NodeProfile, registry: &NodeTypeRegistry) -> Option<f64> {
   let setting = registry
@@ -70,6 +125,7 @@ extern "C" fn request_shutdown(_: libc::c_int) {
 #[derive(Default)]
 struct State {
   processes: process_inventory::Inventory,
+  robot_profile: Option<(String, Value)>,
   debug_endpoints: BTreeMap<(String, String), String>,
   debug_inputs: BTreeMap<(String, String), String>,
   sdk_receipts: BTreeMap<String, Value>,
@@ -1776,6 +1832,14 @@ fn respond_buffered(
       }
     }
     let starting = op == "run" && state.run_id.is_empty();
+    let robot_profile = if starting {
+      match applied_robot_profile(&request) {
+        Ok(profile) => profile,
+        Err(error) => return write_json(stream, 422, &json!({"ok":false,"error":error})),
+      }
+    } else {
+      None
+    };
     let mut peer = None;
     if starting {
       let endpoint = &request["endpoints"]["ei_owner_socket"];
@@ -1821,9 +1885,11 @@ fn respond_buffered(
       state.processes.finish(reply["ok"] == true);
     }
     if op == "stop" && reply["ok"] == true {
+      state.robot_profile = None;
       state.processes.stopped();
     }
     if starting && reply["ok"] == true {
+      state.robot_profile = robot_profile;
       state.admitted_node_logs = serde_json::to_string(&request["graph"])
         .ok()
         .and_then(|graph| Profile::from_json_with_registry(&graph, registry).ok())
@@ -2038,6 +2104,9 @@ fn run_native(
   let mut external_bindings = Vec::new();
   let mut service_endpoints = Vec::new();
   for node in profile.all_nodes() {
+    if node.node_type == eos_lib::ROBOT_PROFILE_NODE {
+      continue;
+    }
     let graph_dispatcher = eos_profile::is_dispatcher_type(&node.node_type)
       && (node.inputs.contains_key("request") || node.inputs.contains_key("step"));
     if demo_nodes.contains(node.path()) && !graph_dispatcher {
@@ -3742,11 +3811,18 @@ fn lifecycle(
     let Some(profile) = parsed.as_ref() else {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_eos_graph"});
     };
+    let demo = match super::setup::demo_projection(profile) {
+      Ok(demo) => demo,
+      Err(reason) => {
+        return json!({"schema_version":1,"core":"eos","ok":false,
+        "error":"invalid_eos_graph","diagnostic":reason})
+      }
+    };
     let result = run_demo(
       request,
       state,
       socket,
-      profile,
+      &demo,
       run_id,
       revision,
       DemoWorkerPlan {
@@ -4012,6 +4088,15 @@ fn lifecycle(
       return json!({"ok":false,"error":"invalid_debug_request"});
     };
     let mut operations = Vec::new();
+    if source_live
+      && state
+        .robot_profile
+        .as_ref()
+        .is_some_and(|(path, _)| path == node)
+    {
+      operations
+        .extend(["profile_raw", "profile_markdown"].map(|port| json!({"op":"echo","port":port})));
+    }
     if source_live && state.native {
       operations.extend(
         state
@@ -4093,6 +4178,16 @@ fn lifecycle(
     let port = request["port"].as_str().unwrap_or("");
     if !source_live || !request["payload"].is_null() {
       return json!({"ok":false,"error":"debug_output_unavailable"});
+    }
+    if let Some((_, profile)) = state
+      .robot_profile
+      .as_ref()
+      .filter(|(path, _)| path == node && matches!(port, "profile_raw" | "profile_markdown"))
+    {
+      let sample = (request["after_sequence"].as_u64() == Some(0))
+        .then(|| json!({"node":node,"sequence":1,"output":{"port":port,"payload":profile[port]}}));
+      return json!({"schema_version":1,"core":"eos","ok":true,"run_id":run_id,
+        "revision":revision,"sample":sample,"dropped":null});
     }
     if state
       .native_outputs

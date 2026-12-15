@@ -8,6 +8,8 @@
 
 为图选中的硬件安装精确版本的已验证仿真包。更换机器人或控制器时，重新生成发现片段，并使用其声明组合图。
 
+[已应用的机器人硬件配置档][doc:design.isos.robot-profile]定义与实时状态快照配套的固定机器人及控制参考。
+
 ## 显式 SDK 图
 
 ```mermaid
@@ -95,6 +97,7 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>
+[doc:design.isos.robot-profile]: <robot-profile_cn.md>
 [doc:design.isos.robot:en]: <../../../../docs/specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <workbench_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>

@@ -530,7 +530,7 @@
     {
       "path": "foundation/schemas/node/payloads.json",
       "catalog": "node-payload-catalog",
-      "sha256": "b99ea9130b597c1fd451d27c7d28a7df069efd1d328f9c37e9437dd03e094ae7"
+      "sha256": "b5381ebb9cd3e5d87717d3fb85b1294dfb742bff2545dcd6e89f92c8747a65a6"
     },
     {
       "path": "foundation/schemas/node/physical_detection.v0.2.schema.json",
@@ -581,6 +581,16 @@
       "path": "foundation/schemas/node/robot_command.v0.2.schema.json",
       "catalog": "node-payload-schemas",
       "sha256": "f02c424d4ae6e707c2c58b88a5f1ec0428e135aa51636052b71f429cfa026fd4"
+    },
+    {
+      "path": "foundation/schemas/node/robot_profile.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "3425b7c5547d7860f55d464fb5e159eb5030f586cb326025896d3f42a0c16197"
+    },
+    {
+      "path": "foundation/schemas/node/robot_profile_markdown.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "4760edd26a6d753ed071a83ad66f238061293da4ac28a3392e2b8589303c51f4"
     },
     {
       "path": "foundation/schemas/node/robot_snapshot.v0.1.schema.json",
@@ -2230,6 +2240,20 @@
       "sha256": "f02c424d4ae6e707c2c58b88a5f1ec0428e135aa51636052b71f429cfa026fd4",
       "locations": [
         "foundation/schemas/node/robot_command.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.robot_profile.v0.1",
+      "sha256": "3425b7c5547d7860f55d464fb5e159eb5030f586cb326025896d3f42a0c16197",
+      "locations": [
+        "foundation/schemas/node/robot_profile.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.robot_profile_markdown.v0.1",
+      "sha256": "4760edd26a6d753ed071a83ad66f238061293da4ac28a3392e2b8589303c51f4",
+      "locations": [
+        "foundation/schemas/node/robot_profile_markdown.v0.1.schema.json#"
       ]
     },
     {

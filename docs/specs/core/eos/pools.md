@@ -8,6 +8,8 @@ An EOS pool retains immutable samples and grants readers bounded access for one 
 
 <a id="hardware-independent-ingest"></a>
 
+The [Robot Profile node][doc:design.isos.robot-profile] exposes fixed Apply-generated reference data alongside the existing live status pools.
+
 ## Hardware-independent ingest
 
 ```mermaid
@@ -143,6 +145,7 @@ The vector can contain different source measurement steps. Consumers must inspec
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.pools:zh]: <../../../../docs_cn/specs/core/eos/pools_cn.md>
+[doc:design.isos.robot-profile]: <../isos/robot-profile.md>
 [doc:sdk.eos.pools]: <pool-sdk.md>
 [doc:sdk.infra]: <../../../api/node/infra.md>
 [doc:sdk.native]: <../../../api/node/native.md>

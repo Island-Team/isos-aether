@@ -292,9 +292,13 @@ pub(crate) fn call_instance(
   );
   let projection = crate::domain::graph::multi_eos::eos_owner_projection(graph, instance_id)?;
   check_extension_support(paths, &format!("eos-{instance_id}"), verified, None, false)?;
+  let mut endpoints = instance_endpoints(paths, name, graph, instance_id)?;
+  if op == "render" && graph["robot"]["profile_node"].is_string() {
+    endpoints["render_robot_profile"] = json!(true);
+  }
   let request = json!({"schema_version":SETUP_SCHEMA_VERSION,"op":op,"core":"eos",
     "revision":graph_revision,"graph":projection,
-    "endpoints":instance_endpoints(paths,name,graph,instance_id)?,
+    "endpoints":endpoints,
     "packages":verified_package_refs(verified)});
   invoke_managed(paths, &format!("eos-{instance_id}"), &request, None)
 }
@@ -868,6 +872,7 @@ pub(crate) fn render_graph(
         .transpose();
       (eos, ei)
     });
+    let mut profile_fragments = std::collections::BTreeMap::new();
     for (id, reply) in eos_replies? {
       ensure!(
         reply["ok"] == true,
@@ -879,10 +884,45 @@ pub(crate) fn render_graph(
         .context("EOS render files missing")?
       {
         let (path, bytes) = safe_file("eos", entry)?;
+        if path == Path::new("eos/robot-profile-fragment.json") {
+          ensure!(
+            graph["robot"]["profile_node"].is_string(),
+            "unexpected robot profile fragment"
+          );
+          ensure!(
+            profile_fragments
+              .insert(id.to_owned(), serde_json::from_slice(&bytes)?)
+              .is_none(),
+            "duplicate robot profile fragment"
+          );
+          continue;
+        }
         let path = PathBuf::from(format!("eos-{id}")).join(path.strip_prefix("eos")?);
         ensure!(seen.insert(path.clone()), "duplicate EOS rendered file");
         files.push((path, bytes));
       }
+    }
+    if let Some(node) = graph["robot"]["profile_node"].as_str() {
+      let owner = node
+        .split('/')
+        .nth(1)
+        .context("missing robot profile owner")?;
+      ensure!(
+        profile_fragments.len()
+          == graph["eos_instances"]
+            .as_object()
+            .map_or(0, |owners| owners.len()),
+        "missing EOS robot profile fragment"
+      );
+      let saved = crate::domain::graph::multi_eos::to_multi_flat(graph)?;
+      let artifact =
+        crate::domain::graph::robot_profile::render(&saved, expected_revision, profile_fragments)?;
+      let path = PathBuf::from(format!("eos-{owner}")).join(eos_lib::ROBOT_PROFILE_FILE);
+      ensure!(
+        seen.insert(path.clone()),
+        "duplicate rendered robot profile"
+      );
+      files.push((path, serde_json::to_vec(&artifact)?));
     }
     if let Some(reply) = ei_reply? {
       ensure!(

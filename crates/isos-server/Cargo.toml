@@ -41,9 +41,9 @@ jsonschema = { version = "0.34", default-features = false }
 isos-builtin-nodes = { path = "../isos-builtin-nodes" }
 island-foundation = { path = "../island-foundation" }
 island-node-sdk = { path = "../island-node-sdk" }
+eos-lib = { path = "../eos-lib" }
 
 [dev-dependencies]
-eos-lib = { path = "../eos-lib" }
 tower = { version = "0.5", features = ["util"] }
 
 [[test]]

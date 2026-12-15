@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.robot_profile.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "robot",
+    "revision",
+    "digest",
+    "devices",
+    "observations",
+    "controls",
+    "data_types"
+  ],
+  "properties": {
+    "format": {
+      "const": "robot_profile@v0.1"
+    },
+    "robot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "owner",
+          "label",
+          "description",
+          "node_type",
+          "package",
+          "frame_id",
+          "joint_names"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "node_type": {
+            "type": "string"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "version"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frame_id": {
+            "type": "string"
+          },
+          "joint_names": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hardware_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "owner",
+          "source",
+          "port",
+          "data_type",
+          "max_age_ms",
+          "require_source_age"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "port": {
+            "type": "string"
+          },
+          "data_type": {
+            "type": "string"
+          },
+          "max_age_ms": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "require_source_age": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "owner",
+          "callable",
+          "node",
+          "port",
+          "dispatcher",
+          "part_port",
+          "snapshot_node",
+          "data_type",
+          "version",
+          "capability",
+          "description",
+          "completion_semantics",
+          "stop_semantics",
+          "binding_digest",
+          "max_payload_bytes",
+          "prerequisites",
+          "observation_pools",
+          "completion_checks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "callable": {
+            "type": "string"
+          },
+          "node": {
+            "type": "string"
+          },
+          "port": {
+            "type": "string"
+          },
+          "dispatcher": {
+            "type": "string"
+          },
+          "part_port": {
+            "type": "string"
+          },
+          "snapshot_node": {
+            "type": "string"
+          },
+          "data_type": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "completion_semantics": {
+            "type": "string"
+          },
+          "stop_semantics": {
+            "type": "string"
+          },
+          "binding_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "max_payload_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observation_pools": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "completion_checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "member_id",
+                "pointer",
+                "argument"
+              ],
+              "properties": {
+                "member_id": {
+                  "type": "string"
+                },
+                "pointer": {
+                  "type": "string"
+                },
+                "argument": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "data_types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "purpose",
+          "media_type",
+          "codec",
+          "schema",
+          "max_payload_bytes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "media_type": {
+            "type": "string"
+          },
+          "codec": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "object"
+          },
+          "max_payload_bytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -191,6 +191,23 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
   let nodes = graph["nodes"]
     .as_object()
     .ok_or_else(|| problem("/nodes", "invalid_graph", "nodes must be a map"))?;
+  let profile_nodes: Vec<_> = nodes
+    .iter()
+    .filter(|(_, node)| node["node_type"] == eos_lib::ROBOT_PROFILE_NODE)
+    .map(|(path, _)| path.as_str())
+    .collect();
+  if match graph["robot"].get("profile_node") {
+    None => !profile_nodes.is_empty(),
+    Some(selected) => selected
+      .as_str()
+      .is_none_or(|path| profile_nodes.as_slice() != [path]),
+  } {
+    return Err(problem(
+      "/robot/profile_node",
+      "robot_profile_required",
+      "select exactly one existing Robot Profile node, or omit the selection and node",
+    ));
+  }
   // Pool resources are local to one EOS owner. The owning EOS contract validates
   // type, capacity and access semantics after this identity-only boundary.
   for (id, instance) in instances {
@@ -616,6 +633,29 @@ fn eos_projection(
     if let Some(inputs) = node.get_mut("inputs").and_then(Value::as_object_mut) {
       for binding in inputs.values_mut() {
         rewrite_sources(binding, |source| local_path(source, instance_id))?;
+      }
+    }
+    if let Some(bindings) = node
+      .pointer_mut("/settings/capability_bindings")
+      .and_then(Value::as_object_mut)
+    {
+      for binding in bindings.values_mut() {
+        if let Some(dispatcher) = binding["dispatcher"]
+          .as_str()
+          .filter(|path| path.split('/').count() == 5)
+        {
+          let local = local_path(dispatcher, instance_id).ok_or_else(|| {
+            problem(
+              format!(
+                "/nodes/{}/settings/capability_bindings",
+                pointer_segment(path)
+              ),
+              "cross_eos_capability",
+              "capability Dispatcher is outside its EOS instance",
+            )
+          })?;
+          binding["dispatcher"] = json!(local);
+        }
       }
     }
     if let Some(selected) = node
