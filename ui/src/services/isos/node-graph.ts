@@ -62,8 +62,15 @@ export type {
 } from '../../../../contract/isos/client/isos.v0.1.10';
 
 export type NodeTypeDefinition = BaseNodeTypeDefinition & { package_uuid?: string };
+export interface GraphPackageProfileEntry {
+  id: string;
+  version: string;
+  package_uuid?: string;
+  receipt_sha256: string;
+}
 export type NodeTypeCatalog = Omit<BaseNodeTypeCatalog, 'types' | 'adapter_families'> & {
   types: NodeTypeDefinition[];
+  graph_packages?: Record<string, GraphPackageProfileEntry[]>;
   adapter_families?: (NonNullable<BaseNodeTypeCatalog['adapter_families']>[number] & {
     package_uuid?: string;
   })[];
@@ -437,14 +444,25 @@ export function graphPackageSlots(graph: NodeGraph): GraphPackageSlot[] {
 export function profilesForGraph(
   graph: NodeGraph | null,
   profiles: NodeTypeDefinition[],
+  syncedPackages?: GraphPackageProfileEntry[],
 ): NodeTypeDefinition[] {
-  const lineage = graph?.requirements?.package_lineage;
+  const selected = new Map<string, Pick<GraphPackageProfileEntry, 'version' | 'package_uuid'>>(
+    graph
+      ? graphPackageSlots(graph).map(({ id, version, binding }) => [
+          id,
+          { version, package_uuid: binding?.uuid },
+        ])
+      : [],
+  );
+  for (const entry of syncedPackages || []) {
+    if (!selected.has(entry.id)) selected.set(entry.id, entry);
+  }
   return profiles.filter((profile) => {
     if (!profile.package) return !profile.package_uuid;
-    const binding =
-      lineage?.schema_version === '0.1.2' ? lineage.packages[profile.package.id] : undefined;
-    return binding
-      ? profile.package.version === binding.version && profile.package_uuid === binding.uuid
+    const pin = selected.get(profile.package.id);
+    return pin
+      ? profile.package.version === pin.version &&
+          (profile.package_uuid ?? undefined) === pin.package_uuid
       : !profile.package_uuid;
   });
 }

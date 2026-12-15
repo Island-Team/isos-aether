@@ -3250,9 +3250,16 @@ pub fn link_with_manifest(
   Ok(target)
 }
 
-/// Build from verified profiles and exact UUID slots bound by current saved graphs.
-pub(crate) fn node_library_sidecars(paths: &Paths) -> Result<Vec<(PathBuf, Option<String>)>> {
-  use crate::domain::graph::{graph_apply, graph_contract, requirements};
+pub(crate) struct NodeLibraryInputs {
+  pub sidecars: Vec<(PathBuf, Option<String>)>,
+  pub graph_packages: BTreeMap<String, serde_json::Value>,
+}
+
+/// Build the declarations and exact package profiles for saved graph revisions.
+pub(crate) fn node_library_inputs(paths: &Paths) -> Result<NodeLibraryInputs> {
+  use crate::domain::graph::{generated, graph_apply, graph_contract, requirements};
+
+  let mut graph_packages = BTreeMap::new();
 
   let sidecars = |packages: Vec<VerifiedPackage>| {
     let mut slots = BTreeMap::new();
@@ -3268,7 +3275,10 @@ pub(crate) fn node_library_sidecars(paths: &Paths) -> Result<Vec<(PathBuf, Optio
       .collect()
   };
   if let Some(projection) = &paths.qualification_projection {
-    return Ok(sidecars(projection.node_library_packages(paths)?));
+    return Ok(NodeLibraryInputs {
+      sidecars: sidecars(projection.node_library_packages(paths)?),
+      graph_packages,
+    });
   }
   let mut verified = if let Some(selected) = crate::domain::profiles::selected_uuid_packages(paths)?
   {
@@ -3301,6 +3311,18 @@ pub(crate) fn node_library_sidecars(paths: &Paths) -> Result<Vec<(PathBuf, Optio
         let Ok(graph) = graph_contract::parse(&bytes) else {
           continue;
         };
+        if requirements::check_isos(&graph.value, env!("CARGO_PKG_VERSION")).is_ok()
+          && let Ok(closure) = resolve_verified_graph_packages(paths, &graph.value)
+        {
+          let packages: Vec<_> = closure.into_iter().map(|(_, package)| package).collect();
+          graph_packages.insert(
+            graph.revision,
+            serde_json::to_value(generated::package_inventory(&packages)?)?,
+          );
+          verified.extend(packages);
+          continue;
+        }
+        // Keep verified UUID declarations visible for drafts with missing dependencies.
         let Ok(Some(bindings)) = requirements::uuid_store_bindings(&graph.value) else {
           continue;
         };
@@ -3322,7 +3344,10 @@ pub(crate) fn node_library_sidecars(paths: &Paths) -> Result<Vec<(PathBuf, Optio
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
     Err(error) => return Err(error).context("list saved graphs for the node library"),
   }
-  Ok(sidecars(verified))
+  Ok(NodeLibraryInputs {
+    sidecars: sidecars(verified),
+    graph_packages,
+  })
 }
 
 pub fn node_type_sidecars_for_graph(

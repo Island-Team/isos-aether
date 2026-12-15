@@ -6,8 +6,11 @@ use std::time::Instant;
 use island_node_sdk::{DataTypeDescriptor, DataTypeOrigin, DataTypeRegistry};
 
 /// Collect declarations once at Build, independently of any applied graph.
-pub(crate) fn collect_library(paths: &Paths) -> Result<Value> {
-  let mut catalog = catalog_with_sidecars(packages::node_library_sidecars(paths)?)?;
+pub(crate) fn collect_library(
+  paths: &Paths,
+  sidecars: Vec<(PathBuf, Option<String>)>,
+) -> Result<Value> {
+  let mut catalog = catalog_with_sidecars(sidecars)?;
   let reply = crate::runtime::owners::core_setup::collect_ei_profiles(paths)?;
   merge_ei_stage_catalog(&mut catalog, &reply)?;
   Ok(catalog)

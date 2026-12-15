@@ -660,6 +660,76 @@ it('shows installed packages in the node library and refreshes inventory and cat
   await act(async () => root.unmount());
 });
 
+it('switches the available package declarations with the saved graph revision', async () => {
+  const id = 'vendor/shared';
+  const releases = [
+    { version: '1.0.0', revision: 'a'.repeat(64), name: 'first' },
+    { version: '1.1.0', revision: 'b'.repeat(64), name: 'second' },
+  ];
+  const library = {
+    types: releases.map(({ version }) => ({
+      id: 'ei.cognition.example.sample@v0.2',
+      core: 'ei',
+      layer: 'cognition',
+      group: 'example',
+      kind: 'software',
+      lifecycle: 'internal',
+      package: { id, version },
+      settings: [],
+      inputs: [],
+      outputs: [],
+    })),
+    graph_packages: Object.fromEntries(
+      releases.map(({ revision, version }) => [
+        revision,
+        [{ id, version, receipt_sha256: 'c'.repeat(64) }],
+      ]),
+    ),
+  };
+  mocks.pool.mockResolvedValue({
+    graphs: releases.map(({ name, revision }) => ({
+      name,
+      revision,
+      version: graph.version,
+    })),
+  });
+  mocks.poolEntry.mockImplementation(async (name: string) => ({
+    ...releases.find((release) => release.name === name),
+    graph,
+  }));
+  mocks.snapshot.mockResolvedValue({
+    ...snapshot(releases[0].revision),
+    library,
+  });
+  mocks.installed.mockResolvedValue({
+    installed: releases.map(({ version }) => ({
+      schema_version: 2,
+      id,
+      version,
+    })),
+  });
+  mocks.status.mockResolvedValue(status);
+  const { container, root } = await mount();
+  mocks.types.mockResolvedValue(library);
+  const addable = (version: string) =>
+    [...container.querySelectorAll('.node-package-library__entry')]
+      .find((row) =>
+        row.querySelector('summary')?.textContent?.includes(`${id}@${version}`),
+      )
+      ?.querySelector('.node-library-type');
+
+  await openGraphPlane(container, 'first');
+  await openNodeLibrary(container);
+  expect(addable('1.0.0')).toBeTruthy();
+  expect(addable('1.1.0')).toBeNull();
+
+  await openGraphPlane(container, 'second');
+  await openNodeLibrary(container);
+  expect(addable('1.0.0')).toBeNull();
+  expect(addable('1.1.0')).toBeTruthy();
+  await act(async () => root.unmount());
+});
+
 it('follows package, node, wire, and multi-selection while preserving the package draft', async () => {
   const pkg = {
     schema_version: 2,
