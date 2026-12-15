@@ -41,7 +41,7 @@ A newly admitted unique request replaces the prior active request. An identical 
 
 Owner graph fanout is synchronous and nontransactional. If inference is busy, a new compile can fail after the translator has already armed the new ID, or before it sees that ID, depending on graph traversal order. No proposal for that unsubmitted request is produced. Settle or cancel existing inference, then use a fresh compile ID after a partial fanout failure. A request fence checks identity and the local request deadline; it does not recheck section source freshness at execution. This proposal boundary supplies no automatic iteration or transactional submission guarantee.
 
-The proposal uses the existing `primitive_proposal@v0.2` shape: configured backend, device, primitive, version and `target_id`; validated arguments; and a timezone-aware UTC `expires_at`. It is a local proposal requiring downstream execution bookkeeping and EOS admission, not an executable hardware command. 
+The proposal uses the existing `primitive_proposal@v0.2` shape: configured backend, device, primitive, version and `target_id`; validated arguments; and a timezone-aware UTC `expires_at`. It is a local proposal requiring downstream execution bookkeeping and EOS admission, not an executable hardware command.
 
 ### Stop
 
@@ -50,4 +50,27 @@ Stop closes admission and clears the active request under the node lock. It perf
 ## Settings
 
 <!-- ei-node:ei.cognition.output.translator@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `target` | string | — | true | — |
+| `primitive` | string | — | true | — |
+| `version` | string | — | true | — |
+| `backend` | string | — | true | — |
+| `device` | string | — | true | — |
+| `argument_schema` | object | — | true | — |
+| `deadline_ms` | integer | `60000` | false | 1..300000 |
+| `proposal_ttl_ms` | integer | `1000` | false | 1..30000 |
+| `max_requests` | integer | `256` | false | 1..4096 |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
 <!-- ei-node:ei.cognition.output.translator@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:node.ei-cognition]: <../cognition.md>
+[doc:node.ei-cognition.output:zh]: <../../../../../docs_cn/specs/node/ei/cognition/output_cn.md>
+[doc:nodes.ei.cognition.context]: <context.md>
+[doc:nodes.ei.cognition.model]: <model.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:types.cognition]: <../../../../api/type/cognition.md>
+<!-- doc-links:end -->

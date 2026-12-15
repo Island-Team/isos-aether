@@ -158,7 +158,8 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.context:en]: <../../../../docs/specs/core/ei/context.md>
-[doc:design.ei.runtime.runtime]: <supervision_cn.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
+[doc:node.ei-system.transfer]: <../../node/ei/system/transfer_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:sdk.ei.library.settings]: <library_cn.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->

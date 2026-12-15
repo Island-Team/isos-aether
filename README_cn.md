@@ -185,6 +185,7 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 [doc:isos.first-deployment]: <docs_cn/start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <docs_cn/start_cn.md>
 [doc:isos.production]: <docs_cn/start_cn.md#doc-isos-production>
+[doc:nodes.ei.mission]: <docs_cn/specs/node/ei/mission_cn.md>
 [doc:packages]: <docs_cn/start/packages_cn.md>
 [doc:project.deployment-lifecycle]: <#部署生命周期>
 [doc:project:en]: <README.md>

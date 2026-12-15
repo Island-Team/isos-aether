@@ -261,22 +261,19 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | ei.cognition.model.infer@v0.2 | cognition/model | 可用 |
 | ei.cognition.model.llama@v0.2 | cognition/model | 可用 |
 | ei.cognition.model.openai@v0.2 | cognition/model | 可用 |
-| ei.cognition.model.parse@v0.2 | cognition/model | 可用 |
 | [ei.cognition.monitor.arm_status@v0.2](../../node/ei/cognition/monitor_cn.md) | cognition/monitor | 可用 |
 | ei.cognition.monitor.health@v0.2 | cognition/monitor | 可用 |
+| [ei.cognition.output.translator@v0.2](../../node/ei/cognition/output_cn.md) | cognition/output | 可用 |
 | [ei.cognition.policy.system1_native@v0.2](../../node/ei/cognition/policy_cn.md) | cognition/policy | isolated_node_only |
 | ei.cognition.policy.system1_python@v0.2 | cognition/policy | isolated_node_only |
 | ei.cognition.policy.vla@v0.2 | cognition/policy | isolated_node_only |
 | [ei.cognition.world.predictor@v0.2](../../node/ei/cognition/world_cn.md) | cognition/world | isolated_node_only |
 | [ei.mission.command.execute@v0.2](../../node/ei/mission/command_cn.md) | mission/command | 可用 |
-| ei.mission.command.translator@v0.2 | mission/command | 可用 |
-| [ei.mission.decision.history@v0.2](../../node/ei/mission/decision_cn.md) | mission/decision | 可用 |
-| ei.mission.decision.planner@v0.2 | mission/decision | missing_model_package |
-| ei.mission.decision.system2@v0.2 | mission/decision | 可用 |
-| [ei.mission.memory.recall@v0.2](../../node/ei/mission/memory_cn.md) | mission/memory | isolated_node_only |
-| ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
-| [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue_cn.md) | mission/queue | 可用 |
+| [ei.mission.decision.mission@v0.2](../../node/ei/mission/decision_cn.md) | mission/decision | 可用 |
+| [ei.mission.memory.history@v0.2](../../node/ei/mission/memory_cn.md) | mission/memory | 可用 |
+| [ei.mission.plan.plan@v0.2](../../node/ei/mission/queue_cn.md) | mission/plan | 可用 |
 | [ei.system.transfer.model_monitor@v0.2](../../node/ei/system/transfer_cn.md) | system/transfer | 可用 |
+| ei.system.transfer.pin@v0.2 | system/transfer | 可用 |
 | [ei.system.transfer.trigger@v0.2](../../node/ei/system/transfer/trigger_cn.md) | system/transfer | 可用 |
 
 <!-- ei-builtins:end -->

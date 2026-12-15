@@ -66,6 +66,31 @@ fn generic_publication_admission_conforms_to_shared_fixture() {
 }
 
 #[test]
+fn trusted_ei_feedback_latches_break_only_their_own_cycle() {
+  let fixture: serde_json::Value = serde_json::from_str(include_str!(
+    "../../../contract/foundation/fixtures/publication-router-v1.fixture.json"
+  ))
+  .unwrap();
+  let mut graph = fixture["graph"].clone();
+  let mut catalog = fixture["catalog"].clone();
+  let receiver = "/cores/ei/layers/mission/groups/example/nodes/a";
+  graph.pointer_mut(receiver).unwrap()["inputs"] =
+    json!({"data":{"node":"ei/mission/example/c","output":"data"}});
+  catalog["types"][0]["inputs"] = catalog["types"][2]["inputs"].clone();
+  catalog["types"][2]["outputs"] = catalog["types"][0]["outputs"].clone();
+  assert_eq!(admit(&graph, &catalog).unwrap_err().code, "edge_cycle");
+
+  catalog["types"][0]["capabilities"] =
+    json!(["publication_router_v1", "stateful_feedback_v1:data"]);
+  assert_eq!(admit(&graph, &catalog).unwrap().len(), 5);
+
+  let package = json!({"id":"test/feedback", "version":"0.2.0"});
+  graph.pointer_mut(receiver).unwrap()["package"] = package.clone();
+  catalog["types"][0]["package"] = package;
+  assert_eq!(admit(&graph, &catalog).unwrap_err().code, "edge_cycle");
+}
+
+#[test]
 fn publication_router_capability_does_not_authorize_other_owners_or_carriers() {
   let definition = json!({"core":"ei","capabilities":["publication_router_v1"]});
   let output = json!({"transport":"in_process","delivery_mode":"event"});

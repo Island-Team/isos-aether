@@ -26,5 +26,6 @@ The managed RoboCasa service uses its local monotonic clock to advance the simul
 [doc:ei.first-use]: <../../docs/start/ei.md>
 [doc:isos.first-use]: <../../docs/start.md>
 [doc:nodes.ei.cognition.context]: <../../docs/specs/node/ei/cognition/context.md>
+[doc:nodes.ei.mission]: <../../docs/specs/node/ei/mission.md>
 [doc:start.graph-pool:zh]: <README_cn.md>
 <!-- doc-links:end -->

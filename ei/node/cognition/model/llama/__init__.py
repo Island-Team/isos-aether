@@ -84,11 +84,6 @@ class GraphInference(GraphRuntime[GraphSettings]):
       shared_payload("model_result@v0.2"),
       contract={"owner": "ei", "id": "result-local", "version": "1"},
     )
-    self.decision = setup.output(
-      "decision",
-      shared_payload("model_result@v0.2"),
-      contract={"owner": "ei", "id": "result-local", "version": "1"},
-    )
     self.info = setup.output(
       "info",
       shared_payload("model_result@v0.2"),
@@ -104,6 +99,3 @@ class GraphInference(GraphRuntime[GraphSettings]):
 )
 class LlamaInference(GraphInference[GraphInferenceSettings]):
   """Existing llama.cpp graph binding."""
-
-  system2_parent = "request"
-  owner_dependencies = ("system2_state_v1",)

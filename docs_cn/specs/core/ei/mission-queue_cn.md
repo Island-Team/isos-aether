@@ -198,6 +198,6 @@ Frame Gate 要求 Mission 为 `running`、存在精确 active Turn、已结算 T
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.missions:en]: <../../../../docs/specs/core/ei/mission-queue.md>
-[doc:design.ei.runtime.runtime]: <supervision_cn.md>
+[doc:node.ei-mission.queue]: <../../node/ei/mission/queue_cn.md>
 [doc:sdk.ei.library.missionqueue-missionstore]: <library_cn.md#doc-sdk-ei-library-missionqueue-missionstore>
 <!-- doc-links:end -->

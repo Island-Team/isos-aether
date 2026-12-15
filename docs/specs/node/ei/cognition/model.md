@@ -389,10 +389,12 @@ The [Mission decision node][doc:node.ei-mission.decision] evaluates Python sourc
 <!-- doc-links:start -->
 [doc:node.ei-bridge.output]: <../../eos/hardware/speech.md>
 [doc:node.ei-cognition]: <../cognition.md>
+[doc:node.ei-cognition.output]: <output.md>
+[doc:node.ei-mission.decision]: <../mission/decision.md>
 [doc:node.isos-ui.model]: <../../isos/ui/model.md>
-[doc:nodes.ei.bridge.command]: <../mission/command.md>
 [doc:nodes.ei.cognition.context]: <context.md>
 [doc:nodes.ei.cognition.model:zh]: <../../../../../docs_cn/specs/node/ei/cognition/model_cn.md>
+[doc:nodes.ei.mission]: <../mission.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition.md>

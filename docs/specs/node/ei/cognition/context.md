@@ -359,8 +359,6 @@ Verify the [runtime context arrangement][doc:design.ei.cognition.context] and th
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <../../../core/ei/context.md>
 [doc:node.ei-cognition]: <../cognition.md>
-[doc:node.isos-ui.text]: <../../isos/ui/text.md>
-[doc:nodes.ei.bridge.command]: <../mission/command.md>
 [doc:nodes.ei.cognition.context:zh]: <../../../../../docs_cn/specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <model.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

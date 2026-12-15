@@ -170,9 +170,11 @@ with the query vector serialized via `sqlite_vec.serialize_float32`. Because non
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei]: <../ei.md>
+[doc:design.ei.cognition.context]: <context.md>
 [doc:design.ei.mission.decision]: <decision.md>
 [doc:design.ei.mission.memory:zh]: <../../../../docs_cn/specs/core/ei/memory_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:sdk.ei.library.memory-stores-recall]: <library.md#doc-sdk-ei-library-memory-stores-recall>
 [doc:sdk.ei.library.sqlitevecindex-embedtext]: <library.md#doc-sdk-ei-library-sqlitevecindex-embedtext>
 <!-- doc-links:end -->

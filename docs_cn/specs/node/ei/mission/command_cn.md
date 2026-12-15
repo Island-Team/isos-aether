@@ -22,4 +22,24 @@ Execute 从归属方会话读取匹配的 `robot_step_receipt@v0.1`。完成回�
 **`ei.mission.command.execute@v0.2`**
 
 <!-- ei-node:ei.mission.command.execute@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `task_verify_effects` | boolean | `true` | false | — |
+| `task_verification_seconds` | number | `5` | false | 0.1..60 |
+| `observation_timeout_seconds` | number | `5` | false | 0.1..60 |
+| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
+| `stop_timeout_seconds` | number | `3` | false | 0.1..30 |
+| `feedback_timeout_seconds` | number | `90` | false | 0.1..600 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+
 <!-- ei-node:ei.mission.command.execute@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:design.isos.robot-profile]: <../../../core/isos/robot-profile_cn.md>
+[doc:nodes.ei.bridge.command:en]: <../../../../../docs/specs/node/ei/mission/command.md>
+[doc:nodes.ei.mission]: <../mission_cn.md>
+[doc:nodes.eos.dispatcher]: <../../eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+<!-- doc-links:end -->

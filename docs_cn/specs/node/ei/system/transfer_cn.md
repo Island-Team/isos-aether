@@ -101,11 +101,18 @@ Stop 封锁本次运行的读取与事件投递。
 **`ei.system.transfer.pin@v0.2`**
 
 <!-- ei-node:ei.system.transfer.pin@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
 <!-- ei-node:ei.system.transfer.pin@v0.2:settings:end -->
 
 <!-- doc-links:start -->
 [doc:node.ei-bridge.input]: <transfer/trigger_cn.md>
+[doc:node.ei-mission.memory]: <../mission/memory_cn.md>
 [doc:node.ei-system.transfer:en]: <../../../../../docs/specs/node/ei/system/transfer.md>
+[doc:node.isos-system.transfer]: <../../isos/system/transfer_cn.md>
 [doc:node.isos-ui.model]: <../../isos/ui/model_cn.md>
 [doc:nodes.ei.bridge]: <../composition_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

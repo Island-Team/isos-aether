@@ -16,3 +16,15 @@ Mission pursues the goal in the deployment's live `config/mission.md`. An empty 
 [Environment][doc:nodes.ei.cognition.context] builds each model request from Memory, EOS pool observations and the applied hardware reference. [Mission][doc:node.ei-mission.decision] runs the model's Python cell and publishes proposed edits, outputs and errors. [Plan][doc:node.ei-mission.queue] applies the edits and releases the next step. [Execute][doc:nodes.ei.bridge.command] validates the step against the applied profile and current observations, then submits it to [EOS Dispatcher][doc:nodes.eos.dispatcher].
 
 Main-plane nodes publish current records. [System Transfer Pin][doc:node.ei-system.transfer] forwards them to [Memory][doc:node.ei-mission.memory], which journals them and supplies context for later turns. Plan and Execute coordinate one active step through its result. The next model turn can respond to a rejected edit, Python error or execution outcome.
+
+<!-- doc-links:start -->
+[doc:node.ei-mission.decision]: <mission/decision.md>
+[doc:node.ei-mission.memory]: <mission/memory.md>
+[doc:node.ei-mission.queue]: <mission/queue.md>
+[doc:node.ei-system.transfer]: <system/transfer.md>
+[doc:nodes.ei.bridge.command]: <mission/command.md>
+[doc:nodes.ei.cognition.context]: <cognition/context.md>
+[doc:nodes.ei.mission:zh]: <../../../../docs_cn/specs/node/ei/mission_cn.md>
+[doc:nodes.eos.dispatcher]: <../eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
+[doc:system.overview]: <../../../architecture.md>
+<!-- doc-links:end -->

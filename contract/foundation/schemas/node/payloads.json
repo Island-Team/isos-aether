@@ -115,6 +115,7 @@
     "sample_request.v0.2.schema.json",
     "segmentation_mask_ref.v0.2.schema.json",
     "selected_mission.v0.2.schema.json",
+    "mission_event.v0.1.schema.json",
     "semantic_action.v0.1.schema.json",
     "stop_latch.v0.2.schema.json",
     "stop_request.v0.2.schema.json",
@@ -1483,6 +1484,20 @@
         "schema": {
           "$ref": "mission_intent.v0.2.schema.json"
         }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "mission_event@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 262144,
+        "purpose": "EI-local current context, plan edit, execution and memory records.",
+        "schema": {"$ref": "mission_event.v0.1.schema.json"}
       }
     },
     {

@@ -193,6 +193,6 @@ The matrix combines Plan, Turn, Todo, Working Memory and Context near their join
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.missions:zh]: <../../../../docs_cn/specs/core/ei/mission-queue_cn.md>
-[doc:design.ei.runtime.runtime]: <supervision.md>
+[doc:node.ei-mission.queue]: <../../node/ei/mission/queue.md>
 [doc:sdk.ei.library.missionqueue-missionstore]: <library.md#doc-sdk-ei-library-missionqueue-missionstore>
 <!-- doc-links:end -->

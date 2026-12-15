@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.mission_event.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "data"],
+  "properties": {
+    "kind": {
+      "enum": [
+        "context", "turn", "cell", "mission_replace", "plan",
+        "step", "step_result", "task_finished", "error"
+      ]
+    },
+    "data": {"type": "object"}
+  }
+}

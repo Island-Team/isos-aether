@@ -33,4 +33,19 @@ Syntax and runtime exceptions return a bounded diagnostic with a source line whe
 **`ei.mission.decision.mission@v0.2`**
 
 <!-- ei-node:ei.mission.decision.mission@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `python_timeout_seconds` | number | `5` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3` | false | 0.5..30 |
+
 <!-- ei-node:ei.mission.decision.mission@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:design.ei.mission.decision]: <../../../core/ei/decision.md>
+[doc:node.ei-mission.decision:zh]: <../../../../../docs_cn/specs/node/ei/mission/decision_cn.md>
+[doc:node.ei-mission.memory]: <memory.md>
+[doc:nodes.ei.mission]: <../mission.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+<!-- doc-links:end -->

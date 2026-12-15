@@ -50,4 +50,27 @@ Stop 在节点锁下关闭准入并清除当前请求，无阻塞 I/O。Stop 后
 ## 设置
 
 <!-- ei-node:ei.cognition.output.translator@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `target` | string | — | true | — |
+| `primitive` | string | — | true | — |
+| `version` | string | — | true | — |
+| `backend` | string | — | true | — |
+| `device` | string | — | true | — |
+| `argument_schema` | object | — | true | — |
+| `deadline_ms` | integer | `60000` | false | 1..300000 |
+| `proposal_ttl_ms` | integer | `1000` | false | 1..30000 |
+| `max_requests` | integer | `256` | false | 1..4096 |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
 <!-- ei-node:ei.cognition.output.translator@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:node.ei-cognition]: <../cognition_cn.md>
+[doc:node.ei-cognition.output:en]: <../../../../../docs/specs/node/ei/cognition/output.md>
+[doc:nodes.ei.cognition.context]: <context_cn.md>
+[doc:nodes.ei.cognition.model]: <model_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:types.cognition]: <../../../../api/type/cognition_cn.md>
+<!-- doc-links:end -->

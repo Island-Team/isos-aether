@@ -22,4 +22,16 @@
 **`ei.mission.plan.plan@v0.2`**
 
 <!-- ei-node:ei.mission.plan.plan@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
 <!-- ei-node:ei.mission.plan.plan@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:design.ei.mission.missions]: <../../../core/ei/mission-queue_cn.md>
+[doc:node.ei-mission.queue:en]: <../../../../../docs/specs/node/ei/mission/queue.md>
+[doc:nodes.ei.mission]: <../mission_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+<!-- doc-links:end -->

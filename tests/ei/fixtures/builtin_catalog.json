@@ -166,8 +166,8 @@
         },
         "capabilities": [
           "publication_router_v1",
-          "bridge",
-          "owner_dependency_v1:system2_state_v1"
+          "stateful_feedback_v1:memory",
+          "bridge"
         ],
         "settings_fields": [
           {
@@ -241,9 +241,57 @@
               "id": "image_frame@v0.2",
               "version": "0.2"
             }
+          },
+          {
+            "name": "memory",
+            "port_type": "sub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "mission-current",
+              "version": "1"
+            }
           }
         ],
         "outputs": [
+          {
+            "name": "turn",
+            "port_type": "pub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "mission-current",
+              "version": "1"
+            }
+          },
+          {
+            "name": "current",
+            "port_type": "pub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "mission-current",
+              "version": "1"
+            }
+          },
           {
             "name": "image",
             "port_type": "pub",
@@ -304,6 +352,7 @@
       "graph_inputs": [
         "hear_text",
         "image",
+        "memory",
         "snapshot"
       ],
       "graph_error": null,
@@ -1096,22 +1145,6 @@
             }
           },
           {
-            "name": "decision",
-            "port_type": "pub",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          },
-          {
             "name": "info",
             "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
@@ -1396,8 +1429,7 @@
         "capabilities": [
           "publication_router_v1",
           "owner_bridge_output_v1:speech",
-          "bridge",
-          "owner_dependency_v1:system2_state_v1"
+          "bridge"
         ],
         "settings_fields": [
           {
@@ -1675,22 +1707,6 @@
           },
           {
             "name": "result",
-            "port_type": "pub",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "decision",
             "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
             "data_type": "model_result@v0.2",
@@ -2068,22 +2084,6 @@
             }
           },
           {
-            "name": "decision",
-            "port_type": "pub",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          },
-          {
             "name": "info",
             "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
@@ -2117,99 +2117,6 @@
       ],
       "graph_error": null,
       "bridge": true
-    },
-    "ei.cognition.model.parse@v0.2": {
-      "catalog": {
-        "id": "ei.cognition.model.parse@v0.2",
-        "core": "ei",
-        "layer": "cognition",
-        "group": "model",
-        "description": "Forward current model events for display and extract completed plans for execution.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "external",
-          "interface": "ei.owner.stage.v1",
-          "version": "1",
-          "lifecycle_adapter": "ei-owner-stage"
-        },
-        "capabilities": [
-          "publication_router_v1"
-        ],
-        "settings_fields": [
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
-          }
-        ],
-        "service_inputs": {},
-        "inputs": [
-          {
-            "name": "result",
-            "port_type": "sub",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "one",
-            "required": true,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "result",
-            "port_type": "pub",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "decision",
-            "port_type": "pub",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          }
-        ]
-      },
-      "graph_inputs": [
-        "result"
-      ],
-      "graph_error": null,
-      "bridge": false
     },
     "ei.cognition.monitor.arm_status@v0.2": {
       "catalog": {
@@ -2361,6 +2268,154 @@
       },
       "graph_inputs": [
         "health"
+      ],
+      "graph_error": null,
+      "bridge": false
+    },
+    "ei.cognition.output.translator@v0.2": {
+      "catalog": {
+        "id": "ei.cognition.output.translator@v0.2",
+        "core": "ei",
+        "layer": "cognition",
+        "group": "output",
+        "description": "Translate a request-fenced semantic action into one configured primitive proposal.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1"
+        ],
+        "settings_fields": [
+          {
+            "name": "target",
+            "data_type": "string",
+            "required": true
+          },
+          {
+            "name": "primitive",
+            "data_type": "string",
+            "required": true
+          },
+          {
+            "name": "version",
+            "data_type": "string",
+            "required": true
+          },
+          {
+            "name": "backend",
+            "data_type": "string",
+            "required": true
+          },
+          {
+            "name": "device",
+            "data_type": "string",
+            "required": true
+          },
+          {
+            "name": "argument_schema",
+            "data_type": "object",
+            "required": true
+          },
+          {
+            "name": "deadline_ms",
+            "data_type": "integer",
+            "required": false,
+            "default": 60000,
+            "min": 1,
+            "max": 300000
+          },
+          {
+            "name": "proposal_ttl_ms",
+            "data_type": "integer",
+            "required": false,
+            "default": 1000,
+            "min": 1,
+            "max": 30000
+          },
+          {
+            "name": "max_requests",
+            "data_type": "integer",
+            "required": false,
+            "default": 256,
+            "min": 1,
+            "max": 4096
+          },
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "request",
+            "port_type": "sub",
+            "description": "Arm the current inference request.",
+            "data_type": "model_request@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "request-local",
+              "version": "1"
+            }
+          },
+          {
+            "name": "result",
+            "port_type": "sub",
+            "description": "Completed inference containing strict semantic action JSON.",
+            "data_type": "model_result@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "result-local",
+              "version": "1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "proposal",
+            "port_type": "pub",
+            "description": "Validated proposal; no actuator authority.",
+            "data_type": "primitive_proposal@v0.2",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "proposal-local",
+              "version": "1"
+            }
+          }
+        ]
+      },
+      "graph_inputs": [
+        "request",
+        "result"
       ],
       "graph_error": null,
       "bridge": false
@@ -2879,7 +2934,7 @@
           "publication_router_v1",
           "owner_bridge_output_v1:step",
           "bridge",
-          "owner_dependency_v1:system2_state_v1"
+          "owner_dependency_v1:applied_robot_profile_v1"
         ],
         "settings_fields": [
           {
@@ -2926,22 +2981,6 @@
             "max": 60000
           },
           {
-            "name": "max_lease_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 1000,
-            "min": 1,
-            "max": 60000
-          },
-          {
-            "name": "retained_commands",
-            "data_type": "integer",
-            "required": false,
-            "default": 4096,
-            "min": 1,
-            "max": 4096
-          },
-          {
             "name": "stop_timeout_seconds",
             "data_type": "number",
             "required": false,
@@ -2969,10 +3008,10 @@
         "service_inputs": {},
         "inputs": [
           {
-            "name": "result",
+            "name": "next",
             "port_type": "sub",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
             "transport": "in_process",
             "delivery_mode": "event",
             "data_class": "event",
@@ -2980,7 +3019,7 @@
             "required": true,
             "contract": {
               "owner": "ei",
-              "id": "result-local",
+              "id": "mission-current",
               "version": "1"
             }
           },
@@ -3002,6 +3041,22 @@
           }
         ],
         "outputs": [
+          {
+            "name": "current",
+            "port_type": "pub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "mission-current",
+              "version": "1"
+            }
+          },
           {
             "name": "step",
             "port_type": "pub",
@@ -3030,163 +3085,15 @@
         }
       },
       "graph_inputs": [
-        "result",
+        "next",
         "snapshot"
       ],
       "graph_error": null,
       "bridge": true
     },
-    "ei.mission.command.translator@v0.2": {
+    "ei.mission.decision.mission@v0.2": {
       "catalog": {
-        "id": "ei.mission.command.translator@v0.2",
-        "core": "ei",
-        "layer": "mission",
-        "group": "command",
-        "description": "Translate a request-fenced semantic action into one configured primitive proposal.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "external",
-          "interface": "ei.owner.stage.v1",
-          "version": "1",
-          "lifecycle_adapter": "ei-owner-stage"
-        },
-        "capabilities": [
-          "publication_router_v1"
-        ],
-        "settings_fields": [
-          {
-            "name": "target",
-            "data_type": "string",
-            "required": true
-          },
-          {
-            "name": "primitive",
-            "data_type": "string",
-            "required": true
-          },
-          {
-            "name": "version",
-            "data_type": "string",
-            "required": true
-          },
-          {
-            "name": "backend",
-            "data_type": "string",
-            "required": true
-          },
-          {
-            "name": "device",
-            "data_type": "string",
-            "required": true
-          },
-          {
-            "name": "argument_schema",
-            "data_type": "object",
-            "required": true
-          },
-          {
-            "name": "deadline_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 60000,
-            "min": 1,
-            "max": 300000
-          },
-          {
-            "name": "proposal_ttl_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 1000,
-            "min": 1,
-            "max": 30000
-          },
-          {
-            "name": "max_requests",
-            "data_type": "integer",
-            "required": false,
-            "default": 256,
-            "min": 1,
-            "max": 4096
-          },
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
-          }
-        ],
-        "service_inputs": {},
-        "inputs": [
-          {
-            "name": "request",
-            "port_type": "sub",
-            "description": "Arm the current inference request.",
-            "data_type": "model_request@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": true,
-            "contract": {
-              "owner": "ei",
-              "id": "request-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "result",
-            "port_type": "sub",
-            "description": "Completed inference containing strict semantic action JSON.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": true,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "proposal",
-            "port_type": "pub",
-            "description": "Validated proposal; no actuator authority.",
-            "data_type": "primitive_proposal@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "proposal-local",
-              "version": "1"
-            }
-          }
-        ]
-      },
-      "graph_inputs": [
-        "request",
-        "result"
-      ],
-      "graph_error": null,
-      "bridge": false
-    },
-    "ei.mission.decision.history@v0.2": {
-      "catalog": {
-        "id": "ei.mission.decision.history@v0.2",
+        "id": "ei.mission.decision.mission@v0.2",
         "core": "ei",
         "layer": "mission",
         "group": "decision",
@@ -3201,7 +3108,10 @@
         },
         "capabilities": [
           "publication_router_v1",
-          "owner_dependency_v1:system2_state_v1"
+          "owner_bridge_output_v1:speech",
+          "bridge",
+          "owner_dependency_v1:mission_python_v1",
+          "owner_dependency_v1:applied_robot_profile_v1"
         ],
         "settings_fields": [
           {
@@ -3218,203 +3128,40 @@
             }
           },
           {
-            "name": "retained_results",
-            "data_type": "integer",
+            "name": "python_timeout_seconds",
+            "data_type": "number",
             "required": false,
-            "default": 8,
-            "min": 1,
-            "max": 16
+            "default": 5,
+            "min": 0.1,
+            "max": 30
+          },
+          {
+            "name": "stop_timeout_seconds",
+            "data_type": "number",
+            "required": false,
+            "default": 3,
+            "min": 0.5,
+            "max": 30
           }
         ],
         "service_inputs": {},
         "inputs": [
           {
-            "name": "state",
+            "name": "turn",
             "port_type": "sub",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
             "transport": "in_process",
             "delivery_mode": "event",
             "data_class": "event",
             "cardinality": "one",
             "required": true,
             "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "state",
-            "port_type": "pub",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
-            }
-          }
-        ]
-      },
-      "graph_inputs": [
-        "state"
-      ],
-      "graph_error": null,
-      "bridge": false
-    },
-    "ei.mission.decision.planner@v0.2": {
-      "catalog": {
-        "id": "ei.mission.decision.planner@v0.2",
-        "core": "ei",
-        "layer": "mission",
-        "group": "decision",
-        "description": "Produces typed primitive proposals and plan state from a mission and context.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "external",
-          "interface": "ei.owner.stage.v1",
-          "version": "1",
-          "lifecycle_adapter": "ei-owner-stage"
-        },
-        "capabilities": [],
-        "settings_fields": [
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
-          }
-        ],
-        "service_inputs": {},
-        "inputs": [
-          {
-            "name": "selected",
-            "port_type": "sub",
-            "description": "Selected mission from queue.",
-            "data_type": "selected_mission@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "mission",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
               "owner": "ei",
-              "id": "selected-local",
+              "id": "mission-current",
               "version": "1"
             }
           },
-          {
-            "name": "snapshot",
-            "port_type": "sub",
-            "description": "Context snapshot from builder.",
-            "data_type": "context_snapshot@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "evidence",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "snapshot-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "proposal",
-            "port_type": "pub",
-            "description": "Typed primitive proposal.",
-            "data_type": "primitive_proposal@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "proposal",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "proposal-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "plan_state",
-            "port_type": "pub",
-            "description": "Plan state update.",
-            "data_type": "plan_state@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "mission",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "plan_state-local",
-              "version": "1"
-            }
-          }
-        ],
-        "availability": "requires_verified_model",
-        "package_required": true
-      },
-      "graph_inputs": [
-        "selected",
-        "snapshot"
-      ],
-      "graph_error": "missing_model_package",
-      "bridge": false
-    },
-    "ei.mission.decision.system2@v0.2": {
-      "catalog": {
-        "id": "ei.mission.decision.system2@v0.2",
-        "core": "ei",
-        "layer": "mission",
-        "group": "decision",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "external",
-          "interface": "ei.owner.stage.v1",
-          "version": "1",
-          "lifecycle_adapter": "ei-owner-stage"
-        },
-        "capabilities": [
-          "publication_router_v1"
-        ],
-        "settings_fields": [
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
-          }
-        ],
-        "service_inputs": {},
-        "inputs": [
           {
             "name": "result",
             "port_type": "sub",
@@ -3434,36 +3181,60 @@
         ],
         "outputs": [
           {
-            "name": "state",
+            "name": "cell",
             "port_type": "pub",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
             "transport": "in_process",
             "delivery_mode": "event",
             "data_class": "event",
             "cardinality": "many",
             "required": false,
             "contract": {
+              "owner": "ei",
+              "id": "mission-current",
+              "version": "1"
+            }
+          },
+          {
+            "name": "speech",
+            "port_type": "pub",
+            "description": "Source-attributed bounded text with observation ordering.",
+            "data_type": "text_message@v0.1",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
               "owner": "shared",
-              "id": "text_message",
-              "version": "0.1"
+              "id": "speech-text",
+              "version": "1"
             }
           }
-        ]
+        ],
+        "bridge": {
+          "adapter": "unix_socket",
+          "inputs": [],
+          "outputs": [
+            "speech"
+          ]
+        }
       },
       "graph_inputs": [
-        "result"
+        "result",
+        "turn"
       ],
       "graph_error": null,
-      "bridge": false
+      "bridge": true
     },
-    "ei.mission.input.trigger@v0.2": {
+    "ei.mission.memory.history@v0.2": {
       "catalog": {
-        "id": "ei.mission.input.trigger@v0.2",
+        "id": "ei.mission.memory.history@v0.2",
         "core": "ei",
         "layer": "mission",
-        "group": "input",
-        "description": "Pass one activation through the EI input and intent path.",
+        "group": "memory",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -3474,7 +3245,7 @@
         },
         "capabilities": [
           "publication_router_v1",
-          "bridge"
+          "owner_dependency_v1:mission_memory_v1"
         ],
         "settings_fields": [
           {
@@ -3494,307 +3265,54 @@
         "service_inputs": {},
         "inputs": [
           {
-            "name": "activation",
+            "name": "current",
             "port_type": "sub",
-            "description": "General button activation event.",
-            "data_type": "button_activation@v0.2",
-            "transport": "unix_socket",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
             "delivery_mode": "event",
             "data_class": "event",
             "cardinality": "many",
             "required": true,
             "contract": {
-              "owner": "isos",
-              "id": "button-activation",
+              "owner": "ei",
+              "id": "mission-current",
               "version": "1"
             }
           }
         ],
         "outputs": [
           {
-            "name": "activation",
+            "name": "context",
             "port_type": "pub",
-            "description": "General button activation event.",
-            "data_type": "button_activation@v0.2",
-            "transport": "unix_socket",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
             "delivery_mode": "event",
             "data_class": "event",
             "cardinality": "many",
             "required": false,
             "contract": {
               "owner": "ei",
-              "id": "activation-to-eos",
+              "id": "mission-current",
               "version": "1"
             }
           }
-        ],
-        "bridge": {
-          "adapter": "unix_socket",
-          "inputs": [
-            "activation"
-          ],
-          "outputs": [
-            "activation"
-          ]
-        }
+        ]
       },
       "graph_inputs": [
-        "activation"
+        "current"
       ],
       "graph_error": null,
-      "bridge": true
-    },
-    "ei.mission.memory.recall@v0.2": {
-      "catalog": {
-        "id": "ei.mission.memory.recall@v0.2",
-        "core": "ei",
-        "layer": "mission",
-        "group": "memory",
-        "description": "Isolated EI cognition node; direct owner invocation only.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "built_in"
-        },
-        "capabilities": [],
-        "settings_fields": [
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
-          },
-          {
-            "name": "max_input_age_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 5000,
-            "min": 1,
-            "max": 60000,
-            "unit": "ms"
-          },
-          {
-            "name": "frame_id",
-            "data_type": "string",
-            "required": false
-          },
-          {
-            "name": "deadline_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 1000,
-            "min": 1,
-            "max": 30000,
-            "unit": "ms"
-          },
-          {
-            "name": "max_output_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 65536,
-            "min": 1,
-            "max": 65536,
-            "unit": "byte"
-          },
-          {
-            "name": "max_rate_hz",
-            "data_type": "number",
-            "required": false,
-            "default": 20,
-            "min": 1e-06,
-            "max": 100,
-            "unit": "Hz"
-          },
-          {
-            "name": "max_records",
-            "data_type": "integer",
-            "required": false,
-            "default": 32,
-            "min": 1,
-            "max": 256
-          }
-        ],
-        "inputs": [
-          {
-            "name": "query",
-            "port_type": "sub",
-            "description": "One bounded typed input.",
-            "data_type": "memory_reference@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "evidence",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "query-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "output",
-            "port_type": "pub",
-            "description": "Bounded typed output.",
-            "data_type": "memory_reference@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "evidence",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "output-local",
-              "version": "1"
-            }
-          }
-        ],
-        "availability": "ready_for_direct_invocation",
-        "package_required": false
-      },
-      "graph_inputs": [
-        "query"
-      ],
-      "graph_error": "isolated_node_only",
       "bridge": false
     },
-    "ei.mission.memory.remember@v0.2": {
+    "ei.mission.plan.plan@v0.2": {
       "catalog": {
-        "id": "ei.mission.memory.remember@v0.2",
+        "id": "ei.mission.plan.plan@v0.2",
         "core": "ei",
         "layer": "mission",
-        "group": "memory",
-        "description": "Isolated EI cognition node; direct owner invocation only.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "built_in"
-        },
-        "capabilities": [],
-        "settings_fields": [
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
-          },
-          {
-            "name": "max_input_age_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 5000,
-            "min": 1,
-            "max": 60000,
-            "unit": "ms"
-          },
-          {
-            "name": "frame_id",
-            "data_type": "string",
-            "required": false
-          },
-          {
-            "name": "deadline_ms",
-            "data_type": "integer",
-            "required": false,
-            "default": 1000,
-            "min": 1,
-            "max": 30000,
-            "unit": "ms"
-          },
-          {
-            "name": "max_output_bytes",
-            "data_type": "integer",
-            "required": false,
-            "default": 65536,
-            "min": 1,
-            "max": 65536,
-            "unit": "byte"
-          },
-          {
-            "name": "max_rate_hz",
-            "data_type": "number",
-            "required": false,
-            "default": 20,
-            "min": 1e-06,
-            "max": 100,
-            "unit": "Hz"
-          },
-          {
-            "name": "max_records",
-            "data_type": "integer",
-            "required": false,
-            "default": 32,
-            "min": 1,
-            "max": 256
-          }
-        ],
-        "inputs": [
-          {
-            "name": "record",
-            "port_type": "sub",
-            "description": "One bounded typed input.",
-            "data_type": "memory_reference@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "evidence",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "record-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "output",
-            "port_type": "pub",
-            "description": "Bounded typed output.",
-            "data_type": "memory_reference@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "evidence",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "output-local",
-              "version": "1"
-            }
-          }
-        ],
-        "availability": "ready_for_direct_invocation",
-        "package_required": false
-      },
-      "graph_inputs": [
-        "record"
-      ],
-      "graph_error": "isolated_node_only",
-      "bridge": false
-    },
-    "ei.mission.queue.priority@v0.2": {
-      "catalog": {
-        "id": "ei.mission.queue.priority@v0.2",
-        "core": "ei",
-        "layer": "mission",
-        "group": "queue",
-        "description": "Owns mission admission, selection, revisions, and durable lifecycle.",
+        "group": "plan",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -3804,7 +3322,8 @@
           "lifecycle_adapter": "ei-owner-stage"
         },
         "capabilities": [
-          "publication_router_v1"
+          "publication_router_v1",
+          "stateful_feedback_v1:execution"
         ],
         "settings_fields": [
           {
@@ -3824,75 +3343,76 @@
         "service_inputs": {},
         "inputs": [
           {
-            "name": "intent",
+            "name": "cell",
             "port_type": "sub",
-            "description": "Mission intent (owner-internal, not wired in graph).",
-            "data_type": "mission_intent@v0.2",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
             "transport": "in_process",
             "delivery_mode": "event",
-            "data_class": "mission",
+            "data_class": "event",
             "cardinality": "one",
-            "required": false,
+            "required": true,
             "contract": {
               "owner": "ei",
-              "id": "intent-local",
+              "id": "mission-current",
               "version": "1"
             }
           },
           {
-            "name": "result",
+            "name": "execution",
             "port_type": "sub",
-            "description": "Previous operation result.",
-            "data_type": "operation_result@v0.2",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
             "transport": "in_process",
             "delivery_mode": "event",
-            "data_class": "feedback",
-            "cardinality": "many",
+            "data_class": "event",
+            "cardinality": "one",
             "required": false,
             "contract": {
               "owner": "ei",
-              "id": "result-local",
+              "id": "mission-current",
               "version": "1"
             }
           }
         ],
         "outputs": [
           {
-            "name": "selected",
+            "name": "next",
             "port_type": "pub",
-            "description": "Selected mission for planner.",
-            "data_type": "selected_mission@v0.2",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
             "transport": "in_process",
             "delivery_mode": "event",
-            "data_class": "mission",
+            "data_class": "event",
             "cardinality": "many",
             "required": false,
             "contract": {
               "owner": "ei",
-              "id": "selected-local",
+              "id": "mission-current",
               "version": "1"
             }
           },
           {
-            "name": "lifecycle",
+            "name": "current",
             "port_type": "pub",
-            "description": "Mission lifecycle event.",
-            "data_type": "mission_lifecycle@v0.2",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
             "transport": "in_process",
             "delivery_mode": "event",
-            "data_class": "mission",
+            "data_class": "event",
             "cardinality": "many",
             "required": false,
             "contract": {
               "owner": "ei",
-              "id": "lifecycle-local",
+              "id": "mission-current",
               "version": "1"
             }
           }
         ]
       },
       "graph_inputs": [
-        "result"
+        "cell",
+        "execution"
       ],
       "graph_error": null,
       "bridge": false
@@ -4012,6 +3532,170 @@
       "graph_inputs": [
         "info",
         "result"
+      ],
+      "graph_error": null,
+      "bridge": true
+    },
+    "ei.system.transfer.pin@v0.2": {
+      "catalog": {
+        "id": "ei.system.transfer.pin@v0.2",
+        "core": "ei",
+        "layer": "system",
+        "group": "transfer",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1"
+        ],
+        "settings_fields": [
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "current",
+            "port_type": "sub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "mission-current",
+              "version": "1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "current",
+            "port_type": "pub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "mission-current",
+              "version": "1"
+            }
+          }
+        ]
+      },
+      "graph_inputs": [
+        "current"
+      ],
+      "graph_error": null,
+      "bridge": false
+    },
+    "ei.system.transfer.trigger@v0.2": {
+      "catalog": {
+        "id": "ei.system.transfer.trigger@v0.2",
+        "core": "ei",
+        "layer": "system",
+        "group": "transfer",
+        "description": "Forward one admitted activation to the EOS demo skill.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1",
+          "bridge"
+        ],
+        "settings_fields": [
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "activation",
+            "port_type": "sub",
+            "description": "General button activation event.",
+            "data_type": "button_activation@v0.2",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": true,
+            "contract": {
+              "owner": "isos",
+              "id": "button-activation",
+              "version": "1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "activation",
+            "port_type": "pub",
+            "description": "General button activation event.",
+            "data_type": "button_activation@v0.2",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "activation-to-eos",
+              "version": "1"
+            }
+          }
+        ],
+        "bridge": {
+          "adapter": "unix_socket",
+          "inputs": [
+            "activation"
+          ],
+          "outputs": [
+            "activation"
+          ]
+        }
+      },
+      "graph_inputs": [
+        "activation"
       ],
       "graph_error": null,
       "bridge": true
@@ -4159,6 +3843,34 @@
       }
     },
     {
+      "source_type": "ei.cognition.model.infer@v0.2",
+      "output": "result",
+      "target_type": "ei.cognition.output.translator@v0.2",
+      "input": "result",
+      "transport": "in_process",
+      "delivery_mode": "event",
+      "data_type": "model_result@v0.2",
+      "contract": {
+        "owner": "ei",
+        "id": "result-local",
+        "version": "1"
+      }
+    },
+    {
+      "source_type": "ei.cognition.context.compiler@v0.2",
+      "output": "request",
+      "target_type": "ei.cognition.output.translator@v0.2",
+      "input": "request",
+      "transport": "in_process",
+      "delivery_mode": "event",
+      "data_type": "model_request@v0.2",
+      "contract": {
+        "owner": "ei",
+        "id": "request-local",
+        "version": "1"
+      }
+    },
+    {
       "source_type": "eos.pool.status.status_snapshot@v0.2",
       "output": "snapshot",
       "target_type": "ei.mission.command.execute@v0.2",
@@ -4187,72 +3899,16 @@
       }
     },
     {
-      "source_type": "ei.cognition.model.infer@v0.2",
-      "output": "result",
-      "target_type": "ei.mission.command.translator@v0.2",
-      "input": "result",
-      "transport": "in_process",
-      "delivery_mode": "event",
-      "data_type": "model_result@v0.2",
-      "contract": {
-        "owner": "ei",
-        "id": "result-local",
-        "version": "1"
-      }
-    },
-    {
-      "source_type": "ei.cognition.context.compiler@v0.2",
-      "output": "request",
-      "target_type": "ei.mission.command.translator@v0.2",
-      "input": "request",
-      "transport": "in_process",
-      "delivery_mode": "event",
-      "data_type": "model_request@v0.2",
-      "contract": {
-        "owner": "ei",
-        "id": "request-local",
-        "version": "1"
-      }
-    },
-    {
-      "source_type": "isos.ui.button.trigger@v0.2",
-      "output": "activation",
-      "target_type": "ei.mission.input.trigger@v0.2",
-      "input": "activation",
+      "source_type": "ei.mission.decision.mission@v0.2",
+      "output": "speech",
+      "target_type": "eos.hardware.speech.speak@v0.2",
+      "input": "text",
       "transport": "unix_socket",
       "delivery_mode": "event",
-      "data_type": "button_activation@v0.2",
+      "data_type": "text_message@v0.1",
       "contract": {
-        "owner": "isos",
-        "id": "button-activation",
-        "version": "1"
-      }
-    },
-    {
-      "source_type": "ei.mission.input.trigger@v0.2",
-      "output": "activation",
-      "target_type": "eos.skill.demo.joint_position@v0.2",
-      "input": "activation",
-      "transport": "unix_socket",
-      "delivery_mode": "event",
-      "data_type": "button_activation@v0.2",
-      "contract": {
-        "owner": "ei",
-        "id": "activation-to-eos",
-        "version": "1"
-      }
-    },
-    {
-      "source_type": "ei.mission.queue.priority@v0.2",
-      "output": "selected",
-      "target_type": "ei.mission.decision.planner@v0.2",
-      "input": "selected",
-      "transport": "in_process",
-      "delivery_mode": "event",
-      "data_type": "selected_mission@v0.2",
-      "contract": {
-        "owner": "ei",
-        "id": "selected-local",
+        "owner": "shared",
+        "id": "speech-text",
         "version": "1"
       }
     },
@@ -4283,6 +3939,34 @@
         "id": "model-info-to-isos",
         "version": "1"
       }
+    },
+    {
+      "source_type": "isos.ui.button.trigger@v0.2",
+      "output": "activation",
+      "target_type": "ei.system.transfer.trigger@v0.2",
+      "input": "activation",
+      "transport": "unix_socket",
+      "delivery_mode": "event",
+      "data_type": "button_activation@v0.2",
+      "contract": {
+        "owner": "isos",
+        "id": "button-activation",
+        "version": "1"
+      }
+    },
+    {
+      "source_type": "ei.system.transfer.trigger@v0.2",
+      "output": "activation",
+      "target_type": "eos.skill.demo.joint_position@v0.2",
+      "input": "activation",
+      "transport": "unix_socket",
+      "delivery_mode": "event",
+      "data_type": "button_activation@v0.2",
+      "contract": {
+        "owner": "ei",
+        "id": "activation-to-eos",
+        "version": "1"
+      }
     }
   ],
   "payloads": {
@@ -4298,6 +3982,7 @@
     "image_frame@v0.2": "8cbbdc79ed91a75fce7e4529b8bf4745abc0c1c930b6720ea0cd09044434ccd5",
     "language_instruction@v0.2": "fc3b3f23f8f834f78a5064d1b9b2da41cf52f4d0d53439046b3926444887954b",
     "memory_reference@v0.2": "ac52e4b3270e05c0c09a0506671174ebf0f40a8261101717b796b7b6367c35b9",
+    "mission_event@v0.1": "2fc27bc851baee75640081db05fbd4f46f08ebd74d1682c9cd82968349922652",
     "mission_intent@v0.2": "495fd160eda6dbcf62630a4a6d535e5773decb80c2cf4d30051cf91a81cf70a9",
     "mission_lifecycle@v0.2": "36fc2bc31517017906d6a35e834613c660796c0be8234fec6e564e1d20c66dd1",
     "model_control@v0.2": "00f0b064a4f469b00971597c37d97d02daf2f6281a80727d6951bd004b39c169",

@@ -1,0 +1,183 @@
+"""Run a notebook mission through the EI owner and the EOS step carrier."""
+
+import json
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from ei.core.system.owner_service import _Handler, _OwnerServer
+from ei.node.mission.decision.runner import check_sandbox
+from tests.ei.ei import system2_fixtures
+from tests.ei.ei.system2_fixtures import snapshot, wait_until
+
+model = system2_fixtures.model
+ROOT = Path(__file__).resolve().parents[3]
+REVISION = "a" * 64
+EXECUTE = "ei/mission/command/execute"
+DISPATCHER = "eos/primary/dispatcher/parts/control"
+SNAPSHOT = "eos/primary/pool/status/status"
+
+
+def _graph(port):
+  template = json.loads((ROOT / "config/graph-pool/demo-mujoco.nodes.json").read_text())
+  nodes = template["nodes"]
+  nodes["ei/cognition/model/llama"]["settings"].update(port=port, model="test")
+  nodes["ei/cognition/context/observations"]["settings"] = {
+    "poll_interval_seconds": 0.06
+  }
+  layers = {}
+  for path, node in nodes.items():
+    if path.startswith("ei/"):
+      _, layer, group, name = path.split("/")
+      layers.setdefault(layer, {"groups": {}})["groups"].setdefault(
+        group, {"nodes": {}}
+      )["nodes"][name] = node
+  return {"cores": {"ei": {"layers": layers}}}
+
+
+def _profile():
+  live = snapshot()["capabilities"]["controls"][0]
+  schema = live["schema"]
+  return {
+    "profile_markdown": "Robot reference. def control_primary__lift(arguments) -> Action",
+    "profile_raw": {
+      "robot": {"id": "robot"},
+      "controls": [
+        {
+          **live,
+          "callable": "control_primary__lift",
+          "data_type": "lift@v0.1",
+          "dispatcher": DISPATCHER,
+          "node": "eos/primary/hardware/torso/lift",
+          "snapshot_node": SNAPSHOT,
+          "max_payload_bytes": 4096,
+        }
+      ],
+      "data_types": [{"id": "lift@v0.1", "schema": schema}],
+    },
+    "legacy_control_policies": {"control_primary__lift": {"argument_schema": schema}},
+  }
+
+
+def test_running_mission_retries_python_and_records_dispatcher_result(tmp_path, model):
+  try:
+    check_sandbox()
+  except ValueError as error:
+    pytest.skip(str(error))
+  port, state, _, _ = model
+  mission_text = "# Inspect the lift\n"
+  sources = iter(
+    [
+      'assert "goal" in context; replace_mission("discarded"); raise RuntimeError("try again")',
+      'set_task("lift", "Inspect the lift"); '
+      'append_step("lift", "bad", control_primary__lift({"lift": 2, "lease_ms": 50}))',
+      "\n".join(
+        [
+          f"replace_mission({mission_text!r})",
+          'set_task("lift", "Inspect the lift")',
+          "def main():",
+          '    action = control_primary__lift({"lift": 0.5, "lease_ms": 50})',
+          '    append_step("lift", "first", action)',
+          '    append_step("lift", "pending", action)',
+          '    return "First step prepared."',
+        ]
+      ),
+      'remove_step("lift", "pending"); finish_task("lift", {"message": "lift delivered"})',
+    ]
+  )
+  state["reply"] = lambda data: next(sources, "pass")
+  commands = []
+
+  def submit(path, message):
+    assert path == "mock"
+    assert message["node"] == "eos/dispatcher/parts/control"
+    commands.append(message["payload"])
+    return 200, {"ok": True, "run_id": "run", "revision": REVISION}
+
+  def pool(path, route, payload, *, timeout):
+    if route == "/v1/vision_subscribe":
+      return 503, {}
+    assert route == "/v1/observe"
+    if payload["node"].startswith("eos/dispatcher"):
+      step = commands[-1]
+      output = {
+        "port": "step_receipt",
+        "payload": {
+          "protocol": "robot_step_receipt/1",
+          "step_id": step["step_id"],
+          "ok": True,
+          "outcome": "completed",
+          "dispatcher": step["dispatcher"],
+          "error": None,
+          "actions": [
+            {
+              "event_id": action["event_id"],
+              "dispatcher": step["dispatcher"],
+              "ok": True,
+              "outcome": "completed",
+              "error": None,
+            }
+            for action in step["actions"]
+          ],
+        },
+      }
+    else:
+      value = snapshot(len(commands))
+      value["capabilities"]["controls"][0]["dispatcher"] = (
+        "eos/dispatcher/parts/control"
+      )
+      output = {"port": "snapshot", "payload": value}
+    return 200, {
+      "ok": True,
+      "run_id": "run",
+      "revision": REVISION,
+      "outputs": [{"node": payload["node"], "output": output}],
+    }
+
+  mission_file = tmp_path / "mission.md"
+  mission_file.touch()
+  with _OwnerServer(str(tmp_path / "ei.sock"), _Handler) as owner:
+    owner.run_id, owner.revision = "run", REVISION
+    owner.eos_owner_instance_id, owner.eos_owner_path = "primary", "mock"
+    owner.mission_config, owner.mission_data = mission_file, tmp_path / "data"
+    owner.mission_profile = _profile()
+    owner.post_eos_owner, owner.post_input = pool, submit
+    try:
+      owner.start_nodes(
+        _graph(port),
+        [],
+        "run",
+        REVISION,
+        cross_edges=[
+          {
+            "source": EXECUTE,
+            "output": "step",
+            "target": DISPATCHER,
+            "input": "step",
+          }
+        ],
+        config_root=ROOT / "config",
+      )
+      plan = "ei/mission/plan/plan"
+      wait_until(
+        lambda: any(
+          entry["payload"]["kind"] == "task_finished"
+          for entry in owner.node_outputs[plan]
+        ),
+        10,
+      )
+      assert "RuntimeError" in str(state["requests"][1]["messages"])
+      assert "do not match the applied schema" in str(state["requests"][2]["messages"])
+      assert "step_result" in str(state["requests"][3]["messages"])
+      assert len(commands) == 1
+      assert mission_file.read_bytes() == mission_text.encode()
+    finally:
+      owner.fence_sdk_emissions(("run", REVISION))
+      assert owner.stop_nodes() == []
+
+  database = next((tmp_path / "data").glob("*.sqlite3"))
+  with sqlite3.connect(database) as journal:
+    assert journal.execute(
+      "SELECT encoding FROM events WHERE kind = 'task_finished'"
+    ).fetchone() == ("zlib+json",)

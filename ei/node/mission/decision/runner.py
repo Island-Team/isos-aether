@@ -204,6 +204,7 @@ def run_cell(
   try:
     request = json.dumps(
       {"source": source, "context": context, "callables": callables},
+      ensure_ascii=False,
       allow_nan=False,
       separators=(",", ":"),
     ).encode()

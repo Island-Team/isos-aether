@@ -99,9 +99,7 @@ A pool is not inherently faster than a common node. A cached latest read can avo
 [doc:design.isos.ui.webui]: <workbench.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:node.ei-bridge.output]: <../../node/eos/hardware/speech.md>
-[doc:node.ei-mission.decision]: <../../node/ei/mission/decision.md>
-[doc:node.ei-system.transfer]: <../../node/ei/system/transfer.md>
-[doc:node.isos-ui.text]: <../../node/isos/ui/text.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:nodes.ei.bridge.command]: <../../node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:nodes.ei.mission]: <../../node/ei/mission.md>

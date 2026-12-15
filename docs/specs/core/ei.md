@@ -47,9 +47,8 @@ The [architecture][doc:system.overview.ei] defines system boundaries, [first use
 [doc:design.ei:zh]: <../../../docs_cn/specs/core/ei_cn.md>
 [doc:design.isos.robot]: <isos/robot.md>
 [doc:ei.first-use]: <../../start/ei.md>
-[doc:node.ei-mission.decision]: <../node/ei/mission/decision.md>
-[doc:nodes.ei.bridge.command]: <../node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../node/ei/cognition/context.md>
+[doc:nodes.ei.mission]: <../node/ei/mission.md>
 [doc:sdk.ei.authoring]: <ei/node-sdk.md>
 [doc:sdk.ei.library]: <ei/library.md>
 [doc:sdk.ei.worker]: <ei/worker.md>

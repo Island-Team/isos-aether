@@ -16,9 +16,6 @@ from ei.node.cognition.model.decision import (
   TaskAction,
   changed_evidence,
   checks_match,
-  declared_checks,
-  evidence_value,
-  same_measurements,
 )
 from ei.node.mission.command.dispatch_contract import receipt_identity
 
@@ -124,65 +121,16 @@ def _wait_result(host: Any, key: str, stopped: threading.Event) -> dict[str, Any
     host._cancel.wait(host.settings.poll_interval_seconds)
 
 
-def preflight_plan(
-  snapshot: dict[str, Any], actions: list[TaskAction], verify_effects: bool
-) -> dict[str, Any]:
-  """Check every action before any command leaves Bridge."""
-  controls = {c["id"]: c for c in snapshot["capabilities"]["controls"]}
-  for action in actions:
-    if action.control_id not in controls:
-      raise ValueError("task selected an unavailable control")
-    validate_control(
-      controls[action.control_id]["schema"],
-      action.payload,
-      max_payload_bytes=controls[action.control_id].get("max_payload_bytes"),
-    )
-    if not verify_effects:
-      action.checks = []
-      continue
-    if checks := declared_checks(controls[action.control_id], action.payload):
-      # Model predicates cannot weaken adapter-owned completion evidence.
-      action.checks = checks
-    if not action.checks:
-      raise ValueError("task action requires qualified completion evidence")
-    for check in action.checks:
-      if check.pointer.split("/")[1] in {"sample", "sequence", "timestamp"}:
-        raise ValueError("metadata cannot verify a physical effect")
-      evidence_value(snapshot, check)
-  return controls
-
-
-def verify_current(
-  snapshot: dict[str, Any],
-  current: dict[str, Any],
-  control: dict[str, Any],
-  action: TaskAction,
-  *,
-  initial: bool,
-) -> None:
-  selected = next(
-    (c for c in current["capabilities"]["controls"] if c["id"] == action.control_id),
-    None,
-  )
-  if selected != control:
-    raise ValueError("task capability changed before execution")
-  # A model can run while reality changes. The initial decision may only
-  # use the relevant measurements it actually saw.
-  if initial and not same_measurements(snapshot, current, action.checks):
-    raise ValueError("task decision prerequisites changed during inference")
-
-
 def execute_step(
   host: Any,
   actions: list[TaskAction],
   snapshot: dict[str, Any],
   batch: dict[str, Any],
   stopped: threading.Event,
-) -> None:
+) -> dict[str, Any]:
   """Release one group, correlate its complete receipt and verify one fresh snapshot."""
   _check_running(host, stopped)
   host._state.update(state="executing", command_outcome="awaiting_receipt")
-  host._publish_state()
   try:
     _check_running(host, stopped)
     host.step.publish(batch)
@@ -227,12 +175,13 @@ def execute_step(
     for action, command in zip(actions, batch["actions"], strict=True)
   ]
   host._state.setdefault("action_history", []).extend(history)
-  if not host.settings.task_verify_effects:
-    return
+  if not host.settings.task_verify_effects or not all(
+    action.checks for action in actions
+  ):
+    return result
 
   deadline = time.monotonic() + host.settings.task_verification_seconds
   host._state["state"] = "verifying"
-  host._publish_state()
   previous = snapshot["snapshot_id"]
   while True:
     fresh = host._fresh_snapshot(previous, stopped, deadline=deadline)
@@ -247,7 +196,7 @@ def execute_step(
           checks=[check.model_dump() for check in action.checks],
           effect_verified=True,
         )
-      return
+      return result
     if time.monotonic() >= deadline:
       raise TimeoutError("task step effects were not verified; no replay")
     previous = fresh["snapshot_id"]

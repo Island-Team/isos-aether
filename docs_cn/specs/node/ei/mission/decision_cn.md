@@ -33,4 +33,19 @@ def main():
 **`ei.mission.decision.mission@v0.2`**
 
 <!-- ei-node:ei.mission.decision.mission@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `python_timeout_seconds` | number | `5` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3` | false | 0.5..30 |
+
 <!-- ei-node:ei.mission.decision.mission@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:design.ei.mission.decision]: <../../../core/ei/decision_cn.md>
+[doc:node.ei-mission.decision:en]: <../../../../../docs/specs/node/ei/mission/decision.md>
+[doc:node.ei-mission.memory]: <memory_cn.md>
+[doc:nodes.ei.mission]: <../mission_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+<!-- doc-links:end -->

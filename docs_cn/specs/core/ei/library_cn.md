@@ -589,11 +589,11 @@ EI 注册四个可直接调用的 `@v0.2` 策略与世界节点类型。它们�
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
 [doc:node.ei-cognition.policy]: <../../node/ei/cognition/policy_cn.md>
 [doc:node.ei-cognition.world]: <../../node/ei/cognition/world_cn.md>
-[doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
 [doc:nodes.ei]: <../../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
+[doc:sdk.ei.library.memory-stores-recall]: <#记忆存储与召回>
 [doc:sdk.ei.library:en]: <../../../../docs/specs/core/ei/library.md>
 [doc:sdk.eos.pools]: <../eos/pool-sdk_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>

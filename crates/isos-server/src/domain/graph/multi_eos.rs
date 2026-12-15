@@ -208,6 +208,17 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
       "select exactly one existing Robot Profile node, or omit the selection and node",
     ));
   }
+  if profile_nodes.is_empty()
+    && nodes.values().any(|node| {
+      node["node_type"] == "ei.mission.command.execute@v0.2" && node["inputs"].get("next").is_some()
+    })
+  {
+    return Err(problem(
+      "/robot/profile_node",
+      "robot_profile_required",
+      "Mission Execution requires an applied Robot Profile",
+    ));
+  }
   // Pool resources are local to one EOS owner. The owning EOS contract validates
   // type, capacity and access semantics after this identity-only boundary.
   for (id, instance) in instances {

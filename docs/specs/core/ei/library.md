@@ -601,11 +601,11 @@ Built-ins now use unified descriptor discovery and lazy factories; reusable tran
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
 [doc:node.ei-cognition.policy]: <../../node/ei/cognition/policy.md>
 [doc:node.ei-cognition.world]: <../../node/ei/cognition/world.md>
-[doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:nodes.ei]: <../../../architecture.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>
+[doc:sdk.ei.library.memory-stores-recall]: <#memory-stores--recall>
 [doc:sdk.ei.library:zh]: <../../../../docs_cn/specs/core/ei/library_cn.md>
 [doc:sdk.eos.pools]: <../eos/pool-sdk.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>

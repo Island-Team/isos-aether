@@ -14,6 +14,8 @@ Decision 将已准入的 `MissionRecord` 转为可编辑的语义 Plan、已验�
 
 [Plan 生命周期][doc:design.ei.mission.missions] · [上下文组装][doc:design.ei.cognition.context]
 
+**验证。** 从仓库根目录运行 `ei/.venv/bin/python -m pytest --confcutdir=tests/ei/ei -q tests/ei/ei/test_mission_cutover.py tests/ei/ei/test_mission_journal.py tests/ei/ei/test_python_cell.py`。所有者测试从空目标开始，将 Python 错误反馈给模型，拒绝非法命令，关联有效的 EOS 回执，并检查压缩后的任务记录。隔离的 MuJoCo 运行使用回环模型夹具，确认了仿真动作、精确目标字节、任务归档和两个所有者的 Stop。
+
 ## 可复用的决策服务
 
 下列规划器、任务提议器和推理器细节适用于直接调用 EI 库。其命令语法与预算属于该接口。
@@ -216,7 +218,8 @@ proposal_max_tokens = 256
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
+[doc:design.ei.cognition.context]: <context_cn.md>
 [doc:design.ei.mission.decision:en]: <../../../../docs/specs/core/ei/decision.md>
-[doc:design.ei.runtime.runtime]: <supervision_cn.md>
-[doc:nodes.ei.mission]: <../../node/ei/mission_cn.md>
+[doc:design.ei.mission.missions]: <mission-queue_cn.md>
+[doc:node.ei-mission.decision]: <../../node/ei/mission/decision_cn.md>
 <!-- doc-links:end -->

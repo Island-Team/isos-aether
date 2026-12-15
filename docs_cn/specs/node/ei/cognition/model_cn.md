@@ -389,10 +389,12 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `i
 <!-- doc-links:start -->
 [doc:node.ei-bridge.output]: <../../eos/hardware/speech_cn.md>
 [doc:node.ei-cognition]: <../cognition_cn.md>
+[doc:node.ei-cognition.output]: <output_cn.md>
+[doc:node.ei-mission.decision]: <../mission/decision_cn.md>
 [doc:node.isos-ui.model]: <../../isos/ui/model_cn.md>
-[doc:nodes.ei.bridge.command]: <../mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <context_cn.md>
 [doc:nodes.ei.cognition.model:en]: <../../../../../docs/specs/node/ei/cognition/model.md>
+[doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>

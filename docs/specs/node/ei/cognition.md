@@ -25,6 +25,7 @@ The arm-status input forwards observations to the EI arm monitor for inspection.
 [doc:node.ei-bridge.monitor]: <cognition/monitor.md>
 [doc:node.ei-bridge.output]: <../eos/hardware/speech.md>
 [doc:node.ei-cognition.input]: <cognition/input.md>
+[doc:node.ei-cognition.output]: <cognition/output.md>
 [doc:node.ei-cognition.policy]: <cognition/policy.md>
 [doc:node.ei-cognition.world]: <cognition/world.md>
 [doc:node.ei-cognition:zh]: <../../../../docs_cn/specs/node/ei/cognition_cn.md>

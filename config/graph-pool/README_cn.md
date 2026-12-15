@@ -26,5 +26,6 @@
 [doc:ei.first-use]: <../../docs_cn/start/ei_cn.md>
 [doc:isos.first-use]: <../../docs_cn/start_cn.md>
 [doc:nodes.ei.cognition.context]: <../../docs_cn/specs/node/ei/cognition/context_cn.md>
+[doc:nodes.ei.mission]: <../../docs_cn/specs/node/ei/mission_cn.md>
 [doc:start.graph-pool:en]: <README.md>
 <!-- doc-links:end -->

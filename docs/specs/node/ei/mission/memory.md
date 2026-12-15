@@ -17,4 +17,17 @@ For a `mission_replace` record, Memory checks the expected digest and atomically
 **`ei.mission.memory.history@v0.2`**
 
 <!-- ei-node:ei.mission.memory.history@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
 <!-- ei-node:ei.mission.memory.history@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:design.ei.mission.memory]: <../../../core/ei/memory.md>
+[doc:node.ei-mission.memory:zh]: <../../../../../docs_cn/specs/node/ei/mission/memory_cn.md>
+[doc:nodes.ei.mission]: <../mission.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.ei.library.memory-stores-recall]: <../../../core/ei/library.md#doc-sdk-ei-library-memory-stores-recall>
+<!-- doc-links:end -->

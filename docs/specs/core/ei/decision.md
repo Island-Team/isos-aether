@@ -14,6 +14,8 @@ The cell worker uses a read-only minimal Python runtime with Bubblewrap, isolate
 
 [Plan lifecycle][doc:design.ei.mission.missions] · [Context assembly][doc:design.ei.cognition.context]
 
+**Verification.** From the repository root, run `ei/.venv/bin/python -m pytest --confcutdir=tests/ei/ei -q tests/ei/ei/test_mission_cutover.py tests/ei/ei/test_mission_journal.py tests/ei/ei/test_python_cell.py`. The owner test starts with an empty goal, feeds a Python error back to the model, rejects an invalid command, correlates a valid EOS receipt and checks the compressed task record. The isolated MuJoCo run used a loopback model fixture and confirmed the simulator action, exact goal bytes, task archive and Stop for both owners.
+
 ## Reusable decision services
 
 The remaining planner, proposer and reasoner details apply to direct EI library consumers. Their command grammar and budgets belong to that interface.
@@ -211,7 +213,8 @@ proposal_max_tokens = 256
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
+[doc:design.ei.cognition.context]: <context.md>
 [doc:design.ei.mission.decision:zh]: <../../../../docs_cn/specs/core/ei/decision_cn.md>
-[doc:design.ei.runtime.runtime]: <supervision.md>
-[doc:nodes.ei.mission]: <../../node/ei/mission.md>
+[doc:design.ei.mission.missions]: <mission-queue.md>
+[doc:node.ei-mission.decision]: <../../node/ei/mission/decision.md>
 <!-- doc-links:end -->

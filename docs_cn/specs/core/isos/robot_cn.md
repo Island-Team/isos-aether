@@ -99,9 +99,7 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 [doc:design.isos.ui.webui]: <workbench_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:node.ei-bridge.output]: <../../node/eos/hardware/speech_cn.md>
-[doc:node.ei-mission.decision]: <../../node/ei/mission/decision_cn.md>
-[doc:node.ei-system.transfer]: <../../node/ei/system/transfer_cn.md>
-[doc:node.isos-ui.text]: <../../node/isos/ui/text_cn.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
 [doc:nodes.ei.bridge.command]: <../../node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:nodes.ei.mission]: <../../node/ei/mission_cn.md>

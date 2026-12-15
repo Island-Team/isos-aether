@@ -101,11 +101,18 @@ Compare the snapshot correlation rules in the implementation with the Workbench 
 **`ei.system.transfer.pin@v0.2`**
 
 <!-- ei-node:ei.system.transfer.pin@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
 <!-- ei-node:ei.system.transfer.pin@v0.2:settings:end -->
 
 <!-- doc-links:start -->
 [doc:node.ei-bridge.input]: <transfer/trigger.md>
+[doc:node.ei-mission.memory]: <../mission/memory.md>
 [doc:node.ei-system.transfer:zh]: <../../../../../docs_cn/specs/node/ei/system/transfer_cn.md>
+[doc:node.isos-system.transfer]: <../../isos/system/transfer.md>
 [doc:node.isos-ui.model]: <../../isos/ui/model.md>
 [doc:nodes.ei.bridge]: <../composition.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

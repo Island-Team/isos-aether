@@ -97,6 +97,9 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     self.eos_activation_path: str | None = None
     self.eos_sessions: dict[str, str] = {}
     self.activation_graph: dict[str, Any] | None = None
+    self.mission_config: Path | None = None
+    self.mission_data: Path | None = None
+    self.mission_profile: dict[str, Any] = {}
     self.custom_nodes: dict[str, Node] = {}
     self.node_debug = NodeDebug()
     self.node_outputs: dict[str, list[dict[str, Any]]] = {}
@@ -1126,6 +1129,22 @@ class _Handler(socketserver.StreamRequestHandler):
       endpoints = request.get("endpoints")
       if not isinstance(endpoints, dict):
         return 400, {"error": "invalid_owner_endpoints"}
+      mission = endpoints.get("mission")
+      server.mission_profile = {}
+      if mission is not None:
+        if (
+          not isinstance(mission, dict)
+          or set(mission) != {"config", "data", "profile"}
+          or any(
+            not isinstance(mission[key], str) or not Path(mission[key]).is_absolute()
+            for key in ("config", "data")
+          )
+          or not isinstance(mission["profile"], dict)
+        ):
+          return 400, {"error": "invalid_mission_resources"}
+        server.mission_config = Path(mission["config"])
+        server.mission_data = Path(mission["data"])
+        server.mission_profile = mission["profile"]
       cross_edges = endpoints.get("ei_to_eos_edges", [])
       if not isinstance(cross_edges, list):
         return 400, {"error": "invalid_ei_to_eos_edges"}

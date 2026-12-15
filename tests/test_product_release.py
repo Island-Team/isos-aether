@@ -105,6 +105,8 @@ class ProductConfigurationStagingTest(unittest.TestCase):
                 )
             self.assertIn("## Environment", (root / "config/prompt.md").read_text())
             marker = "PRIVATE_MACHINE_ONLY_73"
+            self.assertEqual((ROOT / "config/mission.md").read_bytes(), b"")
+            (root / "config/mission.md").write_text(f"# {marker}\n")
             private_paths = [
                 "isos/custom/local.toml",
                 "isos/isos.toml",
@@ -135,8 +137,9 @@ class ProductConfigurationStagingTest(unittest.TestCase):
                     for path in (stage / "share/isos/config").iterdir()
                     if path.is_file()
                 ),
-                sorted(names),
+                sorted((*names, "mission.md")),
             )
+            self.assertEqual((stage / "share/isos/config/mission.md").read_bytes(), b"")
             for name in names:
                 self.assertEqual(
                     (stage / f"share/isos/config/{name}").read_bytes(),

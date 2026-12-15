@@ -22,4 +22,16 @@ When execution feedback is connected, Plan releases one step at a time. Its sett
 **`ei.mission.plan.plan@v0.2`**
 
 <!-- ei-node:ei.mission.plan.plan@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
 <!-- ei-node:ei.mission.plan.plan@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:design.ei.mission.missions]: <../../../core/ei/mission-queue.md>
+[doc:node.ei-mission.queue:zh]: <../../../../../docs_cn/specs/node/ei/mission/queue_cn.md>
+[doc:nodes.ei.mission]: <../mission.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+<!-- doc-links:end -->

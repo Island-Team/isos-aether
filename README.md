@@ -185,6 +185,7 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 [doc:isos.first-deployment]: <docs/start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <docs/start.md>
 [doc:isos.production]: <docs/start.md#doc-isos-production>
+[doc:nodes.ei.mission]: <docs/specs/node/ei/mission.md>
 [doc:packages]: <docs/start/packages.md>
 [doc:project.deployment-lifecycle]: <#deployment-lifecycle>
 [doc:project:zh]: <README_cn.md>

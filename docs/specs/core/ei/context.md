@@ -158,7 +158,8 @@ There is no fixed Mission history or Plan-step count limit. When Mission-owned t
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
-[doc:design.ei.runtime.runtime]: <supervision.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
+[doc:node.ei-system.transfer]: <../../node/ei/system/transfer.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:sdk.ei.library.settings]: <library.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->

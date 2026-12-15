@@ -25,6 +25,7 @@ Llama 将结果发布给 [Mission][doc:nodes.ei.mission]，并将结果与配套
 [doc:node.ei-bridge.monitor]: <cognition/monitor_cn.md>
 [doc:node.ei-bridge.output]: <../eos/hardware/speech_cn.md>
 [doc:node.ei-cognition.input]: <cognition/input_cn.md>
+[doc:node.ei-cognition.output]: <cognition/output_cn.md>
 [doc:node.ei-cognition.policy]: <cognition/policy_cn.md>
 [doc:node.ei-cognition.world]: <cognition/world_cn.md>
 [doc:node.ei-cognition:en]: <../../../../docs/specs/node/ei/cognition.md>

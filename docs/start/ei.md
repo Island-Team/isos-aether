@@ -96,6 +96,7 @@ The [robot graph design][doc:design.isos.robot] explains how to connect context,
 <!-- doc-links:start -->
 [doc:contributing]: <../contributing.md>
 [doc:contributing.verify-the-changed-boundary]: <../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei.mission.decision]: <../specs/core/ei/decision.md>
 [doc:design.isos.robot]: <../specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <../specs/core/isos/workbench.md>
 [doc:ei.first-use:zh]: <../../docs_cn/start/ei_cn.md>
@@ -104,14 +105,13 @@ The [robot graph design][doc:design.isos.robot] explains how to connect context,
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>
 [doc:node.ei-bridge.output]: <../specs/node/eos/hardware/speech.md>
+[doc:node.ei-cognition.output]: <../specs/node/ei/cognition/output.md>
 [doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision.md>
-[doc:node.isos-ui.text]: <../specs/node/isos/ui/text.md>
+[doc:node.ei-mission.memory]: <../specs/node/ei/mission/memory.md>
 [doc:nodes.ei.bridge.command]: <../specs/node/ei/mission/command.md>
-[doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model.md>
 [doc:sdk]: <../api/node/authoring.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.infra]: <../api/node/infra.md>
-[doc:start.graph-pool]: <../../config/graph-pool/README.md>
 <!-- doc-links:end -->

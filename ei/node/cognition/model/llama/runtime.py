@@ -17,7 +17,6 @@ from ei.lib.node import (
 from ei.node.cognition.model.infer.client import OpenAIClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
 from ei.node.cognition.model.llama.input import bind_model_input, bind_request
-from ei.node.cognition.model.model import completed_reply
 
 if TYPE_CHECKING:
   from ei.node.cognition.model.llama import GraphInferenceSettings
@@ -28,9 +27,9 @@ GraphSettings = TypeVar("GraphSettings", bound="GraphInferenceSettings")
 
 class GraphRuntime(Node[GraphSettings]):
   result: Publisher
-  decision: Publisher
   info: Publisher
   text: Publisher
+  speech: Publisher
 
   @staticmethod
   def validate_input_binding(
@@ -58,14 +57,6 @@ class GraphRuntime(Node[GraphSettings]):
     self, owner: Any, runtime: Any, instance: dict[str, Any], node_path: str
   ) -> None:
     self._owner_node_path = node_path
-    request = instance.get("inputs", {}).get("request")
-    source = input_sources(request) if request else []
-    if len(source) == 1:
-      upstream = owner.custom_nodes.get(source[0]["node"])
-      if getattr(getattr(upstream, "node", None), "system2_parent", None) == "":
-        from ei.node.system2_store import store_for
-
-        self._store = store_for(owner, runtime)
 
   def on_start(self) -> None:
     self._lock = threading.RLock()
@@ -115,17 +106,19 @@ class GraphRuntime(Node[GraphSettings]):
     if changed:
       self.result.publish(payload)
       self.info.publish({key: item for key, item in payload.items() if key != "text"})
-      reply = completed_reply(payload, self.context.run_id, self.context.revision)
-      if reply and reply[1]:
-        self.decision.publish(payload)
-      if reply:
+      if (
+        payload["status"] == "completed"
+        and payload.get("finish_reason") == "stop"
+        and payload.get("text")
+        and not self._observing
+      ):
         self.speech.publish(
           {
             "message_id": payload["request_id"],
             "source_id": self._node_path(),
             "source_time": utc_timestamp(),
             "sequence": 0,
-            "text": reply[0],
+            "text": payload["text"],
           }
         )
 
@@ -137,14 +130,10 @@ class GraphRuntime(Node[GraphSettings]):
   def on_cancel(self, value: dict[str, Any]) -> None:
     with self._lock:
       if self._next is not None and self._next[0] == value["request_id"]:
-        if hasattr(self, "_store"):
-          self._store.withdraw(value["request_id"])
         self._next = None
         return
       if self._pending is None or self._pending["message_id"] != value["request_id"]:
         raise Reject("cancel request ID does not match pending inference")
-      if hasattr(self, "_store"):
-        self._store.withdraw(value["request_id"])
       if self._submitted:
         self._service.input({"port": "cancel", "payload": value})
       else:
@@ -183,12 +172,7 @@ class GraphRuntime(Node[GraphSettings]):
       self._wake.set()
 
   def on_request(self, value: dict[str, Any]) -> None:
-    try:
-      self._offer(value, observing=False)
-    except Exception:
-      if hasattr(self, "_store"):
-        self._store.withdraw(value["request_id"])
-      raise
+    self._offer(value, observing=False)
 
   def on_observation(self, value: dict[str, Any]) -> None:
     """Keep only the latest fully bound observation while inference is occupied."""
@@ -290,8 +274,6 @@ class GraphRuntime(Node[GraphSettings]):
             self._prepared = None
             if not stopped.is_set():
               self._advance()
-          if hasattr(self, "_store"):
-            self._store.release(value["message_id"])
 
   def on_stop(self) -> None:
     with self._lock:

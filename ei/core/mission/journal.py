@@ -14,7 +14,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-_MISSION_FILE_BYTES = 1024 * 1024  # Applied EI configuration file capacity.
+_MISSION_FILE_BYTES = 1024 * 1024  # EI configuration file capacity.
 _DEFAULT_HISTORY_BYTES = 65536  # Default EI node payload capacity.
 _TASK_SUMMARY_FIELDS = (
   "id",

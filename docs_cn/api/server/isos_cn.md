@@ -1137,7 +1137,6 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:interfaces.server.isos:en]: <../../../docs/api/server/isos.md>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:node.isos-ui.text]: <../../specs/node/isos/ui/text_cn.md>
-[doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:packages]: <../../start/packages_cn.md>

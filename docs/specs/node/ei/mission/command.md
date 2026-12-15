@@ -22,4 +22,24 @@ Execute reads the matching `robot_step_receipt@v0.1` through the owner session. 
 **`ei.mission.command.execute@v0.2`**
 
 <!-- ei-node:ei.mission.command.execute@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `task_verify_effects` | boolean | `true` | false | — |
+| `task_verification_seconds` | number | `5` | false | 0.1..60 |
+| `observation_timeout_seconds` | number | `5` | false | 0.1..60 |
+| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
+| `stop_timeout_seconds` | number | `3` | false | 0.1..30 |
+| `feedback_timeout_seconds` | number | `90` | false | 0.1..600 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+
 <!-- ei-node:ei.mission.command.execute@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:design.isos.robot-profile]: <../../../core/isos/robot-profile.md>
+[doc:nodes.ei.bridge.command:zh]: <../../../../../docs_cn/specs/node/ei/mission/command_cn.md>
+[doc:nodes.ei.mission]: <../mission.md>
+[doc:nodes.eos.dispatcher]: <../../eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+<!-- doc-links:end -->

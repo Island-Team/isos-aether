@@ -175,9 +175,11 @@ ORDER BY v.distance
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei]: <../ei_cn.md>
+[doc:design.ei.cognition.context]: <context_cn.md>
 [doc:design.ei.mission.decision]: <decision_cn.md>
 [doc:design.ei.mission.memory:en]: <../../../../docs/specs/core/ei/memory.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
 [doc:sdk.ei.library.memory-stores-recall]: <library_cn.md#doc-sdk-ei-library-memory-stores-recall>
 [doc:sdk.ei.library.sqlitevecindex-embedtext]: <library_cn.md#doc-sdk-ei-library-sqlitevecindex-embedtext>
 [doc:versions]: <../../../changelog_cn.md>

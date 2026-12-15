@@ -17,4 +17,17 @@ Memory 按原文读取操作员的 UTF-8 Mission 文档，并保存所选 Contex
 **`ei.mission.memory.history@v0.2`**
 
 <!-- ei-node:ei.mission.memory.history@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
 <!-- ei-node:ei.mission.memory.history@v0.2:settings:end -->
+
+<!-- doc-links:start -->
+[doc:design.ei.mission.memory]: <../../../core/ei/memory_cn.md>
+[doc:node.ei-mission.memory:en]: <../../../../../docs/specs/node/ei/mission/memory.md>
+[doc:nodes.ei.mission]: <../mission_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.ei.library.memory-stores-recall]: <../../../core/ei/library_cn.md#doc-sdk-ei-library-memory-stores-recall>
+<!-- doc-links:end -->

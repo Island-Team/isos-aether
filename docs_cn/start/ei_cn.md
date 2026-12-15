@@ -96,6 +96,7 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 <!-- doc-links:start -->
 [doc:contributing]: <../contributing_cn.md>
 [doc:contributing.verify-the-changed-boundary]: <../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei.mission.decision]: <../specs/core/ei/decision_cn.md>
 [doc:design.isos.robot]: <../specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <../specs/core/isos/workbench_cn.md>
 [doc:ei.first-use:en]: <../../docs/start/ei.md>
@@ -104,14 +105,13 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:isos.first-use]: <../start_cn.md>
 [doc:isos.production]: <../start_cn.md#doc-isos-production>
 [doc:node.ei-bridge.output]: <../specs/node/eos/hardware/speech_cn.md>
+[doc:node.ei-cognition.output]: <../specs/node/ei/cognition/output_cn.md>
 [doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision_cn.md>
-[doc:node.isos-ui.text]: <../specs/node/isos/ui/text_cn.md>
+[doc:node.ei-mission.memory]: <../specs/node/ei/mission/memory_cn.md>
 [doc:nodes.ei.bridge.command]: <../specs/node/ei/mission/command_cn.md>
-[doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model_cn.md>
 [doc:sdk]: <../api/node/authoring_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.infra]: <../api/node/infra_cn.md>
-[doc:start.graph-pool]: <../../config/graph-pool/README_cn.md>
 <!-- doc-links:end -->

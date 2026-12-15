@@ -1186,6 +1186,35 @@ pub(crate) fn run(
       endpoints["ei_to_eos_edges"] = Value::Array(selected_eos.map_or_else(Vec::new, |id| {
         scoped_cross_owner_edges(&graph, "ei", "eos", id)
       }));
+      let mission = &projection["cores"]["ei"]["layers"]["mission"]["groups"];
+      if mission.get("memory").is_some() {
+        let config = paths.config.join("mission.md");
+        match fs::OpenOptions::new()
+          .write(true)
+          .create_new(true)
+          .mode(0o600)
+          .open(&config)
+        {
+          Ok(_) => (),
+          Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => (),
+          Err(error) => return Err(error).context("create the EI mission file"),
+        }
+        let data = paths.owner_data("ei").join("mission").join(name);
+        let profile = match graph["robot"]["profile_node"].as_str() {
+          Some(node) => {
+            let owner = node
+              .split('/')
+              .nth(1)
+              .context("invalid robot profile owner")?;
+            let root = generation
+              .as_ref()
+              .context("robot profile requires Apply")?;
+            crate::domain::graph::robot_profile::read(root, &format!("eos-{owner}"))?
+          }
+          None => json!({"profile_raw":{"controls":[],"data_types":[]}, "profile_markdown":""}),
+        };
+        endpoints["mission"] = json!({"config":config,"data":data,"profile":profile});
+      }
     }
     let mut request = json!({"core":if eos_instance.is_some() {"eos"} else {&core},"op":"run","run_id":run_id,"session_id":session_id,"revision":revision,"graph":projection,"endpoints":endpoints,"packages":packages,"launch":{"sha256":digest,"args":[],"env":{}}});
     if let Some(id) = eos_instance

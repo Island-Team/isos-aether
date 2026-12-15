@@ -1133,7 +1133,6 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:interfaces.server.isos:zh]: <../../../docs_cn/api/server/isos_cn.md>
 [doc:isos.first-use]: <../../start.md>
 [doc:node.isos-ui.text]: <../../specs/node/isos/ui/text.md>
-[doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:packages]: <../../start/packages.md>
