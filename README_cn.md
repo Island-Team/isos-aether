@@ -46,6 +46,8 @@ isos doctor
 
 执行下文命令时用 `./isos`。修改组件后先重新构建，再重启管理器。[源码构建选项][doc:isos.development]
 
+**只需安装一次。** 安装 IsOS 后，每次修改已保存的图或其软件包需求时运行 `isos build`。Build 列出每张图所需的精确软件包版本，估算额外磁盘空间，并在输入 `y` 后安装缺失的发行版。Workbench 使用当前打开的图对应的软件包档案。[软件包准备][doc:packages]
+
 <a id="run-the-demo"></a><a id="配置并运行演示"></a>
 
 ### 应用并启动演示

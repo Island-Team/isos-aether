@@ -1,3 +1,4 @@
+pub(super) mod build;
 pub(crate) mod node;
 pub(crate) mod graph;
 mod commands;
@@ -86,7 +87,7 @@ pub(crate) enum CommandLine {
   Web,
   /// Open the terminal workbench, starting the IsOS server if needed.
   Tui,
-  /// Build the profile node library from built-ins and verified packages.
+  /// Review saved graph packages, then build the node library.
   Build,
   /// Build and install all three cores from a source checkout.
   Install { source: PathBuf },

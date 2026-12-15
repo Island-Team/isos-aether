@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+  collections::BTreeMap,
   fs,
   io::Read,
   os::unix::fs::OpenOptionsExt,
@@ -25,6 +26,8 @@ struct Index {
   types: Vec<Value>,
   data_types: Vec<Value>,
   adapter_families: Value,
+  #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+  graph_packages: BTreeMap<String, Value>,
 }
 
 fn directory(paths: &Paths) -> PathBuf {
@@ -182,11 +185,16 @@ fn brief(profile: &Value, key: String) -> Value {
 
 pub(crate) fn build(paths: &Paths) -> Result<String> {
   let _lock = crate::domain::profiles::StoreLock::take(paths)?;
-  let catalog = crate::runtime::process::catalog::collect_library(paths)?;
-  publish(paths, catalog)
+  let inputs = crate::domain::packages::node_library_inputs(paths)?;
+  let catalog = crate::runtime::process::catalog::collect_library(paths, inputs.sidecars)?;
+  publish(paths, catalog, inputs.graph_packages)
 }
 
-fn publish(paths: &Paths, mut catalog: Value) -> Result<String> {
+fn publish(
+  paths: &Paths,
+  mut catalog: Value,
+  graph_packages: BTreeMap<String, Value>,
+) -> Result<String> {
   let root = directory(paths);
   let entries = catalog
     .as_object_mut()
@@ -218,6 +226,7 @@ fn publish(paths: &Paths, mut catalog: Value) -> Result<String> {
     product_version: env!("CARGO_PKG_VERSION").to_owned(),
     contracts,
     types,
+    graph_packages,
     data_types: catalog["data_types"]
       .as_array()
       .into_iter()
@@ -262,6 +271,7 @@ pub(crate) fn list(paths: &Paths) -> Result<Value> {
     "types": index.types,
     "data_types": index.data_types,
     "adapter_families": index.adapter_families,
+    "graph_packages": index.graph_packages,
   }))
 }
 
@@ -390,8 +400,17 @@ mod tests {
       "settings":[{"name":"sample_rate","default":20}],
       "inputs":[{"name":"sample","data_type":"integer@v0.1","required":true}]
     }],"data_types":[{"id":"integer@v0.1","schema":{"type":"integer"}}]});
-    let generation = publish(&paths, catalog.clone()).unwrap();
+    let revision = "a".repeat(64);
+    let graph_packages = BTreeMap::from([(
+      revision.clone(),
+      json!([{"id":"vendor/robot","version":"1.0.0","receipt_sha256":"b".repeat(64)}]),
+    )]);
+    let generation = publish(&paths, catalog.clone(), graph_packages.clone()).unwrap();
     let brief = list(&paths).unwrap();
+    assert_eq!(
+      brief["graph_packages"][&revision],
+      graph_packages[&revision]
+    );
     let node = &brief["types"][0];
     let key = node["key"].as_str().unwrap();
     assert_eq!(brief["generation"], generation);
@@ -403,8 +422,11 @@ mod tests {
     );
     assert_eq!(brief["data_types"][0]["id"], catalog["data_types"][0]["id"]);
     assert!(brief["data_types"][0].get("schema").is_none());
-    assert_eq!(publish(&paths, catalog.clone()).unwrap(), generation);
-    publish(&paths, json!({"types":[]})).unwrap();
+    assert_eq!(
+      publish(&paths, catalog.clone(), graph_packages).unwrap(),
+      generation
+    );
+    publish(&paths, json!({"types":[]}), BTreeMap::new()).unwrap();
     assert!(detail(&paths, key).unwrap().is_none());
   }
   #[test]
@@ -424,7 +446,7 @@ mod tests {
         {"package":pin,"package_uuid":uuid,"sidecar_sha256":digest},
       ],
     });
-    publish(&paths, catalog).unwrap();
+    publish(&paths, catalog, BTreeMap::new()).unwrap();
     let mut verified = crate::domain::packages::VerifiedPackage {
       root: temp.path().to_owned(),
       store: temp.path().to_owned(),

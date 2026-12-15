@@ -85,10 +85,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     None => CommandLine::Web,
   };
   match command {
-    CommandLine::Build => {
-      let generation = crate::domain::registry::node_library::build(&paths)?;
-      println!("Built node library {generation}");
-    }
+    CommandLine::Build => crate::app::cli::build::run(&paths)?,
     CommandLine::Graph { command } => crate::app::cli::graph::run(&paths, &name, command)?,
     CommandLine::Apply {
       name: graph,

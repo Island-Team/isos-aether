@@ -77,7 +77,7 @@ Graph and deployment commands pass requests to Core and show the result. Workben
 | `isos profile list` | List known profiles. |
 | `isos profile show <name>` | Show one profile’s home and store. |
 | `isos graph new <name> [--template TEMPLATE]` | Create a pool file under a new name. The default is `demo`. Run the command with `--help` for available templates. |
-| `isos build` | Build the profile node library from built-in declarations and verified installed packages. |
+| `isos build` | Review saved graph packages, approve missing releases in a terminal, and rebuild the node library. |
 | `isos apply <name>` | Validate and apply the current saved graph. Use `--file <file> --revision <sha256>` to submit and apply a draft in one operation. |
 | `isos config init [--template TEMPLATE] [--output <path>]` | Initialize a graph. The default is `demo`, and existing files are preserved. |
 | `isos config show` | Print the bound graph. |

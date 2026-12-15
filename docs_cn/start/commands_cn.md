@@ -80,7 +80,7 @@ Apply 要求图池文件当前字节的精确修订。
 | `isos profile list` | 列出已有 profile。 |
 | `isos profile show <name>` | 显示指定 profile 的主目录与存储位置。 |
 | `isos graph new <name> [--template TEMPLATE]` | 在图池中以新名称创建文件。默认模板为 `demo`，可用模板见 `--help`。 |
-| `isos build` | 从内置声明和已验证的软件包构建当前配置的节点库。 |
+| `isos build` | 查看已保存图的软件包，在终端批准安装缺失的发行版，并重建节点库。 |
 | `isos apply <name>` | 检查并应用当前保存的图。使用 `--file <file> --revision <sha256>` 原子提交并应用草稿。 |
 | `isos config init [--template TEMPLATE] [--output <path>]` | 初始化图；默认 demo，保留现有文件。 |
 | `isos config show` | 输出已绑定的图。 |

@@ -1,6 +1,7 @@
 //! Resolve the complete dependency closure before any payload download or source execution.
 use super::*;
 use crate::domain::graph::requirements::UuidStoreBinding;
+pub(crate) mod batch;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlannedPackage {
@@ -830,6 +831,48 @@ mod tests {
       qualification_projection: None,
     }
   }
+  #[test]
+  fn build_counts_shared_slots_once_and_detects_changed_graph_revisions() {
+    let home = tempfile::tempdir().unwrap();
+    let paths = paths(home.path());
+    let release = release("vendor/shared", serde_json::json!([]));
+    let plan = plan_release(&paths, &release, |_, _| unreachable!()).unwrap();
+    let draft = include_bytes!("../../../../../config/graph-pool/demo.nodes.json");
+    let mut graphs = Vec::new();
+    for name in ["one", "two"] {
+      graphs::import(&paths, name, draft).unwrap();
+      graphs.push(batch::GraphPlan {
+        name: name.into(),
+        saved: crate::domain::graph::graph_contract::parse(draft).unwrap(),
+        plan: plan.clone(),
+      });
+    }
+    let space = batch::space(&graphs).unwrap();
+    assert_eq!((space.download, space.payload, space.peak), (10, 100, 210));
+    assert!(!space.incomplete);
+
+    fs::OpenOptions::new()
+      .append(true)
+      .open(paths.graph_pool_path("two"))
+      .unwrap()
+      .write_all(b" ")
+      .unwrap();
+    assert!(
+      batch::execute_batch(&paths, &graphs, |_, _| panic!("must reject stale approval"))
+        .unwrap_err()
+        .to_string()
+        .contains("saved graph two changed")
+    );
+
+    graphs[1].plan.packages[0].release.as_mut().unwrap().assets[0].sha256 = "f".repeat(64);
+    assert!(
+      batch::space(&graphs)
+        .unwrap_err()
+        .to_string()
+        .contains("graphs disagree")
+    );
+  }
+
   #[test]
   fn resolves_diamond_once_in_dependency_order_and_binds_full_metadata() {
     let home = tempfile::tempdir().unwrap();

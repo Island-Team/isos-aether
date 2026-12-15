@@ -507,12 +507,22 @@ export function NodeGraphManager({
   );
   const currentGraphFormat = graph?.version === GRAPH_VERSION;
   const readOnly = !currentGraphFormat;
+  const syncedPackages = dirty ? undefined : adapterCatalog?.graph_packages?.[revision];
+  const selectedTypes = useMemo(
+    () => profilesForGraph(graph, types, syncedPackages),
+    [graph, types, syncedPackages],
+  );
   const displayOptions =
-    graph && adapterCatalog ? draftAdapterOptions(graph, adapterCatalog) : null;
+    graph && adapterCatalog
+      ? draftAdapterOptions(graph, { ...adapterCatalog, types: selectedTypes })
+      : null;
   useEffect(() => {
     onDirtyChange?.(dirty || layoutDirty);
   }, [dirty, layoutDirty, onDirtyChange]);
-  const entries = useMemo(() => (graph ? graphNodes(graph, types) : []), [graph, types]);
+  const entries = useMemo(
+    () => (graph ? graphNodes(graph, selectedTypes) : []),
+    [graph, selectedTypes],
+  );
   const graphPlanes = planeIds(customPlanes);
 
   const monitorReading = useArmMonitor(
@@ -654,10 +664,7 @@ export function NodeGraphManager({
     }, 100);
     return () => window.clearTimeout(timer);
   }, [graph, visible, flowInstance, entries.length]);
-  const availableTypes = useMemo(
-    () => addableTypes(profilesForGraph(graph, types)),
-    [graph, types],
-  );
+  const availableTypes = useMemo(() => addableTypes(selectedTypes), [selectedTypes]);
   const selectedPackage = installedPackages.find(
     (entry) => installedPackageKey(entry) === selectedPackagePin,
   );

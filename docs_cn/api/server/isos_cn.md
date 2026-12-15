@@ -34,6 +34,8 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 由软件包提供的档案包含精确的 `package` `{id, version}` 锁定。使用 UUID 存储槽的档案还包含 `package_uuid`。Build 纳入保存图引用且通过验证的精确 UUID 槽，非 profile 主目录也适用。图选中贡献类型时，该锁定决定 Apply 使用的档案及对应的已验证路由声明。可通过档案查看设置和声明默认值。运行所需的能力和软件包服务就绪状态由归属进程检查。
 
+节点库索引还返回 `graph_packages`，以已保存图的精确修订为键。每个值列出经过验证的依赖闭包，条目包含 `{id, version, receipt_sha256}` 和可选的 `package_uuid`。软件包需求未满足的图在该代节点库中没有同步档案。档案用于选择草稿目录。Apply 会重新解析并验证软件包。
+
 | 路由 | 结果 | 状态影响 |
 | --- | --- | --- |
 | `GET /api/isos/v1/library/nodes` | 节点库代号、节点简要档案和精简数据类型元数据。 | 无。 |
