@@ -773,6 +773,11 @@
       "sha256": "58816ae170df1d0328e1c0874d3313e5398c3e94fb21ddb6025a2fc79450c484"
     },
     {
+      "path": "isos/client/mission-monitor.v0.1.0.ts",
+      "catalog": "isos-client-models",
+      "sha256": "21d301e31e8de343ebcbab6196a17b9856ca3ea2d42342e0d37b28e31b860668"
+    },
+    {
       "path": "isos/client/monitor.v0.2.0.ts",
       "catalog": "isos-client-models",
       "sha256": "fafb24d5c540cbec1672c80b81deb8cd16b4917f8a3c8063e0f41729c239b2bd"

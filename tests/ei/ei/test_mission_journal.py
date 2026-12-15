@@ -7,14 +7,18 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
+from threading import Event
+from types import SimpleNamespace
 
 import pytest
-
 from ei.core.mission.journal import (
   MissionConflictError,
   MissionMemory,
   MissionMemoryError,
 )
+from ei.lib.node import NodeContext, Runtime, compile_node
+from ei.node.mission.memory.history import Memory
+from ei.node.mission.mission import event
 
 
 def test_live_mission_keeps_exact_bytes_and_fences_an_editor(tmp_path: Path) -> None:
@@ -173,3 +177,131 @@ def test_unsafe_or_invalid_input_uses_path_free_diagnostics(tmp_path: Path) -> N
   with pytest.raises(MissionMemoryError, match="must be a named JSON object"):
     memory.append("result", {"invalid": float("nan")})
   memory.close()
+
+
+def test_run_epochs_preserve_archives_and_capture_mission_changes(
+  tmp_path: Path,
+) -> None:
+  config, data = tmp_path / "mission.md", tmp_path / "data"
+  config.write_bytes(b"# Initial\r\n")
+  with_existing = MissionMemory(config, data)
+  with_existing.append("plan", {"current_task": "old"})
+  with_existing.close()
+
+  retained = MissionMemory(config, data)
+  retained.start_run("run-1", "revision-1", start_fresh=False)
+  assert retained.observe_mission()
+  assert not retained.observe_mission()
+  assert retained.read()["history"][0]["record"] == {"current_task": "old"}
+  config.write_text("# Operator edit\n")
+  assert retained.observe_mission()
+  digest = retained.read()["mission_digest"]
+  retained.replace_mission(digest, "# Python edit\n")
+  assert not retained.observe_mission()
+  retained.close(record_stop=True)
+
+  fresh = MissionMemory(config, data)
+  fresh.start_run("run-2", "revision-2", start_fresh=True)
+  snapshot = fresh.read()
+  assert snapshot["mission"] == "# Python edit\n"
+  assert [entry["kind"] for entry in snapshot["history"]] == ["mission"]
+  assert fresh.read(history_bytes=0)["history"] == []
+  fresh.close()
+
+  with sqlite3.connect(data / "context.sqlite3") as db:
+    rows = db.execute(
+      "SELECT run_id, revision, epoch, kind, body, recorded_at FROM events ORDER BY sequence"
+    ).fetchall()
+  assert [(row[0], row[1], row[2], row[3]) for row in rows] == [
+    (None, None, 0, "plan"),
+    ("run-1", "revision-1", 0, "run_started"),
+    ("run-1", "revision-1", 0, "mission"),
+    ("run-1", "revision-1", 0, "mission"),
+    ("run-1", "revision-1", 0, "mission"),
+    ("run-1", "revision-1", 0, "run_stopped"),
+    ("run-2", "revision-2", 1, "run_started"),
+    ("run-2", "revision-2", 1, "mission"),
+  ]
+  assert [json.loads(row[4])["source"] for row in rows if row[3] == "mission"] == [
+    "file",
+    "file",
+    "python",
+    "file",
+  ]
+  assert all(row[5].endswith("Z") for row in rows)
+
+
+def test_open_legacy_journal_preserves_existing_events(tmp_path: Path) -> None:
+  data = tmp_path / "data"
+  data.mkdir(mode=0o700)
+  fd = os.open(data / "context.sqlite3", os.O_CREAT | os.O_WRONLY, 0o600)
+  os.close(fd)
+  with sqlite3.connect(data / "context.sqlite3") as db:
+    db.execute(
+      """CREATE TABLE events (
+       sequence INTEGER PRIMARY KEY, kind TEXT NOT NULL, body BLOB NOT NULL,
+       encoding TEXT NOT NULL, summary BLOB
+      )"""
+    )
+    db.execute("INSERT INTO events VALUES (1, 'plan', ?, 'json', NULL)", (b"{}",))
+  memory = MissionMemory(tmp_path / "mission.md", data)
+  memory.start_run("run-1", "revision-1", start_fresh=False)
+  assert memory.read()["history"][0] == {"sequence": 1, "kind": "plan", "record": {}}
+  memory.close()
+
+
+def test_memory_node_records_operator_edits_and_filters_observations(
+  tmp_path: Path,
+) -> None:
+  config, data = tmp_path / "mission.md", tmp_path / "data"
+  config.write_text("# Start")
+  edited = Event()
+  pending: list[dict] = []
+
+  def emit(output: dict) -> None:
+    context = output["payload"]["data"]
+    pending.append(context)
+    if context["mission"] == "# Edited":
+      edited.set()
+
+  instance = {"settings": {"record_observations": False, "model_history_bytes": 0}}
+  runtime = Runtime(
+    Memory, compile_node(Memory), NodeContext(instance, "run-1", "revision-1"), emit
+  )
+  bind_owner = getattr(runtime.node, "_bind_owner", None)
+  assert callable(bind_owner)
+  bind_owner(
+    SimpleNamespace(mission_config=config, mission_data=data),
+    runtime,
+    instance,
+    "ei/mission/memory/memory",
+  )
+  runtime.start()
+  try:
+    runtime.input(
+      {
+        "port": "current",
+        "payload": event(
+          "context",
+          {
+            "request_id": "request",
+            "goal": {"text": "inspect"},
+            "observations": {"value": 2},
+            "image": {"ref": "frame"},
+          },
+        ),
+      }
+    )
+    config.write_text("# Edited")
+    assert edited.wait(3)
+  finally:
+    runtime.stop()
+  assert pending[-1]["history"] == []
+  with sqlite3.connect(data / "context.sqlite3") as db:
+    records = {
+      kind: json.loads(body)
+      for kind, body in db.execute("SELECT kind, body FROM events ORDER BY sequence")
+    }
+  assert records["context"] == {"request_id": "request", "goal": {"text": "inspect"}}
+  assert records["mission"]["text"] == "# Edited"
+  assert "run_stopped" in records

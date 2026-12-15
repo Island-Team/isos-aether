@@ -2,10 +2,10 @@
 
 import json
 import sqlite3
+import zlib
 from pathlib import Path
 
 import pytest
-
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.node.mission.decision.runner import check_sandbox
 from tests.ei.ei import system2_fixtures
@@ -60,7 +60,10 @@ def _profile():
   }
 
 
-def test_running_mission_retries_python_and_records_dispatcher_result(tmp_path, model):
+@pytest.mark.parametrize("outcome", ["completed", "rejected"])
+def test_running_mission_retries_python_and_records_dispatcher_result(
+  tmp_path, model, outcome
+):
   try:
     check_sandbox()
   except ValueError as error:
@@ -70,8 +73,10 @@ def test_running_mission_retries_python_and_records_dispatcher_result(tmp_path, 
   sources = iter(
     [
       'assert "goal" in context; replace_mission("discarded"); raise RuntimeError("try again")',
-      'set_task("lift", "Inspect the lift"); '
-      'append_step("lift", "bad", control_primary__lift({"lift": 2, "lease_ms": 50}))',
+      (
+        'set_task("lift", "Inspect the lift"); '
+        'append_step("lift", "bad", control_primary__lift({"lift": 2, "lease_ms": 50}))'
+      ),
       "\n".join(
         [
           f"replace_mission({mission_text!r})",
@@ -106,16 +111,16 @@ def test_running_mission_retries_python_and_records_dispatcher_result(tmp_path, 
         "payload": {
           "protocol": "robot_step_receipt/1",
           "step_id": step["step_id"],
-          "ok": True,
-          "outcome": "completed",
+          "ok": outcome == "completed",
+          "outcome": outcome,
           "dispatcher": step["dispatcher"],
           "error": None,
           "actions": [
             {
               "event_id": action["event_id"],
               "dispatcher": step["dispatcher"],
-              "ok": True,
-              "outcome": "completed",
+              "ok": outcome == "completed",
+              "outcome": outcome,
               "error": None,
             }
             for action in step["actions"]
@@ -137,6 +142,15 @@ def test_running_mission_retries_python_and_records_dispatcher_result(tmp_path, 
 
   mission_file = tmp_path / "mission.md"
   mission_file.touch()
+  database = tmp_path / "data" / "context.sqlite3"
+
+  def journal_committed():
+    with sqlite3.connect(database) as journal:
+      return any(
+        any(edit["op"] == "finish_task" for edit in json.loads(body).get("edits", []))
+        for (body,) in journal.execute("SELECT body FROM events WHERE kind = 'cell'")
+      )
+
   with _OwnerServer(str(tmp_path / "ei.sock"), _Handler) as owner:
     owner.run_id, owner.revision = "run", REVISION
     owner.eos_owner_instance_id, owner.eos_owner_path = "primary", "mock"
@@ -159,14 +173,7 @@ def test_running_mission_retries_python_and_records_dispatcher_result(tmp_path, 
         ],
         config_root=ROOT / "config",
       )
-      plan = "ei/mission/plan/plan"
-      wait_until(
-        lambda: any(
-          entry["payload"]["kind"] == "task_finished"
-          for entry in owner.node_outputs[plan]
-        ),
-        10,
-      )
+      wait_until(journal_committed, 10)
       assert "RuntimeError" in str(state["requests"][1]["messages"])
       assert "do not match the applied schema" in str(state["requests"][2]["messages"])
       assert "step_result" in str(state["requests"][3]["messages"])
@@ -176,8 +183,38 @@ def test_running_mission_retries_python_and_records_dispatcher_result(tmp_path, 
       owner.fence_sdk_emissions(("run", REVISION))
       assert owner.stop_nodes() == []
 
-  database = next((tmp_path / "data").glob("*.sqlite3"))
   with sqlite3.connect(database) as journal:
-    assert journal.execute(
-      "SELECT encoding FROM events WHERE kind = 'task_finished'"
-    ).fetchone() == ("zlib+json",)
+    rows = journal.execute(
+      "SELECT kind, encoding, body FROM events ORDER BY sequence"
+    ).fetchall()
+  records = [
+    (kind, json.loads(zlib.decompress(body) if encoding == "zlib+json" else body))
+    for kind, encoding, body in rows
+  ]
+  (finished,) = [record for kind, record in records if kind == "task_finished"]
+  assert finished["result"] == {"message": "lift delivered"}
+  assert any(
+    kind == "task_finished" and encoding == "zlib+json" for kind, encoding, _ in rows
+  )
+  (prepared,) = [
+    record
+    for kind, record in records
+    if kind == "step" and record["status"] == "prepared"
+  ]
+  assert prepared["task_instance_id"] == finished["instance_id"]
+  assert prepared["actions"][0]["arguments"] == {"lift": 0.5, "lease_ms": 50}
+  (receipt,) = [
+    record
+    for kind, record in records
+    if kind == "step_result" and record["dispatch_id"] == prepared["dispatch_id"]
+  ]
+  assert receipt["status"] == outcome
+  assert receipt["receipt"]["outcome"] == outcome
+  assert receipt["actions"][0]["action_id"] == prepared["actions"][0]["action_id"]
+  assert receipt["actions"][0]["command_outcome"] == outcome
+  assert any(
+    edit["op"] == "remove_step" and edit["step_id"] == "pending"
+    for kind, record in records
+    if kind == "cell"
+    for edit in record.get("edits", [])
+  )

@@ -22,6 +22,17 @@ def identifier(value: Any) -> str:
   return value
 
 
+def plan_view(tasks: dict) -> dict:
+  return {
+    "current_task": next(iter(tasks), None),
+    "task_order": list(tasks),
+    "tasks": {
+      task_id: {**task, "step_order": list(task["steps"])}
+      for task_id, task in tasks.items()
+    },
+  }
+
+
 def apply_edits(tasks: dict, edits: list[dict]) -> tuple[dict, list, str | None]:
   """Apply an ordered batch wholly or leave the current plan intact."""
   updated = deepcopy(tasks)
@@ -37,7 +48,9 @@ def apply_edits(tasks: dict, edits: list[dict]) -> tuple[dict, list, str | None]
     task_id = identifier(edit["id"] if op == "set_task" else edit["task_id"])
     if op == "set_task":
       text = identifier(edit["text"])
-      task = updated.setdefault(task_id, {"text": text, "steps": {}, "settled": 0})
+      if task_id not in updated:
+        updated[task_id] = {"instance_id": new_id(), "steps": {}, "settled": 0}
+      task = updated[task_id]
       task["text"] = text
       updated = {task_id: updated.pop(task_id), **updated}
       continue
@@ -52,6 +65,7 @@ def apply_edits(tasks: dict, edits: list[dict]) -> tuple[dict, list, str | None]
       finished.append(
         {
           "task_id": task_id,
+          "instance_id": task["instance_id"],
           "description": task["text"],
           "result": edit["result"],
           "status": "finished",
@@ -89,7 +103,7 @@ def apply_edits(tasks: dict, edits: list[dict]) -> tuple[dict, list, str | None]
   projection = event(
     "plan",
     {
-      "plan": {"current_task": next(iter(updated), None), "tasks": updated},
+      "plan": plan_view(updated),
       "resume": None,
     },
   )
@@ -144,6 +158,7 @@ class Plan(Node):
     if self._active is not None:
       return
     error = cell["error"]
+    edits = []
     if not error:
       try:
         tasks, finished, mission = apply_edits(self._tasks, cell["edits"])
@@ -159,6 +174,7 @@ class Plan(Node):
           )
         for task in finished:
           self.current.publish(event("task_finished", task))
+        edits = [edit for edit in cell["edits"] if edit["op"] != "replace_mission"]
         self._tasks = tasks
       except (KeyError, TypeError, ValueError) as rejected:
         error = str(rejected)
@@ -169,6 +185,7 @@ class Plan(Node):
           "request_id": cell["request_id"],
           "outputs": cell["outputs"],
           "error": error,
+          "edits": edits,
         },
       )
     )
@@ -177,12 +194,18 @@ class Plan(Node):
     if current is not None:
       assert self._execution is not None
       try:
+        self.current.publish(event("step", {**current, "status": "requested"}))
         self._execution.admit(
           "action_send", self._endpoint, current["dispatch_id"], event("step", current)
         )()
       except ValueError as error:
         self._settle(
-          {**current, "status": "rejected", "error": str(error)}, archive=True
+          {
+            **{key: value for key, value in current.items() if key != "actions"},
+            "status": "rejected",
+            "error": str(error),
+          },
+          archive=True,
         )
 
   def settle(self) -> None:
@@ -198,6 +221,7 @@ class Plan(Node):
       self._settle(
         {
           "task_id": task_id,
+          "task_instance_id": self._tasks[task_id]["instance_id"],
           "step_id": step_id,
           "dispatch_id": dispatch_id,
           "status": "unknown",
@@ -235,6 +259,7 @@ class Plan(Node):
         step.update(status="running", dispatch_id=dispatch_id)
         return {
           "task_id": task_id,
+          "task_instance_id": self._tasks[task_id]["instance_id"],
           "step_id": step_id,
           "dispatch_id": dispatch_id,
           "actions": step["actions"],
@@ -246,7 +271,7 @@ class Plan(Node):
       event(
         "plan",
         {
-          "plan": {"current_task": next(iter(self._tasks), None), "tasks": self._tasks},
+          "plan": plan_view(self._tasks),
           "resume": resume,
         },
       )

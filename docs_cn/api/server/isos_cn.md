@@ -997,6 +997,10 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 `GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
 
+`GET /api/isos/v1/monitor/mission` 读取此管理器所服务部署的已提交记录，停止后仍可查看。快照包含当前 UTF-8 使命文档、运行记录、所选运行的最新计划、已完成任务摘要和时间线。省略 `run_id` 时选择最近保存的运行。`revision` 可将运行和事件限定到指定的已应用图摘要。`run_id=legacy` 用于查看引入运行标识前的记录。
+
+使用响应中的相应游标 `runs_before`、`tasks_before` 或 `history_before` 加载下一页。列表从新到旧排列，每页最多 25 条。`sequence` 可获取精确事件，EI 会解码压缩的任务详情。`dispatch_id` 可获取已准备的步骤及其记录结果。两种查询均限定在所选运行内。当前文档来自 `config/mission.md`，已保存的版本出现在时间线中。此路由只读。
+
 <a id="doc-interfaces-server-isos-vision-bindings-and-websocket-frames"></a>
 
 ## 视觉绑定与 WebSocket 帧

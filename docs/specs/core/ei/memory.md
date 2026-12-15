@@ -8,7 +8,9 @@
 
 The deployment's EI data directory contains `mission/<deployment>/context.sqlite3`. The journal appends accepted context, plan, cell, step-result and task-outcome events in commit order. Finished task bodies are compressed with zlib and have a compact summary. For model requests, Memory builds a byte-bounded recent projection in order, using the summaries and marking omitted bodies. Context may further omit records to fit the carrier or model budget. The stored events stay available independently of those per-turn budgets. Context records include selected observations and optional image references, while image bytes remain on the inference path.
 
-Stop closes the SQLite journal. The latest live goal and retained history are available on the next Run. Plan and execution session state start afresh. [Context assembly][doc:design.ei.cognition.context]
+Each monitored run records its run ID, applied revision, UTC commit timestamp, and history epoch. An epoch is the portion of the journal eligible for recent model recall. Starting fresh opens a new epoch in the same database and leaves earlier epochs readable for inspection. Memory observes Mission edits during context publication and on a one-second timer so direct file edits can enter the journal while the graph is idle.
+
+Stop closes the SQLite journal. The latest live goal and eligible history are available on the next Run. Plan and execution session state start afresh. [Context assembly][doc:design.ei.cognition.context]
 
 ## Reusable memory services
 

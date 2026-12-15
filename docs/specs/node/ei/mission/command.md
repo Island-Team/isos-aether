@@ -16,6 +16,8 @@
 
 Execute uses the `applied_robot_profile_v1` dependency to match generated actions to the exact saved Dispatcher and snapshot source. It compares each control with the current EOS snapshot, checks observation prerequisites, validates arguments against the registered datatype and any legacy policy, and enforces distinct hardware targets within the complete step. EOS validates the typed batch and owns release. The EOS step carrier admits 1–16 actions and at most 32,768 encoded bytes. [Dispatcher parts][doc:nodes.eos.dispatcher]
 
+Each step is a parallel group. EOS checks the complete batch for conflicting parts before releasing actions concurrently. The recorded request order identifies actions for inspection. Hardware determines the physical start times. Execute publishes resolved action details before dispatch and retains available receipts and per-action outcomes when a step is rejected or effect verification fails.
+
 Execute reads the matching `robot_step_receipt@v0.1` through the owner session. A completed receipt reports command completion. With effect verification enabled and adapter-declared checks for every action, Execute also waits for fresh matching measurements. Results identify completion, rejection or uncertainty and report whether effects were verified. An uncertain release blocks further submissions from this Execute instance until Stop. Mission can continue observing and recording outcomes. Stop fences subsequent submissions and results. EOS owns physical Stop. [Robot profile][doc:design.isos.robot-profile]
 
 ## Settings

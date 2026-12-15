@@ -29,6 +29,14 @@ if TYPE_CHECKING:
   from ei.node.mission.command.execute import ExecuteSettings  # noqa: F401
 
 
+def _step_identity(step: dict) -> dict:
+  return {
+    key: step[key]
+    for key in ("task_id", "task_instance_id", "step_id", "dispatch_id")
+    if key in step
+  }
+
+
 class ExecuteRuntime(Node["ExecuteSettings"]):
   step: Publisher
   current: Publisher
@@ -97,16 +105,18 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
   def execute_action(self, record: dict, operation: EndpointContext) -> dict:
     step = event_data(record, "step")
     with self._guard:
-      if self._accepted is not None or self._cancel.is_set():
-        return event(
-          "step_result",
-          {
-            **{key: step[key] for key in ("task_id", "step_id", "dispatch_id")},
-            "status": "rejected",
-            "error": "Execution already has a current step.",
-          },
-        )
-      self._accepted = step["dispatch_id"]
+      busy = self._accepted is not None or self._cancel.is_set()
+      if not busy:
+        self._accepted = step["dispatch_id"]
+    if busy:
+      return self._publish_result(
+        {
+          **_step_identity(step),
+          "status": "rejected",
+          "error": "Execution is busy or stopping.",
+        },
+        operation.cancel,
+      )
     return self._run(step, operation.cancel, operation.deadline)
 
   def _fresh_snapshot(
@@ -125,10 +135,10 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
     return receipt
 
   def _run(self, step: dict, stopped: threading.Event, deadline: float) -> dict:
-    result = {key: step[key] for key in ("task_id", "step_id", "dispatch_id")}
+    result = _step_identity(step)
     self._state: dict[str, Any] = {
       "command_outcome": "rejected",
-      "step": {"actions": []},
+      "action_history": [],
     }
     try:
       if self._outcome_uncertain:
@@ -144,16 +154,38 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
         "actions": commands,
       }
       self._step_contract.validate(batch)
-      self._state["step"]["actions"] = [
-        {"action_id": command["event_id"]} for command in commands
+      self._state["action_history"] = [
+        {
+          "action_id": command["event_id"],
+          "control_id": action.control_id,
+          "part_port": command["part_port"],
+          "command_outcome": "not_dispatched",
+          "effect_verified": False,
+        }
+        for action, command in zip(actions, commands, strict=True)
       ]
+      self.current.publish(
+        event(
+          "step",
+          {
+            **_step_identity(step),
+            "status": "prepared",
+            "actions": [
+              {**request, **metadata}
+              for request, metadata in zip(
+                step["actions"], self._state["action_history"], strict=True
+              )
+            ],
+          },
+        )
+      )
       receipt = execute_step(self, actions, snapshot, batch, stopped, deadline=deadline)
-      proof = self._state["action_history"]
       result.update(
         status="completed",
         receipt=receipt,
-        effect_verified=all(action["effect_verified"] for action in proof),
-        actions=proof,
+        effect_verified=all(
+          action["effect_verified"] for action in self._state["action_history"]
+        ),
       )
     except (
       OSError,
@@ -171,10 +203,16 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
       result.update(
         status=self._state["command_outcome"], error=message, effect_verified=False
       )
+      if "receipt" in self._state:
+        result["receipt"] = self._state["receipt"]
     finally:
+      result["actions"] = self._state["action_history"]
       with self._guard:
         self._outcome_uncertain |= self._state["command_outcome"] == "unknown"
         self._accepted = None
+    return self._publish_result(result, stopped)
+
+  def _publish_result(self, result: dict, stopped: threading.Event) -> dict:
     record = event("step_result", result)
     if not stopped.is_set() and not self._cancel.is_set():
       try:
@@ -186,7 +224,7 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
   def _prepare(self, step: dict, snapshot: dict) -> tuple[list[TaskAction], list[dict]]:
     available = {entry["id"] for entry in snapshot["members"]}
     live = {entry["id"]: entry for entry in snapshot["capabilities"]["controls"]}
-    actions, commands, targets = [], [], set()
+    actions, commands, targets, parts = [], [], set(), set()
     for index, action in enumerate(step["actions"]):
       if action["callable"] not in self._controls:
         raise ValueError(
@@ -204,9 +242,10 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
         raise ValueError("Live command policy differs from Apply.")
       if not available.issuperset(control["prerequisites"]):
         raise ValueError("Required current observations are unavailable.")
-      if control["node"] in targets:
+      if control["node"] in targets or control["part_port"] in parts:
         raise ValueError("A step must target distinct hardware for each action.")
       targets.add(control["node"])
+      parts.add(control["part_port"])
       arguments = action["arguments"]
       validate_control(
         descriptor["schema"], arguments, max_payload_bytes=control["max_payload_bytes"]

@@ -8,7 +8,7 @@
 
 Memory reads the operator's exact UTF-8 Mission document and journals selected Context records, Plan states, Python results and errors, and execution outcomes. It records image references without frame bytes. Completed task records are compressed and have a summary for context recall. The current Plan and resume information are Run-local. Memory starts a new Run with the durable goal and recent history.
 
-For a `mission_replace` record, Memory checks the expected digest and atomically replaces the complete Markdown document. A conflicting operator edit is preserved and an error enters history. The owner supplies the live `config/mission.md` and deployment-scoped data location through `mission_memory_v1`. Stop closes the journal.
+For a `mission_replace` record, Memory checks the expected digest and atomically replaces the complete Markdown document. A conflicting operator edit is preserved and an error enters history. Memory records the exact Markdown at startup and when it observes a changed file, including edits made directly by an operator. The owner supplies the live `config/mission.md` and deployment-scoped data location through `mission_memory_v1`. Stop closes the journal.
 
 [Persistent history design][doc:design.ei.mission.memory] · [Reusable memory libraries][doc:sdk.ei.library.memory-stores-recall]
 
@@ -16,11 +16,16 @@ For a `mission_replace` record, Memory checks the expected digest and atomically
 
 **`ei.mission.memory.history@v0.2`**
 
+Memory continues the current history by default. Set `start_fresh` to true to start new model history at each Launch and retain the previous history for inspection. The current Mission document carries over. Set `record_observations` to false to omit observation values and image references from new records while keeping operator inputs and execution history. Set `model_history_bytes` to zero to omit recent journal history from model context. The settings leave committed records accessible to inspection.
+
 <!-- ei-node:ei.mission.memory.history@v0.2:settings:start -->
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `start_fresh` | boolean | `false` | false | — |
+| `record_observations` | boolean | `true` | false | — |
+| `model_history_bytes` | integer | `262144` | false | 0..262144 |
 
 <!-- ei-node:ei.mission.memory.history@v0.2:settings:end -->
 

@@ -134,24 +134,32 @@ def execute_step(
 ) -> dict[str, Any]:
   """Release one group, correlate its complete receipt and verify one fresh snapshot."""
   _check_running(host, stopped)
+  history = host._state["action_history"]
   host._state.update(state="executing", command_outcome="awaiting_receipt")
   try:
     _check_running(host, stopped)
     if time.monotonic() >= deadline:
       raise TimeoutError("Step action deadline expired.")
+    for entry in history:
+      entry["command_outcome"] = "unknown"
     host.step.publish(batch)
     result = _wait_result(host, batch["step_id"], stopped, deadline)
   except (OSError, ValueError, TypeError, KeyError, IndexError, SchemaError):
     # A lost receipt or cancellation cannot prove non-delivery or physical Stop.
     host._state["command_outcome"] = "unknown"
     raise
+  host._state["receipt"] = result
   receipts = {receipt_identity(receipt): receipt for receipt in result["actions"]}
   expected = {command["event_id"] for command in batch["actions"]}
   if len(receipts) == len(result["actions"]):
-    for action in host._state["step"]["actions"]:
+    for action in history:
       receipt = receipts.get(action["action_id"])
       if receipt and receipt["dispatcher"] == batch["dispatcher"]:
-        action["outcome"] = receipt["outcome"]
+        action.update(
+          receipt_id=action["action_id"], command_outcome=receipt["outcome"]
+        )
+      elif result["outcome"] == "rejected":
+        action["command_outcome"] = "rejected"
   if (
     result["ok"] is not True
     or result["outcome"] != "completed"
@@ -170,17 +178,6 @@ def execute_step(
     raise ValueError("task step failed, rejected or uncertain; no replay")
 
   host._state["command_outcome"] = "accepted"
-  history: list[dict[str, Any]] = [
-    {
-      "action_id": command["event_id"],
-      "control_id": action.control_id,
-      "receipt_id": command["event_id"],
-      "effect_verified": False,
-      "command_outcome": "accepted",
-    }
-    for action, command in zip(actions, batch["actions"], strict=True)
-  ]
-  host._state.setdefault("action_history", []).extend(history)
   if not host.settings.task_verify_effects or not all(
     action.checks for action in actions
   ):

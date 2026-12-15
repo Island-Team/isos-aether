@@ -14,6 +14,8 @@
 
 Steps retain insertion order. Setting a task moves it to the front of the list and makes it current. Replacement and removal apply to pending steps. A task can finish after pending steps have run or have been removed. When an edit batch is invalid, the current task list remains intact and the error is routed to Memory. A mission replacement travels with the digest seen by the cell for Memory to check.
 
+Plan sends accepted edits alongside the Python cell result and includes explicit task and step order in each snapshot. A task has a stable instance ID until it finishes. Plan sends the requested actions before submitting the step, so Memory can show the request and correlate any later receipt by dispatch ID.
+
 When an action is connected, Plan submits one step at a time. Its settlement timer consumes the correlated terminal result and updates the current step before publishing the next turn's resume identity. The model sees the result before Plan releases another step. Stop ends this Run's Plan and fences work in flight. [Plan design][doc:design.ei.mission.missions]
 
 ## Settings

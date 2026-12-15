@@ -134,6 +134,8 @@ The Workbench is the browser client for preparing, running and observing an IsOS
 
 After Run, use the Logs window on the Graph layer to view the active deployment’s logs. When the graph provides camera or model outputs, select the configured camera or inspect the model output in Monitor. Use the deployment Stop control when finished. Panel and virtual camera controls are covered in the [Workbench guide][doc:design.isos.ui.webui].
 
+When the graph includes EI Memory, open **Mission** from **Windows** to review saved plans, actions and results during the run or after Stop.
+
 In `demo-mujoco`, Monitor automatically combines the [two text nodes][doc:node.isos-ui.text] into Chat. Press Enter to send a message to Environment or Shift+Enter for a new line. Model replies arrive through the speech bridge. With one direction connected, Monitor shows only that direction.
 
 <a id="doc-start-cli"></a><a id="isos-cli-guide"></a>

@@ -21,6 +21,7 @@ import { IsosLogsPanel } from './IsosLogsPanel';
 import type { AppPreferences } from '../preferences';
 import { MonitorPanel, monitorStorageKey } from './MonitorPanel';
 import { graphNodes, type GraphNode } from '../graph/node-graph-edits';
+import { MissionMonitor } from './MissionMonitor';
 import { ModelMonitor } from './ModelMonitor';
 
 export interface VisionMonitor {
@@ -441,6 +442,7 @@ export function GraphVision({
   onStop,
   diagnostics = [],
   onToggleWindows,
+  historyVisible = visible,
   windows: windowSettings,
 }: {
   lang: Language;
@@ -454,6 +456,7 @@ export function GraphVision({
   diagnostics?: NodeGraphDiagnostic[];
   windows?: Record<string, boolean>;
   onToggleWindows?: (id: string, checked: boolean) => void;
+  historyVisible?: boolean;
 }): React.ReactElement {
   const [tabVisible, setTabVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState === 'visible',
@@ -469,6 +472,7 @@ export function GraphVision({
   const monitors = graphVisionMonitors(all);
   const selectedRun = graphRunForRevision(status, revision, 'monitor');
   const observedRun = observing ? selectedRun : null;
+  const hasMemory = all.some((entry) => entry.node.node_type === 'ei.mission.memory.history@v0.2');
   const hasModel = all.some((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');
   const storageKey = monitorStorageKey(graph?.robot.id);
   const [localWindows, setLocalWindows] = useState<Record<string, boolean>>({});
@@ -477,7 +481,8 @@ export function GraphVision({
   const windowVisible = (id: string): boolean =>
     id === 'model'
       ? preferences.monitorModel
-      : ((windowSettings ?? localWindows)[id] ?? (id !== 'process' && id !== 'diagnostics'));
+      : ((windowSettings ?? localWindows)[id] ??
+        !['process', 'diagnostics', 'mission'].includes(id));
   const toggleWindow = (id: string, checked: boolean): void => {
     if (id === 'model') onChange({ monitorModel: checked });
     else if (onToggleWindows) onToggleWindows(id, checked);
@@ -490,6 +495,24 @@ export function GraphVision({
       initial: { x: 312, y: 48, width: 560, height: 440 },
       content: <IsosLogsPanel lang={lang} visible={tabVisible} />,
     },
+    ...(hasMemory
+      ? [
+          {
+            id: 'mission',
+            title: cn ? '使命' : 'Mission',
+            initial: { x: 340, y: 72, width: 520, height: 460 },
+            content: (
+              <MissionMonitor
+                lang={lang}
+                visible={historyVisible && tabVisible}
+                activeRunId={
+                  status?.state === 'running' || status?.state === 'degraded' ? status.run_id : null
+                }
+              />
+            ),
+          },
+        ]
+      : []),
     ...(hasModel
       ? [
           {

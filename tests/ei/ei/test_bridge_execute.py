@@ -4,13 +4,12 @@ from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
-from isos_foundation.identity import new_id
-
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
 from ei.node.mission.command.execute import Execute
 from ei.node.mission.command.robot_identity import motion_id
 from ei.node.mission.mission import event
+from isos_foundation.identity import new_id
 from tests.ei.ei.system2_fixtures import snapshot, wait_until
 
 SOURCE = "eos/primary/pool/status/status"
@@ -25,6 +24,7 @@ ARGUMENTS = {"lift": 0.1, "lease_ms": 50}
 class Harness:
   def __init__(self, *, sample=None, target=TARGET, **settings):
     self.commands = []
+    self.prepared = []
     self.results = []
     self.sample = deepcopy(sample) if sample is not None else snapshot()
     (control,) = self.sample["capabilities"]["controls"]
@@ -82,8 +82,12 @@ class Harness:
       self.commands.append(emitted["payload"])
     else:
       assert emitted["port"] == "current"
-      assert emitted["payload"]["kind"] == "step_result"
-      self.results.append(emitted["payload"]["data"])
+      kind, data = emitted["payload"]["kind"], emitted["payload"]["data"]
+      if kind == "step":
+        self.prepared.append(data)
+      else:
+        assert kind == "step_result"
+        self.results.append(data)
 
   def observe(self, path, route, data, *, timeout):
     assert path == "mock" and route == "/v1/observe"
@@ -163,6 +167,11 @@ def test_step_receipt_correlates_applied_action_without_claiming_physical_effect
   [command] = execute.commands[0]["actions"]
   assert command["event_id"] == motion_id(dispatch_id, 0)
   assert command["payload"] == ARGUMENTS
+  [prepared] = execute.prepared
+  assert prepared["status"] == "prepared"
+  assert prepared["dispatch_id"] == dispatch_id
+  assert prepared["actions"][0]["action_id"] == command["event_id"]
+  assert prepared["actions"][0]["part_port"] == command["part_port"]
   execute.settle()
   wait_until(lambda: execute.results)
   [result] = execute.results
@@ -191,6 +200,7 @@ def test_rejected_current_step_does_not_release_any_action(execute, fault):
   execute.send(actions)
   wait_until(lambda: execute.results)
   assert execute.results[0]["status"] == "rejected"
+  assert not execute.prepared
   assert not execute.commands
 
 

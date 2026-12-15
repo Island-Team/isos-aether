@@ -3284,6 +3284,29 @@
               "stop_timeout_s": null,
               "inputs": {}
             }
+          },
+          {
+            "name": "start_fresh",
+            "data_type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "Start fresh on Launch and keep previous history for inspection."
+          },
+          {
+            "name": "record_observations",
+            "data_type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "Save observation values and image references in the journal."
+          },
+          {
+            "name": "model_history_bytes",
+            "data_type": "integer",
+            "required": false,
+            "default": 262144,
+            "min": 0,
+            "max": 262144,
+            "description": "Maximum bytes of recent journal history projected to the model."
           }
         ],
         "service_inputs": {},
