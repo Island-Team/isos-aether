@@ -8,7 +8,7 @@ Cognition 将已准入的观测、Mission 状态和保留的证据组合为各�
 
 [Observations 与 Environment 节点][doc:nodes.ei.cognition.context] 读取图所选的 EOS 池。Environment 将当前已准入的观测与排队反馈端口 `memory` 提供的一份投影组合。在 Mission 图中，它等待 Memory 与首份可用观测，然后发出一个模型请求及对应的 Mission 轮次。收到新的恢复标识与下一份观测后才开始新轮次。操作员消息按到达顺序排队，在下一可用轮次使用。
 
-Environment 的 `current` 输出包含本轮选用的上下文，可带图像引用。[System Transfer Pin][doc:node.ei-system.transfer] 将记录转发给 [Memory][doc:node.ei-mission.memory]。图像字节沿图像连线送入所选模型。此边界只记录选中的上下文和图像引用。
+Environment 的 `current` 输出包含本轮选用的上下文，可带图像引用。连线将记录直接送入 [Memory][doc:node.ei-mission.memory]。图像字节沿图像连线送入所选模型。此边界只记录选中的上下文和图像引用。
 
 Apply 记录 [prompt.md](../../../../config/prompt.md) 的精确字节，上限为 1 MiB。Run 初始化时，EI 归属方验证并加载不可变的 Environment 模板。提示变更后重新 Apply 和 Launch。实时 Mission Markdown 由 Memory 独立读取。
 
@@ -159,7 +159,6 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.context:en]: <../../../../docs/specs/core/ei/context.md>
 [doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
-[doc:node.ei-system.transfer]: <../../node/ei/system/transfer_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:sdk.ei.library.settings]: <library_cn.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->

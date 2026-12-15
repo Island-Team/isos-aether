@@ -185,7 +185,6 @@ def test_setup_identity_reports_product_and_contract_versions(
         "ei.mission.memory.history@v0.2",
         "ei.mission.plan.plan@v0.2",
         "ei.system.transfer.model_monitor@v0.2",
-        "ei.system.transfer.pin@v0.2",
         "ei.system.transfer.trigger@v0.2",
       ],
       "features": [

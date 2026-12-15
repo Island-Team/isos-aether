@@ -149,7 +149,6 @@ class RobotGraphTest(unittest.TestCase):
         memory = "ei/mission/memory/history"
         plan = "ei/mission/plan/plan"
         execute = "ei/mission/command/execute"
-        pin = "ei/system/transfer/pin"
         for nodes in (demo, generated):
             context_inputs = nodes[context]["inputs"]
             self.assertEqual(
@@ -159,10 +158,7 @@ class RobotGraphTest(unittest.TestCase):
                 context_inputs["memory"], {"node": memory, "output": "context"}
             )
             self.assertEqual(
-                nodes[memory]["inputs"], {"current": {"node": pin, "output": "current"}}
-            )
-            self.assertEqual(
-                {link["node"] for link in nodes[pin]["inputs"]["current"]},
+                {link["node"] for link in nodes[memory]["inputs"]["current"]},
                 {context, plan, execute},
             )
             self.assertEqual(

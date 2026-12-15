@@ -4,7 +4,7 @@
 
 [中文][doc:node.ei-mission.memory:zh] | [EI Mission][doc:nodes.ei.mission] > Memory | [Declaration](../../../../../ei/node/mission/memory/history.py)
 
-`ei.mission.memory.history@v0.2` builds persistent history from current records. Connect System Transfer Pin's `current` output to Memory's `current` input, and connect Memory's `context` output to Environment's queued `memory` feedback input. Both connections use `mission_event@v0.1` over in-process events.
+`ei.mission.memory.history@v0.2` builds persistent history from current records. Connect the Environment, Plan and Execute `current` outputs to Memory's `current` input, and connect Memory's `context` output to Environment's queued `memory` feedback input. Both connections use `mission_event@v0.1` over in-process events.
 
 Memory reads the operator's exact UTF-8 Mission document and journals selected Context records, Plan states, Python results and errors, and execution outcomes. It records image references without frame bytes. Completed task records are compressed and have a summary for context recall. The current Plan and resume information are Run-local. Memory starts a new Run with the durable goal and recent history.
 

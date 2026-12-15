@@ -6,7 +6,7 @@ IsOS 管理器在保存的图通过 Check 和 Apply 后启动 EI Agent。Run 期
 
 ## 当前执行链
 
-在 [MuJoCo 图][doc:design.isos.robot] 中，EI 归属方根据已应用图启动 Context、Mission、Plan、Execute、System Transfer 和 Memory。当前记录经 Pin 进入 Memory。Environment 读取排队反馈与 EOS 池，构建后续模型轮次。
+在 [MuJoCo 图][doc:design.isos.robot] 中，EI 归属方根据已应用图启动 Context、Mission、Plan、Execute、System Transfer 和 Memory。当前记录直接进入 Memory。Workbench 将每条跨平面连线显示为一对紧凑的单端口引脚。Environment 读取排队反馈与 EOS 池，构建后续模型轮次。
 
 owner 按图中连线绑定 Run 内状态。各节点负责自己的端口、设置和 Stop 行为。Mission 队列、规划和记忆库只由显式配置的消费者调用。
 

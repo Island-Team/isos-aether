@@ -11,7 +11,7 @@
 | `cell` | Input, one source | `mission_event@v0.1` | Accept the Mission cell result. |
 | `execution` | Optional feedback input, one source | `mission_event@v0.1` | Receive Execute's current step result. |
 | `next` | Output | `mission_event@v0.1` | Release one step to Execute with its task, step and dispatch IDs. |
-| `current` | Output | `mission_event@v0.1` | Send the current tasks and steps, cell outputs, proposed mission replacements and completed task results to System Transfer Pin. |
+| `current` | Output | `mission_event@v0.1` | Send the current tasks and steps, cell outputs, proposed mission replacements and completed task results to Memory. |
 
 Steps retain insertion order. Setting a task moves it to the front of the list and makes it current. Replacement and removal apply to pending steps. A task can finish after pending steps have run or have been removed. When an edit batch is invalid, the current task list remains intact and the error is routed to Memory. A mission replacement travels with the digest seen by the cell for Memory to check.
 

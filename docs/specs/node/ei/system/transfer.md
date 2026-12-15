@@ -94,25 +94,9 @@ Stop fences reads and event delivery for the ended run.
 
 Compare the snapshot correlation rules in the implementation with the Workbench inputs. [IsOS model][doc:node.isos-ui.model]
 
-## Mission context pin
-
-`ei.system.transfer.pin@v0.2` forwards current `mission_event@v0.1` records to [Memory][doc:node.ei-mission.memory]. Connect Environment, Plan and Execute's `current` outputs to the Pin's in-process `current` input. The Pin publishes each record unchanged on its `current` output. Memory owns durable history. Workbench uses its [passage pins][doc:node.isos-system.transfer] to display cross-plane connections. Stop closes Pin's forwarding path.
-
-**`ei.system.transfer.pin@v0.2`**
-
-<!-- ei-node:ei.system.transfer.pin@v0.2:settings:start -->
-
-| Setting | Type / unit | Default | Required | Limits |
-| --- | --- | --- | --- | --- |
-| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-
-<!-- ei-node:ei.system.transfer.pin@v0.2:settings:end -->
-
 <!-- doc-links:start -->
 [doc:node.ei-bridge.input]: <transfer/trigger.md>
-[doc:node.ei-mission.memory]: <../mission/memory.md>
 [doc:node.ei-system.transfer:zh]: <../../../../../docs_cn/specs/node/ei/system/transfer_cn.md>
-[doc:node.isos-system.transfer]: <../../isos/system/transfer.md>
 [doc:node.isos-ui.model]: <../../isos/ui/model.md>
 [doc:nodes.ei.bridge]: <../composition.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

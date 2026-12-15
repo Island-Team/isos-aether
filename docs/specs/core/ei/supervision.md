@@ -6,7 +6,7 @@ The IsOS manager starts EI Agent from a saved graph after Check and Apply. Durin
 
 ## Current execution chain
 
-In the [MuJoCo graph][doc:design.isos.robot], the EI owner starts Context, Mission, Plan, Execute, System Transfer and Memory according to the applied graph. Current records go through Pin into Memory. Environment reads its queued feedback and the EOS pools to build later model turns.
+In the [MuJoCo graph][doc:design.isos.robot], the EI owner starts Context, Mission, Plan, Execute, System Transfer and Memory according to the applied graph. Current records reach Memory directly. Workbench shows each cross-plane connection as a pair of compact single-port passage pins. Environment reads its queued feedback and the EOS pools to build later model turns.
 
 The owner binds Run-local state through the authored graph. Each node owns its ports, settings and Stop behavior. The Mission queue, planner and memory libraries run only through their configured consumers.
 

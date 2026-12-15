@@ -38,7 +38,7 @@ flowchart LR
 
 每个硬件状态源及智能体相机都经过现有 `eos.pool.ingest.writer@v0.2` 显式节点。其 `data` 输入派生生产者描述符，目标池绑定相同类型的 `data` 输出。该输出标识向资源发布，不要求额外下游转发进程。写入保留源时间、接收年龄及精确载荷。组合、新鲜度、预算与 Stop 栅栏继续使用现有池机制；机器人业务逻辑不进入 Core。
 
-System Transfer Pin 将当前记录转发给 [Memory][doc:node.ei-mission.memory]。Memory 为下一轮提供上下文。硬件控制器维持仿真频率。
+当前输出直接连接到 [Memory][doc:node.ei-mission.memory]。Memory 为下一轮提供上下文。硬件控制器维持仿真频率。
 
 ## 机器人发现与控制含义
 

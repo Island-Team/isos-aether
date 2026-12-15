@@ -11,7 +11,7 @@
 | `next` | 输入，单一来源 | `mission_event@v0.1` | 连接 Plan 的 `next` 输出。 |
 | `snapshot` | 输入，单一来源，Unix 套接字 | `robot_snapshot@v0.1` | 连接所选 EOS 状态快照。 |
 | `step` | 输出，Unix 套接字 | `robot_step@v0.1` | 连接唯一选定的 EOS 远程 Dispatcher 的 `step` 输入。 |
-| `current` | 输出 | `mission_event@v0.1` | 向 Plan 的执行反馈输入和 System Transfer Pin 发送结果。 |
+| `current` | 输出 | `mission_event@v0.1` | 向 Plan 的执行反馈输入和 Memory 发送结果。 |
 
 Execute 通过 `applied_robot_profile_v1` 依赖将生成的动作关联到保存图中选定的 Dispatcher 和快照来源。它将每项控制与当前 EOS 快照比对，检查观测前置条件，依据注册数据类型及适用的旧版策略验证参数，并保证完整步骤内各动作的硬件目标不同。EOS 验证带类型的批次并负责释放命令。EOS 步骤载体接收 1–16 项动作，编码大小上限为 32,768 字节。[Dispatcher 部件][doc:nodes.eos.dispatcher]
 

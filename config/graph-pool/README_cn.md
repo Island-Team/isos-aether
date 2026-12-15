@@ -16,7 +16,7 @@
 
 **MuJoCo 源码。** 使用与当前 IsOS 开发线匹配的源码目录，运行 `isos pkg install island/mujoco-sim@source --source /absolute/isos-mujoco-sim`。为所选部署配置 `island/mujoco-sim@source`。源码槽位在已验证的清单中保留数字版本。
 
-**切换已保存图。** 将保存的 MuJoCo 图与仓库模板对照。保留本地硬件、软件包槽位、服务设置、相机选择及画布布局。用模板中的 Mission、Plan、Memory、Pin 和 Execute 接线替换退役的 System 2、History 节点及模型直连 Execute 的连线。选定机器人配置档节点，核对实际目录端口。按当前草稿的精确修订保存，然后对该修订执行 Apply 和 Launch。
+**切换已保存图。** 将保存的 MuJoCo 图与仓库模板对照。保留本地硬件、软件包槽位、服务设置、相机选择及画布布局。用模板中的 Mission、Plan、Memory 和 Execute 接线替换退役的 System 2、History 节点及模型直连 Execute 的连线。选定机器人配置档节点，核对实际目录端口。按当前草稿的精确修订保存，然后对该修订执行 Apply 和 Launch。
 
 托管 RoboCasa 服务使用本地单调时钟在命令之间推进仿真。图中只需配置所选的仿真服务、观测和命令连接。
 

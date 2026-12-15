@@ -16,7 +16,7 @@ In the MuJoCo demo, [Environment][doc:nodes.ei.cognition.context] builds model r
 
 **MuJoCo source.** Run `isos pkg install island/mujoco-sim@source --source /absolute/isos-mujoco-sim` using the checkout for this IsOS development line. Configure `island/mujoco-sim@source` for the selected deployment. The source slot keeps the numeric package version in the verified manifest.
 
-**Cut over a saved graph.** Compare your saved MuJoCo graph with the tracked template. Preserve local hardware, package slot, service settings, camera selections and canvas layout. Replace the retired System 2 and History nodes and the direct model-to-Execute connection with the template's Mission, Plan, Memory, Pin and Execute wiring. Include the selected robot profile node and verify the effective catalog ports. Save against the exact current draft revision, then Apply and Launch the resulting revision.
+**Cut over a saved graph.** Compare your saved MuJoCo graph with the tracked template. Preserve local hardware, package slot, service settings, camera selections and canvas layout. Replace the retired System 2 and History nodes and the direct model-to-Execute connection with the template's Mission, Plan, Memory and Execute wiring. Include the selected robot profile node and verify the effective catalog ports. Save against the exact current draft revision, then Apply and Launch the resulting revision.
 
 The managed RoboCasa service uses its local monotonic clock to advance the simulation between commands. The graph configures the selected simulator service, observations, and command connections.
 

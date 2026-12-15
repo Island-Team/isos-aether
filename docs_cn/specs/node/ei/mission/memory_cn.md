@@ -4,7 +4,7 @@
 
 [English][doc:node.ei-mission.memory:en] | [EI Mission][doc:nodes.ei.mission] > Memory | [声明](../../../../../ei/node/mission/memory/history.py)
 
-`ei.mission.memory.history@v0.2` 从当前记录构建持久历史。将 System Transfer Pin 的 `current` 输出连接到 Memory 的 `current` 输入，并将 Memory 的 `context` 输出连接到 Environment 的排队反馈输入 `memory`。两条连接均通过进程内事件传递 `mission_event@v0.1`。
+`ei.mission.memory.history@v0.2` 从当前记录构建持久历史。将 Environment、Plan 和 Execute 的 `current` 输出连接到 Memory 的 `current` 输入，并将 Memory 的 `context` 输出连接到 Environment 的排队反馈输入 `memory`。两条连接均通过进程内事件传递 `mission_event@v0.1`。
 
 Memory 按原文读取操作员的 UTF-8 Mission 文档，并保存所选 Context 记录、Plan 状态、Python 结果与错误以及执行结果。图像只记录引用，帧字节留在原始路径。已结束任务的记录会压缩，供上下文召回使用的摘要另外存储。当前 Plan 和恢复信息限定在本次 Run 内。新 Run 从持久目标和近期历史开始。
 

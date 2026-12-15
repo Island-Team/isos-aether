@@ -78,7 +78,6 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
     "ei.mission.memory.history@v0.2",
     "ei.mission.plan.plan@v0.2",
     "ei.system.transfer.model_monitor@v0.2",
-    "ei.system.transfer.pin@v0.2",
     "ei.system.transfer.trigger@v0.2",
   ]
   assert runtime_reply == {

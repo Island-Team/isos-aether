@@ -6,6 +6,9 @@
     "eos/primary/dispatcher/parts/control": false,
     "isos/ui/model/monitor": false
   },
+  "planes": {
+    "ei/mission/memory/history": "memory"
+  },
   "positions": {
     "ei/cognition/context/environment": {
       "x": -1920,
@@ -37,10 +40,6 @@
     },
     "ei/system/transfer/model_monitor": {
       "x": -1220,
-      "y": 1840
-    },
-    "ei/system/transfer/pin": {
-      "x": -1560,
       "y": 1840
     },
     "eos/primary/dispatcher/parts/control": {

@@ -65,7 +65,7 @@ Receives recent Memory context and the resume identity.
 Arms Mission with the request identity and current turn context.
 
 **`current`** on `environment`, output, `mission_event@v0.1`\
-Sends the turn's selected observations, operator text and optional image reference to System Transfer Pin.
+Sends the turn's selected observations, operator text and optional image reference to Memory.
 
 ## Types
 

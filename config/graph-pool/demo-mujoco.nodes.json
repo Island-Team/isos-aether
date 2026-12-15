@@ -167,10 +167,20 @@
     },
     "ei/mission/memory/history": {
       "inputs": {
-        "current": {
-          "node": "ei/system/transfer/pin",
-          "output": "current"
-        }
+        "current": [
+          {
+            "node": "ei/cognition/context/environment",
+            "output": "current"
+          },
+          {
+            "node": "ei/mission/plan/plan",
+            "output": "current"
+          },
+          {
+            "node": "ei/mission/command/execute",
+            "output": "current"
+          }
+        ]
       },
       "label": "Memory",
       "node_type": "ei.mission.memory.history@v0.2"
@@ -202,26 +212,6 @@
       },
       "label": "Inference monitor transfer",
       "node_type": "ei.system.transfer.model_monitor@v0.2"
-    },
-    "ei/system/transfer/pin": {
-      "inputs": {
-        "current": [
-          {
-            "node": "ei/cognition/context/environment",
-            "output": "current"
-          },
-          {
-            "node": "ei/mission/plan/plan",
-            "output": "current"
-          },
-          {
-            "node": "ei/mission/command/execute",
-            "output": "current"
-          }
-        ]
-      },
-      "label": "Context transfer",
-      "node_type": "ei.system.transfer.pin@v0.2"
     },
     "eos/primary/dispatcher/parts/control": {
       "description": "",

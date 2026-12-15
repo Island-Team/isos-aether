@@ -38,7 +38,7 @@ The graph connects `Execute.step` to `Dispatcher.step`. Execute reads the correl
 
 Each hardware status source and agent camera has an explicit existing `eos.pool.ingest.writer@v0.2` node. Its `data` input derives the producer descriptor, and the destination pool binds the same-typed `data` output. This output identifies publication into the resource; no downstream forwarding process is required. Source timestamps, receive age and exact payloads survive ingestion. Collection, freshness, budgets and Stop fences remain existing pool mechanisms; robot-specific logic does not move into Core.
 
-System Transfer Pin forwards current records into [Memory][doc:node.ei-mission.memory]. Memory feeds the next turn’s context. Hardware controllers maintain simulation cadence.
+Current outputs connect directly to [Memory][doc:node.ei-mission.memory]. Memory feeds the next turn’s context. Hardware controllers maintain simulation cadence.
 
 ## Robot discovery and control meaning
 

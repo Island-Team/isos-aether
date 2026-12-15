@@ -273,7 +273,6 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | [ei.mission.memory.history@v0.2](../../node/ei/mission/memory_cn.md) | mission/memory | 可用 |
 | [ei.mission.plan.plan@v0.2](../../node/ei/mission/queue_cn.md) | mission/plan | 可用 |
 | [ei.system.transfer.model_monitor@v0.2](../../node/ei/system/transfer_cn.md) | system/transfer | 可用 |
-| ei.system.transfer.pin@v0.2 | system/transfer | 可用 |
 | [ei.system.transfer.trigger@v0.2](../../node/ei/system/transfer/trigger_cn.md) | system/transfer | 可用 |
 
 <!-- ei-builtins:end -->

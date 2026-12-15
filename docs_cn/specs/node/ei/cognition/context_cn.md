@@ -65,7 +65,7 @@ EOS 观测和 Workbench 文本通过 Unix 套接字事件进入，其余连线�
 把请求标识和当前轮次上下文交给 Mission。
 
 **`current`**（`environment`），输出，`mission_event@v0.1`\
-将本轮所选观测、操作员文本和可选图像引用发给 System Transfer Pin。
+将本轮所选观测、操作员文本和可选图像引用发给 Memory。
 
 ## 类型
 

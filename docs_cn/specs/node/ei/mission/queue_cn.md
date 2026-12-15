@@ -11,7 +11,7 @@
 | `cell` | 输入，单一来源 | `mission_event@v0.1` | 接收 Mission 单元结果。 |
 | `execution` | 可选反馈输入，单一来源 | `mission_event@v0.1` | 接收 Execute 的当前步骤结果。 |
 | `next` | 输出 | `mission_event@v0.1` | 向 Execute 发布一个步骤，附任务、步骤和派发标识。 |
-| `current` | 输出 | `mission_event@v0.1` | 将当前任务与步骤、单元输出、拟议 Mission 文件替换及已完成任务结果发送给 System Transfer Pin。 |
+| `current` | 输出 | `mission_event@v0.1` | 将当前任务与步骤、单元输出、拟议 Mission 文件替换及已完成任务结果发送给 Memory。 |
 
 步骤保留插入顺序。设置任务会将它移到列表首位，设为当前任务。可以替换和移除待执行的步骤。待执行步骤运行结束或被移除后，任务可结束。若编辑批次无效，则保留当前任务列表并将错误送往 Memory。Mission 文件替换携带单元所见版本的摘要，供 Memory 检查。
 

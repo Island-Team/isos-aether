@@ -8,7 +8,7 @@ Cognition combines admitted observations, Mission state, and retained evidence i
 
 The [Observations and Environment nodes][doc:nodes.ei.cognition.context] read the graph's selected EOS pools. Environment combines current admitted observations with one projection from the queued `memory` feedback input. In a Mission graph it waits for Memory and the first usable observation, then sends one model request and releases its matching turn to Mission. It waits for the next resume identity and another observation before starting a new turn. Operator messages are queued in arrival order and used on the next available turn.
 
-Environment's `current` output carries the selected context used for that turn, including an optional image reference. [System Transfer Pin][doc:node.ei-system.transfer] forwards these records to [Memory][doc:node.ei-mission.memory]. Image bytes go to the selected model through the image link. The context boundary records neither raw frames nor an archive of all pool samples.
+Environment's `current` output carries the selected context used for that turn, including an optional image reference. The graph sends these records directly to [Memory][doc:node.ei-mission.memory]. Image bytes go to the selected model through the image link. The context boundary records neither raw frames nor an archive of all pool samples.
 
 Apply captures the exact bytes of [prompt.md](../../../../config/prompt.md) (up to 1 MiB). At Run initialization the EI owner validates and loads the immutable Environment template. Apply and launch again to use prompt changes. The live Mission Markdown is read by Memory independently.
 
@@ -159,7 +159,6 @@ There is no fixed Mission history or Plan-step count limit. When Mission-owned t
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
 [doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
-[doc:node.ei-system.transfer]: <../../node/ei/system/transfer.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:sdk.ei.library.settings]: <library.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->
