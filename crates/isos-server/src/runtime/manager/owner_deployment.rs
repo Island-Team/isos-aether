@@ -1611,7 +1611,7 @@ mod tests {
       "left":{"layers":{"dispatcher":{"groups":{"parts":{"nodes":{"drive":{"inputs":{
         "command":{"node":"ei/mission/input/trigger","output":"command"}
       }}}}}}}}
-    },"cores":{"ei":{"layers":{"bridge":{"groups":{"sensor":{"nodes":{"feedback":{"inputs":{
+    },"cores":{"ei":{"layers":{"cognition":{"groups":{"context":{"nodes":{"feedback":{"inputs":{
       "observation":{"node":"eos/left/hardware/mock/arm","output":"state"}
     }}}}}}}}}});
     let outbound = scoped_cross_owner_edges(&graph, "ei", "eos", "left");
@@ -1619,13 +1619,13 @@ mod tests {
     let inbound = scoped_cross_owner_edges(&graph, "eos", "ei", "left");
     assert_eq!(inbound[0]["source"], "eos/hardware/mock/arm");
     assert_eq!(inbound[0]["source_identity"], "eos/left/hardware/mock/arm");
-    assert_eq!(inbound[0]["target"], "ei/bridge/sensor/feedback");
+    assert_eq!(inbound[0]["target"], "ei/cognition/context/feedback");
     assert!(scoped_cross_owner_edges(&graph, "eos", "ei", "right").is_empty());
   }
 
   #[test]
   fn qualified_sources_keep_distinct_authored_wire_identity() {
-    let graph = json!({"cores":{"ei":{"layers":{"bridge":{"groups":{"command":{"nodes":{
+    let graph = json!({"cores":{"ei":{"layers":{"cognition":{"groups":{"context":{"nodes":{
       "left":{"inputs":{"snapshot":{"node":"eos/left/pool/status/status","output":"snapshot"}}},
       "right":{"inputs":{"snapshot":{"node":"eos/right/pool/status/status","output":"snapshot"}}}
     }}}}}}}});
@@ -1641,22 +1641,22 @@ mod tests {
   #[test]
   fn qualified_route_projection_keeps_wrapped_ei_sources_in_the_selected_owner() {
     let sources = json!([
-      {"node":"ei/bridge/output/first","output":"activation"},
-      {"node":"eos/left/interface/ingress/local","output":"activation"},
-      {"node":"ei/bridge/output/second","output":"activation"}
+      {"node":"ei/mission/command/first","output":"activation"},
+      {"node":"eos/left/dispatcher/parts/local","output":"activation"},
+      {"node":"ei/mission/command/second","output":"activation"}
     ]);
-    let graph = json!({"eos_instances":{"left":{"layers":{"interface":{"groups":{
-      "ingress":{"nodes":{"trigger":{"inputs":{
+    let graph = json!({"eos_instances":{"left":{"layers":{"dispatcher":{"groups":{
+      "parts":{"nodes":{"trigger":{"inputs":{
         "activation":{"sources":sources}
       }}}}
     }}}}}});
     assert_eq!(
       scoped_cross_owner_edges(&graph, "ei", "eos", "left"),
       vec![
-        json!({"source":"ei/bridge/output/first","output":"activation",
-        "target":"eos/left/interface/ingress/trigger","input":"activation"}),
-        json!({"source":"ei/bridge/output/second","output":"activation",
-        "target":"eos/left/interface/ingress/trigger","input":"activation"}),
+        json!({"source":"ei/mission/command/first","output":"activation",
+        "target":"eos/left/dispatcher/parts/trigger","input":"activation"}),
+        json!({"source":"ei/mission/command/second","output":"activation",
+        "target":"eos/left/dispatcher/parts/trigger","input":"activation"}),
       ]
     );
     assert!(scoped_cross_owner_edges(&graph, "ei", "eos", "right").is_empty());
@@ -1667,11 +1667,11 @@ mod tests {
     let sources = json!([
       {"node":"eos/left/pool/status/status","output":"snapshot"},
       {"node":"eos/right/pool/status/status","output":"snapshot"},
-      {"node":"ei/bridge/input/local","output":"snapshot"}
+      {"node":"ei/cognition/context/local","output":"snapshot"}
     ]);
     for binding in [sources.clone(), json!({"sources":sources})] {
-      let graph = json!({"cores":{"ei":{"layers":{"bridge":{"groups":{
-        "input":{"nodes":{"status":{"inputs":{"snapshot":binding}}}}
+      let graph = json!({"cores":{"ei":{"layers":{"cognition":{"groups":{
+        "context":{"nodes":{"status":{"inputs":{"snapshot":binding}}}}
       }}}}}});
       for instance in ["left", "right"] {
         assert_eq!(
