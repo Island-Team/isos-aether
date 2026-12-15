@@ -758,8 +758,6 @@ mod ei_stage_catalog_tests {
       ,ei_wrapper("ei.cognition.input.arm_status@v0.2","cognition","input")
       ,ei_wrapper("ei.cognition.monitor.arm_status@v0.2","cognition","monitor")
       ,ei_pipeline("ei.cognition.link.gateway@v0.2","cognition","link")
-      ,ei_pipeline("ei.mission.queue.priority@v0.2","mission","queue")
-      ,ei_pipeline("ei.mission.decision.planner@v0.2","mission","decision")
       ,ei_pipeline("ei.cognition.monitor.health@v0.2","cognition","monitor")
     ],"data_types":[],"routed_edges":[]}})
   }

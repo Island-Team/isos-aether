@@ -399,11 +399,11 @@ def test_environment_order_and_data_isolation(tmp_path: Path, etc_root: Path):
     "user",
   ]
   assert [item["content"] for item in verified[1:]] == list(inputs.values())
-  assert "robot_task/3" in verified[0]["content"]
-  assert "fresh post-command observations" in verified[0]["content"]
+  assert "Return executable Python source only" in verified[0]["content"]
+  assert "Check the live observations and typed receipts" in verified[0]["content"]
   observing = prompt.messages(**inputs, observing=True)
   assert "Never issue commands" in observing[0]["content"]
-  assert "robot_task/3" not in observing[0]["content"]
+  assert "Return executable Python source only" not in observing[0]["content"]
 
 
 @pytest.mark.parametrize(

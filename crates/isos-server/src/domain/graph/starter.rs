@@ -233,6 +233,10 @@ mod tests {
     let graph =
       super::super::graph_contract::to_flat(&mujoco_draft(&paths, "robot-a").unwrap()).unwrap();
     assert_eq!(graph["robot"]["id"], "robot-a");
+    assert_eq!(
+      graph["robot"]["profile_node"],
+      "eos/primary/pool/status/profile"
+    );
     let nodes = graph["nodes"].as_object().unwrap();
     let canonical: Value = serde_json::from_str(include_str!(
       "../../../../../config/graph-pool/demo-mujoco.nodes.json"
@@ -249,14 +253,15 @@ mod tests {
       json!({
         "hear_text":{"node":"isos/ui/text/speak_text","output":"text"},
         "snapshot":{"node":"ei/cognition/context/observations","output":"snapshot"},
-        "image":{"node":"ei/cognition/context/observations","output":"image"}
+        "image":{"node":"ei/cognition/context/observations","output":"image"},
+        "memory":{"node":"ei/mission/memory/history","output":"context"}
       })
     );
     assert_eq!(
       nodes["ei/mission/command/execute"]["inputs"],
       json!({
         "snapshot":{"node":"eos/primary/pool/status/status","output":"snapshot"},
-        "result":{"node":"ei/cognition/model/llama","output":"decision"}
+        "next":{"node":"ei/mission/plan/plan","output":"next"}
       })
     );
     assert_eq!(
@@ -290,8 +295,8 @@ mod tests {
       json!({"node":"ei/cognition/context/environment","output":"request"})
     );
     assert_eq!(
-      nodes["ei/mission/command/execute"]["inputs"]["result"],
-      json!({"node":"ei/cognition/model/llama","output":"decision"})
+      nodes["ei/mission/decision/mission"]["inputs"]["result"],
+      json!({"node":"ei/cognition/model/llama","output":"result"})
     );
     assert!(!nodes.contains_key("eos/primary/interface/ingress/command"));
     assert!(!nodes.contains_key("ei/cognition/model/parse"));
@@ -424,7 +429,7 @@ mod tests {
   }
 
   #[test]
-  fn mock_example_extends_the_mock_fixture_with_builtin_context_and_mission() {
+  fn mock_example_extends_the_mock_fixture_with_builtin_cognition() {
     let temp = tempfile::tempdir().unwrap();
     let expected = test_draft(&paths(&temp), "default").unwrap();
     let saved_flat: Value = serde_json::from_str(include_str!(concat!(
@@ -452,9 +457,12 @@ mod tests {
       json!({"node":"ei/cognition/context/compiler","output":"request"})
     );
     assert!(model["settings"].get("model").is_none());
-    let queue = &saved["cores"]["ei"]["layers"]["mission"]["groups"]["queue"]["nodes"]["pending"];
-    assert_eq!(queue["node_type"], "ei.mission.queue.priority@v0.2");
-    assert_eq!(queue["inputs"], json!({}));
+    let translator =
+      &saved["cores"]["ei"]["layers"]["cognition"]["groups"]["output"]["nodes"]["translator"];
+    assert_eq!(
+      translator["node_type"],
+      "ei.cognition.output.translator@v0.2"
+    );
     let mut generic = saved.clone();
     generic
       .pointer_mut("/cores/ei/layers")
@@ -462,18 +470,6 @@ mod tests {
       .as_object_mut()
       .unwrap()
       .remove("cognition");
-    generic
-      .pointer_mut("/cores/ei/layers/mission/groups")
-      .unwrap()
-      .as_object_mut()
-      .unwrap()
-      .remove("command");
-    generic
-      .pointer_mut("/cores/ei/layers/mission/groups")
-      .unwrap()
-      .as_object_mut()
-      .unwrap()
-      .remove("queue");
     generic["robot"] = expected["robot"].clone();
     assert_eq!(generic, expected);
     let count = saved["cores"]
@@ -493,7 +489,7 @@ mod tests {
           .flat_map(|layer| layer["groups"].as_object().unwrap().values())
           .map(|group| group["nodes"].as_object().unwrap().len())
           .sum::<usize>(),
-      12
+      11
     );
   }
 

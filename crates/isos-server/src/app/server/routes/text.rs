@@ -322,12 +322,12 @@ mod tests {
     contexts["other"] = context;
     assert!(text_route(&graph, source).is_none());
     graph["cores"]["ei"]["layers"]["cognition"]["groups"]["context"]["nodes"] = json!({});
-    graph["cores"]["ei"]["layers"]["mission"] = json!({"groups":{"decision":{"nodes":{"system2":{
-      "node_type":"ei.mission.decision.system2@v0.2",
+    graph["cores"]["ei"]["layers"]["mission"] = json!({"groups":{"decision":{"nodes":{"mission":{
+      "node_type":"ei.mission.decision.mission@v0.2",
       "inputs":{"hear_text":{"node":source,"output":"text"}}
     }}}}});
     assert!(text_route(&graph, source).is_none());
-    request.node = "ei/mission/decision/system2".into();
+    request.node = "ei/mission/decision/mission".into();
     assert_eq!(
       deliver(&graph, &request).unwrap_err().0,
       StatusCode::UNPROCESSABLE_ENTITY

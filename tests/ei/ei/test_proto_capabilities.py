@@ -111,59 +111,47 @@ def test_oneof_preserves_exactly_one_typed_operation(tmp_path):
     ("gait", "trot", "walk"),
   ],
 )
-def test_generated_capability_uses_existing_task_and_bridge_with_adapter_evidence(
+def test_generated_capability_uses_applied_control_and_adapter_evidence(
   tmp_path, field, target, initial
 ):
-  from tests.ei.ei.system2_fixtures import decision, goal, snapshot, wait_until
-  from tests.ei.ei.test_bridge_execute import P1, Harness
+  from copy import deepcopy
+
+  from tests.ei.ei.system2_fixtures import snapshot, wait_until
+  from tests.ei.ei.test_bridge_execute import CALLABLE, Harness
 
   text = (ROOT / f"examples/eos-capability/proto/{field}.proto").read_text()
   _, [descriptor] = generate(
     tmp_path, text.replace(f'member_id:"{field}"', 'member_id:"lift"')
   )
-  chain = Harness(task_verify_effects=True, task_verification_seconds=1)
-
-  def read(index):
-    sample = snapshot(index)
-    control = sample["capabilities"]["controls"][0]
-    control["schema"] = descriptor["schema"]
-    control["max_payload_bytes"] = descriptor["max_payload_bytes"]
-    control["completion_checks"] = descriptor["schema"]["x-isos-command"][
-      "completion_checks"
-    ]
-    control.pop("stop_payload", None)
-    sample["members"][0]["payload"] = {field: target if index else initial}
-    return sample
-
+  first = snapshot()
+  control = first["capabilities"]["controls"][0]
+  control["schema"] = descriptor["schema"]
+  control["max_payload_bytes"] = descriptor["max_payload_bytes"]
+  control["completion_checks"] = descriptor["schema"]["x-isos-command"][
+    "completion_checks"
+  ]
+  first["members"][0]["payload"] = {field: initial}
+  chain = Harness(sample=first, task_verify_effects=True, task_verification_seconds=1)
   try:
-    chain.sample = read(0)
-    chain.store.remember(P1, goal(), chain.sample)
-    plan = decision(P1, "s0")
-    action = plan["steps"][0]["actions"][0]
-    action["payload"] = {field: target}
-    # The model predicate is deliberately wrong. Adapter evidence takes priority.
-    action["checks"] = (
-      [
-        {
-          "member_id": "lift",
-          "pointer": f"/{field}",
-          "operation": "equals",
-          "value": initial,
-        }
-      ]
-      if target == "stand"
-      else []
-    )
-    chain.send(plan)
+    chain.send([{"callable": CALLABLE, "arguments": {field: target}}])
     wait_until(lambda: chain.commands)
     chain.settle()
+    # An aggregate update alone cannot settle the adapter's source evidence.
+    same = deepcopy(chain.sample)
+    same["snapshot_id"] = "aggregate-only"
+    same["members"][0]["payload"] = {field: target}
+    chain.sample = same
     wait_until(lambda: chain.runtime.node._state["state"] == "verifying")
-    assert chain.store.execution()["state"] == "verifying"
-    chain.sample = read(1)
-    wait_until(chain.finished)
+    assert not chain.results
+    fresh = deepcopy(same)
+    fresh["snapshot_id"] = "fresh-source"
+    fresh["members"][0]["cursor"]["sequence"] += 1
+    chain.sample = fresh
+    wait_until(lambda: chain.results)
     assert chain.commands[0]["actions"][0]["payload"] == {field: target}
     assert len(chain.commands) == 1
-    assert chain.store.execution()["action_history"][0]["checks"][0]["value"] == target
+    assert chain.results[0]["effect_verified"] is True
+    assert chain.results[0]["actions"][0]["checks"][0]["value"] == target
   finally:
     chain.runtime.stop()
 

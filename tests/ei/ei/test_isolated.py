@@ -260,7 +260,7 @@ def test_vla_rejects_invalid_model_output_and_accepts_grounded_goal(
   )
 
 
-def test_predictor_remains_shadow_and_memory_enforces_policy() -> None:
+def test_predictor_remains_shadow() -> None:
   with pytest.raises(ValueError, match="shadow_mode"):
     IsolatedNode("ei.cognition.world.predictor@v0.2", {"shadow_mode": False}, "run-1")
   predictor = IsolatedNode(
@@ -269,26 +269,6 @@ def test_predictor_remains_shadow_and_memory_enforces_policy() -> None:
   prediction = predictor.input("candidate", "motion_proposal@v0.2", _motion())[0]
   assert prediction["payload"]["shadow_mode"] is True
   assert prediction["payload"]["uncertainty_rad"] > 0
-  shared: dict = {}
-  record = {**_base(), "record_id": "m1", "policy_id": "public", "digest": "a" * 64}
-  remember = IsolatedNode(
-    "ei.mission.memory.remember@v0.2",
-    {"max_records": 1},
-    "run-1",
-    memory_store=shared,
-    now=lambda: NOW,
-  )
-  recall = IsolatedNode(
-    "ei.mission.memory.recall@v0.2", {}, "run-1", memory_store=shared, now=lambda: NOW
-  )
-  remember.input("record", "memory_reference@v0.2", record)
-  with pytest.raises(ValueError, match="duplicate"):
-    remember.input("record", "memory_reference@v0.2", record)
-  assert recall.input("query", "memory_reference@v0.2", record)[0]["payload"] == record
-  with pytest.raises(ValueError, match="policy"):
-    recall.input("query", "memory_reference@v0.2", {**record, "policy_id": "private"})
-  remember.stop()
-  assert recall.read() is not None
 
 
 def test_existing_planner_abstains_and_admission_requires_provenance() -> None:

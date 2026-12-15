@@ -163,8 +163,7 @@ pub(crate) async fn text(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
   ok(json!({"run_id":run_id,"revision":revision,"monitors":monitors}))
 }
 
-/// Resolve exactly one inference origin. Bridge Parse relays result unchanged while
-/// info always arrives directly from the originating model.
+/// Resolve one model that supplies both monitor inputs directly.
 fn inference_source<'a>(graph: &'a Value, transfer: &'a Value) -> Option<&'a str> {
   let info = source(&transfer["inputs"]["info"]);
   let path = info["node"].as_str()?;
@@ -178,17 +177,7 @@ fn inference_source<'a>(graph: &'a Value, transfer: &'a Value) -> Option<&'a str
   {
     return None;
   }
-  let mut result = source(&transfer["inputs"]["result"]);
-  if result["output"] != "result" {
-    return None;
-  }
-  if result["node"] != path {
-    let relay = node(graph, result["node"].as_str()?)?;
-    if relay["node_type"] != "ei.cognition.model.parse@v0.2" || !relay["package"].is_null() {
-      return None;
-    }
-    result = source(&relay["inputs"]["result"]);
-  }
+  let result = source(&transfer["inputs"]["result"]);
   (result["node"] == path && result["output"] == "result").then_some(path)
 }
 
@@ -312,33 +301,22 @@ mod tests {
   use super::*;
 
   #[test]
-  fn model_monitor_accepts_direct_and_speak_results_from_the_info_origin_only() {
+  fn model_monitor_requires_result_and_info_from_one_model() {
     let path = "ei/cognition/model/test";
-    let relay = "ei/cognition/model/parse";
     let mut graph = json!({"cores":{}});
     graph["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["test"] =
       json!({"node_type":"ei.cognition.model.llama@v0.2"});
     let direct = json!({"node":path, "output":"result"});
     let mut transfer = json!({"inputs":{"info":{"node":path,"output":"info"},"result":direct}});
     assert_eq!(inference_source(&graph, &transfer), Some(path));
-    transfer["inputs"]["result"] = json!({"node":relay,"output":"result"});
-    assert!(inference_source(&graph, &transfer).is_none());
-    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["parse"] =
-      json!({"node_type":"ei.cognition.model.parse@v0.2","inputs":{"result":{"sources":[direct]}}});
-    assert_eq!(inference_source(&graph, &transfer), Some(path));
-    let voice = "/cores/ei/layers/cognition/groups/model/nodes/parse";
     for invalid in [
       json!({"node":path,"output":"info"}),
       json!({"node":"ei/cognition/model/other","output":"result"}),
       json!([direct, direct]),
-      json!({"node":relay,"output":"result"}),
     ] {
-      graph.pointer_mut(voice).unwrap()["inputs"]["result"] = invalid;
+      transfer["inputs"]["result"] = invalid;
       assert!(inference_source(&graph, &transfer).is_none());
     }
-    graph.pointer_mut(voice).unwrap()["inputs"]["result"] = direct;
-    graph.pointer_mut(voice).unwrap()["node_type"] = json!("ei.system.transfer.trigger@v0.2");
-    assert!(inference_source(&graph, &transfer).is_none());
   }
 
   #[test]

@@ -86,7 +86,7 @@ class ActionNode:
   def __init__(
     self, context: NodeContext, emit: Emit, clock: Clock = SYSTEM_CLOCK
   ) -> None:
-    from ei.node.mission.command.translator import ActionSettings
+    from ei.node.cognition.output.translator import ActionSettings
 
     self.settings = ActionSettings.model_validate(context.instance.get("settings", {}))
     self._context, self._emit, self._clock = context, emit, clock

@@ -1,4 +1,4 @@
-"""Shipped Cognition and Mission nodes use SDK admission, ownership and Stop fences."""
+"""Shipped bridge and Cognition nodes use SDK admission, ownership and Stop fences."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -10,7 +10,6 @@ from ei.node.cognition.input.arm_status import ArmStatusInput
 from ei.node.cognition.link.gateway import Gateway
 from ei.node.cognition.monitor.arm_status import ArmStatusMonitor
 from ei.node.cognition.monitor.health import HealthMonitor
-from ei.node.mission.queue.priority import PriorityQueue
 from ei.node.system.transfer.trigger import Trigger
 
 
@@ -121,48 +120,3 @@ def test_health_monitor_can_wrap_maximum_admitted_health_payload():
     assert outputs == [{"port": "status", "payload": {"health": "ok", "detail": value}}]
   finally:
     owner.stop()
-
-
-def test_queue_priority_ties_capacity_results_and_stop():
-  assert compile_node(PriorityQueue).definition().input_names() == {"result"}
-  outputs = []
-  owner = start(PriorityQueue, emit=outputs.append)
-  for index in range(8):
-    owner.input(
-      {
-        "port": "intent",
-        "payload": {
-          "mission_id": str(index),
-          "text": "inspect",
-          "priority": index // 2,
-        },
-      }
-    )
-  assert [item["payload"]["mission_id"] for item in outputs] == ["0", "2", "4", "6"]
-  for invalid in (
-    {"mission_id": "0", "text": "repeat"},
-    {"mission_id": "overflow", "text": "overflow"},
-    {"mission_id": "bad", "text": "bad", "priority": True},
-  ):
-    with pytest.raises(Reject):
-      owner.input({"port": "intent", "payload": invalid})
-    assert owner.ready()
-  for invalid in (
-    {"mission_id": "missing", "state": "completed"},
-    {"mission_id": "6", "state": "pending"},
-    {"mission_id": "6", "state": []},
-  ):
-    with pytest.raises(Reject):
-      owner.input({"port": "result", "payload": invalid})
-  owner.input({"port": "result", "payload": {"mission_id": "6", "state": "completed"}})
-  assert outputs[-2:] == [
-    {"port": "lifecycle", "payload": {"mission_id": "6", "state": "completed"}},
-    {
-      "port": "selected",
-      "payload": {"mission_id": "7", "text": "inspect", "priority": 3},
-    },
-  ]
-  owner.stop()
-  assert not owner.ready()
-  with pytest.raises(Reject):
-    owner.input({"port": "intent", "payload": {"mission_id": "new", "text": "later"}})

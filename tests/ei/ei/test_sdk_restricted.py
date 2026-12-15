@@ -8,9 +8,6 @@ from ei.node.cognition.policy.system1_native import System1Native
 from ei.node.cognition.policy.system1_python import System1Python
 from ei.node.cognition.policy.vla import Vla
 from ei.node.cognition.world.predictor import Predictor
-from ei.node.mission.decision.planner import Planner
-from ei.node.mission.memory.recall import Recall
-from ei.node.mission.memory.remember import Remember
 
 
 @pytest.mark.parametrize(
@@ -36,20 +33,6 @@ from ei.node.mission.memory.remember import Remember
       "candidate",
       "motion_proposal@v0.2",
       "prediction@v0.2",
-      False,
-    ),
-    (
-      Recall,
-      "query",
-      "memory_reference@v0.2",
-      "memory_reference@v0.2",
-      False,
-    ),
-    (
-      Remember,
-      "record",
-      "memory_reference@v0.2",
-      "memory_reference@v0.2",
       False,
     ),
   ],
@@ -107,28 +90,11 @@ def test_direct_declarations_preserve_catalog_and_reject_runtime(
     start(cls)
 
 
-def test_planner_is_catalogued_but_unavailable_before_model_package():
-  definition = compile_node(Planner).definition()
-  catalog = definition.catalog()
-  assert definition.runtime_factory is None
-  assert definition.graph_error == "missing_model_package"
-  assert catalog["availability"] == "requires_verified_model"
-  assert catalog["package_required"] is True
-  assert catalog["capabilities"] == []
-  assert {field["name"] for field in catalog["settings_fields"]} == {"execution"}
-  assert catalog["settings_fields"][0]["default"]["queue_capacity"] == 64
-  assert [port["name"] for port in catalog["inputs"]] == ["selected", "snapshot"]
-  assert [port["name"] for port in catalog["outputs"]] == ["proposal", "plan_state"]
-  with pytest.raises(ValueError, match="missing_model_package"):
-    start(Planner)
-
-
-def test_restricted_discovery_contains_only_seven_authored_types():
+def test_restricted_discovery_contains_only_current_authored_types():
   from ei.core.system.builtins import definitions
 
   expected = {
-    compile_node(cls).id
-    for cls in (System1Python, System1Native, Vla, Predictor, Recall, Remember, Planner)
+    compile_node(cls).id for cls in (System1Python, System1Native, Vla, Predictor)
   }
   actual = {key for key, value in definitions().items() if value.graph_error}
-  assert actual == expected and len(actual) == 7
+  assert actual == expected

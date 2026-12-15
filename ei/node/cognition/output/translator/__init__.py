@@ -5,14 +5,14 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from ei.lib.node import Node, NodeContext, Reject, Setup, node, shared_payload
-from ei.node.mission.command.translator.runtime import (
+from ei.node.cognition.model.model import InferenceRequest, InferenceResult
+from ei.node.cognition.output.translator.runtime import (
   ActionAdmissionError,
   ActionNode,
   validate_argument_schema,
 )
-from ei.node.cognition.model.model import InferenceRequest, InferenceResult
 
-NODE_TYPE = "ei.mission.command.translator@v0.2"
+NODE_TYPE = "ei.cognition.output.translator@v0.2"
 
 
 class ActionSettings(BaseModel):
@@ -38,7 +38,7 @@ def _contract(name: str) -> dict[str, str]:
   return {"owner": "ei", "id": name + "-local", "version": "1"}
 
 
-@node(NODE_TYPE, documentation="ei/mission/command.md")
+@node(NODE_TYPE, documentation="ei/cognition/output.md")
 class ActionTranslator(Node[ActionSettings]):
   """Translate a request-fenced semantic action into one configured primitive proposal."""
 
