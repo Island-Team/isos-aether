@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from ei.lib.node import Reject
-from ei.node.bridge.command.robot_identity import motion_id
+from ei.node.mission.command.robot_identity import motion_id
 from ei.node.cognition.context.environment import Environment
 from ei.node.cognition.context.observations import Observations
 from ei.node.cognition.model.compact import parse, render
@@ -194,7 +194,7 @@ def test_busy_goal_retries_fresh_evidence_and_withdraws_on_rejected_publication(
 def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
 
   from ei.core.system.owner_service import _Handler, _OwnerServer
-  from ei.node.bridge.output.speak import owner_snapshot
+  from ei.node.cognition.output.speak import owner_snapshot
   from ei.node.cognition.context.environment import text_input
 
   port, state, _, _ = model
@@ -206,7 +206,11 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
   model_result = {"node": "ei/cognition/model/llama", "output": "result"}
   assert {
     path for path, n in nodes.items() if model_result in n.get("inputs", {}).values()
-  } == {"ei/mission/decision/system2", "ei/bridge/command/parse"}
+  } == {
+    "ei/mission/decision/system2",
+    "ei/cognition/output/speak",
+    "ei/system/transfer/model_monitor",
+  }
   assert nodes["ei/mission/decision/system2"]["inputs"] == {"result": model_result}
   # Workbench shows every declared input, including unconnected ones.
   from ei.lib.node import compile_node
@@ -232,8 +236,9 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
 
   def submit(path, message):
     assert path == "mock"
-    assert message["node"] == "eos/interface/ingress/command"
-    assert message["source_node"] == "ei/bridge/command/execute"
+    assert message["node"] == "eos/dispatcher/parts/lift"
+    assert message["port"] == "request"
+    assert message["source_node"] == "ei/mission/command/execute"
     commands.append(message["payload"])
     return 200, {"ok": True, "run_id": "run", "revision": revision}
 
@@ -302,10 +307,10 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
         config_root=root / "config",
         cross_edges=[
           {
-            "source": "ei/bridge/command/execute",
+            "source": "ei/mission/command/execute",
             "output": "command",
-            "target": "eos/primary/interface/ingress/command",
-            "input": "command",
+            "target": "eos/primary/dispatcher/parts/lift",
+            "input": "request",
           }
         ],
       )
@@ -324,7 +329,7 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
 
       def chat():
         status, data = owner_snapshot(
-          {**request, "op": "text-monitor", "node": "ei/bridge/output/speak"},
+          {**request, "op": "text-monitor", "node": "ei/cognition/output/speak"},
           owner,
         )
         assert status == 200
@@ -339,7 +344,7 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
       wait_until(lambda: len(chat()) == 2, 5)
       assert chat() == ["How far?", "Raise the lift"]
       assert len(turns) == 2
-      assert not owner.node_outputs["ei/bridge/command/execute"]
+      assert not owner.node_outputs["ei/mission/command/execute"]
       assert "lift" in str(state["requests"][-1]["messages"])
       assert "How far?" in str(state["requests"][-1]["messages"])
       wait_until(lambda: len(owner.node_outputs[mission]) == 2)
@@ -347,7 +352,7 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
       assert [h["message"] for h in summary["history"]] == chat()
       assert [
         v["payload"]
-        for v in owner.node_outputs["ei/bridge/output/speak"]
+        for v in owner.node_outputs["ei/cognition/output/speak"]
         if v["port"] == "speak_text"
       ] == chat()
       assert send(3, "raise the lift 10 cm")[0] == 200
@@ -366,11 +371,11 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
 
 
 def test_same_result_records_plan_and_speaks_only_its_message():
-  from ei.node.bridge.output.speak import Speak
+  from ei.node.cognition.output.speak import Speak
 
   messages, states = [], []
   speaker = runtime(Speak, messages.append)
-  from ei.node.bridge.command.parse import Parse
+  from ei.node.cognition.model.parse import Parse
   from ei.node.mission.decision.history import History
 
   history = runtime(History, states.append)

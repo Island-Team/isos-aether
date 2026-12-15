@@ -119,7 +119,7 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/mission/command_cn.md>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
 [doc:sdk.eos.hardware:en]: <../../../../docs/specs/core/eos/adapters.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <node-sdk_cn.md#doc-sdk-eos-native-callbacks-and-worker-interface>

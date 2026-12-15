@@ -535,7 +535,7 @@ pub fn should_write_readable(event: &Value, policy: &LogPolicy) -> bool {
     return false;
   };
   level >= level_rank(&policy.level).unwrap_or(u8::MAX)
-    && !matches!(log_kind(event), "flow" | "detail")
+    && !matches!(log_kind(event), "flow" | "detail" | "measurement")
 }
 
 const MAX_FLOW_KEYS: usize = 256;

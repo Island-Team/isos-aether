@@ -159,7 +159,7 @@ EI 认知节点共享带来源的文本、部件状态、模型上下文和语�
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
-[doc:nodes.ei.bridge]: <../../specs/node/ei/bridge_cn.md>
+[doc:nodes.ei.bridge]: <../../specs/node/ei/composition_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
 [doc:nodes.ei.mission]: <../../specs/node/ei/mission_cn.md>
 [doc:sdk.ei.library.direct-call-policies]: <../../specs/node/ei/cognition/policy_cn.md#doc-sdk-ei-library-direct-call-policies>

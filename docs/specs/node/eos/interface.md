@@ -4,13 +4,11 @@
 
 [中文][doc:nodes.eos.interface:zh] | [System architecture][doc:system.overview] > Receive commands and export EOS observations
 
-EOS ingress brings activation, command, and virtual-camera control events into the owner through declared routes. Egress delivers observations to selected consumers. For example, a camera monitor receives frames through `camera_flow`, while EI reads an image for inference through `image_snapshot`.
+EOS serves qualified cross-owner routes over its owner connection. The graph connects producers and consumers directly. Cameras stream to the IsOS monitor, pool nodes export retained snapshots, and typed actuator requests go through Dispatcher.
 
-## Detailed references
+**[Direct EOS inputs][doc:node.eos-interface.ingress].** Demo activation, Dispatcher requests and virtual-camera controls.
 
-**[EOS ingress nodes][doc:node.eos-interface.ingress].** Receive activations, commands and virtual-camera controls.
-
-**[EOS egress nodes][doc:node.eos-interface.egress].** Export camera frames and retained observations.
+**[EOS observation delivery][doc:node.eos-interface.egress].** Direct Vision streaming and pool snapshots.
 
 <!-- doc-links:start -->
 [doc:node.eos-interface.egress]: <interface/egress.md>

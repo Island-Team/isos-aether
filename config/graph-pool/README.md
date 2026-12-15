@@ -2,15 +2,19 @@
 
 [中文][doc:start.graph-pool:zh] | [IsOS first use][doc:isos.first-use] > Graph pool guide
 
-Start with the software demo to exercise the deployment lifecycle. Choose a simulator graph when you need simulated observations or commands, and configure its exact packages and services before Check, Apply, and Run.
+Start with the software demo to exercise the deployment lifecycle. Choose a simulator graph when you need simulated observations or commands, and configure its exact packages and services before building the node library and applying the graph.
 
-Initialization adds missing graph files and preserves saved drafts. The software and MuJoCo demos use flat graph format `0.2.2` with one robot per graph. In the MuJoCo demo, [Observations and Environment][doc:nodes.ei.cognition.context] build model input. Model results go to Mission for recording and to Bridge for parsing, speech and independently checked command execution. Use the current [prompt.md](../prompt.md) as the base for custom prompts. Save, Check and Apply before Launch.
+Initialization adds missing graph files and preserves saved drafts. The software and MuJoCo demos use flat graph format `0.2.2` with one robot per graph. In the MuJoCo demo, [Observations and Environment][doc:nodes.ei.cognition.context] build model input. The model sends results to Mission and Speak, and publishes eligible plans directly to Execute. Execute submits verified commands to the selected EOS Dispatcher through the Foundation data session. Use the current [prompt.md](../prompt.md) as the base for custom prompts. The MuJoCo free camera feeds the shared EOS Pool Ingest Writer, which publishes frames to its Vision pool. A separate image snapshot export reads the pool and sends frames to the Free Camera card. The same card sends pose events to a separate MuJoCo camera control node. Either card port can be left unwired. Apply saves, checks and prepares the draft before Launch.
 
 | Tracked graph | Intended use | Current limitation |
 | --- | --- | --- |
-| [Software demo](demo.nodes.json) (formerly `demo-temp`) | Check, Apply, Run and Stop with the IsOS button and EI trigger. | The button activation API requires the full chain in the [Mock control fixture](../../tests/fixtures/graph/mock-control.nodes.json). |
-| [MuJoCo / RoboCasa demo](demo-mujoco.nodes.json) | Requires a matching MuJoCo package and a configured RoboCasa service. | Monitor discovers Chat from the separate `speak_text` and `hear_text` nodes. Configure the selected model and simulator service before Check; this configuration still requires runtime qualification. |
+| [Software demo](demo.nodes.json) (formerly `demo-temp`) | Apply, Launch and Stop with the IsOS button and EI trigger. | The button activation API requires the full chain in the [Mock control fixture](../../tests/fixtures/graph/mock-control.nodes.json). |
+| [MuJoCo / RoboCasa demo](demo-mujoco.nodes.json) | Uses `island/mujoco-sim@source` and a configured RoboCasa service. | Monitor discovers Chat from the separate `speak_text` and `hear_text` nodes. Configure the selected model and simulator service before Check; this configuration still requires runtime qualification. |
 | [Native MuJoCo fixture](../../tests/fixtures/graph/native-mujoco.nodes.json) (formerly `demo-mujoco-native`) | The native simulator wiring is maintained in the test fixtures directory. | This fixture omits EI inference and chat. |
+
+**MuJoCo source.** Run `isos pkg install island/mujoco-sim@source --source /absolute/isos-mujoco-sim` using the checkout for this IsOS development line. Configure `island/mujoco-sim@source` for the selected deployment. The source slot keeps the numeric package version in the verified manifest.
+
+**Cutover of a saved graph.** For an existing MuJoCo draft, use the tracked template to compare the affected connections. Keep your camera selections, node settings, and layout. Select the MuJoCo source slot in the package references and graph requirements. Move EI Execute to Mission, Speak to Cognition, and the model monitor transfer to System. Move snapshot readers to EOS Pool. Connect the free-camera Vision export and the separate MuJoCo camera control node to the same UI card. Apply against the current saved revision, verify the selected ports, then launch the applied revision. Initialization leaves existing saved graphs in place.
 
 The managed RoboCasa service uses its local monotonic clock to advance the simulation between commands. The graph configures the selected simulator service, observations, and command connections.
 

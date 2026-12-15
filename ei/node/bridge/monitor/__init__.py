@@ -1,1 +1,0 @@
-"""EI Bridge monitor nodes."""

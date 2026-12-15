@@ -159,6 +159,12 @@ def _valid_custom_settings(settings: Any, fields: Any) -> bool:
 
 
 def _input_sources(binding: Any, path: str = "/inputs") -> list[dict[str, Any]]:
+  sources = binding.get("sources", binding) if isinstance(binding, dict) else binding
+  values = sources if isinstance(sources, list) else [sources]
+  if (isinstance(binding, dict) and "desired_rate_hz" in binding) or any(
+    isinstance(source, dict) and "frequency_hz" in source for source in values
+  ):
+    raise SetupDiagnostic(path, "port_rate_removed", "Ports use measured runtime rates")
   try:
     return input_sources(binding)
   except ValueError as error:
@@ -233,19 +239,11 @@ def _validate_local_routes(
             or input_port["data_class"] == output_port["data_class"]
           )
         )
-        if generic and (
-          source.get("priority", 0) != 0
-          or source.get("frequency_hz") is not None
-          or (
-            isinstance(binding, dict)
-            and isinstance(binding.get("desired_rate_hz"), dict)
-            and binding["desired_rate_hz"].get("max") is not None
-          )
-        ):
+        if generic and source.get("priority", 0) != 0:
           raise SetupDiagnostic(
             path,
             "edge_qos_unavailable",
-            "EI publication FIFO does not support priority or rate caps",
+            "EI publication FIFO does not support priority",
           )
         if not generic and not any(
           route.get("source_type") == source_type

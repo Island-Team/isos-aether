@@ -2,6 +2,8 @@
 
 [English][doc:sdk.package.configuration:en] | [API][doc:interfaces] > 软件包配置与检查器
 
+**初始化工作进程。** 描述符 `0.5.0` 接受 `init_worker`，使用与 `check` 相同的已验证可执行文件配置以及有大小限制的请求和响应。Apply 优先选择已声明的工作进程，仅在未声明时使用检查命令。工作进程在检查沙箱中完成初始化检查并返回结果后退出。Launch 启动受管理的运行时服务。两者均未声明时，Apply 给出警告。
+
 外部软件包通过配置描述符声明操作者设置，并随包交付 TOML 模板。软件包还可提供检查器，通过管理器的有界协议验证提交的配置。
 
 <a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a>

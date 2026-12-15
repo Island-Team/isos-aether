@@ -35,7 +35,12 @@ const hear = {
   description: '',
   inputs: { text: { node: speaker, output: 'speak_text' } },
 };
-const voice = { id: 'voice', node_type: 'ei.bridge.output.speak@v0.2', label: '', description: '' };
+const voice = {
+  id: 'voice',
+  node_type: 'ei.cognition.output.speak@v0.2',
+  label: '',
+  description: '',
+};
 const context = {
   id: 'scene',
   node_type: 'ei.cognition.context.environment@v0.2',

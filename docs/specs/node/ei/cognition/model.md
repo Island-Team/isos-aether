@@ -10,6 +10,8 @@ Choose the generic inference node for structured requests with retained result s
 
 **Continuous observations.** Llama and OpenAI-compatible nodes accept optional `observation` on the same in-process `model_input@v0.1` event contract as `request`. Select `model_input/1` and an explicit model alias. During inference only the latest fully bound observation waits. A task request has priority over that observation. The next call starts when the worker is idle. Stop discards the waiting slot.
 
+**Executable plan proposals.** Llama and OpenAI-compatible nodes publish the original `model_result@v0.2` on the in-process `decision` output for completed plans from explicit requests. Observation turns, malformed replies and replies without a plan produce no decision. Connect this output to [Execute][doc:nodes.ei.bridge.command] for independent checks before submission.
+
 ## ei.cognition.model.infer@v0.2
 
 This implemented EI-owned software node performs one bounded text or image-assisted completion through an independently running llama.cpp HTTP service. It belongs at `ei/cognition/model/<id>`. The backend owns weights and compute; the node owns request admission, local HTTP lifetime and retained results. No model download, process launch, planner, tools or actuator command is implicit.
@@ -78,7 +80,7 @@ Cancel targets only its request ID. Stop closes admission, cancels local I/O and
 
 ## `ei.cognition.model.llama@v0.2`
 
-Llama calls llama.cpp using `model_input/1`. The `text` input accepts a serialized request in `text_message@v0.1`. The `request` and `observation` ports accept the structured value directly. The optional `image` carries the corresponding frame. A completed reply produces a full `result`, metadata on `info` and the final answer on `text`. The MuJoCo graph connects `result` to both Mission and Bridge Parse.
+Llama calls llama.cpp using `model_input/1`. The `text` input accepts a serialized request in `text_message@v0.1`. The `request` and `observation` ports accept the structured value directly. The optional `image` carries the corresponding frame. A completed reply produces a full `result`, metadata on `info` and the final answer on `text`. The MuJoCo graph sends `result` to Mission, Speak and Model Monitor.
 
 Endpoint, model alias, thinking mode, sampling, connection/deadline/Stop, retention and media budgets use the inference settings above, with `enable_thinking=false`, `max_image_bytes=2097152` (1–4194304), and `max_request_bytes=4194304` (1024–8388608). Additional settings are `max_text_bytes=16000` (1–16000 encoded bytes) and `poll_interval_seconds=0.05` (0.01–1). All settings, including SDK queue limits, are visible in the node inspector.
 
@@ -90,7 +92,7 @@ Model status exposes `budget`: request identity, window limit and derived `avail
 
 ## `ei.cognition.model.openai@v0.2`
 
-The OpenAI-compatible node uses the same `text`, `image`, `cancel`, `result` and `info` ports. It calls `/v1/chat/completions` without the llama thinking extension. Configure the IP address (or localhost), port, scheme, model alias, optional `api_key_env` credential reference and `modalities` (`text` or `text_image`). Bearer credentials require HTTPS or loopback HTTP. Stop closes local inference I/O.
+The OpenAI-compatible node uses the same `text`, `image`, `cancel`, `result`, `decision` and `info` ports. It calls `/v1/chat/completions` without the llama thinking extension. Configure the IP address (or localhost), port, scheme, model alias, optional `api_key_env` credential reference and `modalities` (`text` or `text_image`). Bearer credentials require HTTPS or loopback HTTP. Stop closes local inference I/O.
 
 Both nodes use `model_input/1`. The text envelope ID must match the request ID. When an image is referenced, the declared source, frame metadata and decoded JPEG SHA-256 must match. The node freezes those bytes before background work. A null reference omits the image. Invalid bindings reject before HTTP. Text-only configurations reject image links. An oversized answer produces `failed` and `response_too_large` on both monitor outputs and no text publication.
 
@@ -100,11 +102,11 @@ A matching `cancel` aborts local inference, fences late replies and publishes `c
 
 The additional `info` output carries `model_result@v0.2` with generated `text` omitted. Request identity, status, model, finish reason, token usage, local monotonic elapsed time and failure details match the corresponding `result`. Unavailable fields remain absent. A 10 Hz SDK timer publishes retained terminal transitions without requiring a poll input; the HTTP worker itself never publishes. Explicit poll and cancel retain their existing snapshot behavior. The [model monitor][doc:nodes.isos.ui.monitor] consumes these two ports through an explicit EI output carrier.
 
-In the demo, Parse relays the model’s unchanged `result` to the monitor carrier. The model sends `info` directly.
+The demo connects `result` and `info` directly to the monitor carrier.
 
 ## `ei.cognition.model.anthropic@v0.2`
 
-Its `input_protocol` defaults to `model_input/1`; configuration validation rejects other modes, including `legacy`. This reserved C2 node exposes the shared text, image, cancel, result and info ports so a graph can be prepared. The provider transport is not implemented. Requests immediately produce `failed/backend_unavailable`; the node does not read credentials or make network requests. Do not use it for live inference. The existing llama and OpenAI-compatible nodes remain the supported inference choices.
+Its `input_protocol` defaults to `model_input/1`; configuration validation rejects other modes, including `legacy`. This reserved C2 node exposes the shared text, image, cancel, result, decision and info ports so a graph can be prepared. The provider transport is not implemented. Requests immediately produce `failed/backend_unavailable`; the node does not read credentials or make network requests. Do not use it for live inference. The existing llama and OpenAI-compatible nodes remain the supported inference choices.
 
 ## Configuration reference
 
@@ -201,7 +203,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 <!-- doc-links:start -->
 [doc:node.ei-cognition]: <../cognition.md>
-[doc:nodes.ei.bridge.command]: <../bridge/command.md>
+[doc:nodes.ei.bridge.command]: <../mission/command.md>
 [doc:nodes.ei.cognition.context]: <context.md>
 [doc:nodes.ei.cognition.model:zh]: <../../../../../docs_cn/specs/node/ei/cognition/model_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>

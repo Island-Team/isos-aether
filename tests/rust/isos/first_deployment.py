@@ -154,12 +154,8 @@ class FirstDeployment(unittest.TestCase):
                 run("status")
                 self.assertFalse(home.exists())
                 run("graph", "new", "first-run")
-                run("graph", "check", "first-run")
-                graph = home / "config/graph-pool/first-run.nodes.json"
-                graph.write_bytes(graph.read_bytes() + b"\n")
-                run("graph", "apply", "first-run", success=False)
-                run("graph", "check", "first-run")
-                run("graph", "apply", "first-run")
+                run("build")
+                run("apply", "first-run")
 
                 # Captured stdout/stderr must reach EOF while the manager keeps running.
                 run("deployment", "start")
@@ -171,9 +167,7 @@ class FirstDeployment(unittest.TestCase):
                 stopped = json.loads(run("deployment", "stop"))["terminal"]
                 self.assertEqual(stopped["run_id"], active["run_id"])
                 self.assertEqual(stopped["outcome"], "confirmed")
-                self.assertEqual(
-                    {item["id"] for item in stopped["processes"]}, {"ei"}
-                )
+                self.assertEqual({item["id"] for item in stopped["processes"]}, {"ei"})
                 self.assertEqual(
                     json.loads(run("status", "--json"))["terminal"], stopped
                 )

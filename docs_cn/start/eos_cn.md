@@ -90,9 +90,9 @@ isos status --json
 2. 验证并 Apply 图，然后启动部署以检查相机健康与帧交付。
 3. 在停止前检查当前运行的 `route_status`，随后通过 IsOS 查看 Stop 状态。
 
-IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interface.egress.standard_vision_flow@v0.2` 路线。仅限所有者的套接字提供当前运行时代的 `route_status`。
+IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `isos.ui.monitor.camera@v0.2` 直连路线。仅限所有者的套接字提供当前运行时代的 `route_status`。
 
-相机输出可声明官方 `frequency_hz`；Vision 输入可用 `desired_rate_hz.max` 声明交付上限。原生 Vision 采集优先使用节点声明的 `settings.capture_frequency_hz` 值或注册默认值；没有此设置声明的节点类型使用旧的 `node.adapter.settings.frequency_hz`，范围为 `(0, 1000]` Hz。软件包输出端口的官方频率本身不会调度采集。优先级详见[采集设置][doc:nodes.eos.interface]。图作者设置的边 `frequency_hz` 会被拒绝。Apply 成功表示声明已准入；Run 时再检查相机健康和帧交付。
+原生视觉采集使用节点声明的 `settings.capture_frequency_hz` 值或注册默认值。未声明该设置的节点类型使用 `node.adapter.settings.frequency_hz`，取值范围为 `(0, 1000]` Hz。参见[采集设置优先级][doc:nodes.eos.interface]。Apply 成功即准入图，Run 时会检查相机健康状态和帧交付。
 
 检查过载时，在同一个运行时代比较 `delivered_count`、`cap_wait_count`、`replaced_count`、`overflow_count`、`consumer_error_count`、`cancelled_count` 和 `gap_count`。限速可能增加等待但不造成丢失。新图像替换保留图像会增加替换及间断计数。停止时关闭证据准入，在等待证据线程前调用 Dispatcher 紧急停止，并取消排队证据、记录间断。停机期间及结束后所有者套接字不再提供 `route_status`；停止前检查计数，之后使用 IsOS 状态和运行事件。命令结果、健康和停止由原有所有者负责，不进入这些队列。用 IsOS 的当前运行日志找到首个就绪或故障事件，再与所有者状态关联；不能从路线行推断健康。运行时重启后计数重置；即使投影摘要不变，也须用 IsOS 运行及进程身份区分不同代。
 

@@ -8,7 +8,7 @@ import type {
   StopControlReply,
   CoreReadiness,
   RuntimeStatusSnapshot,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 export type {
   ProcessStatus,
   SystemHealth,
@@ -20,7 +20,7 @@ export type {
   OwnerServiceHealth,
   CoreReadinessEntry,
   StopTerminal,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 
 export interface GraphRunIdentity {
   runId: string;

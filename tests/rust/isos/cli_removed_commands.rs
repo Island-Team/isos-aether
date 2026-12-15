@@ -5,7 +5,6 @@ fn obsolete_commands_are_not_exposed_or_executed() {
   let temporary = tempfile::tempdir().unwrap();
   let home = temporary.path().join("isos-home");
   for command in [
-    vec!["build"],
     vec!["version", "select", "eos", "abc"],
     vec!["eos", "start"],
     vec!["ei", "start"],

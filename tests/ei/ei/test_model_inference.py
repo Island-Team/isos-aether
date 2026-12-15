@@ -453,7 +453,7 @@ def test_demo_model_node_consumes_compiled_context_with_generic_settings():
   }
   assert "model" not in node["settings"]
   assert node["settings"]["port"] == 18011
-  translator = graph["nodes"]["ei/bridge/command/translator"]
+  translator = graph["nodes"]["ei/mission/command/translator"]
   assert translator["inputs"]["result"] == {"node": path, "output": "result"}
   from ei.node.cognition.model.infer import InferenceSettings
 
@@ -616,7 +616,7 @@ def test_sdk_timer_publishes_matching_result_and_info_without_poll(backend):
 def test_infer_terminal_flows_through_declared_two_port_carrier(backend, mode, status):
   from ei.lib.node import start
   from ei.lib.node.connections import Connection, Connections
-  from ei.node.bridge.output.model_monitor import ModelMonitor
+  from ei.node.system.transfer.model_monitor import ModelMonitor
   from ei.node.cognition.model.infer import ModelInference
 
   backend[2]["mode"] = mode
@@ -658,7 +658,7 @@ def test_infer_terminal_flows_through_declared_two_port_carrier(backend, mode, s
 def test_llama_monitor_ports_reach_carrier_and_preserve_text(backend, mode, expected):
   from ei.lib.node import start
   from ei.lib.node.connections import Connection, Connections
-  from ei.node.bridge.output.model_monitor import ModelMonitor
+  from ei.node.system.transfer.model_monitor import ModelMonitor
   from ei.node.cognition.model.llama import LlamaInference
 
   backend[2]["mode"] = mode

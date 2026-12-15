@@ -58,6 +58,12 @@ fn exchange(
   body["id"] = json!("eos-camera-control");
   body["node"] = json!(device);
   body["generation_id"] = handoff["service_generation"].clone();
+  if body["op"] == "health"
+    && node.node_type == eos_profile::camera_control::CONTROL_TYPE
+    && handoff["service_instance"] == "native"
+  {
+    body["camera_control_only"] = json!(true);
+  }
   let bytes = serde_json::to_vec(&body).map_err(|e| e.to_string())?;
   let mut stream = UnixStream::connect(socket).map_err(|e| e.to_string())?;
   let deadline = Instant::now() + Duration::from_millis(500);
@@ -106,22 +112,20 @@ pub(super) fn control(state: &mut State, request: &Value, live: bool) -> Value {
   let fail = |error| json!({"schema_version":1,"core":"eos","ok":false,"error":error});
   let transfer = request["transfer_path"].as_str().unwrap_or("");
   let source = request["source_path"].as_str().unwrap_or("");
-  if !live
-    || state.stopping
-    || state.vision_transfers.get(transfer).map(String::as_str) != Some(source)
-    || !state.camera_controls.iter().any(|binding| {
-      binding.source_path == source
-        && request["control_source_path"] == binding.control_source_path
-        && request["ingress_path"] == binding.ingress_path
-    })
-  {
+  if !live || state.stopping {
     return fail("camera_route_unavailable");
   }
-  let Some((handoff, node)) = state
-    .service_endpoints
-    .iter()
-    .find(|(_, node)| node.path() == source)
-  else {
+  if !state.camera_controls.iter().any(|binding| {
+    binding.source_path == source
+      && transfer == binding.ingress_path
+      && request["control_source_path"] == binding.control_source_path
+      && request["ingress_path"] == binding.ingress_path
+  }) {
+    return fail("camera_route_unavailable");
+  }
+  let Some((handoff, node)) = state.service_endpoints.iter().find(|(_, node)| {
+    node.path() == source && node.node_type == eos_profile::camera_control::CONTROL_TYPE
+  }) else {
     return fail("camera_not_controllable");
   };
   let op = request["operation"].as_str().unwrap_or("");
@@ -179,7 +183,7 @@ pub(super) fn control(state: &mut State, request: &Value, live: bool) -> Value {
       body[key] = v.clone();
     }
   }
-  let mut body = match eos_builtin_nodes::interface::ingress::camera_control::relay(&body) {
+  let mut body = match eos_profile::camera_control::validate_payload(&body) {
     Ok(payload) => payload,
     Err(_) => return fail("camera_payload_invalid"),
   };
@@ -219,14 +223,14 @@ mod tests {
   #[test]
   fn missing_foreign_or_stopped_routes_fail_closed() {
     let mut state = State::default();
-    let request = json!({"transfer_path":"eos/interface/egress/view","source_path":"eos/hardware/camera/free","operation":"acquire","session_id":"tab","sequence":0});
+    let request = json!({"transfer_path":"eos/hardware/camera/controller","source_path":"eos/hardware/camera/controller","operation":"acquire","session_id":"tab","sequence":0});
     assert_eq!(
       control(&mut state, &request, true)["error"],
       "camera_route_unavailable"
     );
     state.vision_transfers.insert(
-      "eos/interface/egress/view".into(),
-      "eos/hardware/camera/free".into(),
+      "eos/hardware/camera/controller".into(),
+      "eos/hardware/camera/controller".into(),
     );
     assert_eq!(
       control(&mut state, &request, true)["error"],
@@ -235,13 +239,26 @@ mod tests {
     state
       .camera_controls
       .push(eos_profile::camera_control::Binding {
-        control_source_path: "isos/ui/control/camera_0".into(),
-        ingress_path: "eos/interface/ingress/camera_0".into(),
-        source_path: "eos/hardware/camera/free".into(),
+        control_source_path: "isos/ui/monitor/camera_0".into(),
+        ingress_path: "eos/hardware/camera/controller".into(),
+        source_path: "eos/hardware/camera/controller".into(),
       });
     let mut request = request;
-    request["control_source_path"] = json!("isos/ui/control/camera_0");
-    request["ingress_path"] = json!("eos/interface/ingress/camera_0");
+    request["control_source_path"] = json!("isos/ui/monitor/camera_0");
+    request["ingress_path"] = json!("eos/hardware/camera/controller");
+    assert_eq!(
+      control(&mut state, &request, true)["error"],
+      "camera_not_controllable"
+    );
+    // Even a retained route and a service endpoint cannot give a capture
+    // node the separate controller's authority.
+    let mut capture: eos_profile::NodeProfile = serde_json::from_value(json!({
+      "id":"controller","node_type":"eos.hardware.camera.device@v0.2",
+      "label":"Capture","observation":null,"movement":null
+    }))
+    .unwrap();
+    capture.path = "eos/hardware/camera/controller".into();
+    state.service_endpoints.push((json!({}), capture));
     assert_eq!(
       control(&mut state, &request, true)["error"],
       "camera_not_controllable"
@@ -259,6 +276,10 @@ mod tests {
   }
   #[test]
   fn explicit_route_executes_carrier_service_and_stop_fences_it() {
+    let kind = eos_profile::camera_control::CONTROL_TYPE;
+    let ui = "isos/ui/monitor/camera_0";
+    let path = "eos/hardware/camera/controller";
+    let device = "robocasa/camera/free";
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("camera.sock");
     let listener = UnixListener::bind(&socket).unwrap();
@@ -271,7 +292,7 @@ mod tests {
         let mut bytes = vec![0; u32::from_le_bytes(header[..4].try_into().unwrap()) as usize];
         stream.read_exact(&mut bytes).unwrap();
         let req: Value = serde_json::from_slice(&bytes).unwrap();
-        assert_eq!(req["node"], "cam-0");
+        assert_eq!(req["node"], device);
         assert_eq!(req["generation_id"], "generation");
         if req["operation"] == "pose" {
           for k in ["position", "yaw_deg", "pitch_deg"] {
@@ -292,30 +313,27 @@ mod tests {
         stream.write_all(&bytes).unwrap();
       }
     });
-    let mut node:eos_profile::NodeProfile=serde_json::from_value(json!({"id":"free","node_type":"eos.hardware.camera.device@v0.2","label":"Free","description":"test","observation":null,"movement":null,"adapter":{"type":"test","settings":{"device_id":"cam-0"}}})).unwrap();
-    node.path = "eos/hardware/camera/free".into();
+    let mut node:eos_profile::NodeProfile=serde_json::from_value(json!({"id":"free","node_type":kind,"label":"Free","description":"test","observation":null,"movement":null,"adapter":{"type":"test","settings":{"device_id":device}}})).unwrap();
+    node.path = path.into();
     let mut state = State::default();
-    state
-      .vision_transfers
-      .insert("eos/interface/egress/camera_0".into(), node.path.clone());
     state
       .camera_controls
       .push(eos_profile::camera_control::Binding {
-        control_source_path: "isos/ui/control/camera_0".into(),
-        ingress_path: "eos/interface/ingress/camera_0".into(),
+        control_source_path: ui.into(),
+        ingress_path: path.into(),
         source_path: node.path.clone(),
       });
     state.service_endpoints.push((
       json!({"socket_path":socket,"service_generation":"generation"}),
       node,
     ));
-    let mut request = json!({"control_source_path":"isos/ui/control/camera_0","ingress_path":"eos/interface/ingress/camera_0","transfer_path":"eos/interface/egress/camera_0","source_path":"eos/hardware/camera/free","operation":"acquire","session_id":"tab","sequence":0});
+    let mut request = json!({"control_source_path":ui,"ingress_path":path,"transfer_path":path,"source_path":path,"operation":"acquire","session_id":"tab","sequence":0});
     assert_eq!(
       control(&mut state, &request, true)["position"],
       json!([1, 2, 3])
     );
     let mut foreign = request.clone();
-    foreign["ingress_path"] = json!("eos/interface/ingress/other");
+    foreign["ingress_path"] = json!("eos/hardware/camera/other");
     assert_eq!(
       control(&mut state, &foreign, true)["error"],
       "camera_route_unavailable"

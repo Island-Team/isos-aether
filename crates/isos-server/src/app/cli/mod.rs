@@ -41,13 +41,21 @@ pub(crate) struct Cli {
 
 #[derive(Subcommand)]
 pub(crate) enum CommandLine {
-  /// Create, check and apply a named graph from the selected home.
+  /// Create a named graph in the selected home.
   Graph {
     #[command(subcommand)]
     command: graph::GraphCommand,
   },
-  /// Apply the checked revision of a saved graph.
-  Apply { name: String },
+  /// Validate and apply a saved graph.
+  Apply {
+    name: String,
+    /// Read this draft and publish it to the named graph on success.
+    #[arg(long, requires = "revision")]
+    file: Option<PathBuf>,
+    /// Exact saved revision, or an empty string when creating a graph.
+    #[arg(long, requires = "file")]
+    revision: Option<String>,
+  },
   /// Launch the applied deployment and return after owner readiness.
   Launch,
   /// Create and inspect isolated launch targets.
@@ -78,6 +86,8 @@ pub(crate) enum CommandLine {
   Web,
   /// Open the terminal workbench, starting the IsOS server if needed.
   Tui,
+  /// Build the profile node library from built-ins and verified packages.
+  Build,
   /// Build and install all three cores from a source checkout.
   Install { source: PathBuf },
   #[command(hide = true)]
@@ -163,7 +173,7 @@ pub(crate) enum CommandLine {
   },
   /// Check the shared graph, package, binaries, and manager readiness.
   Doctor,
-  /// Initialize, inspect, validate, or apply a deployment graph.
+  /// Initialize or inspect a deployment graph.
   Config {
     #[command(subcommand)]
     command: ConfigCommand,
@@ -289,14 +299,6 @@ pub(crate) enum ConfigCommand {
     template: String,
     #[arg(long)]
     output: Option<PathBuf>,
-  },
-  Validate {
-    file: PathBuf,
-  },
-  Apply {
-    file: PathBuf,
-    #[arg(long)]
-    revision: Option<String>,
   },
   Show,
 }

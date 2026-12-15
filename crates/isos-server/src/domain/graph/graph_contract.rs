@@ -398,6 +398,17 @@ pub fn admission_diagnostic(graph: &Value, catalog: Option<&Value>) -> Option<Di
             ));
           }
           if let Some(definition) = definition {
+            if core_id == "isos"
+              && definition["package"].is_null()
+              && definition["implementation"]["interface"]
+                == isos_builtin_nodes::CANVAS_PROJECTION_INTERFACE
+            {
+              return Some(diagnostic(
+                format!("{path}/node_type"),
+                "editor_projection_only",
+                format!("Node type {node_type} belongs to the Workbench layout"),
+              ));
+            }
             if definition["implementation"]["abi"] == "isos_node_v3"
               && (node["inputs"]
                 .as_object()
@@ -529,21 +540,25 @@ mod tests {
     let mut flat = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"R"},
     "eos_instances":{},"nodes":{
       "isos/ui/button/trigger":{"node_type":"isos.ui.button.trigger@v0.2"},
-      "ei/bridge/input/trigger":{"node_type":"ei.bridge.input.trigger@v0.2",
+      "ei/mission/input/trigger":{"node_type":"ei.mission.input.trigger@v0.2",
         "inputs":{"activation":{"node":"isos/ui/button/trigger","output":"activation"}}}
     }});
     super::super::requirements::refresh(&mut flat).unwrap();
     assert_eq!(to_flat(&to_internal(&flat).unwrap()).unwrap(), flat);
     assert_eq!(flat["version"], SAVED_VERSION);
     assert!(flat.get("cores").is_none());
-    assert!(flat["nodes"]["ei/bridge/input/trigger"].get("id").is_none());
+    assert!(
+      flat["nodes"]["ei/mission/input/trigger"]
+        .get("id")
+        .is_none()
+    );
     let internal = to_internal(&flat).unwrap();
     assert_eq!(internal["version"], super::super::multi_eos::MULTI_VERSION);
     assert_eq!(internal["robot"]["id"], "r");
     let ei_projection = super::super::multi_eos::ei_owner_projection(&internal).unwrap();
     assert_eq!(ei_projection["robot"], json!({"id":"r","name":"R"}));
     assert_eq!(
-      ei_projection["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]
+      ei_projection["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["inputs"]
         ["activation"]["node"],
       "isos/ui/button/trigger"
     );
@@ -569,14 +584,14 @@ mod tests {
 
   #[test]
   fn flat_graph_rejects_ambiguous_identity_and_bad_path() {
-    let mut graph = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"Robot"},"eos_instances":{"primary":{}},"nodes":{"ei/bridge/input/trigger":{"node_type":"ei.bridge.input.trigger@v0.2"}}});
-    graph["nodes"]["ei/bridge/input/trigger"]["id"] = json!("other");
+    let mut graph = json!({"version":SAVED_VERSION,"robot":{"id":"r","name":"Robot"},"eos_instances":{"primary":{}},"nodes":{"ei/mission/input/trigger":{"node_type":"ei.mission.input.trigger@v0.2"}}});
+    graph["nodes"]["ei/mission/input/trigger"]["id"] = json!("other");
     assert_eq!(to_internal(&graph).unwrap_err().code, "invalid_node");
     graph["nodes"]
       .as_object_mut()
       .unwrap()
-      .remove("ei/bridge/input/trigger");
-    graph["nodes"]["ei/bridge/trigger"] = json!({"node_type":"ei.bridge.input.trigger@v0.2"});
+      .remove("ei/mission/input/trigger");
+    graph["nodes"]["ei/bridge/trigger"] = json!({"node_type":"ei.mission.input.trigger@v0.2"});
     assert_eq!(to_internal(&graph).unwrap_err().code, "invalid_node_path");
   }
 
@@ -686,6 +701,27 @@ mod tests {
         .code,
       "unsupported_node_type"
     );
+  }
+
+  #[test]
+  fn rejects_editor_projection_instances_in_executable_graphs() {
+    let mut graph = graph();
+    let mut catalog = catalog();
+    for profile in isos_builtin_nodes::declarations()
+      .unwrap()
+      .into_iter()
+      .filter(|profile| {
+        profile["implementation"]["interface"] == isos_builtin_nodes::CANVAS_PROJECTION_INTERFACE
+      })
+    {
+      let id = profile["id"].clone();
+      catalog["types"].as_array_mut().unwrap().push(profile);
+      graph["cores"]["isos"]["layers"]["system"] = json!({"groups":{"transfer":{"nodes":{
+        "pin":{"node_type":id}
+      }}}});
+      let problem = admission_diagnostic(&graph, Some(&catalog)).unwrap();
+      assert_eq!(problem.code, "editor_projection_only");
+    }
   }
 
   #[test]

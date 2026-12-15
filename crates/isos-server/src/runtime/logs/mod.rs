@@ -439,6 +439,15 @@ impl LogStore {
     core_files::read_current(self, paths, run_id, query)
   }
 
+  pub(crate) fn read_port_rates(
+    &self,
+    paths: &Paths,
+    run_id: &str,
+    query: CurrentQuery<'_>,
+  ) -> std::result::Result<Value, CurrentError> {
+    core_files::read_rates(self, paths, run_id, query)
+  }
+
   fn path(&self, source: &str) -> Result<PathBuf> {
     ensure!(source_valid(source), "invalid log source");
     Ok(self.root.join("isos.jsonl"))
@@ -633,7 +642,11 @@ impl LogStore {
     );
     let result = island_foundation::logging::append_record(
       &self.root,
-      "isos",
+      if stored["event_code"] == "port_rate_sample" {
+        "port-rate-isos"
+      } else {
+        "isos"
+      },
       &stored,
       island_foundation::logging::WriteConfig {
         max_bytes: self.max_bytes,

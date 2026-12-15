@@ -103,10 +103,10 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../api/server/ei_cn.md#doc-interfaces-server-ei-model-inference-owner-exchange>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:isos.production]: <../start_cn.md#doc-isos-production>
-[doc:node.ei-bridge.output]: <../specs/node/ei/bridge/output_cn.md>
+[doc:node.ei-bridge.output]: <../specs/node/ei/cognition/output_cn.md>
 [doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision_cn.md>
 [doc:node.isos-ui.text]: <../specs/node/isos/ui/text_cn.md>
-[doc:nodes.ei.bridge.command]: <../specs/node/ei/bridge/command_cn.md>
+[doc:nodes.ei.bridge.command]: <../specs/node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model_cn.md>
 [doc:sdk]: <../api/node/authoring_cn.md>

@@ -210,7 +210,7 @@ pub fn resource_type(node_type: &str, resource: &str) -> Option<&'static str> {
   None
 }
 pub fn is_image_snapshot(node_type: &str) -> bool {
-  node_type == eos_builtin_nodes::interface::egress::image_snapshot::TYPE_ID
+  node_type == eos_builtin_nodes::pool::vision::image_snapshot::TYPE_ID
 }
 pub fn export_type(node_type: &str) -> Option<&'static str> {
   if is_image_snapshot(node_type) {
@@ -220,7 +220,7 @@ pub fn export_type(node_type: &str) -> Option<&'static str> {
 }
 /// Host export contributions are exact typed declarations, never executable package code.
 pub fn is_snapshot(node_type: &str) -> bool {
-  node_type == eos_builtin_nodes::interface::egress::status_snapshot::TYPE_ID
+  node_type == eos_builtin_nodes::pool::status::status_snapshot::TYPE_ID
 }
 pub fn is_export_definition(definition: &crate::NodeType) -> bool {
   if is_snapshot(&definition.id) {
@@ -914,9 +914,7 @@ pub fn runtime_budget(
     let excluded = eos_builtin_nodes::runtime::binding(&node.node_type).is_some_and(|binding| {
       matches!(
         binding.host,
-        eos_builtin_nodes::runtime::Host::Demo
-          | eos_builtin_nodes::runtime::Host::Dispatcher
-          | eos_builtin_nodes::runtime::Host::Bridge
+        eos_builtin_nodes::runtime::Host::Demo | eos_builtin_nodes::runtime::Host::Dispatcher
       )
     }) || definition.lifecycle == crate::Lifecycle::Process;
     if !excluded {

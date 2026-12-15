@@ -85,23 +85,7 @@ pub(crate) fn validate(metadata: &[u8], bytes: &[u8], limit: usize) -> Result<Va
   {
     return Err("invalid media sample".into());
   }
-  let width = payload["width_px"]
-    .as_u64()
-    .filter(|n| *n > 0)
-    .ok_or("invalid media width")?;
-  let height = payload["height_px"]
-    .as_u64()
-    .filter(|n| *n > 0)
-    .ok_or("invalid media height")?;
-  match payload["encoding"].as_str() {
-    Some("rgb8")
-      if width.checked_mul(height).and_then(|n| n.checked_mul(3)) == Some(bytes.len() as u64) => {}
-    Some("jpeg")
-      if bytes.starts_with(&[0xff, 0xd8])
-        && bytes.ends_with(&[0xff, 0xd9])
-        && jpeg_dimensions(bytes) == Some((width, height)) => {}
-    _ => return Err("media encoding or dimensions mismatch".into()),
-  }
+  eos_builtin_nodes::hardware::camera_frame::validate_frame_bytes(payload, bytes)?;
   Ok(metadata)
 }
 
@@ -158,41 +142,6 @@ pub(crate) fn to_json(packet: &[u8]) -> Result<Option<Value>, String> {
     .encode(frame.bytes)
     .into();
   Ok(Some(frame.metadata["payload"].take()))
-}
-
-fn jpeg_dimensions(bytes: &[u8]) -> Option<(u64, u64)> {
-  let mut at: usize = 2;
-  while at.checked_add(4)? <= bytes.len() {
-    if bytes[at] != 0xff {
-      return None;
-    }
-    while bytes.get(at) == Some(&0xff) {
-      at += 1;
-    }
-    let marker = *bytes.get(at)?;
-    at += 1;
-    if matches!(marker, 0xd9 | 0xda) {
-      return None;
-    }
-    if matches!(marker, 0x01 | 0xd0..=0xd7) {
-      continue;
-    }
-    let length = u16::from_be_bytes([*bytes.get(at)?, *bytes.get(at + 1)?]) as usize;
-    if length < 2 || at.checked_add(length)? > bytes.len() {
-      return None;
-    }
-    if matches!(marker,0xc0..=0xc3|0xc5..=0xc7|0xc9..=0xcb|0xcd..=0xcf) {
-      if length < 7 {
-        return None;
-      }
-      return Some((
-        u16::from_be_bytes([bytes[at + 5], bytes[at + 6]]) as u64,
-        u16::from_be_bytes([bytes[at + 3], bytes[at + 4]]) as u64,
-      ));
-    }
-    at += length;
-  }
-  None
 }
 
 #[cfg(test)]

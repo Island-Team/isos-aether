@@ -9,13 +9,6 @@ fn editable_shape(graph: &Value) -> bool {
   graph_contract::to_saved_internal(graph).is_ok()
 }
 
-#[derive(Deserialize)]
-pub(crate) struct PoolEdit {
-  schema_version: Value,
-  revision: String,
-  graph: Value,
-}
-
 fn pool_path(app: &App, name: &str) -> ApiResultPath {
   process::validate_deployment_name(name)
     .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid graph pool name"))?;
@@ -115,73 +108,6 @@ pub(crate) async fn get(
   .await
 }
 
-pub(crate) async fn put(
-  State(app): State<Arc<App>>,
-  headers: HeaderMap,
-  UrlPath(name): UrlPath<String>,
-  Json(mut edit): Json<PoolEdit>,
-) -> ApiResult {
-  authorized(&app, &headers)?;
-  if edit.schema_version != "0.1.0" {
-    return Err(err(
-      StatusCode::BAD_REQUEST,
-      "unsupported API schema version",
-    ));
-  }
-  graph::graph_work(move || {
-    let path = pool_path(&app, &name)?;
-    checked_pool_dir(path.parent().expect("pool path has parent"))?;
-    if graph_contract::is_saved(&edit.graph) {
-      crate::domain::graph::requirements::refresh(&mut edit.graph)
-        .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
-    }
-    if graph_contract::is_saved(&edit.graph) {
-      crate::domain::graph::hardware_bindings::complete_saved_draft(&mut edit.graph)
-        .map_err(|error| err(StatusCode::UNPROCESSABLE_ENTITY, &error.message))?;
-    }
-    if !editable_shape(&edit.graph) {
-      return Err(err(
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "graph pool requires an editable 0.2.2 graph",
-      ));
-    }
-    let bytes = serde_json::to_vec_pretty(&edit.graph)
-      .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
-    if bytes.len() > MAX_GRAPH_BYTES {
-      return Err(err(
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "graph pool entry is too large",
-      ));
-    }
-    let _lock = crate::runtime::lock::Lock::take(&app.paths)
-      .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-    let prior = read_entry(&path)?;
-    let current = prior
-      .as_deref()
-      .map(graph_contract::revision)
-      .unwrap_or_default();
-    if current != edit.revision {
-      return Err(err(StatusCode::CONFLICT, "graph pool revision changed"));
-    }
-    if prior.is_none() {
-      let count = fs::read_dir(path.parent().expect("pool path has parent"))
-        .ok()
-        .into_iter()
-        .flatten()
-        .filter_map(Result::ok)
-        .filter(|entry| entry.file_name().to_string_lossy().ends_with(".nodes.json"))
-        .count();
-      if count >= MAX_GRAPHS {
-        return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "graph pool is full"));
-      }
-    }
-    crate::app::config::atomic_write(&path, &bytes)
-      .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?;
-    ok(json!({"name":name,"revision":graph_contract::revision(&bytes),"graph":edit.graph}))
-  })
-  .await
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct LayoutEdit {
@@ -252,25 +178,36 @@ fn validate_layout(layout: &Value) -> std::result::Result<(), (StatusCode, Json<
   {
     return Err(invalid());
   }
-  for path in positions
-    .keys()
-    .chain(mirrors.keys())
-    .chain(planes.into_iter().flat_map(|map| map.keys()))
-  {
+  let valid_node_path = |path: &str| {
     let parts: Vec<_> = path.split('/').collect();
-    let valid = match parts.first().copied() {
+    let valid_scope = match parts.first().copied() {
       Some("isos" | "ei") => parts.len() == 4,
       Some("eos") => parts.len() == 5,
       _ => false,
     };
-    if !valid
-      || path.len() > 512
-      || parts
+    valid_scope
+      && path.len() <= 512
+      && parts
         .iter()
-        .any(|part| part.is_empty() || *part == "." || *part == "..")
-    {
-      return Err(invalid());
-    }
+        .all(|part| !part.is_empty() && *part != "." && *part != "..")
+  };
+  let valid_projection = |key: &str| {
+    key.len() <= 1536
+      && !key.chars().any(char::is_control)
+      && key
+        .strip_prefix("passage:")
+        .and_then(|id| id.split_once(':'))
+        .is_some_and(|(plane, edge)| declared.contains(plane) && !edge.is_empty())
+  };
+  if positions
+    .keys()
+    .any(|key| !valid_node_path(key) && !valid_projection(key))
+    || mirrors
+      .keys()
+      .chain(planes.into_iter().flat_map(|map| map.keys()))
+      .any(|key| !valid_node_path(key))
+  {
+    return Err(invalid());
   }
   for point in positions.values() {
     if point.as_object().is_none_or(|point| point.len() != 2)
@@ -414,7 +351,7 @@ mod tests {
       .0;
     assert_eq!(initial["data"]["revision"], "");
     assert_eq!(initial["data"]["layout"]["positions"], json!({}));
-    let layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":-40.5,"y":812}},"mirrors":{"ei/cognition/context/environment":true},"planes":{"ei/cognition/context/environment":"memory"}});
+    let layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":-40.5,"y":812},"passage:memory:sample":{"x":40,"y":60}},"mirrors":{"ei/cognition/context/environment":true},"planes":{"ei/cognition/context/environment":"memory"}});
     let saved = put_layout(
       State(app.clone()),
       HeaderMap::new(),
@@ -592,77 +529,7 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn named_drafts_are_revision_fenced_and_do_not_change_active_graph() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = crate::app::config::Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    paths.prepare().unwrap();
-    let active = paths.node_graph_path("default");
-    let active_bytes = br#"{"version":"0.2.1","robot":{"id":"active","name":"Active"},"cores":{"isos":{"layers":{}}}}"#;
-    crate::app::config::atomic_write(&active, active_bytes).unwrap();
-    let app = Arc::new(App {
-      paths,
-      deployment: "default".into(),
-    });
-    let mut graph = json!({"version":"0.2.2","robot":{"id":"robot","name":"Robot"},"eos_instances":{"primary":{}},"nodes":{}});
-    // Saving portable requirements must not require a local package catalog.
-    graph["nodes"]["ei/cognition/custom/example"] = json!({"node_type":"ei.cognition.custom.example@v0.2", "package":{"id":"vendor/uninstalled","version":"1.0.0"}});
-    let mut expected_graph = graph.clone();
-    crate::domain::graph::requirements::refresh(&mut expected_graph).unwrap();
-    let saved = put(
-      State(app.clone()),
-      HeaderMap::new(),
-      UrlPath("draft-a".into()),
-      Json(PoolEdit {
-        schema_version: json!("0.1.0"),
-        revision: String::new(),
-        graph: graph.clone(),
-      }),
-    )
-    .await
-    .unwrap()
-    .0;
-    let revision = saved["data"]["revision"].as_str().unwrap();
-    assert_eq!(saved["data"]["graph"], expected_graph);
-    let listed = list(State(app.clone()), HeaderMap::new()).await.unwrap().0;
-    assert!(
-      listed["data"]["graphs"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|entry| entry["name"] == "draft-a")
-    );
-    let loaded = get(
-      State(app.clone()),
-      HeaderMap::new(),
-      UrlPath("draft-a".into()),
-    )
-    .await
-    .unwrap()
-    .0;
-    assert_eq!(loaded["data"]["revision"], revision);
-    assert_eq!(fs::read(active).unwrap(), active_bytes);
-    let conflict = put(
-      State(app),
-      HeaderMap::new(),
-      UrlPath("draft-a".into()),
-      Json(PoolEdit {
-        schema_version: json!("0.1.0"),
-        revision: String::new(),
-        graph,
-      }),
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(conflict.0, StatusCode::CONFLICT);
-  }
-
-  #[tokio::test]
-  async fn invalid_shape_and_symlink_entry_are_rejected() {
+  async fn symlinked_graph_entry_rejects_reads() {
     let temp = tempfile::tempdir().unwrap();
     let paths = crate::app::config::Paths {
       config: temp.path().join("config"),
@@ -675,19 +542,6 @@ mod tests {
       paths,
       deployment: "default".into(),
     });
-    let rejected = put(
-      State(app.clone()),
-      HeaderMap::new(),
-      UrlPath("bad".into()),
-      Json(PoolEdit {
-        schema_version: json!("0.1.0"),
-        revision: String::new(),
-        graph: json!({"version":"0.2.1"}),
-      }),
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(rejected.0, StatusCode::UNPROCESSABLE_ENTITY);
     let dir = app.paths.config.join("graph-pool");
     fs::create_dir_all(&dir).unwrap();
     std::os::unix::fs::symlink(temp.path().join("elsewhere"), dir.join("bad.nodes.json")).unwrap();

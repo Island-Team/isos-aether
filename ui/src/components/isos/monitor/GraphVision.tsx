@@ -40,6 +40,7 @@ type Phase =
   | 'stopped'
   | 'inactive'
   | 'connecting'
+  | 'unwired'
   | 'waiting'
   | 'receiving'
   | 'unavailable'
@@ -63,6 +64,7 @@ function VisionNodeView({
           stopped: '已停止',
           inactive: '等待所选图启动',
           connecting: '正在连接',
+          unwired: '画面端口未连接',
           waiting: '等待画面',
           receiving: '正在接收画面',
           unavailable: '画面不可用',
@@ -73,7 +75,8 @@ function VisionNodeView({
           format: '格式',
           fps: '接收帧率',
           monitor: '监视节点',
-          transfer: '传输节点',
+          transfer: '视觉输出',
+          controller: '控制节点',
           interval: '传输间隔',
           unbounded: '未设置',
           frame: '帧 ID',
@@ -87,6 +90,7 @@ function VisionNodeView({
           stopped: 'Stopped',
           inactive: 'Waiting for the selected graph to run',
           connecting: 'Connecting',
+          unwired: 'Frame input is unwired',
           waiting: 'Waiting for frame',
           receiving: 'Receiving frames',
           unavailable: 'Frame unavailable',
@@ -97,7 +101,8 @@ function VisionNodeView({
           format: 'Format',
           fps: 'Delivered FPS',
           monitor: 'Monitor node',
-          transfer: 'Transfer node',
+          transfer: 'Vision output',
+          controller: 'Control node',
           interval: 'Transfer interval',
           unbounded: 'Unset',
           frame: 'Frame ID',
@@ -110,6 +115,8 @@ function VisionNodeView({
   const [phase, setPhase] = useState<Phase>('stopped');
   const [error, setError] = useState('');
   const [image, setImage] = useState('');
+  const [showRgb, setShowRgb] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [details, setDetails] = useState<{
     width: number;
     height: number;
@@ -138,6 +145,8 @@ function VisionNodeView({
     let lastSourceClock = '';
     let skipped = 0;
     let receivedSnapshot = false;
+    let presented = false;
+    let pixels: ImageData | undefined;
     let presentation: number | null = null;
     let presentLatest: (() => void) | null = null;
     let lastDetailsAt = -Infinity;
@@ -151,6 +160,9 @@ function VisionNodeView({
       frameTimes.length = 0;
       lastDetailsAt = -Infinity;
       setImage('');
+      setShowRgb(false);
+      presented = false;
+      pixels = undefined;
       setDetails(null);
     };
     const retry = (): void => {
@@ -177,9 +189,14 @@ function VisionNodeView({
         const catalog = await getGraphVisionBindings();
         if (disposed) return;
         const matches = catalog.bindings.filter((item) => item.monitor_path === monitorPath);
-        if (catalog.run_id !== runId || catalog.revision !== revision || matches.length !== 1)
+        if (catalog.run_id !== runId || catalog.revision !== revision || matches.length > 1)
           throw new Error('graph_binding_unavailable');
-        const binding: VisionBinding = matches[0];
+        const binding: VisionBinding | undefined = matches[0];
+        if (!binding || binding.frame_connected === false) {
+          setBinding(binding ?? null);
+          setPhase('unwired');
+          return;
+        }
         setBinding(binding);
         const socketUrl = await graphVisionSocketUrl();
         if (disposed) return;
@@ -195,7 +212,12 @@ function VisionNodeView({
           if (disposed || socket !== ws) return;
           try {
             if (!(event.data instanceof ArrayBuffer)) throw new Error('frame_invalid');
-            const { value, jpeg } = decodeBinaryVisionFrame(event.data, binding, runId, revision);
+            const { value, payload } = decodeBinaryVisionFrame(
+              event.data,
+              binding,
+              runId,
+              revision,
+            );
             const sequence = value.output_sequence as number;
             if (sequence <= lastSequence) return;
             retryCount.current = 0;
@@ -218,10 +240,43 @@ function VisionNodeView({
             frameTimes.push(now);
             receivedSnapshot = binding.single_frame === true;
             presentLatest = () => {
-              const url = URL.createObjectURL(new Blob([jpeg], { type: 'image/jpeg' }));
               if (imageRef.current) URL.revokeObjectURL(imageRef.current);
-              imageRef.current = url;
-              setImage(url);
+              imageRef.current = '';
+              if (value.encoding === 'rgb8') {
+                const canvas = canvasRef.current;
+                const context = canvas?.getContext('2d', { alpha: false });
+                if (!canvas || !context) {
+                  clearImage();
+                  setPhase('unavailable');
+                  setError('canvas_unavailable');
+                  return;
+                }
+                if (
+                  !pixels ||
+                  pixels.width !== value.width_px ||
+                  pixels.height !== value.height_px
+                ) {
+                  canvas.width = value.width_px;
+                  canvas.height = value.height_px;
+                  pixels = context.createImageData(canvas.width, canvas.height);
+                  pixels.data.fill(255);
+                }
+                const rgba = pixels.data;
+                for (let rgb = 0, pixel = 0; rgb < payload.length; rgb += 3, pixel += 4) {
+                  rgba[pixel] = payload[rgb];
+                  rgba[pixel + 1] = payload[rgb + 1];
+                  rgba[pixel + 2] = payload[rgb + 2];
+                }
+                context.putImageData(pixels, 0, 0);
+                setImage('');
+                setShowRgb(true);
+              } else {
+                const url = URL.createObjectURL(new Blob([payload], { type: 'image/jpeg' }));
+                imageRef.current = url;
+                setImage(url);
+                setShowRgb(false);
+              }
+              presented = true;
               setPhase('receiving');
               setError('');
               if (now - lastDetailsAt < 250) return;
@@ -243,7 +298,7 @@ function VisionNodeView({
                 sampleIntervalMs,
               });
             };
-            if (!imageRef.current) {
+            if (!presented) {
               presentLatest();
               presentLatest = null;
             } else if (presentation === null) {
@@ -265,9 +320,15 @@ function VisionNodeView({
         ws.onerror = () => {
           if (!disposed) setError('socket_error');
         };
-        ws.onclose = () => {
+        ws.onclose = (event) => {
           if (disposed) return;
           socket = null;
+          if (event?.code === 1003 && event.reason === 'frame_encoding_mismatch') {
+            clearImage();
+            setPhase('unavailable');
+            setError(event.reason);
+            return;
+          }
           if (receivedSnapshot) return;
           clearImage();
           setPhase('disconnected');
@@ -293,20 +354,23 @@ function VisionNodeView({
     <section className="eos-vision__node" aria-label={monitor.label}>
       <CameraControl
         lang={lang}
-        capability={
-          run && phase === 'receiving' && !binding?.single_frame ? binding?.control : undefined
-        }
+        capability={run && !binding?.single_frame ? binding?.control : undefined}
         runId={runId}
         revision={revision}
         uiPath={monitor.path}
         sourcePath={binding?.source_path || ''}
       >
         <div className="eos-vision__image">
-          {image && phase === 'receiving' ? (
+          <canvas
+            ref={canvasRef}
+            hidden={!showRgb || phase !== 'receiving'}
+            role="img"
+            aria-label={monitor.label}
+          />
+          {image && phase === 'receiving' && (
             <img draggable={false} src={image} alt={monitor.label} />
-          ) : (
-            <p role="status">{copy[phase]}</p>
           )}
+          {((!image && !showRgb) || phase !== 'receiving') && <p role="status">{copy[phase]}</p>}
         </div>
       </CameraControl>
       <div className="eos-vision__overlay">
@@ -322,7 +386,7 @@ function VisionNodeView({
         <details>
           <summary>{lang === 'cn' ? '详情' : 'Details'}</summary>
           <dl className="monitor-details">
-            {binding && (
+            {binding && binding.frame_connected !== false && (
               <DescriptionFields
                 fields={[
                   [copy.source, <code>{binding.source_path}</code>],
@@ -332,6 +396,11 @@ function VisionNodeView({
                     binding.interval_ms === null ? copy.unbounded : `${binding.interval_ms} ms`,
                   ],
                 ]}
+              />
+            )}
+            {binding?.control && (
+              <DescriptionFields
+                fields={[[copy.controller, <code>{binding.control.ingress_path}</code>]]}
               />
             )}
             {details && (

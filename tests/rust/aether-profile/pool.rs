@@ -151,13 +151,6 @@ fn export_catalog_advertises_real_typed_routes_and_point_cloud_payload() {
     Some(eos_profile::PortTransport::InProcess)
   );
   assert_eq!(joint_export.delivery_mode, eos_profile::DeliveryMode::Event);
-  assert!(registry
-    .catalog_port_routes()
-    .iter()
-    .any(
-      |route| route["source_type"] == "eos.pool.vision.export@v0.2"
-        && route["target_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
-    ));
   let cloud = json!({"frame_id":"camera","clock":"simulation","source_time_ns":1,"sequence":1,"points":[[1.0,2.0,3.0]]});
   assert!(registry
     .validate_data_payload("point_cloud@v0.2", &cloud)
@@ -234,14 +227,12 @@ fn apply_reserves_implicit_outputs_host_copies_and_bounded_metadata() {
 fn typed_pool_vision_export_is_accepted_as_vision_transfer_source() {
   let (registry, mut graph) = fixture();
   graph["cores"]["eos"]["layers"]["pool"] = json!({"groups":{"vision":{"nodes":{"export":{"id":"export","node_type":"eos.pool.vision.export@v0.2","label":"Export","resources":{"data":binding("camera")}}}}}});
-  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"vision":{"id":"vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2","label":"Vision","inputs":{"frame":{"node":"eos/pool/vision/export","output":"data"}}}}}}});
+  graph["cores"]["eos"]["vision_sources"] = json!({"eos/pool/vision/export":"data"});
   let profile = parse(&graph, &registry).unwrap();
-  assert!(profile
-    .eos_edge_contract(&registry)
-    .unwrap()
-    .iter()
-    .any(|edge| edge.source_node == "eos/pool/vision/export"
-      && edge.target_node == "eos/interface/egress/vision"));
+  assert_eq!(
+    profile.cores["eos"].vision_sources["eos/pool/vision/export"],
+    "data"
+  );
 }
 
 #[test]
@@ -479,11 +470,11 @@ fn large_output_reply_plan_reserves_memory_and_rejects_overflow() {
 fn writer_vision_transfer_requires_typed_pool_export() {
   let (registry, mut graph) = fixture();
   with_writer(&mut graph);
-  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"vision":{"id":"vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2","label":"Vision","inputs":{"frame":{"node":"eos/pool/ingest/writer","output":"data"}}}}}}});
+  graph["cores"]["eos"]["vision_sources"] = json!({"eos/pool/ingest/writer":"data"});
   assert!(parse(&graph, &registry)
     .unwrap_err()
     .to_string()
-    .contains("must read a camera frame output"));
+    .contains("Invalid Vision source"));
 }
 
 #[test]
@@ -507,22 +498,22 @@ fn combined_status_reader_admits_heterogeneous_latest_resources_and_warmup() {
     ["node_type"] = json!("eos.hardware.fixture.joints@v0.2");
   graph["cores"]["eos"]["pools"]["camera"]["kind"] = json!("status");
   graph["cores"]["eos"]["pools"]["camera"]["type_id"] = json!("joint_channels@v0.1");
-  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"body":{"id":"body","label":"Body","node_type":"eos.interface.egress.status_snapshot@v0.2","settings":{"warmup":{"required_members":["torso"],"timeout_ms":1000}},"resources":{"torso":{"pool":"camera","access":"copy","max_borrowed_bytes":4096,"max_copy_bytes":262144}}}}}}});
+  graph["cores"]["eos"]["layers"]["pool"] = json!({"groups":{"status":{"nodes":{"body":{"id":"body","label":"Body","node_type":"eos.pool.status.status_snapshot@v0.2","settings":{"warmup":{"required_members":["torso"],"timeout_ms":1000}},"resources":{"torso":{"pool":"camera","access":"copy","max_borrowed_bytes":4096,"max_copy_bytes":262144}}}}}}});
   assert!(parse(&graph, &registry).is_ok());
-  graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["body"]["settings"]
+  graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["body"]["settings"]
     ["warmup"]["timeout_ms"] = json!("invalid");
   assert!(parse(&graph, &registry).is_err());
-  graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["body"]["settings"]
+  graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["body"]["settings"]
     ["warmup"]["timeout_ms"] = json!(1000);
-  graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["body"]["settings"]
+  graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["body"]["settings"]
     ["warmup"]["required_members"] = json!(["missing"]);
   assert!(parse(&graph, &registry)
     .unwrap_err()
     .to_string()
     .contains("warmup"));
-  graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["body"]["settings"]
+  graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["body"]["settings"]
     ["warmup"] = json!({});
-  graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["body"]["resources"]
+  graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["body"]["resources"]
     ["torso"]["selection"] = json!("newer");
   assert!(parse(&graph, &registry).is_err());
 }
@@ -532,14 +523,14 @@ fn robot_snapshot_bridges_advertise_real_cross_owner_carriers() {
   let registry = NodeTypeRegistry::builtin();
   for (id, output, input, data_type, class) in [
     (
-      "eos.interface.egress.status_snapshot@v0.2",
+      "eos.pool.status.status_snapshot@v0.2",
       "snapshot",
       "snapshot",
       "robot_snapshot@v0.1",
       "observation",
     ),
     (
-      "eos.interface.egress.image_snapshot@v0.2",
+      "eos.pool.vision.image_snapshot@v0.2",
       "frame",
       "image",
       "image_frame@v0.2",
@@ -573,7 +564,7 @@ fn robot_snapshot_bridges_advertise_real_cross_owner_carriers() {
     assert!(!admitted("ei.cognition.context.environment@v0.2"));
     assert!(admitted("ei.cognition.context.observations@v0.2"));
     assert_eq!(
-      admitted("ei.bridge.command.execute@v0.2"),
+      admitted("ei.mission.command.execute@v0.2"),
       output == "snapshot"
     );
   }
@@ -582,19 +573,21 @@ fn robot_snapshot_bridges_advertise_real_cross_owner_carriers() {
     route["source_type"] == "eos.dispatcher.parts.control_event@v0.2"
       && route["output"] == "receipt"
   }));
-  let mut execute = routes
+  let execute: Vec<_> = routes
     .iter()
-    .filter(|route| route["source_type"] == "ei.bridge.command.execute@v0.2");
-  let command = execute.next().expect("Execute command ingress");
-  assert_eq!(
-    command["target_type"],
-    "eos.interface.ingress.command_event@v0.2"
-  );
-  assert_eq!(command["output"], "command");
-  assert_eq!(command["input"], "command");
-  assert_eq!(command["data_type"], "robot_command@v0.2");
-  assert_eq!(command["transport"], "unix_socket");
-  assert!(execute.next().is_none());
+    .filter(|route| route["source_type"] == "ei.mission.command.execute@v0.2")
+    .collect();
+  assert_eq!(execute.len(), 1);
+  for (target, input) in [("eos.dispatcher.parts.control_remote@v0.2", "request")] {
+    let route = execute
+      .iter()
+      .find(|route| route["target_type"] == target)
+      .unwrap();
+    assert_eq!(route["output"], "command");
+    assert_eq!(route["input"], input);
+    assert_eq!(route["data_type"], "robot_command@v0.2");
+    assert_eq!(route["transport"], "unix_socket");
+  }
   // Existing local image export remains a local data port, with no new owner-crossing claim.
   assert_eq!(
     serde_json::to_value(registry.get("eos.pool.vision.export@v0.2").unwrap()).unwrap()["outputs"]
@@ -639,7 +632,7 @@ fn four_camera_graph_honors_adjustable_bounds_and_binary_export_budget() {
     pool["source_node"] = json!(format!("eos/hardware/fixture/{id}"));
     graph["cores"]["eos"]["pools"][id] = pool;
   }
-  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"agent":{"id":"agent","label":"Agent camera","node_type":"eos.interface.egress.image_snapshot@v0.2","resources":{"data":{"pool":"camera","access":"copy","max_copy_bytes":bytes*4,"max_borrowed_bytes":bytes}}}}}}});
+  graph["cores"]["eos"]["layers"]["pool"] = json!({"groups":{"vision":{"nodes":{"agent":{"id":"agent","label":"Agent camera","node_type":"eos.pool.vision.image_snapshot@v0.2","resources":{"data":{"pool":"camera","access":"copy","max_copy_bytes":bytes*4,"max_borrowed_bytes":bytes}}}}}}});
   let profile = parse(&graph, &registry).unwrap();
   let limits = pool::output_limits(&profile, &registry).unwrap();
   assert_eq!(
@@ -647,7 +640,7 @@ fn four_camera_graph_honors_adjustable_bounds_and_binary_export_budget() {
     bytes
   );
   assert_eq!(
-    limits[&("eos/interface/egress/agent".into(), "frame".into())],
+    limits[&("eos/pool/vision/agent".into(), "frame".into())],
     bytes
   );
   let budget = pool::runtime_budget(&profile, &registry).unwrap();

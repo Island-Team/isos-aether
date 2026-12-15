@@ -65,7 +65,6 @@ def test_many_part_sources_reach_compiler_through_owner(tmp_path, wrapped):
   if wrapped:
     compiler["inputs"]["section"] = {
       "sources": compiler["inputs"]["section"],
-      "desired_rate_hz": {"min": 1},
     }
   _validate_ei_graph(current)
   server = _OwnerServer(str(tmp_path / "ei.sock"), _Handler)
@@ -222,7 +221,9 @@ def test_generic_publications_reject_unimplemented_scheduling_controls(control):
   else:
     source[control] = 1
     binding = source
-  with pytest.raises(SetupDiagnostic, match="does not support priority or rate caps"):
+  with pytest.raises(
+    SetupDiagnostic, match="does not support priority|Ports use measured runtime rates"
+  ):
     _validate_ei_graph(graph(binding))
 
 

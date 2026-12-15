@@ -1,7 +1,7 @@
 #[path = "../../../crates/isos-server/src/domain/graph/edge_admission.rs"]
 mod edge_admission;
 
-use edge_admission::{admit, admit_partial, missing_input_warnings};
+use edge_admission::{admit, missing_input_warnings};
 use serde_json::json;
 
 #[test]
@@ -36,7 +36,7 @@ fn generic_publication_admission_conforms_to_shared_fixture() {
   *capped.pointer_mut(input).unwrap() = json!({"sources":sources,"desired_rate_hz":{"max":30}});
   assert_eq!(
     admit(&capped, catalog).unwrap_err().code,
-    "edge_qos_unavailable"
+    "port_rate_removed"
   );
 
   let mut changed = catalog.clone();
@@ -237,7 +237,7 @@ fn matching_payload_without_owner_route_is_rejected() {
 }
 
 #[test]
-fn connection_preview_allows_other_required_inputs_to_be_unconnected() {
+fn missing_required_inputs_are_apply_warnings() {
   let (graph, mut catalog) = bridge_route();
   let other = json!({"name":"other","data_type":"camera_frame","transport":"http","delivery_mode":"stream","data_class":"image","contract":{"owner":"isos","id":"frame-http","version":"1.0"},"required":true});
   catalog["types"][1]["inputs"]
@@ -252,27 +252,24 @@ fn connection_preview_allows_other_required_inputs_to_be_unconnected() {
     warnings[0].target.as_deref(),
     Some("ei/bridge/sink/preview")
   );
-  assert_eq!(admit_partial(&graph, &catalog).unwrap().len(), 1);
 }
 
 #[test]
-fn input_port_range_derives_edge_cap_and_rejects_legacy_edge_cap() {
-  let (mut graph, mut catalog) = bridge_route();
-  catalog["types"][0]["outputs"][0]["frequency_hz"] = json!(5.0);
+fn graph_inputs_reject_authored_port_rates() {
+  let (mut graph, catalog) = bridge_route();
   let path = "/cores/ei/layers/bridge/groups/sink/nodes/preview/inputs/frame";
   let source = graph.pointer_mut(path).unwrap().take();
   *graph.pointer_mut(path).unwrap() =
     json!({"sources":source,"desired_rate_hz":{"min":10.0,"max":24.0}});
-  let edge = &admit(&graph, &catalog).unwrap()[0];
-  assert_eq!(edge.frequency_hz, Some(24.0));
-  assert_eq!(edge.path, format!("{path}/sources"));
   assert_eq!(
-    missing_input_warnings(&graph, &catalog)[0].code,
-    "port_rate_below_desired"
+    admit(&graph, &catalog).unwrap_err().code,
+    "port_rate_removed"
   );
-  graph.pointer_mut(path).unwrap()["desired_rate_hz"]["min"] = json!(30.0);
-  assert_eq!(admit(&graph, &catalog).unwrap_err().code, "port_rate");
-  graph.pointer_mut(path).unwrap()["desired_rate_hz"]["min"] = json!(10.0);
+  *graph.pointer_mut(path).unwrap() = json!({"sources":source});
+  assert_eq!(
+    admit(&graph, &catalog).unwrap()[0].path,
+    format!("{path}/sources")
+  );
   graph.pointer_mut(path).unwrap()["sources"]["frequency_hz"] = json!(12.0);
   assert_eq!(
     admit(&graph, &catalog).unwrap_err().code,

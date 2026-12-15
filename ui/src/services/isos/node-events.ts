@@ -2,12 +2,12 @@ import type {
   ButtonActivation,
   ButtonActivationResult,
   ButtonResultQuery,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 export type {
   ButtonActivation,
   ButtonActivationResult,
   ButtonResultQuery,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 import { IsosApiError, request } from './api-client';
 import { isRecord } from './transport';
 import type { TextInput } from '../../../../contract/isos/client/text-input.v0.1';

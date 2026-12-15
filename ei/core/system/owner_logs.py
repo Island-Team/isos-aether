@@ -6,6 +6,7 @@ import json
 import os
 import queue
 import threading
+import time
 from typing import TYPE_CHECKING, Any
 
 from isos_foundation import FoundationError
@@ -148,10 +149,13 @@ class NodeLogWriter:
         record = self._records.get(timeout=0.1)
       except queue.Empty:
         continue
+      stem = self._settings.stem
+      if record["event_code"] == "port_rate_sample":
+        stem = f"port-rate-{stem}"
       try:
         append_event(
           self._directory,
-          self._settings.stem,
+          stem,
           record,
           max_bytes=self._settings.max_bytes,
           backups=self._settings.backups,
@@ -163,3 +167,88 @@ class NodeLogWriter:
   def close(self) -> None:
     self._closing.set()
     self._thread.join(timeout=1)
+
+
+class PortRateRecorder:
+  """Count accepted port traffic and sample it outside the data path."""
+
+  def __init__(self) -> None:
+    self._initial = int(os.environ.get("ISOS_PORT_RATE_INITIAL_SECONDS", "1"))
+    self._maximum = int(os.environ.get("ISOS_PORT_RATE_MAX_SECONDS", "30"))
+    self._half_life = int(os.environ.get("ISOS_PORT_RATE_HALF_LIFE_SECONDS", "15"))
+    if not (
+      1 <= self._initial <= self._maximum <= 3600 and 1 <= self._half_life <= 3600
+    ):
+      raise ValueError("invalid global port rate configuration")
+    self._started = time.monotonic()
+    self._sinks: dict[str, NodeLogSink] = {}
+    self._counts: dict[tuple[str, str, str], int] = {}
+    self._lock = threading.Lock()
+    self._closing = threading.Event()
+    self._thread: threading.Thread | None = None
+
+  def register(self, path: str, spec: dict[str, Any], sink: NodeLogSink) -> None:
+    self._sinks[path] = sink
+    with self._lock:
+      for direction in ("input", "output"):
+        for port in spec.get(f"{direction}s", ()):
+          self._counts[path, direction, port["name"]] = 0
+
+  def observe(self, path: str, direction: str, port: str) -> None:
+    key = (path, direction, port)
+    with self._lock:
+      if key in self._counts:
+        self._counts[key] += 1
+
+  def start(self) -> None:
+    if self._counts:
+      self._thread = threading.Thread(
+        target=self._sample, name="ei-port-rates", daemon=True
+      )
+      self._thread.start()
+
+  def close(self) -> None:
+    self._closing.set()
+    if self._thread is not None:
+      self._thread.join(timeout=1)
+
+  def _sample(self) -> None:
+    previous = self._started
+    previous_rates: dict[tuple[str, str, str], float] = {}
+    interval = float(self._initial)
+    while not self._closing.wait(interval):
+      with self._lock:
+        now = time.monotonic()
+        counts = self._counts.copy()
+        for key in counts:
+          self._counts[key] = 0
+      window = now - previous
+      previous = now
+      for (path, direction, port), count in counts.items():
+        key = (path, direction, port)
+        rate = count / window
+        prior = previous_rates.get(key)
+        stability = None
+        if prior is not None:
+          peak = max(rate, prior)
+          stability = min(rate, prior) / peak if peak else 1.0
+        previous_rates[key] = rate
+        self._sinks[path](
+          "info",
+          "port_rate_sample",
+          "Runtime port rate",
+          {
+            "port": port,
+            "direction": direction,
+            "rate_hz": rate,
+            "count": count,
+            "window_seconds": window,
+            "log_kind": "measurement",
+            "stability": stability,
+          },
+        )
+      base_frequency = 1 / self._maximum
+      frequency = base_frequency + (1 / self._initial - base_frequency) * 2 ** (
+        -(now - self._started) / self._half_life
+      )
+      interval = 1 / frequency

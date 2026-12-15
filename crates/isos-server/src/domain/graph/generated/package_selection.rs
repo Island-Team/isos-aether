@@ -68,7 +68,8 @@ pub(super) fn inventory(
   deployment: &str,
   graph: &Value,
 ) -> Result<(Vec<PackageEntry>, Vec<PackageConfigEntry>), Diagnostic> {
-  let packages = packages::verify_graph_packages(paths, graph).map_err(|_| missing("package"))?;
+  let packages = packages::verify_deployment_packages(paths, deployment, graph)
+    .map_err(|_| missing("package"))?;
   Ok((
     package_inventory(&packages)?,
     package_config_inventory(paths, deployment, graph, &packages)?,
@@ -202,7 +203,7 @@ fn check_config_inventory(
   saved: &packages::package_config::Saved,
   instances: Vec<String>,
 ) -> Result<PackageConfigEntry, Diagnostic> {
-  let inputs = match &saved.descriptor.check {
+  let inputs = match saved.descriptor.initialization_check() {
     Some(check) => check
       .fingerprint_inputs(&saved.values, &instances)
       .map_err(|_| {
@@ -351,9 +352,6 @@ fn build_package_config_entry(
 struct PackageCheckReceipt {
   path: PathBuf,
   fingerprint: String,
-  legacy_path: PathBuf,
-  legacy_named_path: Option<PathBuf>,
-  legacy_fingerprint: String,
 }
 
 const CHECK_RECEIPT_VERSION: u8 = 2;
@@ -407,14 +405,12 @@ impl PackageCheckReceipt {
       .iter()
       .find(|package| package.id == entry.id && package.version == entry.version)
       .and_then(|package| package.package_uuid.as_deref());
-    let (legacy_path, legacy_named_path) = match uuid {
-      Some(uuid) => (directory.join(format!("{pin}-{uuid}")), Some(original_path)),
-      None => (original_path, None),
+    let path = match uuid {
+      Some(uuid) => directory
+        .join(format!("{pin}-{uuid}"))
+        .with_extension("v2.json"),
+      None => original_path.with_extension("v2.json"),
     };
-    let legacy_fingerprint = digest(
-      &serde_json::to_vec(&("isos.package-check@v1/selection", entry, packages))
-        .map_err(|_| mismatch())?,
-    );
     let mut semantic_entry = entry.clone();
     semantic_entry.sha256 = digest(&serde_json::to_vec(config).map_err(|_| mismatch())?);
     let fingerprint = digest(
@@ -426,13 +422,7 @@ impl PackageCheckReceipt {
       ))
       .map_err(|_| mismatch())?,
     );
-    Ok(Self {
-      path: legacy_path.with_extension("v2.json"),
-      fingerprint,
-      legacy_path,
-      legacy_named_path,
-      legacy_fingerprint,
-    })
+    Ok(Self { path, fingerprint })
   }
 
   fn positive_reply(&self, config: &Value) -> Option<packages::package_config::CheckReply> {
@@ -449,13 +439,7 @@ impl PackageCheckReceipt {
   }
 
   fn matches(&self, config: &Value) -> bool {
-    let matches = |path: &Path| {
-      read_check_receipt(path, self.legacy_fingerprint.len() as u64)
-        .is_some_and(|bytes| bytes == self.legacy_fingerprint.as_bytes())
-    };
     self.positive_reply(config).is_some()
-      || matches(&self.legacy_path)
-      || self.legacy_named_path.as_deref().is_some_and(matches)
   }
 
   fn store(&self, reply: &packages::package_config::CheckReply) -> Result<(), Diagnostic> {
@@ -488,7 +472,8 @@ pub(super) fn require_checks(
   if selected_checks.peek().is_none() {
     return Ok(());
   }
-  let handles = packages::verify_graph_packages(paths, graph).map_err(|_| missing("package"))?;
+  let handles = packages::verify_deployment_packages(paths, deployment, graph)
+    .map_err(|_| missing("package"))?;
   let verified = &handles;
   if package_inventory(verified)? != packages {
     return Err(mismatch());
@@ -499,7 +484,10 @@ pub(super) fn require_checks(
       .map_err(|_| missing("package"))?;
     let saved = selected_verified(paths, deployment, package, &entry.instances)
       .map_err(|_| missing("package_config"))?;
-    let check = saved.descriptor.check.as_ref().ok_or_else(mismatch)?;
+    let check = saved
+      .descriptor
+      .initialization_check()
+      .ok_or_else(mismatch)?;
     if saved.revision != entry.sha256 || Some(&check.sha256) != entry.checker_sha256.as_ref() {
       return Err(mismatch());
     }
@@ -609,7 +597,7 @@ pub(crate) fn package_selection_status(
   let verified = packages::verify_graph_packages(paths, graph)?;
   let (package, instances) = selected_package(&verified, graph, id, version)?;
   let saved = packages::package_config::show_verified(paths, deployment, package)?;
-  let state = if saved.descriptor.check.is_none() {
+  let state = if saved.descriptor.initialization_check().is_none() {
     "not_declared"
   } else if packages::package_config::validate(&saved.descriptor, &saved.toml, &instances).is_err()
   {
@@ -710,7 +698,7 @@ fn check_verified_selection(
     Err(error) => return Ok(DraftCheck::Invalid(error)),
   };
   let inputs = match package_config::checker_inputs(
-    draft.descriptor.check.as_ref(),
+    draft.descriptor.initialization_check(),
     &draft.values,
     Some(&instances),
   ) {
@@ -721,7 +709,7 @@ fn check_verified_selection(
     Ok(entry) => entry,
     Err(error) => return Ok(DraftCheck::Invalid(error.into())),
   };
-  let Some(checker) = &draft.descriptor.check else {
+  let Some(checker) = draft.descriptor.initialization_check() else {
     return Ok(DraftCheck::NotDeclared);
   };
   let inventory = package_inventory(packages)?;
@@ -759,16 +747,6 @@ fn check_verified_selection(
     receipt.store(&reply)?;
   }
   Ok(DraftCheck::Completed(reply))
-}
-
-pub(super) fn verify_legacy_selection(paths: &Paths, graph: &Value) -> Result<(), Diagnostic> {
-  let packages = packages::verify_graph_packages(paths, graph).map_err(|_| missing("package"))?;
-  for package in &packages {
-    if packages::package_config::checker_declared(package).map_err(|_| missing("package_config"))? {
-      return Err(mismatch());
-    }
-  }
-  Ok(())
 }
 
 #[cfg(test)]
@@ -861,20 +839,6 @@ mod tests {
     migrated.store(&ok).unwrap();
     assert!(migrated.matches(&values));
     assert!(original.matches(&values));
-
-    // A previously published UUID receipt in the named path is still usable
-    // only for its exact fingerprint.
-    fs::remove_file(&migrated.path).unwrap();
-    fs::remove_file(&original.path).unwrap();
-    fs::write(&original.legacy_path, &migrated.legacy_fingerprint).unwrap();
-    assert!(migrated.matches(&values));
-    assert!(migrated.positive_reply(&values).is_none());
-    assert!(!original.matches(&values));
-    let mut reformatted = config;
-    reformatted.sha256 = "reformatted".into();
-    let new_legacy_key =
-      PackageCheckReceipt::for_selection(temp.path(), &reformatted, &[package], &values).unwrap();
-    assert!(!new_legacy_key.matches(&values));
   }
 
   #[test]

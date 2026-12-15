@@ -43,8 +43,6 @@ pub struct Edge {
   pub qos_eligible: bool,
   pub routed: bool,
   pub priority: i64,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub frequency_hz: Option<f64>,
   pub data_type: String,
   pub transport: String,
   pub delivery_mode: String,
@@ -226,6 +224,86 @@ fn registered_route(
   })
 }
 
+/// Only the existing owner-hosted Vision and virtual camera control carriers
+/// can adapt these exact transports across an EOS camera boundary.
+pub(crate) fn direct_camera_route(
+  source: &Value,
+  target: &Value,
+  output: &Value,
+  input: &Value,
+) -> bool {
+  let port = |value: &Value, name, datatype, transport, mode, class, owner, id, version| {
+    value["name"] == name
+      && value["data_type"] == datatype
+      && value["transport"] == transport
+      && value["delivery_mode"] == mode
+      && value["data_class"] == class
+      && value["contract"]["owner"] == owner
+      && value["contract"]["id"] == id
+      && value["contract"]["version"] == version
+  };
+  let pool = source["id"] == "eos.pool.vision.export@v0.2"
+    || (source["layer"] == "pool"
+      && source["group"] == "custom"
+      && source["implementation"]["kind"] == "host_pool"
+      && source["implementation"]["interface"] == "pool_export"
+      && source["implementation"]["version"] == "1");
+  let external_pool = source["id"] == "eos.pool.vision.image_snapshot@v0.2";
+  let source_port = if pool { "data" } else { "frame" };
+  let source_transport = if external_pool {
+    "unix_socket"
+  } else {
+    "in_process"
+  };
+  let vision_source = source["core"] == "eos"
+    && ((source["kind"] == "camera" && source["implementation"]["abi"] != "isos_node_v3")
+      || pool
+      || external_pool)
+    && port(
+      output,
+      source_port,
+      "image_frame@v0.2",
+      source_transport,
+      "event",
+      "image",
+      "eos",
+      "image_frame@v0.2",
+      "0.2",
+    );
+  let monitor = target["id"] == "isos.ui.monitor.camera@v0.2"
+    && port(
+      input,
+      "frame",
+      "image_frame@v0.2",
+      "unix_socket",
+      "stream",
+      "image",
+      "eos",
+      "camera-flow-to-isos",
+      "1",
+    );
+  let control = |value, transport| {
+    port(
+      value,
+      "control",
+      "camera_control@v0.1",
+      transport,
+      "event",
+      "event",
+      "isos",
+      "camera_control@v0.1",
+      "0.1",
+    )
+  };
+  (vision_source && monitor)
+    || (source["id"] == "isos.ui.monitor.camera@v0.2"
+      && target["id"] == "eos.hardware.camera.control@v0.2"
+      && target["core"] == "eos"
+      && target["kind"] == "camera"
+      && control(output, "unix_socket")
+      && control(input, "unix_socket"))
+}
+
 pub(crate) fn generic_ei_publication(source: &Value, target: &Value, output: &Value) -> bool {
   // The owner advertises executable router support on both node definitions.
   // This capability does not authorize EOS commands or cross-owner bridges.
@@ -325,12 +403,7 @@ fn visit(
 /// The resulting list is available only when the whole graph is admitted. It
 /// describes declarations, not live health or delivery.
 pub fn admit(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Box<Diagnostic>> {
-  admit_with_mode(graph, catalog, false)
-}
-
-/// Inspect a draft connection while other required inputs may still be empty.
-pub fn admit_partial(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Box<Diagnostic>> {
-  admit_with_mode(graph, catalog, true)
+  admit_edges(graph, catalog)
 }
 
 /// Missing declared inputs are draft warnings; connected edges still receive full admission.
@@ -374,57 +447,10 @@ pub fn missing_input_warnings(graph: &Value, catalog: &Value) -> Vec<Diagnostic>
       }
     }
   }
-  if let Ok(edges) = admit(graph, catalog) {
-    for edge in edges {
-      let parts: Vec<_> = edge.source.split('/').collect();
-      if parts.len() != 4 {
-        continue;
-      }
-      let source = graph.pointer(&format!(
-        "/cores/{}/layers/{}/groups/{}/nodes/{}",
-        parts[0], parts[1], parts[2], parts[3]
-      ));
-      let source_type = source.and_then(|node| node["node_type"].as_str());
-      let expected = types
-        .iter()
-        .find(|definition| definition["id"].as_str() == source_type)
-        .and_then(|definition| definition["outputs"].as_array())
-        .and_then(|ports| ports.iter().find(|port| port["name"] == edge.output))
-        .and_then(|port| port["frequency_hz"].as_f64());
-      let target_parts: Vec<_> = edge.target.split('/').collect();
-      if target_parts.len() != 4 {
-        continue;
-      }
-      let minimum = graph
-        .pointer(&format!(
-          "/cores/{}/layers/{}/groups/{}/nodes/{}/inputs/{}/desired_rate_hz/min",
-          target_parts[0], target_parts[1], target_parts[2], target_parts[3], edge.input
-        ))
-        .and_then(Value::as_f64);
-      if let (Some(expected), Some(minimum)) = (expected, minimum)
-        && expected < minimum
-      {
-        warnings.push(Diagnostic {
-          path: format!("{}/desired_rate_hz/min", edge.path),
-          code: "port_rate_below_desired",
-          message: format!("source expects {expected} Hz, below desired {minimum} Hz"),
-          source: Some(edge.source),
-          target: Some(edge.target),
-          input: Some(edge.input),
-          source_data_type: None,
-          target_data_type: None,
-        });
-      }
-    }
-  }
   warnings
 }
 
-fn admit_with_mode(
-  graph: &Value,
-  catalog: &Value,
-  partial: bool,
-) -> Result<Vec<Edge>, Box<Diagnostic>> {
+fn admit_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Box<Diagnostic>> {
   if graph["version"] != "0.2.1" {
     return Err(error(
       "/version",
@@ -648,7 +674,13 @@ fn admit_with_mode(
           format!("{} has no registered input {input_name}", target.path),
         )
       })?;
-      let desired = raw_sources.get("desired_rate_hz");
+      if raw_sources.get("desired_rate_hz").is_some() {
+        return Err(error(
+          &base,
+          "port_rate_removed",
+          "Ports use measured runtime rates",
+        ));
+      }
       let wrapped = raw_sources.get("sources");
       let source_base = if wrapped.is_some() {
         format!("{base}/sources")
@@ -656,48 +688,6 @@ fn admit_with_mode(
         base.clone()
       };
       let raw_sources = wrapped.unwrap_or(raw_sources);
-      let desired_min = desired.and_then(|range| range.get("min"));
-      let desired_max = desired.and_then(|range| range.get("max"));
-      if let Some(range) = desired {
-        let object = range
-          .as_object()
-          .ok_or_else(|| error(&base, "port_rate", "desired_rate_hz must be an object"))?;
-        if object.is_empty()
-          || object
-            .keys()
-            .any(|key| !matches!(key.as_str(), "min" | "max"))
-        {
-          return Err(error(
-            &base,
-            "port_rate",
-            "desired_rate_hz requires min or max only",
-          ));
-        }
-      }
-      let rate = |value: Option<&Value>| -> Result<Option<f64>, Box<Diagnostic>> {
-        value
-          .map(|value| {
-            value
-              .as_f64()
-              .filter(|rate| rate.is_finite() && *rate > 0.0)
-              .ok_or_else(|| {
-                error(
-                  &base,
-                  "port_rate",
-                  "desired rate must be finite and positive",
-                )
-              })
-          })
-          .transpose()
-      };
-      let desired_min = rate(desired_min)?;
-      let desired_max = rate(desired_max)?;
-      if desired_min
-        .zip(desired_max)
-        .is_some_and(|(min, max)| min > max)
-      {
-        return Err(error(&base, "port_rate", "desired minimum exceeds maximum"));
-      }
       let sources: Vec<(String, &Value)> = if let Some(values) = raw_sources.as_array() {
         values
           .iter()
@@ -881,11 +871,13 @@ fn admit_with_mode(
             Some(input_type),
           )
         })?;
-        if output_transport != input_transport
-          || !matches!(
-            input_transport,
-            "none" | "in_process" | "unix_socket" | "websocket" | "ros2" | "http"
-          )
+        let camera_route = direct_camera_route(source.definition, target.definition, output, input);
+        if !camera_route
+          && (output_transport != input_transport
+            || !matches!(
+              input_transport,
+              "none" | "in_process" | "unix_socket" | "websocket" | "ros2" | "http"
+            ))
         {
           return Err(edge_error(
             &pointer,
@@ -901,7 +893,7 @@ fn admit_with_mode(
         let output_mode = output["delivery_mode"].as_str().unwrap_or("message");
         let input_mode = input["delivery_mode"].as_str().unwrap_or("message");
         if !matches!(output_mode, "declaration" | "message" | "event" | "stream")
-          || output_mode != input_mode
+          || (!camera_route && output_mode != input_mode)
         {
           return Err(edge_error(
             &pointer,
@@ -941,15 +933,16 @@ fn admit_with_mode(
               Some(input_type),
             ));
           }
-        } else if output.get("contract").is_none()
-          || input.get("contract").is_none()
-          || output["contract"] != input["contract"]
-          || !["owner", "id", "version"].iter().all(|field| {
-            output["contract"][*field]
-              .as_str()
-              .is_some_and(|value| !value.trim().is_empty())
-          })
-          || !matches!(output["contract"]["owner"].as_str(), Some(owner) if owner == source.owner || owner == target.owner)
+        } else if !camera_route
+          && (output.get("contract").is_none()
+            || input.get("contract").is_none()
+            || output["contract"] != input["contract"]
+            || !["owner", "id", "version"].iter().all(|field| {
+              output["contract"][*field]
+                .as_str()
+                .is_some_and(|value| !value.trim().is_empty())
+            })
+            || !matches!(output["contract"]["owner"].as_str(), Some(owner) if owner == source.owner || owner == target.owner))
         {
           return Err(edge_error(
             &pointer,
@@ -966,15 +959,14 @@ fn admit_with_mode(
         let generic_publication =
           generic_ei_publication(source.definition, target.definition, output);
         if generic_publication
-          && (source_value
+          && source_value
             .get("priority")
             .is_some_and(|priority| priority != 0)
-            || desired_max.is_some())
         {
           return Err(edge_error(
             &pointer,
             "edge_qos_unavailable",
-            "EI publication FIFO does not support priority or rate caps",
+            "EI publication FIFO does not support priority",
             source_path,
             &target.path,
             input_name,
@@ -984,11 +976,13 @@ fn admit_with_mode(
         }
         let route_registered = !declaration
           && (registered_route(catalog, source, output_name, target, input_name, output)
-            || generic_publication);
-        let bridged = matches!(input_transport, "http" | "unix_socket")
-          && route_registered
-          && bridge_port(catalog, source, "outputs", output_name, input_transport)
-          && bridge_port(catalog, target, "inputs", input_name, input_transport);
+            || generic_publication
+            || camera_route);
+        let bridged = camera_route
+          || (matches!(input_transport, "http" | "unix_socket")
+            && route_registered
+            && bridge_port(catalog, source, "outputs", output_name, input_transport)
+            && bridge_port(catalog, target, "inputs", input_name, input_transport));
         if cross_core && !bridged && !declaration {
           return Err(edge_error(
             &pointer,
@@ -1030,27 +1024,16 @@ fn admit_with_mode(
         let data_class = output_class.or(input_class);
         let is_fixed = !declaration && fixed(output_type, data_class, output_name, input_name);
         let is_routed = route_registered
-          && ((source.owner == target.owner
-            && (source.owner == "ei"
-              || matches!(
-                output_type,
-                "button_activation@v0.2"
-                  | "joint_position_command@v0.2"
-                  | "arm_monitor_state@v0.2"
-                  | "image_frame@v0.2"
-              )))
-            || source.value["node_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
-              && target.value["node_type"] == "isos.ui.monitor.camera@v0.2"
-              && output_name == "frame"
-              && input_name == "frame"
-              && output_type == "image_frame@v0.2"
-              && bridged
-            || source.owner == "eos"
-              && target.owner == "eos"
-              && (target.value["node_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
-                && output_name == "frame"
-                && input_name == "frame"
-                && output_type == "image_frame@v0.2"));
+          && (camera_route
+            || (source.owner == target.owner
+              && (source.owner == "ei"
+                || matches!(
+                  output_type,
+                  "button_activation@v0.2"
+                    | "joint_position_command@v0.2"
+                    | "arm_monitor_state@v0.2"
+                    | "image_frame@v0.2"
+                ))));
         let route_class = if declaration {
           "declaration"
         } else if cross_core && bridged {
@@ -1115,7 +1098,6 @@ fn admit_with_mode(
         } else {
           0
         };
-        let frequency_hz = desired_max;
         let command_input = input_name == "command"
           && matches!(
             target.value["node_type"].as_str(),
@@ -1174,7 +1156,6 @@ fn admit_with_mode(
           qos_eligible: is_routed,
           routed: is_routed,
           priority,
-          frequency_hz,
           data_type: output_type.into(),
           transport: input_transport.into(),
           delivery_mode: input_mode.into(),
@@ -1191,7 +1172,7 @@ fn admit_with_mode(
       )
     ) {
       let count = binding_targets.get(path).map_or(0, Vec::len);
-      if !partial && count != 1 {
+      if count != 1 {
         return Err(error(
           format!("{}/node_type", node.pointer),
           "edge_binding_target",

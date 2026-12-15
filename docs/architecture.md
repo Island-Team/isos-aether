@@ -98,7 +98,7 @@ Apply binds the saved graph to verified inputs and generates owner configuration
 
 ## EI
 
-EI focuses on a common harness for decision systems and a framework for model inference. The harness connects **Bridge** observation and external I/O, **Cognition** context and model calls, and **Mission** tasks, plans, memory, and execution state. **System** composes and supervises these layers. [EI design specs][doc:design.ei]
+EI focuses on a common harness for decision systems and a framework for model inference. **Cognition** owns observation, model context and inference. **Mission** owns activation, tasks, memory and command execution. **System** supervises the owner and hosts graph nodes that transfer payloads between carriers. [EI design specs][doc:design.ei]
 
 **Inference framework target.** Within EI’s inference graph, a node represents model weights and the computation that uses them. An edge carries tensors between those nodes. This graph sits inside EI’s inference implementation. The deployment graph declares the inference capability and its public ports. The target uses Rust for shared infrastructure across the decision harness and inference framework, with reusable model execution in `crates/island-infra/`. Today, the implemented inference node calls an external HTTP model service that owns the weights. [Current inference runtime][doc:design.ei.cognition.model]
 
@@ -226,11 +226,11 @@ Commands to physical actuators pass through [EOS Dispatcher admission][doc:nodes
 
 <a id="ei-built-in-nodes"></a><a id="readme--bridge"></a><a id="readme--cognition"></a><a id="readme--mission"></a>
 
-EI hosts the nodes that receive observations and goals, prepare model context, and process tasks. The feature references use the registered layer names Bridge, Cognition and Mission.
+EI hosts the nodes that receive observations and goals, prepare model context, and process tasks. The graph uses the registered Cognition, Mission and System layers.
 
 <a id="node-layers-1"></a>
 
-**[Bridge][doc:nodes.ei.bridge].** Receives activations and arm status, monitors health, and forwards results. Its [translator][doc:nodes.ei.bridge.command] turns model results into command proposals. EOS Dispatcher admits actuator commands.
+**System.** Transfers model observations from local EI delivery to the IsOS monitor carrier. EOS Dispatcher admits actuator commands from Mission.
 
 **[Cognition][doc:node.ei-cognition].** Assembles observations and goals in [context nodes][doc:nodes.ei.cognition.context]. [Model nodes][doc:nodes.ei.cognition.model] run inference and report provider availability, including the llama and OpenAI-compatible interfaces.
 
@@ -292,8 +292,6 @@ Continue with [Contributors][doc:contributors].
 [doc:isos.first-use]: <start.md>
 [doc:node.ei-cognition]: <specs/node/ei/cognition.md>
 [doc:node.isos-ui]: <specs/node/isos/ui.md>
-[doc:nodes.ei.bridge]: <specs/node/ei/bridge.md>
-[doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model.md>
 [doc:nodes.ei.mission]: <specs/node/ei/mission.md>

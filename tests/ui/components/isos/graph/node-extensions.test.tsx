@@ -4,25 +4,21 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SettingEditor, parseSetting, settingValue } from '@/components/isos/graph/SettingEditor';
-import {
-  nodeExtensionSupport,
-  nodeExtensionError,
-  stringConstraintError,
-} from '@/components/isos/graph/node-extensions';
-import { catalogSelectionBlocks } from '@/components/isos/graph/CatalogSelector';
-import {
-  combineNodeTypeCatalogs,
-  type NodeTypeDefinition,
-  type NodeExtension,
-} from '@/services/isos/node-graph';
+import { nodeExtensionSupport } from '@/components/isos/graph/node-extensions';
+import { type NodeTypeDefinition, type NodeExtension } from '@/services/isos/node-graph';
 import type { GraphNode } from '@/components/isos/graph/node-graph-edits';
-import cases from '../../../../fixtures/node_extensions/cases.json';
 
 const extension = (
   id: string,
   config: Record<string, unknown>,
   kind: 'presentation' | 'validation' = 'presentation',
-): NodeExtension => ({ id, version: '1', kind, required: kind === 'validation', config });
+): NodeExtension => ({
+  id,
+  version: '1',
+  kind,
+  required: kind === 'validation',
+  config,
+});
 const type = (extensions?: NodeExtension[]): NodeTypeDefinition => ({
   id: 'ei.cognition.test.text@v0.2',
   core: 'ei',
@@ -69,7 +65,13 @@ it('renders multiline strings and preserves exact whitespace and intentional emp
   const support = nodeExtensionSupport(
     type([
       extension('isos.node.presentation', {
-        settings: { prompt: { widget: 'multiline', rows: 6, placeholder: 'Write instructions' } },
+        settings: {
+          prompt: {
+            widget: 'multiline',
+            rows: 6,
+            placeholder: 'Write instructions',
+          },
+        },
       }),
     ]),
   );
@@ -92,9 +94,7 @@ it('renders multiline strings and preserves exact whitespace and intentional emp
   expect(change).toHaveBeenLastCalledWith('');
 });
 
-it('counts Unicode code points and retains the previous value for invalid editor drafts', async () => {
-  expect(stringConstraintError('😀a', { min_length: 2, max_length: 2 })).toBeUndefined();
-  expect(stringConstraintError('😀', { min_length: 2 })).toContain('Unicode');
+it('shows the Unicode limit while keeping an out-of-range value in the draft', async () => {
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
@@ -106,43 +106,27 @@ it('counts Unicode code points and retains the previous value for invalid editor
   );
   const input = container.querySelector('input')!;
   await edit(input, '😀ab');
-  expect(change).not.toHaveBeenCalled();
-  expect(container.querySelector('[role="alert"]')?.textContent).toContain('Unicode');
-  expect(input.getAttribute('aria-invalid')).toBe('true');
+  expect(change).toHaveBeenCalledWith('😀ab');
+  expect(container.textContent).toContain('Unicode code points');
+  expect(input.getAttribute('aria-invalid')).toBe('false');
 });
 
 it('preserves unknown optional presentation through catalog serialization without executing it', () => {
   const descriptor = type([extension('example.custom', { arbitrary: ['keep', { nested: true }] })]);
-  const catalog = combineNodeTypeCatalogs({ types: [descriptor], data_types: [] }, null);
+  const catalog = { types: [descriptor], data_types: [] };
   const restored = JSON.parse(JSON.stringify(catalog)).types[0] as NodeTypeDefinition;
   expect(restored.extensions).toEqual(descriptor.extensions);
-  expect(nodeExtensionSupport(restored)).toEqual({ presentation: {}, constraints: {} });
-});
-
-it('blocks unsupported required interfaces and invalid effective defaults before Apply', () => {
-  const descriptor = type([extension('example.custom', {}, 'validation')]);
-  const entry = {
-    path: 'ei/cognition/test/a',
-    node: { settings: {} },
-    definition: descriptor,
-  } as GraphNode;
-  expect(catalogSelectionBlocks([entry], null)).toBe(true);
-  expect(nodeExtensionError(descriptor)).toContain('Unsupported');
-  const constrained = type([
-    extension(
-      'isos.node.string_constraints',
-      { settings: { prompt: { min_length: 2 } } },
-      'validation',
-    ),
-  ]);
-  constrained.settings[0].default = '😀';
-  expect(nodeExtensionError(constrained)).toContain('prompt');
-  expect(catalogSelectionBlocks([{ ...entry, definition: constrained }], null)).toBe(true);
+  expect(nodeExtensionSupport(restored)).toEqual({
+    presentation: {},
+    constraints: {},
+  });
 });
 
 it('keeps selectors and fixed choices authoritative over presentation', () => {
   const descriptor = type([
-    extension('isos.node.presentation', { settings: { prompt: { widget: 'multiline' } } }),
+    extension('isos.node.presentation', {
+      settings: { prompt: { widget: 'multiline' } },
+    }),
   ]);
   descriptor.settings[0].selector = { provider: 'owner', resource: 'prompts' };
   expect(nodeExtensionSupport(descriptor).error).toContain('presentation');
@@ -151,7 +135,12 @@ it('keeps selectors and fixed choices authoritative over presentation', () => {
   expect(nodeExtensionSupport(descriptor).error).toContain('presentation');
   const html = renderToStaticMarkup(
     <SettingEditor
-      field={{ name: 'prompt', data_type: 'string', required: true, choices: ['one', 'two'] }}
+      field={{
+        name: 'prompt',
+        data_type: 'string',
+        required: true,
+        choices: ['one', 'two'],
+      }}
       value="one"
       presentation={{ widget: 'multiline' }}
       onChange={() => undefined}
@@ -167,7 +156,7 @@ it('supports object array settings without accepting primitive elements', () => 
   expect(() => parseSetting('[1]', 'object_array')).toThrow();
 });
 
-it('shows catalog item limits and keeps collection edits within those limits', async () => {
+it('shows catalog item limits and keeps collection edits for Apply', async () => {
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
@@ -188,7 +177,7 @@ it('shows catalog item limits and keeps collection edits within those limits', a
   expect(container.textContent).toContain('1…2 items');
   expect(container.textContent).toContain('Item constraints');
   expect(container.querySelector('textarea')).toBeNull();
-  expect(button('Remove item 1').disabled).toBe(true);
+  expect(button('Remove item 1').disabled).toBe(false);
   await edit(container.querySelector<HTMLInputElement>('[aria-label="skills[1].id"]')!, 'one');
   expect(change).toHaveBeenCalledWith([{ id: 'one' }]);
 });
@@ -197,7 +186,11 @@ it('uses shared step buttons to update a numeric setting', async () => {
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
-      field={{ name: 'capacity', data_type: 'positive_integer', required: true }}
+      field={{
+        name: 'capacity',
+        data_type: 'positive_integer',
+        required: true,
+      }}
       value={8}
       onChange={change}
     />,
@@ -215,7 +208,12 @@ it('preserves an inherited default on blur and clears optional booleans without 
   const container = await mount(
     <>
       <SettingEditor
-        field={{ name: 'capacity', data_type: 'positive_integer', required: false, default: 8 }}
+        field={{
+          name: 'capacity',
+          data_type: 'positive_integer',
+          required: false,
+          default: 8,
+        }}
         value={undefined}
         onChange={change}
       />
@@ -242,7 +240,9 @@ it('preserves an inherited default on blur and clears optional booleans without 
 
 it('rejects reserved version downgrades and bounded declaration violations', () => {
   const descriptor = type([
-    extension('isos.node.presentation', { settings: { prompt: { widget: 'text' } } }),
+    extension('isos.node.presentation', {
+      settings: { prompt: { widget: 'text' } },
+    }),
   ]);
   descriptor.extensions![0].version = '2';
   expect(nodeExtensionSupport(descriptor).error).toBeDefined();
@@ -280,7 +280,12 @@ it('resets an optional extended string to its declared default independently of 
   const change = vi.fn();
   const container = await mount(
     <SettingEditor
-      field={{ name: 'prompt', data_type: 'string', required: false, default: 'declared' }}
+      field={{
+        name: 'prompt',
+        data_type: 'string',
+        required: false,
+        default: 'declared',
+      }}
       value="edited"
       presentation={{ widget: 'text' }}
       onChange={change}
@@ -292,25 +297,4 @@ it('resets an optional extended string to its declared default independently of 
   expect(change).toHaveBeenLastCalledWith(undefined);
   expect(container.querySelector('input')!.value).toBe('');
   expect(container.querySelector('input')!.placeholder).toBe('declared');
-});
-
-for (const fixture of cases) {
-  it(`matches shared extension admission: ${fixture.name}`, () => {
-    const descriptor = { ...type(), ...fixture.definition } as NodeTypeDefinition;
-    expect(!nodeExtensionError(descriptor, fixture.values), fixture.name).toBe(fixture.valid);
-  });
-}
-
-it('does not invent a maximum and rejects explicit null rather than using a default', () => {
-  expect(stringConstraintError('x'.repeat(1048577), { min_length: 1 })).toBeUndefined();
-  const descriptor = type([
-    extension(
-      'isos.node.string_constraints',
-      { settings: { prompt: { min_length: 1 } } },
-      'validation',
-    ),
-  ]);
-  descriptor.settings[0].default = 'valid';
-  expect(nodeExtensionError(descriptor, { prompt: null })).toContain('Expected a string');
-  expect(nodeExtensionError(descriptor, {})).toBeUndefined();
 });

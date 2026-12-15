@@ -25,4 +25,4 @@ impl Node for Monitor {
  fn input(&mut self, _: &str, _: Value) -> Result<()> { Ok(()) }
 }
 pub fn compiled() -> Result<CompiledNode> { isos_node_interface::compile::<Monitor>() }
-pub fn routes() -> Vec<Value> { ["result", "info"].into_iter().map(|name| json!({"source_type":"ei.bridge.output.model_monitor@v0.2","output":name,"target_type":TYPE,"input":name,"transport":"unix_socket","delivery_mode":"event","data_type":"model_result@v0.2","contract":{"owner":"ei","id":format!("model-{name}-to-isos"),"version":"1"}})).collect() }
+pub fn routes() -> Vec<Value> { ["result", "info"].into_iter().map(|name| json!({"source_type":"ei.system.transfer.model_monitor@v0.2","output":name,"target_type":TYPE,"input":name,"transport":"unix_socket","delivery_mode":"event","data_type":"model_result@v0.2","contract":{"owner":"ei","id":format!("model-{name}-to-isos"),"version":"1"}})).collect() }

@@ -10,19 +10,8 @@ pub(crate) async fn setup_status(State(app): State<Arc<App>>, headers: HeaderMap
     let packages = packages::list(&paths)?;
     let mut issues: Vec<String> = Vec::new();
     let revision = match fs::read(&graph_path_for_validation) {
-      Ok(bytes) => match graph_contract::parse(&bytes).map(|saved| saved.value) {
-        Ok(graph) => {
-          if let Err(error) = process::validate_value(&paths, &graph) {
-            tracing::warn!(%error, "graph setup validation failed");
-            let diagnostic = admission_diagnostic(&error);
-            issues.push(format!(
-              "{}: {}",
-              diagnostic["path"].as_str().unwrap_or("/"),
-              diagnostic["code"].as_str().unwrap_or("invalid_graph")
-            ));
-          }
-          Some(revision(&bytes))
-        }
+      Ok(bytes) => match graph_contract::parse(&bytes) {
+        Ok(saved) => Some(saved.revision),
         Err(error) => {
           tracing::warn!(%error, "graph setup parse failed");
           issues.push("graph is invalid".into());
@@ -456,4 +445,63 @@ mod log_scope_tests {
       Some("ractive")
     );
   }
+}
+
+pub(crate) async fn port_rates(
+  State(app): State<Arc<App>>,
+  headers: HeaderMap,
+  axum::extract::Query(query): axum::extract::Query<std::collections::BTreeMap<String, String>>,
+) -> ApiResult {
+  authorized(&app, &headers)?;
+  let limit = query
+    .get("limit")
+    .map(|value| value.parse::<usize>())
+    .transpose()
+    .map_err(|_| err(StatusCode::BAD_REQUEST, "Invalid port rate limit"))?
+    .unwrap_or(40);
+  if !(1..=200).contains(&limit) {
+    return Err(err(
+      StatusCode::BAD_REQUEST,
+      "Port rate limit must be 1–200",
+    ));
+  }
+  let data = tokio::task::spawn_blocking(move || {
+    let status = crate::runtime::manager::manager_status_for_poll(&app.paths, &app.deployment)
+      .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+    let (Some(run_id), Some(revision)) = (
+      status["run_id"].as_str(),
+      status["active_revision"].as_str(),
+    ) else {
+      return Ok(json!({"lines":null}));
+    };
+    if !matches!(status["state"].as_str(), Some("running" | "degraded")) {
+      return Ok(json!({"lines":null}));
+    }
+    let store = LogStore::new(&app.paths, &app.deployment)
+      .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+    store
+      .read_port_rates(
+        &app.paths,
+        run_id,
+        crate::runtime::logs::CurrentQuery {
+          source: "all",
+          level: "info",
+          node_path: None,
+          correlation_id: None,
+          cursor: query.get("cursor").map(String::as_str),
+          limit,
+          active_revision: Some(revision),
+        },
+      )
+      .map_err(|error| {
+        diagnostic_failure(
+          StatusCode::from_u16(error.status).unwrap_or(StatusCode::BAD_REQUEST),
+          error.public_error(),
+          error.diagnostic(),
+        )
+      })
+  })
+  .await
+  .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))??;
+  ok(data)
 }

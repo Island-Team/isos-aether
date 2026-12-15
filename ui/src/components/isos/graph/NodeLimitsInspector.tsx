@@ -154,14 +154,6 @@ function ScalarField({
         (schema.type === 'boolean' && typeof parsed !== 'boolean')
       )
         throw Error('Expected the declared JSON type.');
-      if (
-        typeof parsed === 'number' &&
-        ((schema.minimum !== undefined && parsed < schema.minimum) ||
-          (schema.maximum !== undefined && parsed > schema.maximum) ||
-          (schema.exclusiveMinimum !== undefined && parsed <= schema.exclusiveMinimum))
-      )
-        throw Error('Outside the contract bounds.');
-      if (schema.enum && !schema.enum.includes(parsed)) throw Error('Choose a declared value.');
       onChange(parsed);
       setError('');
     } catch (issue) {
@@ -210,8 +202,6 @@ function ScalarField({
                   : 'text'
               }
               step={schema.type === 'integer' ? '1' : 'any'}
-              min={schema.minimum}
-              max={schema.maximum}
             />
           )}
         </label>
@@ -339,18 +329,13 @@ function ArrayFields({
                 onChange(value.map((current, slot) => (slot === index ? next : current)));
             }}
           />
-          <button
-            type="button"
-            disabled={value.length <= (schema.minItems ?? 0)}
-            onClick={() => onChange(value.filter((_, slot) => slot !== index))}
-          >
+          <button type="button" onClick={() => onChange(value.filter((_, slot) => slot !== index))}>
             {lang === 'cn' ? '移除条目' : 'Remove item'} {index + 1}
           </button>
         </div>
       ))}
       <button
         type="button"
-        disabled={schema.maxItems !== undefined && value.length >= schema.maxItems}
         onClick={() =>
           onChange([
             ...value,
@@ -544,7 +529,7 @@ export function NodeProfileFields({
   );
   const ownsWriterPool = (pool: EosPoolDefinition): boolean =>
     writerSizing && pool.source_node === entry.path && pool.source_port === 'data';
-  const declared = new Set(entry.definition?.settings.map((field) => field.name));
+  const declared = new Set(entry.definition?.settings?.map((field) => field.name));
   const undeclared = Object.fromEntries(
     Object.entries(entry.node.settings || {}).filter(([key]) => !declared.has(key)),
   );

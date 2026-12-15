@@ -65,8 +65,8 @@ fn fixture() -> (NodeTypeRegistry, Value) {
         "id":"control", "node_type":"eos.dispatcher.parts.control_event@v0.2", "label":"Control",
         "settings":{"parts":[{"port":"body", "hardware_node":"eos/hardware/base/device", "hardware_input":"command"}]}
       }}}}},
-      "interface":{"groups":{"egress":{"nodes":{"snapshot":{
-        "id":"snapshot", "node_type":"eos.interface.egress.status_snapshot@v0.2", "label":"Snapshot",
+      "pool":{"groups":{"status":{"nodes":{"snapshot":{
+        "id":"snapshot", "node_type":"eos.pool.status.status_snapshot@v0.2", "label":"Snapshot",
         "settings":{"capability_bindings":{"posture":{"dispatcher":"eos/dispatcher/parts/control",
           "part_port":"body", "prerequisites":["posture"]}}},
         "resources":{"posture":{"pool":"posture", "max_borrowed_bytes":1024, "max_copy_bytes":4096}}
@@ -93,7 +93,7 @@ fn adding_a_second_package_capability_needs_no_owner_action_mapping() {
     json!("eos.hardware.base.fixture_gait@v0.2");
   graph["cores"]["eos"]["pools"]["posture"]["type_id"] = json!("example.robot.gait@v0.1");
   let reader =
-    &mut graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["snapshot"];
+    &mut graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["snapshot"];
   let resource = reader["resources"]
     .as_object_mut()
     .unwrap()
@@ -105,7 +105,7 @@ fn adding_a_second_package_capability_needs_no_owner_action_mapping() {
   let controls = capability::resolve(
     &profile,
     &registry,
-    profile.node("eos/interface/egress/snapshot").unwrap(),
+    profile.node("eos/pool/status/snapshot").unwrap(),
   )
   .unwrap()
   .unwrap();
@@ -122,7 +122,7 @@ fn adding_a_second_package_capability_needs_no_owner_action_mapping() {
 fn build_and_apply_resolve_verified_types_without_authored_schema() {
   let (registry, graph) = fixture();
   let profile = Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
-  let reader = profile.node("eos/interface/egress/snapshot").unwrap();
+  let reader = profile.node("eos/pool/status/snapshot").unwrap();
   let result = capability::resolve(&profile, &registry, reader)
     .unwrap()
     .unwrap();
@@ -162,7 +162,7 @@ fn build_and_apply_resolve_verified_types_without_authored_schema() {
 #[test]
 fn apply_rejects_forged_targets_schemas_and_unbound_evidence() {
   let (registry, original) = fixture();
-  let path = "/cores/eos/layers/interface/groups/egress/nodes/snapshot/settings";
+  let path = "/cores/eos/layers/pool/groups/status/nodes/snapshot/settings";
   for (field, value) in [
     ("dispatcher", json!("eos/dispatcher/parts/other")),
     ("part_port", json!("other")),

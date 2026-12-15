@@ -1,8 +1,10 @@
 //! Exact selected-reader admission for the authored graph and projected children.
 use crate::{
   app::config::Paths, runtime::process::core_bins, runtime::owners::core_setup,
-  domain::graph::graph_contract::Diagnostic, runtime::process::ProcessSpec,
+  domain::graph::graph_contract::Diagnostic,
 };
+#[cfg(test)]
+use crate::runtime::process::ProcessSpec;
 use serde::Deserialize;
 use serde::de::{self, MapAccess, SeqAccess, Visitor};
 use serde_json::{Value, json};
@@ -536,6 +538,7 @@ fn nodes(graph: &Value, core: &str) -> Vec<(String, String, Option<Value>)> {
   found
 }
 
+#[cfg(test)]
 fn check_reader(
   claims: &Claims,
   graph: &Value,
@@ -630,6 +633,7 @@ fn check_reader(
   Ok(())
 }
 
+#[cfg(test)]
 fn feature(
   claims: &Claims,
   graph: &Value,
@@ -651,6 +655,7 @@ fn feature(
   ))
 }
 
+#[cfg(test)]
 fn package_capabilities(paths: &Paths, graph: &Value, claims: &Claims) -> Result<(), Diagnostic> {
   for (path, node_type, pin) in nodes(graph, claims.core) {
     let Some(pin) = pin else { continue };
@@ -687,6 +692,7 @@ fn package_capabilities(paths: &Paths, graph: &Value, claims: &Claims) -> Result
   Ok(())
 }
 
+#[cfg(test)]
 fn check_inner(
   paths: &Paths,
   graph: &Value,
@@ -857,16 +863,6 @@ pub fn check(
   catalog: &Value,
 ) -> Result<(), Diagnostic> {
   check_inner(paths, graph, specs, catalog, None)
-}
-
-pub fn check_core(
-  paths: &Paths,
-  graph: &Value,
-  specs: &[ProcessSpec],
-  catalog: &Value,
-  core: &str,
-) -> Result<(), Diagnostic> {
-  check_inner(paths, graph, specs, catalog, Some(core))
 }
 
 /// Probe owner setup identities before invoking their package-aware catalogs.

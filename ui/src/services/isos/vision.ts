@@ -1,8 +1,10 @@
 import type {
   VisionBinding as BaseVisionBinding,
-  BinaryVisionFrame,
-} from '../../../../contract/isos/client/isos.v0.1.9';
-export type { BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.9';
+  BinaryVisionFrame as JpegVisionFrame,
+} from '../../../../contract/isos/client/isos.v0.1.10';
+export type BinaryVisionFrame = Omit<JpegVisionFrame, 'encoding'> & {
+  encoding: 'jpeg' | 'rgb8';
+};
 import type {
   CameraControlReply,
   CameraControlRequest,
@@ -13,6 +15,8 @@ import { isosSocketUrl, isPositiveFinite } from './transport';
 
 export interface VisionBinding extends BaseVisionBinding {
   single_frame?: boolean;
+  frame_connected?: boolean;
+  encoding?: 'any' | BinaryVisionFrame['encoding'];
   control?: FreeCameraCapability;
 }
 export interface VisionBindings {
@@ -22,18 +26,23 @@ export interface VisionBindings {
 }
 
 const MONITOR_PATH = /^isos\/ui\/monitor\/[A-Za-z0-9_.-]+$/;
-const TRANSFER_PATH = /^eos\/[A-Za-z0-9_.-]+\/interface\/egress\/[A-Za-z0-9_.-]+$/;
-const SOURCE_PATH = /^eos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const SOURCE_PATH = /^eos(?:\/[A-Za-z0-9_.-]+){4}$/;
+const CONTROLLER_PATH = /^eos\/[A-Za-z0-9_.-]+\/hardware\/camera\/[A-Za-z0-9_.-]+$/;
 export function validVisionBinding(value: unknown): value is VisionBinding {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<VisionBinding>;
+  if (typeof item.source_path !== 'string' || !SOURCE_PATH.test(item.source_path)) return false;
   if (item.single_frame !== undefined && typeof item.single_frame !== 'boolean') return false;
+  if (item.frame_connected !== undefined && typeof item.frame_connected !== 'boolean') return false;
+  if (item.encoding !== undefined && !['any', 'jpeg', 'rgb8'].includes(item.encoding)) return false;
   if (item.control !== undefined) {
     const control = item.control;
     if (
       !control ||
-      !/^isos\/ui\/control\/[A-Za-z0-9_.-]+$/.test(control.control_node) ||
-      !/^eos\/[A-Za-z0-9_.-]+\/interface\/ingress\/[A-Za-z0-9_.-]+$/.test(control.ingress_path) ||
+      typeof control.ingress_path !== 'string' ||
+      control.control_node !== item.monitor_path ||
+      !CONTROLLER_PATH.test(control.ingress_path) ||
+      control.ingress_path.split('/')[1] !== item.source_path.split('/')[1] ||
       control.mode !== 'free_fly' ||
       ![
         control.position_limit,
@@ -52,10 +61,7 @@ export function validVisionBinding(value: unknown): value is VisionBinding {
   return (
     typeof item.monitor_path === 'string' &&
     MONITOR_PATH.test(item.monitor_path) &&
-    typeof item.transfer_path === 'string' &&
-    TRANSFER_PATH.test(item.transfer_path) &&
-    typeof item.source_path === 'string' &&
-    SOURCE_PATH.test(item.source_path) &&
+    item.transfer_path === item.source_path &&
     typeof item.label === 'string' &&
     (item.interval_ms === null ||
       (typeof item.interval_ms === 'number' &&
@@ -84,11 +90,11 @@ export function decodeBinaryVisionFrame(
   binding: VisionBinding,
   runId: string,
   revision: string,
-): { value: BinaryVisionFrame; jpeg: Uint8Array<ArrayBuffer> } {
+): { value: BinaryVisionFrame; payload: Uint8Array<ArrayBuffer> } {
   const bytes = new Uint8Array(packet);
   if (bytes.length < 8) throw new Error('frame_invalid');
   const headerLength = new DataView(packet).getUint32(0, false);
-  if (headerLength < 1 || headerLength > 4096 || 4 + headerLength + 4 > bytes.length)
+  if (headerLength < 1 || headerLength > 4096 || 4 + headerLength + 3 > bytes.length)
     throw new Error('frame_invalid');
   const value = JSON.parse(
     new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(4, 4 + headerLength)),
@@ -105,7 +111,7 @@ export function decodeBinaryVisionFrame(
   if (
     !Number.isSafeInteger(value.output_sequence) ||
     value.output_sequence < 0 ||
-    value.encoding !== 'jpeg' ||
+    (value.encoding !== 'jpeg' && value.encoding !== 'rgb8') ||
     !Number.isSafeInteger(value.width_px) ||
     value.width_px < 1 ||
     !Number.isSafeInteger(value.height_px) ||
@@ -120,19 +126,26 @@ export function decodeBinaryVisionFrame(
     typeof value.sample.clock !== 'string'
   )
     throw new Error('frame_invalid');
-  const jpeg = bytes.subarray(4 + headerLength);
-  // The authenticated server enforces the admitted source limit. Retain only
-  // the producer packet's u32 framing bound here, with no arbitrary media cap.
-  if (
-    jpeg.length < 4 ||
-    jpeg.length > 0xffffffff ||
-    jpeg[0] !== 0xff ||
-    jpeg[1] !== 0xd8 ||
-    jpeg[jpeg.length - 2] !== 0xff ||
-    jpeg[jpeg.length - 1] !== 0xd9
-  )
+  if (binding.encoding && binding.encoding !== 'any' && binding.encoding !== value.encoding)
+    throw new Error('frame_encoding_mismatch');
+  const payload = bytes.subarray(4 + headerLength);
+  // The server enforces the admitted source limit. Keep the binary framing
+  // bound and verify that the bytes match the declared encoding in the browser.
+  if (payload.length > 0xffffffff) throw new Error('frame_invalid');
+  if (value.encoding === 'rgb8') {
+    const expected = value.width_px * value.height_px * 3;
+    if (!Number.isSafeInteger(expected) || payload.length !== expected)
+      throw new Error('rgb8_invalid');
+  } else if (
+    payload.length < 4 ||
+    payload[0] !== 0xff ||
+    payload[1] !== 0xd8 ||
+    payload[payload.length - 2] !== 0xff ||
+    payload[payload.length - 1] !== 0xd9
+  ) {
     throw new Error('jpeg_invalid');
-  return { value, jpeg };
+  }
+  return { value, payload };
 }
 
 export async function controlCamera(body: CameraControlRequest): Promise<CameraControlReply> {

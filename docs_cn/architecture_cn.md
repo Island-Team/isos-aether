@@ -98,7 +98,7 @@ Apply 将保存图绑定到已验证的输入并生成归属方配置。Run 复�
 
 ## EI
 
-EI 聚焦通用决策系统运行框架和模型推理框架。决策框架连接 **Bridge** 的观测与对外 I/O、**Cognition** 的上下文与模型调用，以及 **Mission** 的任务、计划、记忆和执行状态。**System** 组合并监管这些层。[EI 设计规格][doc:design.ei]
+EI 聚焦通用决策系统运行框架和模型推理框架。**Cognition** 负责观测、模型上下文与推理。**Mission** 负责激活、任务、记忆和命令执行。**System** 监管归属方，并托管在不同载体间传递载荷的图节点。[EI 设计规格][doc:design.ei]
 
 **推理框架目标。** 在 EI 的推理图中，节点表示模型权重及使用这些权重的计算，边在节点之间传递张量。推理图位于 EI 的推理实现内部，部署图声明推理能力及其公开端口。目标是用 Rust 实现决策框架与推理框架的共享基础设施，并将可复用的模型执行机制放在 `crates/island-infra/`。当前已实现的推理节点调用外部 HTTP 模型服务，由该服务持有模型权重。[当前推理运行时][doc:design.ei.cognition.model]
 
@@ -226,11 +226,11 @@ IsOS 管理器托管的图节点将操作员工作台连接到部署。按操作
 
 <a id="ei-内置节点"></a><a id="readme--bridge"></a><a id="readme--cognition"></a><a id="readme--mission"></a>
 
-EI 托管接收观测与目标、准备模型上下文及处理任务的节点。下面的参考页沿用注册声明中的层名 Bridge、Cognition 和 Mission。
+EI 托管接收观测与目标、准备模型上下文及处理任务的节点。图使用注册声明中的 Cognition、Mission 和 System 层。
 
 <a id="节点层-1"></a>
 
-**[Bridge][doc:nodes.ei.bridge]。** 接收激活事件与机械臂状态，监测健康并转发结果。[转换器][doc:nodes.ei.bridge.command]将模型结果转换为命令提案。执行器命令由 EOS Dispatcher 准入。
+**System。** 将 EI 本地交付的模型观测传给 IsOS 监视器使用的载体。EOS Dispatcher 负责准入来自 Mission 的执行器命令。
 
 **[Cognition][doc:node.ei-cognition]。** [上下文节点][doc:nodes.ei.cognition.context]组装观测和目标。[模型节点][doc:nodes.ei.cognition.model]运行推理并报告提供方的可用性，包括 llama 和兼容 OpenAI 的接口。
 
@@ -294,8 +294,6 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:node.ei-cognition]: <specs/node/ei/cognition_cn.md>
 [doc:node.isos-ui]: <specs/node/isos/ui_cn.md>
 [doc:nodes]: <#内置节点>
-[doc:nodes.ei.bridge]: <specs/node/ei/bridge_cn.md>
-[doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model_cn.md>
 [doc:nodes.ei.mission]: <specs/node/ei/mission_cn.md>

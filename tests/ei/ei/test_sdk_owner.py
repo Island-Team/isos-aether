@@ -6,6 +6,7 @@ import hashlib
 import json
 import socket
 import threading
+import time
 from contextlib import contextmanager
 
 import pytest
@@ -367,3 +368,70 @@ def test_runtime_failure_degrades_owner_health_without_blocking_peer(
   assert '"event_code":"node_callback_failed"' in log
   assert "/cores/ei/layers/bridge/groups/sdk/nodes/failing" in log
   assert "private input detail" not in log
+
+
+def test_owner_reports_processed_and_idle_port_rates(tmp_path, monkeypatch):
+  @node("ei.bridge.sdk.port_rates@v0.2")
+  class RateProbe(Node):
+    def setup(self, setup):
+      setup.input("number", Number, self.receive)
+      self.active = setup.output("active", Number)
+      setup.output("idle", Number)
+
+    def receive(self, number):
+      self.active.publish(number)
+
+  spec = compile_node(RateProbe)
+  definition = spec.definition()
+  monkeypatch.setattr(owner_service, "definitions", lambda: {spec.id: definition})
+  monkeypatch.setattr(
+    owner_service, "load_registry", lambda _: {spec.id: definition.catalog()}
+  )
+  monkeypatch.setenv("ISOS_LOG_DIR", str(tmp_path / "logs"))
+  monkeypatch.setenv("ISOS_PORT_RATE_INITIAL_SECONDS", "1")
+  monkeypatch.setenv("ISOS_PORT_RATE_MAX_SECONDS", "30")
+  monkeypatch.setenv("ISOS_PORT_RATE_HALF_LIFE_SECONDS", "15")
+  server = owner_service._OwnerServer(
+    str(tmp_path / "owner.sock"), owner_service._Handler
+  )
+  server.node_logs = owner_service.NodeLogWriter()
+  try:
+    server.start_nodes(
+      _graph({"probe": {"node_type": spec.id, "settings": {}, "inputs": {}}}),
+      [],
+      "run",
+      "a" * 64,
+    )
+    server.deliver_node_input(
+      "ei/bridge/sdk/probe", {"port": "number", "payload": {"value": 1}}
+    )
+    deadline = time.monotonic() + 3
+    entries = []
+    rate_log = tmp_path / "logs" / "port-rate-ei.jsonl"
+    while len(entries) < 3 and time.monotonic() < deadline:
+      if rate_log.exists():
+        contents = rate_log.read_text()
+        entries = [
+          json.loads(line)
+          for line in contents.splitlines(keepends=True)
+          if line.endswith("\n")
+        ]
+      if len(entries) < 3:
+        time.sleep(0.02)
+    assert len(entries) >= 3
+    expected = {
+      ("input", "number"): 1,
+      ("output", "active"): 1,
+      ("output", "idle"): 0,
+    }
+    for entry in entries[:3]:
+      assert entry["run_id"] == "run"
+      assert entry["node_path"] == "/cores/ei/layers/bridge/groups/sdk/nodes/probe"
+      sample = entry["fields"]
+      count = expected.pop((sample["direction"], sample["port"]))
+      assert sample["count"] == count
+      assert sample["rate_hz"] == pytest.approx(count / sample["window_seconds"])
+      assert sample["stability"] is None
+    assert not expected
+  finally:
+    server.server_close()

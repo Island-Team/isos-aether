@@ -23,8 +23,7 @@ impl Skill {
 include!(concat!(env!("OUT_DIR"), "/skill_demo_modules.rs"));
 
 /// Qualified demo topology; Core validates its graph instances and admission.
-pub const STATUS_POOL_CHAIN: [&str; 6] = [
-  "eos.interface.ingress.trigger@v0.2",
+pub const STATUS_POOL_CHAIN: [&str; 5] = [
   "eos.skill.demo.joint_position@v0.2",
   "eos.dispatcher.parts.control_event@v0.2",
   "eos.hardware.mock.arm@v0.2",
@@ -33,12 +32,12 @@ pub const STATUS_POOL_CHAIN: [&str; 6] = [
 ];
 
 pub fn activation_chain() -> &'static [&'static str] {
-  &STATUS_POOL_CHAIN[..4]
+  &STATUS_POOL_CHAIN[..3]
 }
 
 pub fn matches_stage(node_type: &str, expected: &str) -> bool {
   node_type == expected
-    || (expected == STATUS_POOL_CHAIN[2]
+    || (expected == STATUS_POOL_CHAIN[1]
       && crate::runtime::uses(node_type, crate::runtime::Host::Dispatcher))
 }
 

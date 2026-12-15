@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import type { TextMonitorSnapshot } from '../../../contract/isos/client/text-monitor.v0.2.0';
-import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.9';
+import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.10';
 import {
   logLevelColor,
   readableLogParts,

@@ -264,7 +264,7 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:isos.cli.default-ports]: <start/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
-[doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
+[doc:nodes.ei.bridge.command]: <specs/node/ei/mission/command.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model.md>
 [doc:nodes.eos]: <architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>

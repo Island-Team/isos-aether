@@ -50,10 +50,10 @@ isos doctor
 
 ### 应用并启动演示
 
-使用 `isos web` 打开工作台。选择已保存的图，执行 Check 后选择 Apply，再选择 **Run** 启动。
+使用 `isos web` 打开工作台。选择已保存的图，选择 Apply 保存并检查草稿，再选择 **Launch** 启动。
 
 ```bash
-isos graph check demo &&
+isos build &&
   isos apply demo &&
   isos launch
 ```
@@ -149,11 +149,11 @@ isos pkg install island/mujoco-sim
 
 请选择支持 IsOS 0.2.2 且提供图中节点和端口声明的目录发行版或源码。使用兼容源码运行随附图时，按[软件包操作指南][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。
 
-**应用和启动。** 如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。启动已应用的图，再按[首次部署指南][doc:isos.first-deployment]检查运行状态并确认 Stop。
+**应用和启动。** 如果安装数字版本，请在 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。启动已应用的图，再按[首次部署指南][doc:isos.first-deployment]检查运行状态并确认 Stop。
 
 ### 接入自己的硬件
 
-构建阶段安装 EOS 适配器包。配置适配器并连接已声明的观测和命令端口，再执行 Check 和 Apply。启动后检查设备健康并确认 Stop。
+构建阶段安装 EOS 适配器包。配置适配器并连接已声明的观测和命令端口，再执行 Apply。启动后检查设备健康并确认 Stop。
 
 新设备通过 EOS 适配器接入，明确单位、限制和 Stop 行为。每条执行器命令都由 EOS Dispatcher 准入；端口匹配本身不授予运动权限。
 

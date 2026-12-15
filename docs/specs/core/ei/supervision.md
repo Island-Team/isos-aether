@@ -38,5 +38,5 @@ From repository root run `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.runtime.runtime:zh]: <../../../../docs_cn/specs/core/ei/supervision_cn.md>
 [doc:design.isos.robot]: <../isos/robot.md>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/mission/command.md>
 <!-- doc-links:end -->

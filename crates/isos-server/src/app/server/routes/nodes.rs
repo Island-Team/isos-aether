@@ -11,18 +11,8 @@ use isos_builtin_nodes::ui::button::trigger::TYPE as BUTTON_TYPE;
 const MAX_EVENT_BYTES: usize = 2048;
 const MONITOR_TYPE: &str = "arm_monitor_state@v0.2";
 
-const CHAIN: [(&str, &str, &str); 6] = [
-  ("ei.bridge.input.trigger@v0.2", "activation", "activation"),
-  (
-    "ei.bridge.output.forwarder@v0.2",
-    "activation",
-    "activation",
-  ),
-  (
-    "eos.interface.ingress.trigger@v0.2",
-    "activation",
-    "activation",
-  ),
+const CHAIN: [(&str, &str, &str); 4] = [
+  ("ei.mission.input.trigger@v0.2", "activation", "activation"),
   (
     "eos.skill.demo.joint_position@v0.2",
     "command",
@@ -156,7 +146,7 @@ fn chain_is_declared(graph: &Value, source: &str) -> bool {
   for (index, (kind, output, input)) in chain.iter().enumerate() {
     let source_output = if index == 0 {
       "activation"
-    } else if index == 5
+    } else if index == 3
       && node(graph, &previous)
         .is_some_and(|node| node["node_type"] == "eos.dispatcher.parts.part@v0.2")
     {
@@ -164,7 +154,7 @@ fn chain_is_declared(graph: &Value, source: &str) -> bool {
     } else {
       chain[index - 1].1
     };
-    let next = if index == 4 {
+    let next = if index == 2 {
       let legacy = next_node(graph, &previous, source_output, input, kind);
       let part = next_node(
         graph,
@@ -529,6 +519,16 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
     "button_activation_accepted",
     "EI accepted button activation",
   );
+  if let Some(log) = &node_log {
+    log.count_port(
+      &paths,
+      &deployment,
+      &event.active_revision,
+      "output",
+      "activation",
+      None,
+    );
+  }
   super::node_debug::record_button(
     &paths,
     &deployment,
@@ -711,42 +711,26 @@ mod tests {
       ("isos", "ui", "button", "trigger", BUTTON_TYPE, None),
       (
         "ei",
-        "bridge",
+        "mission",
         "input",
         "trigger",
         CHAIN[0].0,
         Some("isos/ui/button/trigger"),
       ),
       (
-        "ei",
-        "bridge",
-        "output",
-        "forwarder",
-        CHAIN[1].0,
-        Some("ei/bridge/input/trigger"),
-      ),
-      (
-        "eos",
-        "interface",
-        "ingress",
-        "trigger",
-        CHAIN[2].0,
-        Some("ei/bridge/output/forwarder"),
-      ),
-      (
         "eos",
         "skill",
         "demo",
         "joint_position",
-        CHAIN[3].0,
-        Some("eos/interface/ingress/trigger"),
+        CHAIN[1].0,
+        Some("ei/mission/input/trigger"),
       ),
       (
         "eos",
         "dispatcher",
         "parts",
         "control",
-        CHAIN[4].0,
+        CHAIN[2].0,
         Some("eos/skill/demo/joint_position"),
       ),
       (
@@ -754,14 +738,14 @@ mod tests {
         "hardware",
         "mock",
         "arm",
-        CHAIN[5].0,
+        CHAIN[3].0,
         Some("eos/dispatcher/parts/control"),
       ),
     ];
     for (index, (core, layer, group, id, kind, source)) in nodes.into_iter().enumerate() {
       let (input_name, output_name) = match index {
-        0..=4 => ("activation", "activation"),
-        5 => ("arm", "command"),
+        0..=2 => ("activation", "activation"),
+        3 => ("arm", "command"),
         _ => ("command", "arm"),
       };
       graph["cores"][core]["layers"][layer]["groups"][group]["nodes"][id] = json!({"node_type":kind,"inputs":source.map(|source| json!({input_name:{"node":source,"output":output_name}})).unwrap_or_else(|| json!({}))});
@@ -772,7 +756,7 @@ mod tests {
   }
 
   #[test]
-  fn button_route_requires_all_seven_nodes() {
+  fn button_route_requires_complete_chain() {
     let mut graph = graph();
     assert!(chain_is_declared(&graph, "isos/ui/button/trigger"));
     graph["cores"]["eos"]["layers"]["skill"]["groups"]["demo"]["nodes"]["joint_position"]["inputs"] =
@@ -796,7 +780,7 @@ mod tests {
   #[test]
   fn button_route_rejects_ambiguous_stage() {
     let mut graph = graph();
-    graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["second"] = json!({"node_type":CHAIN[0].0,"inputs":{"activation":{"node":"isos/ui/button/trigger","output":"activation"}}});
+    graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["second"] = json!({"node_type":CHAIN[0].0,"inputs":{"activation":{"node":"isos/ui/button/trigger","output":"activation"}}});
     assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));
   }
 
@@ -811,9 +795,9 @@ mod tests {
               for binding in node["inputs"].as_object_mut().unwrap().values_mut() {
                 let source = binding.take();
                 *binding = match shape {
-                  0 => json!({"sources":source,"desired_rate_hz":{"min":1}}),
+                  0 => json!({"sources":source}),
                   1 => json!([source]),
-                  _ => json!({"sources":[source],"desired_rate_hz":{"min":1}}),
+                  _ => json!({"sources":[source]}),
                 };
               }
             }
@@ -834,8 +818,8 @@ mod tests {
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["button"]["nodes"]["second"] =
       json!({"node_type":BUTTON_TYPE});
     for binding in [sources.clone(), json!({"sources":sources})] {
-      graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"] =
-        binding;
+      graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["inputs"]
+        ["activation"] = binding;
       assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));
       assert!(!chain_is_declared(&graph, "isos/ui/button/second"));
     }
@@ -846,7 +830,7 @@ mod tests {
     let mut graph = graph();
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["button"]["nodes"]["second"] =
       json!({"node_type":BUTTON_TYPE});
-    graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
+    graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
       ["node"] = json!("isos/ui/button/second");
     assert!(chain_is_declared(&graph, "isos/ui/button/second"));
     assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));

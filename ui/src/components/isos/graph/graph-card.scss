@@ -48,16 +48,16 @@
   z-index: 5;
 }
 .node-graph-card:is(:hover, [data-layer-hover]):not(.node-graph-card--selected) {
-  --canvas-card-surface: color-mix(in srgb, var(--node-layer) 30%, var(--bg-elevated));
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--node-layer) 50%, transparent));
+  --canvas-card-surface: color-mix(in srgb, var(--canvas-card-accent) 30%, var(--bg-elevated));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--canvas-card-accent) 50%, transparent));
 }
 .node-graph-card--error {
   outline: 3px solid var(--error);
   outline-offset: 2px;
 }
 .node-graph-card--selected {
-  --canvas-card-surface: color-mix(in srgb, var(--node-layer) 42%, var(--bg-elevated));
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--node-layer) 65%, transparent));
+  --canvas-card-surface: color-mix(in srgb, var(--canvas-card-accent) 42%, var(--bg-elevated));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--canvas-card-accent) 65%, transparent));
 }
 .node-graph-card__badges {
   display: flex;
@@ -187,7 +187,7 @@
     color: var(--text-secondary);
     font-size: 0.64rem;
   }
-  &[data-shape='notch']::before {
+  &[data-shape='notch'][data-carrier-shape='round']::before {
     mask-image: radial-gradient(
       circle at var(--side) center,
       transparent var(--port-notch),
@@ -196,7 +196,7 @@
   }
 
   // Keep the connection target larger than the painted port.
-  .graph-port-handle {
+  .graph-port-anchor {
     width: var(--port-size);
     height: var(--port-size);
     display: grid;
@@ -226,26 +226,26 @@
     right: calc(var(--port-size) / -2);
   }
 
-  &[data-shape='notch'] .react-flow__handle-left {
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle-left {
     left: var(--port-notch);
     --port-shift: calc(-1 * var(--port-size));
   }
-  &[data-shape='notch'] .react-flow__handle-right {
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle-right {
     right: var(--port-notch);
     --port-shift: var(--port-size);
   }
-  &[data-shape='notch'] .react-flow__handle::before {
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle::before {
     box-sizing: border-box;
     border: 2px solid var(--port);
     background: transparent;
     clip-path: inset(0 0 0 50%);
-    transform: translateX(var(--port-shift));
+    transform: translateX(var(--port-shift, 0px));
   }
-  &[data-shape='notch'] .react-flow__handle-right::before {
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle-right::before {
     clip-path: inset(0 50% 0 0);
   }
 
-  &[data-shape='notch'] .react-flow__handle::after {
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle::after {
     transform: translateX(calc(var(--port-shift) / 2));
   }
 
@@ -266,12 +266,12 @@
     .graph-port__socket {
       width: var(--port-size);
       max-width: none;
-      transform: translateX(var(--port-shift));
+      transform: translateX(var(--port-shift, 0px));
       height: var(--socket-height);
       pointer-events: none;
     }
     .react-flow__handle-right .graph-port__socket {
-      transform: translateX(var(--port-shift)) scaleX(-1);
+      transform: translateX(var(--port-shift, 0px)) scaleX(-1);
     }
     .graph-port__response {
       margin-top: 3px;
@@ -281,7 +281,14 @@
       }
     }
   }
-  &[data-endpoint]::before {
+  &[data-carrier-shape='square'] .graph-port-anchor::before {
+    border-radius: 0;
+  }
+  &[data-carrier-shape='diamond'] .graph-port-anchor::before {
+    border-radius: 0;
+    transform: rotate(45deg) scale(0.75);
+  }
+  &[data-endpoint][data-carrier-shape='round']::before {
     mask-image: radial-gradient(
       circle at var(--side) calc(50% - (var(--socket-height) - var(--port-size)) / 2),
       transparent var(--port-notch),
@@ -294,7 +301,7 @@
   }
 }
 
-.graph-port-handle:is(
+.graph-port-anchor:is(
   :hover,
   :focus-visible,
   [data-layer-hover],
@@ -305,28 +312,37 @@
   filter: drop-shadow(0 0 4px var(--primary)) drop-shadow(0 0 2px var(--port, var(--primary)));
 }
 
-.graph-port-handle[data-compatible]::before {
+.graph-port-anchor[data-compatible]::before {
   outline: 1px solid var(--primary);
   outline-offset: 2px;
 }
 
-.node-graph-via {
-  min-width: 72px;
-  padding: 3px 8px;
-  border: 1px solid var(--border-hover);
-  border-radius: $radius-sm;
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font: 600 $font-size-caption $font-mono;
-  text-align: center;
-  cursor: default;
+.node-graph-card--passage {
+  --canvas-card-accent: var(--text-secondary);
+  min-width: 210px;
+  max-width: 240px;
 
-  .graph-port-handle {
-    pointer-events: none;
-    background: var(--primary);
+  &:focus-visible {
+    outline-color: var(--canvas-card-accent);
+  }
+
+  .node-graph-card__body {
+    padding-right: 34px;
   }
 }
 
-.node-graph-via:hover .graph-port-handle {
-  filter: drop-shadow(0 0 4px var(--primary));
+.node-graph-passage__jump {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
 }

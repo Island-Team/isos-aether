@@ -20,10 +20,8 @@ import {
   setDispatcherParts,
   setPartBinding,
   setWriterPool,
-  updateDesiredRate,
   isMultiDispatcher,
   inputSources,
-  portInput,
   dispatcherBindings,
   partNodeType,
   type WriterPoolLimits,
@@ -32,7 +30,6 @@ import {
   type GraphNode,
   sameEosInstance,
 } from './node-graph-edits';
-import { parseFrequency } from './edge-editing';
 import { CatalogSelector, settingOptionGroup } from './CatalogSelector';
 import { nodeExtensionSupport } from './node-extensions';
 import { NodeProfileFields, NodeProfileInfo, ValueEditor } from './NodeLimitsInspector';
@@ -69,8 +66,6 @@ function HardwareFields({
   path,
   definition,
   options,
-  optionsCurrent = true,
-  adapterPreviewAvailable = false,
   lang,
   onChange,
 }: {
@@ -78,8 +73,6 @@ function HardwareFields({
   path: string;
   definition: NodeTypeDefinition;
   options: NodeOptions | null;
-  optionsCurrent?: boolean;
-  adapterPreviewAvailable?: boolean;
   lang: Language;
   onChange: (change: Partial<NodeInstance>) => void;
 }): React.ReactElement {
@@ -90,49 +83,15 @@ function HardwareFields({
       ? node.hardware_id
       : undefined;
   const setAdapter = (key: string, value: unknown): void => {
-    if (key === 'service_instance') {
-      onChange({ adapter: { ...adapter, settings: { service_instance: value } } });
-      return;
-    }
-    if (key === 'device_id') {
-      const choice = settingOptionGroup(options, path, 'adapter.settings.device_id')?.options.find(
-        (item) => item.value === value && item.available,
-      );
-      const profile = choice?.profile;
-      if (profile && (!adapter.type || profile.adapter?.type === adapter.type)) {
-        onChange({
-          adapter: {
-            ...adapter,
-            ...profile.adapter,
-            settings: {
-              ...adapterSettings,
-              ...profile.adapter?.settings,
-              service_instance: adapterSettings.service_instance,
-            },
-          },
-          frame_id: profile.frame_id,
-          capabilities: profile.capabilities,
-          health_timing: profile.health_timing,
-          observation: profile.observation,
-          movement: undefined,
-          joint_names: undefined,
-        });
-        return;
-      }
-    }
     onChange({ adapter: { ...adapter, settings: { ...adapterSettings, [key]: value } } });
   };
   const adapterTypeGroup = settingOptionGroup(options, path, 'adapter.type');
-  const adapterSettingGroups = (options?.setting_options || []).filter(
-    (group) => group.node_path === path && group.setting.startsWith('adapter.settings.'),
-  );
-  const nodeCaptureSetting = definition.settings.some(
+  const nodeCaptureSetting = definition.settings?.some(
     (field) => field.name === 'capture_frequency_hz',
   );
   const adapterSettingNames = [
     ...new Set([
       ...Object.keys(adapterSettings).filter((key) => key !== 'socket_path'),
-      ...adapterSettingGroups.map((group) => group.setting.slice('adapter.settings.'.length)),
       ...(adapter.package ? ['service_instance'] : []),
       ...(definition.kind === 'camera' && definition.package
         ? ['service_instance', 'device_id', 'frequency_hz']
@@ -157,7 +116,7 @@ function HardwareFields({
       {adapterTypeGroup ? (
         <CatalogSelector
           group={adapterTypeGroup}
-          disabled={!!registryReference || (!optionsCurrent && !adapterPreviewAvailable)}
+          disabled={!!registryReference}
           label={lang === 'cn' ? '适配器族' : 'Adapter family'}
           value={adapter.type}
           lang={lang}
@@ -175,19 +134,16 @@ function HardwareFields({
         <p role="status" className={options ? 'node-graph-error' : undefined}>
           {options
             ? lang === 'cn'
-              ? '适配器选项不可用。请检查 EOS 服务。'
-              : 'Adapter options are unavailable. Check the EOS service.'
+              ? '节点库中没有适配器族。'
+              : 'The node library has no matching adapter families.'
             : lang === 'cn'
               ? '正在加载适配器选项…'
               : 'Loading adapter choices…'}
         </p>
       )}
       {adapterSettingNames.map((key) => {
-        const group = settingOptionGroup(options, path, `adapter.settings.${key}`);
-
         const value = adapterSettings[key];
         if (
-          !group &&
           value != null &&
           (typeof value === 'object' ||
             typeof value === 'boolean' ||
@@ -203,30 +159,7 @@ function HardwareFields({
             />
           );
         }
-        return group ? (
-          <CatalogSelector
-            key={key}
-            group={group}
-            disabled={!optionsCurrent}
-            pin={adapter.package}
-            label={key}
-            value={String(adapterSettings[key] || '')}
-            lang={lang}
-            onChange={(value) => setAdapter(key, value)}
-          />
-        ) : definition.kind === 'camera' &&
-          definition.package &&
-          (key === 'service_instance' || key === 'device_id') ? (
-          <p key={key} role="status" className={options ? 'node-graph-error' : undefined}>
-            {options
-              ? lang === 'cn'
-                ? `${key} 的已验证选项不可用。请检查软件包配置。`
-                : `Verified ${key} choices are unavailable. Check package configuration.`
-              : lang === 'cn'
-                ? `正在加载 ${key} 选项…`
-                : `Loading ${key} choices…`}
-          </p>
-        ) : (
+        return (
           <SettingEditor
             key={key}
             field={{
@@ -258,118 +191,34 @@ function HardwareFields({
   );
 }
 
-function PortRateEditor({
+function PortConnections({
   entry,
-  entries,
   lang,
-  onChange,
   onDisconnect,
 }: {
   entry: GraphNode;
-  entries: GraphNode[];
   lang: Language;
-  onChange: (input: string, rate: { min?: number; max?: number }) => void;
   onDisconnect: (input: string, source: string, output: string) => void;
 }): React.ReactElement {
-  const [drafts, setDrafts] = useState<Record<string, { min: string; max: string }>>({});
-  const [error, setError] = useState<Record<string, string>>({});
-  const cn = lang === 'cn';
-  const bindings = Object.entries(entry.node.inputs || {});
-  useEffect(() => {
-    setDrafts(
-      Object.fromEntries(
-        bindings.map(([name, binding]) => {
-          const rate = portInput(binding).desired_rate_hz;
-          return [
-            name,
-            {
-              min: rate?.min === undefined ? '' : String(rate.min),
-              max: rate?.max === undefined ? '' : String(rate.max),
-            },
-          ];
-        }),
-      ),
-    );
-    setError({});
-  }, [entry.node.inputs]);
-  const commit = (name: string): void => {
-    const draft = drafts[name];
-    if (!draft) return;
-    const min = parseFrequency(draft.min);
-    const max = parseFrequency(draft.max);
-    if (min === null || max === null || (min !== undefined && max !== undefined && min > max)) {
-      setError((current) => ({
-        ...current,
-        [name]: cn
-          ? '期望频率必须为有限正数，且最小值不能大于最大值。'
-          : 'Desired rates must be finite and positive, with minimum no greater than maximum.',
-      }));
-      return;
-    }
-    setError((current) => ({ ...current, [name]: '' }));
-    onChange(name, {
-      ...(min === undefined ? {} : { min }),
-      ...(max === undefined ? {} : { max }),
-    });
-  };
   return (
-    <section className="node-graph-port-rates">
-      <h3>{cn ? '输入端口期望频率' : 'Input port desired rates'}</h3>
-      {bindings.map(([name, binding]) => (
+    <section className="node-graph-port-connections">
+      <h3>{lang === 'cn' ? '输入连接' : 'Input connections'}</h3>
+      {Object.entries(entry.node.inputs || {}).map(([name, binding]) => (
         <CollapsibleFieldset key={name} title={name}>
-          <ul aria-label={cn ? '输入连接' : 'Input connections'}>
-            {' '}
-            {inputSources(binding).map((source) => {
-              const producer = entries.find((item) => item.path === source.node);
-              const rate = producer?.definition?.outputs.find(
-                (port) => port.name === source.output,
-              )?.frequency_hz;
-              return (
-                <li key={`${source.node}:${source.output}`}>
-                  {source.node}.{source.output} · {typeof rate === 'number' ? `${rate} Hz` : '—'}{' '}
-                  <button
-                    type="button"
-                    aria-label={`${COPY[lang].remove} ${name}`}
-                    onClick={() => onDisconnect(name, source.node, source.output)}
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
+          <ul>
+            {inputSources(binding).map((source) => (
+              <li key={`${source.node}:${source.output}`}>
+                {source.node}.{source.output}{' '}
+                <button
+                  type="button"
+                  aria-label={`${COPY[lang].remove} ${name}`}
+                  onClick={() => onDisconnect(name, source.node, source.output)}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
           </ul>
-          {(['min', 'max'] as const).map((bound) => (
-            <label key={bound}>
-              {bound === 'min'
-                ? cn
-                  ? '期望最小值（Hz）'
-                  : 'Desired minimum (Hz)'
-                : cn
-                  ? '期望最大值（Hz）'
-                  : 'Desired maximum (Hz)'}
-              <ControlInput
-                type="number"
-                min="0"
-                step="any"
-                value={drafts[name]?.[bound] ?? ''}
-                onChange={(event) =>
-                  setDrafts((current) => ({
-                    ...current,
-                    [name]: { ...current[name], [bound]: event.target.value },
-                  }))
-                }
-                onBlur={() => commit(name)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') event.currentTarget.blur();
-                }}
-              />
-            </label>
-          ))}
-          {error[name] && (
-            <p role="alert" className="node-graph-error">
-              {error[name]}
-            </p>
-          )}
         </CollapsibleFieldset>
       ))}
     </section>
@@ -533,9 +382,6 @@ export function GraphInspector({
   dataTypes,
   lang,
   options,
-  optionsCurrent = true,
-  optionsFailed = false,
-  adapterPreviewAvailable = false,
   interactionRun,
   onChange,
   types,
@@ -555,9 +401,6 @@ export function GraphInspector({
   dataTypes: DataTypeDefinition[];
   lang: Language;
   options: NodeOptions | null;
-  optionsCurrent?: boolean;
-  optionsFailed?: boolean;
-  adapterPreviewAvailable?: boolean;
   interactionRun: GraphRunIdentity | null;
   onChange: (change: Partial<NodeInstance>) => void;
   types: NodeTypeDefinition[];
@@ -599,24 +442,6 @@ export function GraphInspector({
         className="node-graph-profile-info workbench-article__group"
         aria-label={lang === 'cn' ? '节点信息' : 'Node information'}
       >
-        {extensionSupport?.error && (
-          <p role="alert" className="node-graph-error">
-            {extensionSupport.error}
-          </p>
-        )}
-        {(entry.definition?.lifecycle === 'adapter' ||
-          entry.definition?.settings.some((field) => field.selector)) &&
-          !optionsCurrent && (
-            <p role={optionsFailed ? 'alert' : 'status'}>
-              {optionsFailed
-                ? lang === 'cn'
-                  ? '选项刷新失败。请检查拥有方服务并刷新。'
-                  : 'Choice refresh failed. Check the owner service and refresh.'
-                : lang === 'cn'
-                  ? '选项正在刷新；旧选项暂不可用。'
-                  : 'Refreshing choices; previous choices are temporarily unavailable.'}
-            </p>
-          )}
         <NodeIdentity entry={entry} lang={lang} />
         <p>
           <strong>{copy.lifecycle}:</strong> {entry.definition?.lifecycle || '—'}
@@ -673,7 +498,7 @@ export function GraphInspector({
         </CollapsibleFieldset>
         <CollapsibleFieldset title={copy.capabilities}>
           <div className="node-graph-capabilities">
-            {entry.definition?.capabilities.map((capability) => (
+            {entry.definition?.capabilities?.map((capability) => (
               <ToggleButton
                 label={capability}
                 key={capability}
@@ -689,7 +514,7 @@ export function GraphInspector({
             ))}
           </div>
         </CollapsibleFieldset>
-        {!!entry.definition?.settings.length && (
+        {!!entry.definition?.settings?.length && (
           <section
             className="node-graph-settings-fields"
             aria-label={lang === 'cn' ? '节点参数' : 'Node parameters'}
@@ -712,9 +537,6 @@ export function GraphInspector({
                   field={field}
                   lang={lang}
                   value={entry.node.settings?.[field.name]}
-                  optionGroup={settingOptionGroup(options, entry.path, field.name)}
-                  optionsCurrent={optionsCurrent}
-                  pin={entry.node.package}
                   presentation={extensionSupport?.presentation[field.name]}
                   constraints={extensionSupport?.constraints[field.name]}
                   onChange={(value) => {
@@ -756,8 +578,6 @@ export function GraphInspector({
               path={entry.path}
               definition={entry.definition}
               options={options}
-              optionsCurrent={optionsCurrent}
-              adapterPreviewAvailable={adapterPreviewAvailable}
               lang={lang}
               onChange={onChange}
             />
@@ -778,15 +598,11 @@ export function GraphInspector({
             </select>
           </label>
         </CollapsibleFieldset>
-        <PortRateEditor
+        <PortConnections
           entry={entry}
-          entries={entries}
           lang={lang}
           onDisconnect={(input, source, output) =>
             onGraphChange((current) => disconnectInput(current, entry.path, input, source, output))
-          }
-          onChange={(input, rate) =>
-            onGraphChange((current) => updateDesiredRate(current, entry.path, input, rate))
           }
         />
         {entry.node.node_type === poolWriterType && (

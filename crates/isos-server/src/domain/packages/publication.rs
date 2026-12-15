@@ -354,6 +354,7 @@ pub(super) fn publish_checked(
   if let Some(file) = package_config_file {
     super::prepare_candidate_config(&isolated, release, graphs, file, composition.as_ref())?;
   }
+  crate::domain::registry::node_library::build(&isolated)?;
   for (index, graph) in graphs.iter().enumerate() {
     let graph_value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
     crate::runtime::process::validate_value(&isolated, &graph_value)?;

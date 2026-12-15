@@ -72,7 +72,7 @@ Shared EOS action, body and world schemas use the separate [shared EOS source pr
 
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README.md>
-[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-contract-source-map>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>

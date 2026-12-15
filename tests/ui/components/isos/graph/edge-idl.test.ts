@@ -52,7 +52,7 @@ describe('edge IDL resolution', () => {
     expect(
       edgeContracts(
         entries,
-        { source: 'source', target: 'target', sourceHandle: 'out:frame', targetHandle: 'in:frame' },
+        { source: 'source', target: 'target', outputPort: 'frame', inputPort: 'frame' },
         descriptors,
       ),
     ).toMatchObject({
@@ -69,8 +69,8 @@ describe('edge IDL resolution', () => {
         {
           source: 'source',
           target: 'target',
-          sourceHandle: 'out:frame',
-          targetHandle: 'in:missing',
+          outputPort: 'frame',
+          inputPort: 'missing',
         },
         descriptors,
       ),
@@ -97,10 +97,10 @@ describe('edge input diagnostics', () => {
       },
     ];
     expect(
-      edgeInputDiagnostics({ source: 'camera', target, targetHandle: 'in:frame' }, diagnostics),
+      edgeInputDiagnostics({ source: 'camera', target, inputPort: 'frame' }, diagnostics),
     ).toEqual([diagnostics[0]]);
     expect(
-      edgeInputDiagnostics({ source: 'camera', target, targetHandle: null }, diagnostics),
+      edgeInputDiagnostics({ source: 'camera', target, inputPort: null }, diagnostics),
     ).toEqual([]);
   });
   it('keeps two source indices and similarly named ports distinct', () => {
@@ -115,13 +115,13 @@ describe('edge input diagnostics', () => {
     ];
     expect(
       edgeInputDiagnostics(
-        { source: 'camera_a', target, targetHandle: 'in:frame', inputIndex: 0, inputCount: 2 },
+        { source: 'camera_a', target, inputPort: 'frame', inputIndex: 0, inputCount: 2 },
         diagnostics,
       ),
     ).toEqual([diagnostics[0]]);
     expect(
       edgeInputDiagnostics(
-        { source: 'camera_b', target, targetHandle: 'in:frame', inputIndex: 1, inputCount: 2 },
+        { source: 'camera_b', target, inputPort: 'frame', inputIndex: 1, inputCount: 2 },
         diagnostics,
       ),
     ).toEqual([diagnostics[1]]);
@@ -133,7 +133,7 @@ describe('edge input diagnostics', () => {
       message: 'Part input rejected',
     };
     expect(
-      edgeInputDiagnostics({ source: 'skill', target, targetHandle: 'in:left_arm' }, [diagnostic]),
+      edgeInputDiagnostics({ source: 'skill', target, inputPort: 'left_arm' }, [diagnostic]),
     ).toEqual([diagnostic]);
   });
 });

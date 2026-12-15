@@ -4,13 +4,13 @@ from types import SimpleNamespace
 from typing import cast
 
 from ei.lib.node import start
-from ei.node.bridge.output.speak import Speak, owner_snapshot
+from ei.node.cognition.output.speak import Speak, owner_snapshot
 
 
 def test_speech_publication_retention_and_stop():
   outputs = []
   runtime = start(Speak, emit=outputs.append, run_id="r", revision="v")
-  path = "ei/bridge/output/speak"
+  path = "ei/cognition/output/speak"
   server = SimpleNamespace(
     run_id="r", revision="v", data_closed_run=None, custom_nodes={path: runtime}
   )

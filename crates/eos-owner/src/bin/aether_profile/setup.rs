@@ -94,7 +94,6 @@ pub(crate) enum ExecutionMode {
 pub(crate) enum WorkerKind {
   Demo,
   Native,
-  OwnerBridge,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -135,6 +134,9 @@ fn demo_cross_host_output_supported(node_type: &str, output: &str) -> bool {
 
 pub(crate) fn demo_projection(profile: &Profile) -> Result<Profile, String> {
   let mut demo = profile.clone();
+  for core in demo.cores.values_mut() {
+    core.vision_sources.clear();
+  }
   for group in demo
     .cores
     .values_mut()
@@ -303,10 +305,6 @@ pub(crate) fn route_plan(
         "isolated_node_graph_runtime_unavailable: {}",
         node.node_type
       ));
-    }
-    if eos_builtin_nodes::runtime::uses(&node.node_type, eos_builtin_nodes::runtime::Host::Bridge) {
-      workers.insert(node.path().to_owned(), WorkerKind::OwnerBridge);
-      continue;
     }
     if node.node_type.starts_with("eos.process.") && node.package.is_some() {
       continue;
@@ -641,7 +639,7 @@ mod tests {
   fn named_arm_part_stays_in_demo_projection() {
     let registry = NodeTypeRegistry::builtin();
     let profile = demo_profile();
-    assert_eq!(demo_projection(&profile).unwrap().all_nodes().count(), 6);
+    assert_eq!(demo_projection(&profile).unwrap().all_nodes().count(), 5);
     let plan = route_plan(&profile, &registry).unwrap();
     assert_eq!(plan.mode, ExecutionMode::Demo);
   }
@@ -683,7 +681,7 @@ mod tests {
     assert_eq!(dispatcher.settings["parts"].as_array().unwrap().len(), 1);
     assert!(dispatcher.inputs.contains_key("arm"));
     assert!(!dispatcher.inputs.contains_key("base"));
-    assert_eq!(projection.all_nodes().count(), 6);
+    assert_eq!(projection.all_nodes().count(), 5);
     assert!(projection.effective_ports(dispatcher, &registry).is_ok());
   }
   fn mixed_camera_profile(
@@ -708,7 +706,7 @@ mod tests {
           "layer":"hardware","group":"camera","kind":"camera","lifecycle":"adapter",
           "description":"Test camera","capabilities":["rgb8"],"settings":[],"inputs":[],
           "outputs":[{"name":"frame","data_type":"image_frame@v0.2","required":false,
-            "description":"Observed camera frame","frequency_hz":30.0,"transport":frame_transport,
+            "description":"Observed camera frame","transport":frame_transport,
             "delivery_mode":"event","data_class":"image",
             "contract":{"owner":"eos","id":"image_frame@v0.2","version":"0.2"}}],
           "implementation":{"kind":"native_plugin","abi":"isos_node_v2","library":"lib/camera.so"}}]
@@ -726,15 +724,13 @@ mod tests {
         "health_timing":{"poll_interval_ms":100,"stale_after_ms":500},
         "observation":{"max_rate_hz":30,"max_payload_bytes":12000000},"movement":null}
     }});
-    graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["vision"] = json!({"id":"vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2",
-        "label":"Vision","description":"Test bridge",
-        "inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}});
+    graph["cores"]["eos"]["vision_sources"] = json!({"eos/hardware/camera/front":"frame"});
     let profile = Profile::from_json_with_registry(&graph.to_string(), &registry)
       .map_err(|error| error.to_string())?;
     Ok((profile, registry, dir))
   }
   #[test]
-  fn mixed_camera_frame_targets_owner_bridge() {
+  fn mixed_camera_frame_stays_on_native_worker() {
     let (profile, registry, _dir) = mixed_camera_profile("in_process").unwrap();
     let plan = route_plan(&profile, &registry).unwrap();
     assert_eq!(plan.mode, ExecutionMode::Mixed);
@@ -743,21 +739,14 @@ mod tests {
       WorkerKind::Native
     );
     assert_eq!(
-      plan.workers["eos/interface/egress/vision"],
-      WorkerKind::OwnerBridge
+      profile.cores["eos"].vision_sources["eos/hardware/camera/front"],
+      "frame"
     );
-    assert!(plan.links.iter().any(|link| {
-      link.source == "eos/hardware/camera/front"
-        && link.output == "frame"
-        && link.target == "eos/interface/egress/vision"
-        && link.input == "frame"
-        && link.data_type == "image_frame@v0.2"
-    }));
   }
   #[test]
   fn mixed_camera_rejects_wrong_frame_transport() {
     let error = mixed_camera_profile("unix_socket").unwrap_err();
-    assert!(error.contains("transport"), "{error}");
+    assert!(error.contains("Invalid Vision source"), "{error}");
   }
   #[test]
   fn runtime_admission_keeps_demo_nodes_on_demo_worker() {
@@ -768,8 +757,8 @@ mod tests {
       ExecutionMode::Demo
     );
     let plan = route_plan(&profile, &registry).unwrap();
-    assert_eq!(plan.workers.len(), 5);
-    assert_eq!(plan.links.len(), 1);
+    assert_eq!(plan.workers.len(), 4);
+    assert!(plan.links.is_empty());
     assert!(plan
       .workers
       .values()
@@ -799,23 +788,11 @@ mod tests {
       Some(&WorkerKind::Native),
       Some(&WorkerKind::Native)
     ));
-    assert!(!command_route_allowed(
-      Some(&WorkerKind::Demo),
-      Some(&WorkerKind::OwnerBridge)
-    ));
   }
   #[test]
   fn demo_worker_has_no_generic_cross_host_ingress() {
     assert!(!worker_link_supported(WorkerKind::Native, WorkerKind::Demo));
-    assert!(!worker_link_supported(
-      WorkerKind::OwnerBridge,
-      WorkerKind::Demo
-    ));
     assert!(worker_link_supported(WorkerKind::Demo, WorkerKind::Native));
-    assert!(worker_link_supported(
-      WorkerKind::Native,
-      WorkerKind::OwnerBridge
-    ));
   }
   #[test]
   fn demo_worker_exposes_only_observer_output_across_hosts() {
@@ -874,7 +851,7 @@ mod tests {
     {
       group
         .nodes
-        .retain(|_, node| node.node_type == "eos.interface.ingress.trigger@v0.2");
+        .retain(|_, node| node.node_type == "eos.skill.demo.joint_position@v0.2");
     }
     assert!(execution_mode(&interface_only, &registry)
       .unwrap_err()
@@ -888,7 +865,7 @@ mod tests {
     );
     assert_eq!(
       reply["catalog"]["types"].as_array().unwrap().len(),
-      19 + eos_builtin_nodes::inference::definitions().count()
+      14 + eos_builtin_nodes::inference::definitions().count()
         + eos_builtin_nodes::pool::node_types().len()
     );
     assert_eq!(
@@ -912,8 +889,8 @@ mod tests {
           .starts_with("eos.hardware.mock.")
         || node["id"] == "eos.hardware.status.pool@v0.2"));
     for event_type in [
-      "eos.interface.ingress.command_event@v0.2",
       "eos.dispatcher.parts.control_event@v0.2",
+      "eos.dispatcher.parts.control_remote@v0.2",
     ] {
       assert!(reply["catalog"]["types"]
         .as_array()

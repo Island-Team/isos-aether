@@ -1,4 +1,4 @@
-//! Complete graph-declared camera to EOS transfer to IsOS monitor paths.
+//! Complete graph-declared EOS source to IsOS monitor paths.
 
 /// Admitted graph-edge projection; admission and graph ownership stay in IsOS.
 #[derive(Clone, Debug)]
@@ -8,20 +8,22 @@ pub struct Edge {
   pub output: String,
   pub input: String,
   pub routed: bool,
-  pub frequency_hz: Option<f64>,
   pub data_type: String,
 }
+use super::{Config, Encoding};
 use serde::Serialize;
 use serde_json::Value;
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct Binding {
   pub monitor_path: String,
+  pub frame_connected: bool,
   pub transfer_path: String,
   pub source_path: String,
   pub label: String,
   pub interval_ms: Option<u64>,
   pub single_frame: bool,
+  pub encoding: Encoding,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub control_node: Option<String>,
   #[serde(skip_serializing_if = "Option::is_none")]
@@ -50,25 +52,27 @@ pub struct OwnerRoute {
 }
 
 fn local(path: &str) -> Option<(String, String)> {
-    let pieces: Vec<_> = path.split('/').collect();
-    if pieces.iter().any(|piece| piece.is_empty()) {
-      return None;
-    }
-    match pieces.as_slice() {
-      ["eos", layer, group, id] => Some(("eos".into(), format!("eos/{layer}/{group}/{id}"))),
-      ["eos", instance, layer, group, id] => Some((
-        format!("eos-{instance}"),
-        format!("eos/{layer}/{group}/{id}"),
-      )),
-      _ => None,
-    }
+  let pieces: Vec<_> = path.split('/').collect();
+  if pieces.iter().any(|piece| piece.is_empty()) {
+    return None;
   }
+  match pieces.as_slice() {
+    ["eos", layer, group, id] => Some(("eos".into(), format!("eos/{layer}/{group}/{id}"))),
+    ["eos", instance, layer, group, id] => Some((
+      format!("eos-{instance}"),
+      format!("eos/{layer}/{group}/{id}"),
+    )),
+    _ => None,
+  }
+}
 pub fn owner_route(binding: &Binding) -> Option<OwnerRoute> {
-  let (service, transfer_path) = local(&binding.transfer_path)?;
-  let (source_service, source_path) = local(&binding.source_path)?;
-  (service == source_service).then_some(OwnerRoute {
+  if !binding.frame_connected || binding.transfer_path != binding.source_path {
+    return None;
+  }
+  let (service, source_path) = local(&binding.source_path)?;
+  Some(OwnerRoute {
     service,
-    transfer_path,
+    transfer_path: source_path.clone(),
     source_path,
   })
 }
@@ -82,16 +86,79 @@ pub struct ControlRoute {
   pub ingress_path: String,
 }
 pub fn control_owner_route(binding: &Binding) -> Option<ControlRoute> {
-  let route = owner_route(binding)?;
   let (service, ingress_path) = local(binding.ingress_path.as_deref()?)?;
-  (route.service == service).then_some(ControlRoute { service, source_path:route.source_path, transfer_path:route.transfer_path, control_source_path:binding.control_node.clone()?, ingress_path })
+  Some(ControlRoute {
+    service,
+    transfer_path: ingress_path.clone(),
+    source_path: ingress_path.clone(),
+    control_source_path: binding.control_node.clone()?,
+    ingress_path,
+  })
 }
 
 fn source(input: &Value) -> &Value {
-  input.get("sources").unwrap_or(input)
+  let binding = input.get("sources").unwrap_or(input);
+  match binding.as_array().map(Vec::as_slice) {
+    Some([only]) => only,
+    Some(_) => &Value::Null,
+    None => binding,
+  }
 }
 
-pub fn bindings(graph: &Value, catalog: &Value, edges: &[Edge]) -> Result<Vec<Binding>, String> {
+const CONTROL_TYPE: &str = "eos.hardware.camera.control@v0.2";
+const VISION_EXPORT: &str = "eos.pool.vision.image_snapshot@v0.2";
+const POOL_INGEST: &str = "eos.pool.ingest.writer@v0.2";
+
+fn same_owner(a: &str, b: &str) -> bool {
+  matches!((local(a), local(b)), (Some((a, _)), Some((b, _))) if a == b)
+}
+
+fn capture_behind_export<'a>(
+  graph: &'a Value,
+  export: &str,
+  producer: &Value,
+) -> Option<&'a Value> {
+  let pool = producer["resources"]["data"]["pool"].as_str()?;
+  let parts = export.split('/').collect::<Vec<_>>();
+  let pools = match parts.as_slice() {
+    ["eos", instance, ..] if parts.len() == 5 => &graph["eos_instances"][*instance]["pools"],
+    ["eos", ..] => &graph["cores"]["eos"]["pools"],
+    _ => return None,
+  };
+  let source_path = pools[pool]["source_node"].as_str()?;
+  let producer = node(graph, source_path)?;
+  if !same_owner(export, source_path) {
+    return None;
+  }
+  if producer["node_type"] == POOL_INGEST {
+    let input = source(&producer["inputs"]["data"]);
+    let capture_path = input["node"].as_str()?;
+    return same_owner(export, capture_path)
+      .then(|| node(graph, capture_path))
+      .flatten();
+  }
+  Some(producer)
+}
+
+fn device_identity<'a>(graph: &'a Value, node: &'a Value) -> Option<(&'a str, &'a str, &'a Value)> {
+  let settings = &node["adapter"]["settings"];
+  let service = settings["service_instance"].as_str()?;
+  let device = settings["device_id"]
+    .as_str()
+    .or_else(|| settings["simulator_node"].as_str())
+    .or_else(|| {
+      node["hardware_id"]
+        .as_str()
+        .and_then(|id| graph["robot"]["hardware"][id]["device_id"].as_str())
+    })?;
+  Some((
+    service,
+    device,
+    node.get("package").unwrap_or(&node["adapter"]["package"]),
+  ))
+}
+
+pub fn bindings(graph: &Value, _catalog: &Value, edges: &[Edge]) -> Result<Vec<Binding>, String> {
   let mut result = Vec::new();
   let Some(monitors) = graph
     .pointer("/cores/isos/layers/ui/groups/monitor/nodes")
@@ -100,129 +167,118 @@ pub fn bindings(graph: &Value, catalog: &Value, edges: &[Edge]) -> Result<Vec<Bi
     return Ok(result);
   };
   for (id, monitor) in monitors {
-    if monitor["node_type"] != "isos.ui.monitor.camera@v0.2" {
+    if monitor["node_type"] != super::TYPE {
       continue;
     }
     let monitor_path = format!("isos/ui/monitor/{id}");
-    let monitor_input = source(&monitor["inputs"]["frame"]);
-    let transfer_path = monitor_input["node"]
-      .as_str()
-      .ok_or_else(|| format!("{monitor_path}: camera monitor requires a transfer frame input"))?;
-    let transfer = node(graph, transfer_path)
-      .ok_or_else(|| format!("{monitor_path}: transfer node is missing"))?;
-    if transfer["node_type"] != "eos.interface.egress.standard_vision_flow@v0.2"
-      || monitor_input["output"] != "frame"
-      || !edges.iter().any(|edge| {
-        edge.source == transfer_path
-          && edge.target == monitor_path
-          && edge.output == "frame"
-          && edge.input == "frame"
-          && edge.routed
-      })
-    {
-      return Err(format!(
-        "{monitor_path}: camera monitor requires a routed EOS transfer"
-      ));
-    }
-    let transfer_input = source(&transfer["inputs"]["frame"]);
-    let source_path = transfer_input["node"]
-      .as_str()
-      .ok_or_else(|| format!("{transfer_path}: camera transfer requires a camera frame input"))?;
-    let producer = node(graph, source_path)
-      .ok_or_else(|| format!("{transfer_path}: image source is missing"))?;
-    let pool_export = producer["node_type"] == "eos.pool.vision.export@v0.2"
-      || catalog["types"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .any(|definition| {
-          definition["id"] == producer["node_type"]
-            && definition.get("package") == producer.get("package")
-            && definition["core"] == "eos"
-            && definition["layer"] == "pool"
-            && definition["group"] == "custom"
-            && definition["implementation"]["kind"] == "host_pool"
-            && definition["implementation"]["interface"] == "pool_export"
-            && definition["implementation"]["version"] == "1"
-        });
-    let output = if pool_export { "data" } else { "frame" };
-    if !source_path.starts_with("eos/")
-      || transfer_input["output"] != output
-      || !edges.iter().any(|edge| {
-        edge.source == source_path
-          && edge.target == transfer_path
-          && edge.output == output
-          && edge.input == "frame"
-          && edge.data_type == "image_frame@v0.2"
-          && edge.routed
-      })
-    {
-      return Err(format!(
-        "{transfer_path}: camera transfer requires a routed camera frame"
-      ));
-    }
-    let edge_rate = edges
-      .iter()
-      .filter(|edge| {
-        (edge.source == source_path && edge.target == transfer_path)
-          || (edge.source == transfer_path && edge.target == monitor_path)
-      })
-      .filter_map(|edge| edge.frequency_hz)
-      .chain(
-        [&monitor["inputs"]["frame"], &transfer["inputs"]["frame"]]
-          .into_iter()
-          .filter_map(|input| {
-            input
-              .pointer("/desired_rate_hz/max")
-              .and_then(Value::as_f64)
-          }),
-      )
-      .reduce(f64::min);
-    // Only a downstream delivery cap controls this interval. The package's
-    // optional official frequency does not schedule or throttle capture.
-    let interval_ms = edge_rate.and_then(|rate| {
-      let period_ms = (1000.0 / rate).ceil();
-      (period_ms.is_finite() && period_ms <= 31_536_000_000.0).then(|| period_ms.max(1.0) as u64)
+    let control_edge = edges.iter().find(|edge| {
+      edge.source == monitor_path
+        && edge.output == "control"
+        && edge.input == "control"
+        && edge.data_type == "camera_control@v0.1"
+        && edge.routed
+        && node(graph, &edge.target).is_some_and(|target| target["node_type"] == CONTROL_TYPE)
     });
-    let single_frame = edge_rate.is_some() && interval_ms.is_none();
-    let mut control_node = None;
-    let mut ingress_path = None;
-    if let Some(control) = producer.pointer("/inputs/control") {
-      let input = source(control);
-      let ingress = input["node"].as_str().ok_or_else(|| format!("{source_path}: camera control requires an ingress"))?;
-      let declaration = node(graph, ingress).ok_or_else(|| format!("{ingress}: control ingress is missing"))?;
-      let ingress_input = source(&declaration["inputs"]["control"]);
-      let ui = ingress_input["node"].as_str().ok_or_else(|| format!("{ingress}: UI control source is missing"))?;
-      let ui_declaration = node(graph, ui).ok_or_else(|| format!("{ui}: UI control node is missing"))?;
-      if input["output"] != "control" || ingress_input["output"] != "control"
-        || declaration["node_type"] != "eos.interface.ingress.camera_control@v0.2"
-        || ui_declaration["node_type"] != "isos.ui.control.camera@v0.2"
-        || ![(ui, ingress), (ingress, source_path)].iter().all(|(from, to)| edges.iter().any(|edge| edge.source == *from && edge.target == *to && edge.output == "control" && edge.input == "control" && edge.data_type == "camera_control@v0.1" && edge.routed))
-      { return Err(format!("{source_path}: camera control requires the exact admitted UI control to ingress to camera chain")); }
-      if local(ingress).map(|(owner,_)| owner) != local(source_path).map(|(owner,_)| owner) { return Err(format!("{ingress}: camera control crosses EOS owners")); }
-      control_node = Some(ui.into());
-      ingress_path = Some(ingress.into());
+    if control_edge.is_some()
+      && edges
+        .iter()
+        .filter(|edge| edge.source == monitor_path && edge.output == "control")
+        .count()
+        != 1
+    {
+      return Err(format!(
+        "{monitor_path}: control connects to at most one free camera"
+      ));
     }
-    let binding = Binding {
+    let monitor_input = source(&monitor["inputs"]["frame"]);
+    let frame = monitor_input["node"].as_str();
+    if frame.is_none() && !monitor_input.is_null() {
+      return Err(format!("{monitor_path}: frame requires one EOS source"));
+    }
+    let config: Config = monitor
+      .get("settings")
+      .map(|settings| {
+        serde_json::from_value(settings.clone())
+          .map_err(|error| format!("{monitor_path}: invalid monitor settings: {error}"))
+      })
+      .transpose()?
+      .unwrap_or_default();
+    let mut capture = None;
+    let control_node = control_edge.map(|_| monitor_path.clone());
+    let ingress_path = control_edge.map(|edge| edge.target.clone());
+    let source_path = if let Some(source_path) = frame {
+      let output = monitor_input["output"]
+        .as_str()
+        .ok_or_else(|| format!("{monitor_path}: image source output is missing"))?;
+      let producer = node(graph, source_path)
+        .ok_or_else(|| format!("{monitor_path}: image source is missing"))?;
+      if local(source_path).is_none()
+        || !edges.iter().any(|edge| {
+          edge.source == source_path
+            && edge.target == monitor_path
+            && edge.output == output
+            && edge.input == "frame"
+            && edge.data_type == "image_frame@v0.2"
+            && edge.routed
+        })
+      {
+        return Err(format!(
+          "{monitor_path}: camera monitor requires an admitted EOS image route"
+        ));
+      }
+      capture = if matches!(
+        producer["node_type"].as_str(),
+        Some(VISION_EXPORT | "eos.pool.vision.export@v0.2")
+      ) {
+        capture_behind_export(graph, source_path, producer)
+      } else {
+        Some(producer)
+      };
+      if capture.unwrap_or(producer)["settings"]["frame_encoding"]
+        .as_str()
+        .is_some_and(|encoding| !config.encoding.accepts(encoding))
+      {
+        return Err(format!(
+          "{monitor_path}: camera encoding does not match the monitor input"
+        ));
+      }
+      source_path
+    } else if let Some(edge) = control_edge {
+      // The binding still identifies the independent target for camera leases.
+      edge.target.as_str()
+    } else {
+      continue;
+    };
+    if let Some(edge) = control_edge {
+      let target = node(graph, &edge.target).expect("checked control target");
+      if frame.is_some()
+        && (!same_owner(source_path, &edge.target)
+          || capture
+            .and_then(|camera| device_identity(graph, camera))
+            .zip(device_identity(graph, target))
+            .is_none_or(|(capture, controller)| capture != controller))
+      {
+        return Err(format!(
+          "{monitor_path}: frame and control must select the same free camera"
+        ));
+      }
+    }
+    result.push(Binding {
+      frame_connected: frame.is_some(),
       monitor_path,
-      transfer_path: transfer_path.into(),
+      transfer_path: source_path.into(),
       source_path: source_path.into(),
       label: monitor["label"]
         .as_str()
         .filter(|value| !value.is_empty())
         .unwrap_or(id)
         .into(),
-      interval_ms,
-      single_frame,
+      interval_ms: None,
+      encoding: config.encoding,
+      single_frame: false,
       control_node,
       ingress_path,
-    };
-    if owner_route(&binding).is_none() {
-      return Err(format!(
-        "{transfer_path}: camera source is outside the transfer owner"
-      ));
-    }
-    result.push(binding);
+    });
   }
   Ok(result)
 }

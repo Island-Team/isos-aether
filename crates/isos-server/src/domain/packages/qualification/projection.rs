@@ -155,6 +155,15 @@ impl Projection {
     anyhow::bail!("package {id}@{version} is outside the qualified dependency closure")
   }
 
+  pub(crate) fn node_library_packages(&self, paths: &Paths) -> Result<Vec<VerifiedPackage>> {
+    let candidate = self.verify(paths, &self.candidate.id, &self.candidate.version)?;
+    let mut packages = vec![candidate];
+    for archive in self.dependencies.values() {
+      packages.push(archive.verify(paths, &self.center)?);
+    }
+    Ok(packages)
+  }
+
   /// Recheck exactly the recorded closure and publish its verified copies into
   /// a fresh isolated store. The runtime scope itself is never serialized.
   pub(super) fn stage(

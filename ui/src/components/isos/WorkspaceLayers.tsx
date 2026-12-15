@@ -121,7 +121,7 @@ interface Props {
 
 const editable =
   'input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [contenteditable="true"]';
-const hoverable = '.node-graph-card, .graph-port-handle, .monitor-panel';
+const hoverable = '.node-graph-card, .graph-port-anchor, .monitor-panel';
 
 export function WorkspaceLayers({
   lang,
@@ -379,7 +379,7 @@ export function WorkspaceLayers({
     releaseTextSelection();
     clearHover();
     if (event.target instanceof HTMLElement && event.target.dataset.layer === 'front')
-      event.target.focus();
+      event.target.focus({ preventScroll: true });
     if (
       document.activeElement instanceof HTMLElement &&
       document.activeElement.closest('[data-layer="back"]')

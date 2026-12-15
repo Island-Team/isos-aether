@@ -1,4 +1,4 @@
-//! Reusable validation for EOS camera frames admitted to a graph camera transfer.
+//! Validation of EOS camera frames and selected owner Vision sources.
 use crate::NodeTypeRegistry;
 use serde_json::Value;
 
@@ -19,7 +19,52 @@ pub fn validate_frame_with_limit(
   registry
     .validate_data_payload_with_limit("image_frame@v0.2", frame, admitted_limit)
     .map_err(|error| error.to_string())?;
-  eos_builtin_nodes::interface::egress::standard_vision_flow::validate_frame_encoding(frame)
+  eos_builtin_nodes::hardware::camera_frame::validate_frame_encoding(frame)
+}
+
+pub fn validate_sources(
+  profile: &crate::Profile,
+  registry: &NodeTypeRegistry,
+) -> Result<(), crate::ProfileError> {
+  for (path, port) in profile
+    .cores
+    .get("eos")
+    .into_iter()
+    .flat_map(|core| &core.vision_sources)
+  {
+    let valid = profile
+      .node(path)
+      .and_then(|source| registry.get(&source.node_type))
+      .is_some_and(|definition| {
+        let external_export = crate::pool::is_image_snapshot(&definition.id);
+        ((definition.kind == crate::NodeKind::Camera
+          && port == "frame"
+          && definition
+            .implementation
+            .as_ref()
+            .and_then(|implementation| implementation.abi.as_deref())
+            != Some("isos_node_v3"))
+          || (crate::pool::is_export_definition(definition) && port == "data")
+          || (external_export && port == "frame"))
+          && definition.outputs.iter().any(|output| {
+            &output.name == port
+              && output.data_type.id() == "image_frame@v0.2"
+              && output.transport
+                == Some(if external_export {
+                  crate::PortTransport::UnixSocket
+                } else {
+                  crate::PortTransport::InProcess
+                })
+              && output.delivery_mode == crate::DeliveryMode::Event
+          })
+      });
+    if !valid {
+      return Err(crate::ProfileError(format!(
+        "Invalid Vision source {path}.{port}: expected a camera frame or an admitted typed pool export"
+      )));
+    }
+  }
+  Ok(())
 }
 
 #[cfg(test)]

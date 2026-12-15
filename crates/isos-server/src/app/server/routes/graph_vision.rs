@@ -1,22 +1,76 @@
 //! Graph-bound Vision projection. EOS produces and validates each frame.
 use super::*;
-use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
 use futures_util::StreamExt;
+use std::{io::Read, os::unix::fs::MetadataExt, path::Path};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use crate::domain::graph::{edge_admission, multi_eos, vision_bindings};
 
-use crate::runtime::logs::node::NodeLog;
+use crate::runtime::logs::node::{NodeLog, PortObservation};
 
 const MAX_HEADER_BYTES: usize = 4096;
 
-fn admitted_jpeg_limit(ticket: &Value) -> Option<usize> {
+fn admitted_frame_limit(ticket: &Value) -> Option<usize> {
   let encoded = usize::try_from(ticket["max_payload_bytes"].as_u64()?).ok()?;
   if encoded == 0 || encoded > isize::MAX as usize {
     return None;
   }
-  // Match the producer's base64-to-JPEG bound without inventing a media ceiling.
-  let jpeg = (encoded / 4).checked_mul(3)?.min(u32::MAX as usize);
-  (jpeg >= 4).then_some(jpeg)
+  // Match the producer's base64-to-binary frame bound without inventing a media ceiling.
+  let bytes = (encoded / 4).checked_mul(3)?.min(u32::MAX as usize);
+  (bytes >= 3).then_some(bytes)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct GraphFileStamp {
+  device: u64,
+  inode: u64,
+  bytes: u64,
+  modified: (i64, i64),
+  changed: (i64, i64),
+}
+
+impl GraphFileStamp {
+  fn from_metadata(metadata: &std::fs::Metadata) -> Self {
+    Self {
+      device: metadata.dev(),
+      inode: metadata.ino(),
+      bytes: metadata.len(),
+      modified: (metadata.mtime(), metadata.mtime_nsec()),
+      changed: (metadata.ctime(), metadata.ctime_nsec()),
+    }
+  }
+}
+
+fn verified_graph_file(
+  path: &Path,
+  revision: &str,
+  previous: Option<GraphFileStamp>,
+) -> Option<GraphFileStamp> {
+  use crate::domain::graph::graph_contract::{MAX_GRAPH_BYTES, revision as graph_revision};
+  let metadata = std::fs::metadata(path).ok()?;
+  if !metadata.is_file() || metadata.len() > MAX_GRAPH_BYTES as u64 {
+    return None;
+  }
+  let stamp = GraphFileStamp::from_metadata(&metadata);
+  if previous == Some(stamp) {
+    return Some(stamp);
+  }
+  // Hash the opened file and verify its stamp before trusting the cached digest.
+  let file = std::fs::File::open(path).ok()?;
+  let opened = GraphFileStamp::from_metadata(&file.metadata().ok()?);
+  if opened != stamp {
+    return None;
+  }
+  let mut bytes = Vec::new();
+  (&file)
+    .take(MAX_GRAPH_BYTES as u64 + 1)
+    .read_to_end(&mut bytes)
+    .ok()?;
+  (bytes.len() <= MAX_GRAPH_BYTES
+    && GraphFileStamp::from_metadata(&file.metadata().ok()?) == opened
+    && GraphFileStamp::from_metadata(&std::fs::metadata(path).ok()?) == opened
+    && graph_revision(&bytes) == revision)
+    .then_some(opened)
 }
 
 fn graph_bindings(graph: &Value, catalog: &Value) -> Result<Vec<vision_bindings::Binding>, String> {
@@ -251,6 +305,16 @@ pub(crate) async fn control(
         ready,
         "EOS camera control is unavailable or rejected the request",
       );
+      if ready {
+        log.count_port(
+          &paths,
+          &deployment,
+          request["revision"].as_str().unwrap_or_default(),
+          "output",
+          "control",
+          None,
+        );
+      }
       if ready && matches!(request["operation"].as_str(), Some("acquire" | "release")) {
         log.record(
           "info",
@@ -381,7 +445,7 @@ async fn relay(
     );
     return;
   }
-  let Some(max_jpeg_bytes) = admitted_jpeg_limit(&ticket) else {
+  let Some(max_frame_bytes) = admitted_frame_limit(&ticket) else {
     return;
   };
   let (Some(worker_socket), Some(token)) = (
@@ -418,23 +482,15 @@ async fn relay(
     return;
   }
   let mut last_sequence = None;
-  let mut last_delivery: Option<tokio::time::Instant> = None;
-  let idle_timeout = std::time::Duration::from_millis(
-    binding
-      .interval_ms
-      .unwrap_or(0)
-      .saturating_mul(3)
-      .clamp(30_000, 300_000),
-  );
+  let mut graph_stamp = None;
+  let mut first_delivery = true;
+  let idle_timeout = std::time::Duration::from_secs(30);
   loop {
-    if binding.single_frame && last_delivery.is_some() {
-      break;
-    }
     let frame = tokio::select! {
       incoming = socket.next() => { let _ = incoming; break; },
-      frame = tokio::time::timeout(idle_timeout, read_vision_packet(&mut worker, max_jpeg_bytes)) => frame,
+      frame = tokio::time::timeout(idle_timeout, read_vision_packet(&mut worker, max_frame_bytes)) => frame,
     };
-    let Ok(Ok((header, jpeg))) = frame else {
+    let Ok(Ok((header, payload))) = frame else {
       if crate::runtime::manager::owner_deployment::data_admitted(
         &paths,
         &deployment,
@@ -447,18 +503,31 @@ async fn relay(
       }
       break;
     };
-    let graph_path = graph_path.clone();
-    let Ok(current_revision) = tokio::task::spawn_blocking(move || {
-      std::fs::read(&graph_path)
-        .ok()
-        .map(|bytes| crate::domain::graph::graph_contract::revision(&bytes))
+    let path = graph_path.clone();
+    let expected_revision = revision.clone();
+    let Ok(Some(stamp)) = tokio::task::spawn_blocking(move || {
+      verified_graph_file(&path, &expected_revision, graph_stamp)
     })
     .await
     else {
       break;
     };
-    if current_revision.as_deref() != Some(&revision) {
-      break;
+    graph_stamp = Some(stamp);
+    if !header["encoding"]
+      .as_str()
+      .is_some_and(|encoding| binding.encoding.accepts(encoding))
+    {
+      observe(
+        false,
+        "EOS camera encoding does not match the monitor input",
+      );
+      let _ = socket
+        .send(Message::Close(Some(CloseFrame {
+          code: 1003,
+          reason: "frame_encoding_mismatch".into(),
+        })))
+        .await;
+      return;
     }
     let Some(outbound_header) = frame_header(&header, &run_id, &revision, binding, &owner_route)
     else {
@@ -477,60 +546,29 @@ async fn relay(
     if header_bytes.len() > MAX_HEADER_BYTES {
       break;
     }
-    let mut outbound = Vec::with_capacity(4 + header_bytes.len() + jpeg.len());
+    let mut outbound = Vec::with_capacity(4 + header_bytes.len() + payload.len());
     outbound.extend_from_slice(&(header_bytes.len() as u32).to_be_bytes());
     outbound.extend_from_slice(&header_bytes);
-    outbound.extend_from_slice(&jpeg);
-    if let (Some(interval), Some(last)) = (binding.interval_ms, last_delivery) {
-      let deadline = last + std::time::Duration::from_millis(interval);
-      let delivered = tokio::select! {
-        _ = socket.next() => false,
-        ready = async {
-          if interval < 100 {
-            tokio::time::sleep_until(deadline).await;
-            return true;
-          }
-          wait_for_delivery(deadline, || async {
-            let paths = paths.clone();
-            let deployment = deployment.clone();
-            let status = tokio::task::spawn_blocking(move || {
-              crate::runtime::manager::manager_status_for_http(&paths, &deployment)
-            }).await;
-            matches!(status, Ok(Ok(status)) if active_identity(&status) && status["run_id"] == run_id
-              && status["active_revision"] == revision)
-          }).await
-        } => ready,
-      };
-      if !delivered {
-        break;
-      }
-    }
+    outbound.extend_from_slice(&payload);
     if socket.send(Message::Binary(outbound.into())).await.is_err() {
       break;
     }
-    if last_delivery.is_none() {
-      observe(true, "");
+    if let Some(log) = &log {
+      log.count_port(
+        &paths,
+        &deployment,
+        &revision,
+        "input",
+        "frame",
+        Some(PortObservation::Sequence(sequence)),
+      );
     }
-    last_delivery = Some(tokio::time::Instant::now());
+    if first_delivery {
+      observe(true, "");
+      first_delivery = false;
+    }
   }
   let _ = socket.send(Message::Close(None)).await;
-}
-
-// Long delivery caps must not retain a frame across Stop or a replaced run.
-async fn wait_for_delivery<F, Fut>(deadline: tokio::time::Instant, mut active: F) -> bool
-where
-  F: FnMut() -> Fut,
-  Fut: std::future::Future<Output = bool>,
-{
-  loop {
-    if !active().await {
-      return false;
-    }
-    tokio::select! {
-      _ = tokio::time::sleep_until(deadline) => return active().await,
-      _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {}
-    }
-  }
 }
 
 fn frame_header(
@@ -543,7 +581,9 @@ fn frame_header(
   if header["run_id"] != run_id
     || header["revision"] != revision
     || header["source_path"] != route.source_path
-    || header["encoding"] != "jpeg"
+    || !header["encoding"]
+      .as_str()
+      .is_some_and(|encoding| binding.encoding.accepts(encoding))
     || header["width_px"].as_u64().is_none_or(|value| value == 0)
     || header["height_px"].as_u64().is_none_or(|value| value == 0)
   {
@@ -553,7 +593,7 @@ fn frame_header(
   Some(json!({"op":"frame","run_id":run_id,"revision":revision,
     "monitor_path":binding.monitor_path,"transfer_path":binding.transfer_path,
     "source_path":binding.source_path,"output_sequence":sequence,
-    "sample":header["sample"],"width_px":header["width_px"],"height_px":header["height_px"],"encoding":"jpeg"}))
+    "sample":header["sample"],"width_px":header["width_px"],"height_px":header["height_px"],"encoding":header["encoding"]}))
 }
 
 fn subscribed_binding<'a>(
@@ -567,12 +607,12 @@ fn subscribed_binding<'a>(
   }
   bindings
     .iter()
-    .find(|binding| request["monitor_path"] == binding.monitor_path)
+    .find(|binding| binding.frame_connected && request["monitor_path"] == binding.monitor_path)
 }
 
 async fn read_vision_packet(
   worker: &mut tokio::net::UnixStream,
-  max_jpeg_bytes: usize,
+  max_frame_bytes: usize,
 ) -> std::io::Result<(Value, Vec<u8>)> {
   let header_len = worker.read_u32().await? as usize;
   if header_len == 0 || header_len > MAX_HEADER_BYTES {
@@ -583,24 +623,39 @@ async fn read_vision_packet(
   }
   let mut header = vec![0; header_len];
   worker.read_exact(&mut header).await?;
-  let header = serde_json::from_slice(&header)
+  let header: Value = serde_json::from_slice(&header)
     .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
-  let jpeg_len = worker.read_u32().await? as usize;
-  if !(4..=max_jpeg_bytes).contains(&jpeg_len) {
+  let frame_len = worker.read_u32().await? as usize;
+  let matches_encoding = match header["encoding"].as_str() {
+    Some("jpeg") => frame_len >= 4,
+    Some("rgb8") => {
+      header["width_px"]
+        .as_u64()
+        .zip(header["height_px"].as_u64())
+        .filter(|(width, height)| *width > 0 && *height > 0)
+        .and_then(|(width, height)| width.checked_mul(height))
+        .and_then(|pixels| pixels.checked_mul(3))
+        == Some(frame_len as u64)
+    }
+    _ => false,
+  };
+  if frame_len > max_frame_bytes || !matches_encoding {
     return Err(std::io::Error::new(
       std::io::ErrorKind::InvalidData,
-      "vision frame too large",
+      "invalid vision encoding or frame length",
     ));
   }
-  let mut jpeg = vec![0; jpeg_len];
-  worker.read_exact(&mut jpeg).await?;
-  if !jpeg.starts_with(&[0xff, 0xd8]) || !jpeg.ends_with(&[0xff, 0xd9]) {
+  let mut payload = vec![0; frame_len];
+  worker.read_exact(&mut payload).await?;
+  if header["encoding"] == "jpeg"
+    && (!payload.starts_with(&[0xff, 0xd8]) || !payload.ends_with(&[0xff, 0xd9]))
+  {
     return Err(std::io::Error::new(
       std::io::ErrorKind::InvalidData,
       "invalid JPEG",
     ));
   }
-  Ok((header, jpeg))
+  Ok((header, payload))
 }
 
 #[cfg(test)]
@@ -656,11 +711,13 @@ mod tests {
   fn binding() -> vision_bindings::Binding {
     vision_bindings::Binding {
       monitor_path: "isos/ui/monitor/front".into(),
-      transfer_path: "eos/interface/egress/front".into(),
+      frame_connected: true,
+      transfer_path: "eos/hardware/camera/front".into(),
       source_path: "eos/hardware/camera/front".into(),
       label: "Front".into(),
       interval_ms: Some(200),
       single_frame: false,
+      encoding: Default::default(),
       control_node: None,
       ingress_path: None,
     }
@@ -686,7 +743,7 @@ mod tests {
     );
     assert_eq!(
       projected["transfer_path"],
-      "eos/secondary/interface/egress/out"
+      "eos/secondary/hardware/camera/front"
     );
     assert!(frame_header(&packet, "run-2", "rev-1", binding, &route).is_none());
     assert!(frame_header(&packet, "run-1", "rev-2", binding, &route).is_none());
@@ -695,8 +752,32 @@ mod tests {
     packet["source_path"] = json!("eos/hardware/camera/other");
     assert!(frame_header(&packet, "run-1", "rev-1", binding, &route).is_none());
     let mut missing_route = catalog;
-    missing_route["port_routes"] = json!([]);
+    missing_route["types"][0]["outputs"][0]["contract"]["version"] = json!("9");
     assert!(graph_bindings(&graph, &missing_route).is_err());
+  }
+
+  #[test]
+  fn monitor_graph_rejects_conflicting_camera_encoding() {
+    let (mut saved, catalog) = vision_bindings::tests::multi_fixture();
+    saved["nodes"]["eos/primary/hardware/camera/front"]["settings"] =
+      json!({"frame_encoding":"rgb8"});
+    let monitor_path = "isos/ui/monitor/primary";
+    saved["nodes"][monitor_path]["settings"] = json!({"encoding":"jpeg"});
+    let graph = multi_eos::to_multi_internal(&saved).unwrap();
+    assert!(
+      graph_bindings(&graph, &catalog)
+        .unwrap_err()
+        .contains("does not match")
+    );
+    saved["nodes"][monitor_path]["settings"] = json!({"encoding":"rgb8"});
+    let graph = multi_eos::to_multi_internal(&saved).unwrap();
+    let bindings = graph_bindings(&graph, &catalog).unwrap();
+    let binding = bindings
+      .iter()
+      .find(|binding| binding.monitor_path == monitor_path)
+      .unwrap();
+    assert!(binding.encoding.accepts("rgb8"));
+    assert!(!binding.encoding.accepts("jpeg"));
   }
 
   #[test]
@@ -720,7 +801,7 @@ mod tests {
     let accepted = accepted_frame(&owner, "run-1", "rev-1", &bound).unwrap();
     assert_eq!(accepted["monitor_path"], "isos/ui/monitor/front");
     assert_eq!(accepted["output_sequence"], 1);
-    owner["sample"]["node"] = json!("eos/interface/egress/other");
+    owner["sample"]["node"] = json!("eos/hardware/camera/other");
     assert!(accepted_frame(&owner, "run-1", "rev-1", &bound).is_none());
     owner["sample"]["node"] = json!(bound.transfer_path);
     assert!(accepted_frame(&owner, "run-2", "rev-1", &bound).is_none());
@@ -735,20 +816,6 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn delayed_frame_is_cancelled_when_its_run_stops() {
-    let started = tokio::time::Instant::now();
-    let mut checks = 0;
-    let delivered = wait_for_delivery(started + std::time::Duration::from_secs(60), || {
-      checks += 1;
-      std::future::ready(checks == 1)
-    })
-    .await;
-    assert!(!delivered);
-    assert_eq!(checks, 2);
-    assert!(started.elapsed() < std::time::Duration::from_secs(2));
-  }
-
-  #[tokio::test]
   async fn binary_packet_reader_rejects_malformed_length_and_jpeg() {
     let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
     sender.write_all(&4097u32.to_be_bytes()).await.unwrap();
@@ -760,8 +827,8 @@ mod tests {
       std::io::ErrorKind::InvalidData
     );
     let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
-    sender.write_all(&2u32.to_be_bytes()).await.unwrap();
-    sender.write_all(b"{}").await.unwrap();
+    sender.write_all(&19u32.to_be_bytes()).await.unwrap();
+    sender.write_all(br#"{"encoding":"jpeg"}"#).await.unwrap();
     sender.write_all(&4u32.to_be_bytes()).await.unwrap();
     sender.write_all(b"nope").await.unwrap();
     assert_eq!(
@@ -773,35 +840,95 @@ mod tests {
     );
   }
 
+  #[tokio::test]
+  async fn reads_rgb8_bytes_without_transcoding_and_rejects_wrong_dimensions() {
+    for (width, accepted) in [(2, true), (3, false)] {
+      let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
+      let header = serde_json::to_vec(&json!({
+        "encoding":"rgb8","width_px":width,"height_px":1
+      }))
+      .unwrap();
+      sender
+        .write_all(&(header.len() as u32).to_be_bytes())
+        .await
+        .unwrap();
+      sender.write_all(&header).await.unwrap();
+      sender.write_all(&6u32.to_be_bytes()).await.unwrap();
+      sender.write_all(&[0, 1, 2, 3, 4, 5]).await.unwrap();
+      let result = read_vision_packet(&mut receiver, 1024).await;
+      if accepted {
+        let (header, rgb) = result.unwrap();
+        assert_eq!(header["encoding"], "rgb8");
+        assert_eq!(rgb, [0, 1, 2, 3, 4, 5]);
+      } else {
+        assert_eq!(result.unwrap_err().kind(), std::io::ErrorKind::InvalidData);
+      }
+    }
+  }
+
+  #[test]
+  fn monitor_rejects_a_different_encoding() {
+    use isos_builtin_nodes::ui::monitor::camera::Encoding;
+    let mut binding = binding();
+    binding.encoding = Encoding::Jpeg;
+    let route = vision_bindings::owner_route(&binding).unwrap();
+    let mut header = json!({"run_id":"run", "revision":"rev", "source_path":route.source_path,
+      "encoding":"rgb8", "width_px":2, "height_px":1, "output_sequence":1});
+    assert!(frame_header(&header, "run", "rev", &binding, &route).is_none());
+    binding.encoding = Encoding::Any;
+    assert_eq!(
+      frame_header(&header, "run", "rev", &binding, &route).unwrap()["encoding"],
+      "rgb8"
+    );
+    header["encoding"] = json!("jpeg");
+    binding.encoding = Encoding::Rgb8;
+    assert!(frame_header(&header, "run", "rev", &binding, &route).is_none());
+  }
+
+  #[test]
+  fn graph_file_fence_rechecks_a_replaced_graph() {
+    use crate::domain::graph::graph_contract::revision;
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("graph.json");
+    let replacement = directory.path().join("replacement.json");
+    std::fs::write(&path, b"{\"example\":1}").unwrap();
+    let active = revision(b"{\"example\":1}");
+    let stamp = verified_graph_file(&path, &active, None).unwrap();
+    assert!(verified_graph_file(&path, &active, Some(stamp)).is_some());
+    std::fs::write(&replacement, b"{\"example\":2}").unwrap();
+    std::fs::rename(&replacement, &path).unwrap();
+    assert!(verified_graph_file(&path, &active, Some(stamp)).is_none());
+  }
+
   #[test]
   fn subscription_ticket_requires_a_finite_admitted_image_bound() {
     assert_eq!(
-      admitted_jpeg_limit(&json!({"max_payload_bytes":32*1024*1024})),
+      admitted_frame_limit(&json!({"max_payload_bytes":32*1024*1024})),
       Some(24 * 1024 * 1024)
     );
     for invalid in [
       Value::Null,
       json!(0),
-      json!(7),
+      json!(3),
       json!(-1),
       json!(1.5),
       json!(u64::MAX),
     ] {
-      assert!(admitted_jpeg_limit(&json!({"max_payload_bytes":invalid})).is_none());
+      assert!(admitted_frame_limit(&json!({"max_payload_bytes":invalid})).is_none());
     }
   }
 
   #[tokio::test]
   async fn binary_packet_reader_uses_the_admitted_bound_instead_of_a_fixed_media_cap() {
-    let bound = admitted_jpeg_limit(&json!({"max_payload_bytes":32*1024*1024})).unwrap();
+    let bound = admitted_frame_limit(&json!({"max_payload_bytes":32*1024*1024})).unwrap();
     let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
     let writer = tokio::spawn(async move {
       let mut jpeg = vec![0; 21 * 1024 * 1024];
       jpeg[..2].copy_from_slice(&[0xff, 0xd8]);
       let end = jpeg.len();
       jpeg[end - 2..].copy_from_slice(&[0xff, 0xd9]);
-      sender.write_all(&2u32.to_be_bytes()).await.unwrap();
-      sender.write_all(b"{}").await.unwrap();
+      sender.write_all(&19u32.to_be_bytes()).await.unwrap();
+      sender.write_all(br#"{"encoding":"jpeg"}"#).await.unwrap();
       sender
         .write_all(&(jpeg.len() as u32).to_be_bytes())
         .await
@@ -818,8 +945,8 @@ mod tests {
     );
     writer.await.unwrap();
     let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
-    sender.write_all(&2u32.to_be_bytes()).await.unwrap();
-    sender.write_all(b"{}").await.unwrap();
+    sender.write_all(&19u32.to_be_bytes()).await.unwrap();
+    sender.write_all(br#"{"encoding":"jpeg"}"#).await.unwrap();
     sender
       .write_all(&((bound + 1) as u32).to_be_bytes())
       .await

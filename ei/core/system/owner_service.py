@@ -32,6 +32,7 @@ from ei.core.system.node_debug import NodeDebug
 from ei.core.system.node_registry import load_registry
 from ei.core.system.owner_logs import (
   NodeLogWriter,
+  PortRateRecorder,
   _core_log,
   _read_core_logs,
   configure_owner_logging,
@@ -83,6 +84,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     self.control_closing = False
     super().__init__(socket_path, handler)
     self.node_logs: NodeLogWriter | None = None
+    self.port_rates: PortRateRecorder | None = None
     self.processes = ProcessInventory()
     self.worker: subprocess.Popen[bytes] | None = None
     self.run_id: str | None = None
@@ -193,7 +195,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       if not node.ready():
         return 503, {"error": "node_unready"}
       server.node_outputs[path].clear()
-      node.input({"port": port, "payload": payload})
+      self.deliver_node_input(path, {"port": port, "payload": payload})
     except Exception:  # noqa: BLE001 -- untrusted node callbacks own only this request
       return 503, {"error": "node_input_failed"}
     outputs = []
@@ -364,6 +366,16 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       self._discard_bridge_channel(key, channel)
       raise
 
+  def deliver_node_input(self, path: str, envelope: dict[str, Any]) -> None:
+    from ei.lib.node.runtime import Runtime
+
+    node = self.custom_nodes[path]
+    node.input(envelope)
+    rates = self.port_rates
+    port = envelope.get("port")
+    if rates is not None and isinstance(port, str) and not isinstance(node, Runtime):
+      rates.observe(path, "input", port)
+
   def emit_node(self, path: str, value: dict[str, Any]) -> None:
     depth = getattr(self.node_depth, "value", 0)
     if depth >= 64:
@@ -373,6 +385,9 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       self.node_outputs[path].append(value)
       self.output_condition.notify_all()
     output = value.get("port")
+    rates = self.port_rates
+    if rates is not None and isinstance(output, str):
+      rates.observe(path, "output", output)
     data = value.get("payload", value.get("data"))
     if not isinstance(output, str) or not isinstance(data, (dict, str)):
       return
@@ -394,7 +409,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       for target, input_name, output_name in self.node_edges.get(path, []):
         if output == output_name:
           try:
-            self.custom_nodes[target].input({"port": input_name, "payload": data})
+            self.deliver_node_input(target, {"port": input_name, "payload": data})
           except Exception as error:  # noqa: BLE001 -- the destination owns its callback failure
             delivery_error = ValueError("EI destination rejected node route")
             delivery_error.__cause__ = error
@@ -472,6 +487,8 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       registry = load_registry(packages)
     builtin_definitions = definitions()
     self.node_debug = NodeDebug()
+    rates = PortRateRecorder() if self.node_logs is not None else None
+    self.port_rates = rates
     generation = object()
     with self.sdk_emission_lock:
       self.sdk_generation = generation
@@ -548,12 +565,23 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
           }
           emit = lambda value, path=path: self.emit_node(path, value)
           diagnostics = self.node_logs.bind(path, run_id) if self.node_logs else None
+          if rates is not None and diagnostics is not None:
+            rates.register(path, spec, diagnostics)
           self.processes.mark(path, "starting")
           if built_in:
             self.custom_nodes[path] = create(
               builtin_definitions[instance["node_type"]],
               NodeContext(
-                configured_instance, run_id, revision, diagnostics, environment
+                configured_instance,
+                run_id,
+                revision,
+                diagnostics,
+                environment,
+                record_input=(
+                  None
+                  if rates is None
+                  else lambda port, path=path: rates.observe(path, "input", port)
+                ),
               ),
               lambda value, path=path: sdk_emit(path, value),
               autostart=False,
@@ -654,6 +682,8 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       },
       publication_edges,
     )
+    if rates is not None:
+      rates.start()
     for path, node in self.custom_nodes.items():
       self.processes.mark(path, "starting")
       if isinstance(node, Runtime):
@@ -692,6 +722,9 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
   def stop_nodes(self) -> list[str]:
     """Attempt every Stop and retain unproven instances for a later retry."""
+    rates, self.port_rates = self.port_rates, None
+    if rates is not None:
+      rates.close()
     failed = []
     for path, node in reversed(list(self.custom_nodes.items())):
       try:
@@ -1016,11 +1049,11 @@ class _Handler(socketserver.StreamRequestHandler):
 
       return text_input(request, self.server)
     if op == "text-monitor":
-      from ei.node.bridge.output.speak import owner_snapshot as text_snapshot
+      from ei.node.cognition.output.speak import owner_snapshot as text_snapshot
 
       return text_snapshot(request, self.server)
     if op == "model-monitor":
-      from ei.node.bridge.output.model_monitor import owner_snapshot
+      from ei.node.system.transfer.model_monitor import owner_snapshot
 
       return owner_snapshot(request, self.server)
     if op in {"debug-capabilities", "debug-read", "debug-pub"}:
@@ -1134,7 +1167,7 @@ class _Handler(socketserver.StreamRequestHandler):
           if pair:
             eos_sessions[eos_path] = pair[1]
         if eos_instance_id is not None:
-          from ei.node.bridge.input.trigger.owner import activation_eos_path
+          from ei.node.mission.input.trigger.owner import activation_eos_path
 
           eos_activation_path = activation_eos_path(
             request["graph"], endpoints, eos_instance_id, eos_path
@@ -1369,7 +1402,7 @@ class _Handler(socketserver.StreamRequestHandler):
       if not node.ready():
         return 503, {"error": "node_unready"}
       server.node_outputs[path].clear()
-      node.input(request["data"])
+      server.deliver_node_input(path, request["data"])
     except Exception:  # noqa: BLE001 -- untrusted node callbacks own only this request
       return 503, {"error": "node_input_failed"}
     return 200, {
@@ -1382,13 +1415,13 @@ class _Handler(socketserver.StreamRequestHandler):
     }
 
   def _activate(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.bridge.input.trigger.owner import activate
+    from ei.node.mission.input.trigger.owner import activate
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
     return activate(request, server, post=server.post_eos_owner, log=_core_log)
 
   def _result(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.bridge.input.trigger.owner import result
+    from ei.node.mission.input.trigger.owner import result
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
     return result(request, server, post=server.post_eos_owner)

@@ -103,10 +103,10 @@ The [robot graph design][doc:design.isos.robot] explains how to connect context,
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../api/server/ei.md#doc-interfaces-server-ei-model-inference-owner-exchange>
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>
-[doc:node.ei-bridge.output]: <../specs/node/ei/bridge/output.md>
+[doc:node.ei-bridge.output]: <../specs/node/ei/cognition/output.md>
 [doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision.md>
 [doc:node.isos-ui.text]: <../specs/node/isos/ui/text.md>
-[doc:nodes.ei.bridge.command]: <../specs/node/ei/bridge/command.md>
+[doc:nodes.ei.bridge.command]: <../specs/node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model.md>
 [doc:sdk]: <../api/node/authoring.md>

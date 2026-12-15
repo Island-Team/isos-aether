@@ -12,12 +12,15 @@ vi.mock('@/components/isos/monitor/IsosLogsPanel', () => ({
 const revision = 'a'.repeat(64);
 const binding = {
   monitor_path: 'isos/ui/monitor/front',
-  transfer_path: 'eos/primary/interface/egress/front',
+  transfer_path: 'eos/primary/hardware/camera/front',
   source_path: 'eos/primary/hardware/camera/front',
   label: 'Front',
   interval_ms: 200,
 };
-const monitorProps = { preferences: defaultPreferences(), onChange: () => undefined };
+const monitorProps = {
+  preferences: defaultPreferences(),
+  onChange: () => undefined,
+};
 const graph = {
   version: '0.2.2',
   robot: { id: 'r', name: 'R' },
@@ -44,7 +47,12 @@ const graph = {
 } as NodeGraph;
 function packet(
   frame: {
-    sample: { source_time_ns: number; clock: string; sequence: number; frame_id: string };
+    sample: {
+      source_time_ns: number;
+      clock: string;
+      sequence: number;
+      frame_id: string;
+    };
     width_px: number;
     height_px: number;
     encoding: string;
@@ -120,7 +128,10 @@ beforeEach(() => {
   );
   vi.stubGlobal(
     'URL',
-    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:front'), revokeObjectURL: vi.fn() }),
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:front'),
+      revokeObjectURL: vi.fn(),
+    }),
   );
   Socket.all = [];
   container = document.createElement('div');
@@ -166,7 +177,12 @@ it('sends text once during a data-admitted degraded run', async () => {
                     node_type: 'ei.cognition.context.environment@v0.2',
                     label: 'Context',
                     description: '',
-                    inputs: { hear_text: { node: 'isos/ui/text/sender', output: 'text' } },
+                    inputs: {
+                      hear_text: {
+                        node: 'isos/ui/text/sender',
+                        output: 'text',
+                      },
+                    },
                   },
                 },
               },
@@ -184,12 +200,20 @@ it('sends text once during a data-admitted degraded run', async () => {
         schema_version: '0.1.0',
         ok: true,
         error: null,
-        data: { run_id: input.run_id, revision: input.active_revision, event_id: input.event_id },
+        data: {
+          run_id: input.run_id,
+          revision: input.active_revision,
+          event_id: input.event_id,
+        },
       }),
     };
   });
   vi.stubGlobal('fetch', submitText);
-  const admitted: ProcessStatus = { ...status, state: 'degraded', data_admission_open: true };
+  const admitted: ProcessStatus = {
+    ...status,
+    state: 'degraded',
+    data_admission_open: true,
+  };
   await act(async () =>
     root.render(
       <GraphVision
@@ -227,6 +251,59 @@ it('sends text once during a data-admitted degraded run', async () => {
   expect(container.querySelector('li.is-outgoing')?.textContent).toContain('Inspect');
 });
 
+it('exposes control without opening a frame subscription for an unwired input', async () => {
+  const controller = 'eos/primary/hardware/camera/control';
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        schema_version: '0.1.0',
+        ok: true,
+        error: null,
+        data: {
+          run_id: 'run-1',
+          revision,
+          bindings: [
+            {
+              ...binding,
+              frame_connected: false,
+              source_path: controller,
+              transfer_path: controller,
+              control: {
+                control_node: binding.monitor_path,
+                ingress_path: controller,
+                mode: 'free_fly',
+                position_limit: 1000,
+                pitch_limit_deg: 89,
+                default_speed: 2,
+                max_speed: 10,
+                max_rate_hz: 30,
+                lease_ms: 3000,
+              },
+            },
+          ],
+        },
+      }),
+    })),
+  );
+  await act(async () =>
+    root.render(
+      <GraphVision
+        {...monitorProps}
+        lang="en"
+        graph={graph}
+        revision={revision}
+        status={status}
+        visible
+      />,
+    ),
+  );
+  expect(Socket.all).toHaveLength(0);
+  expect(container.textContent).toContain('Frame input is unwired');
+  expect(container.textContent).toContain('Click to control');
+});
+
 it('subscribes by monitor and clears matching frames on Stop', async () => {
   let now = 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -250,10 +327,15 @@ it('subscribes by monitor and clears matching frames on Stop', async () => {
     run_id: 'run-1',
     revision,
   });
-  expect(container.textContent).toContain(`Transfer node${binding.transfer_path}`);
+  expect(container.textContent).toContain(`Vision output${binding.transfer_path}`);
   expect(container.textContent).toContain('Transfer interval200 ms');
   const frame = {
-    sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'front-1' },
+    sample: {
+      source_time_ns: 1,
+      clock: 'simulation',
+      sequence: 0,
+      frame_id: 'front-1',
+    },
     width_px: 640,
     height_px: 480,
     encoding: 'jpeg',
@@ -339,7 +421,12 @@ it('shows a larger received frame in Chinese and clears details on disconnect', 
   );
   const socket = Socket.all[0];
   const frame = {
-    sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'agentview-right' },
+    sample: {
+      source_time_ns: 1,
+      clock: 'simulation',
+      sequence: 0,
+      frame_id: 'agentview-right',
+    },
     width_px: 1280,
     height_px: 720,
     encoding: 'jpeg',
@@ -397,7 +484,12 @@ it('reconnects a closed stream for the same fenced run without reloading the pag
 
 it('clears received details when hidden or the running revision becomes stale', async () => {
   const frame = {
-    sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'front-1' },
+    sample: {
+      source_time_ns: 1,
+      clock: 'simulation',
+      sequence: 0,
+      frame_id: 'front-1',
+    },
     width_px: 640,
     height_px: 480,
     encoding: 'jpeg',
@@ -478,7 +570,12 @@ it('rejects a malformed repeated frame before retaining the image', async () => 
   );
   const socket = Socket.all[0];
   const frame = {
-    sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'front-1' },
+    sample: {
+      source_time_ns: 1,
+      clock: 'simulation',
+      sequence: 0,
+      frame_id: 'front-1',
+    },
     width_px: 1,
     height_px: 1,
     encoding: 'jpeg',
@@ -500,11 +597,19 @@ it('retains a completed single-frame subscription during a data-admitted degrade
         schema_version: '0.1.0',
         ok: true,
         error: null,
-        data: { run_id: 'run-1', revision, bindings: [{ ...binding, single_frame: true }] },
+        data: {
+          run_id: 'run-1',
+          revision,
+          bindings: [{ ...binding, single_frame: true }],
+        },
       }),
     })),
   );
-  const degraded: ProcessStatus = { ...status, state: 'degraded', data_admission_open: true };
+  const degraded: ProcessStatus = {
+    ...status,
+    state: 'degraded',
+    data_admission_open: true,
+  };
   await act(async () =>
     root.render(
       <GraphVision
@@ -519,7 +624,12 @@ it('retains a completed single-frame subscription during a data-admitted degrade
   );
   const socket = Socket.all[0];
   const frame = {
-    sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'front-1' },
+    sample: {
+      source_time_ns: 1,
+      clock: 'simulation',
+      sequence: 0,
+      frame_id: 'front-1',
+    },
     width_px: 640,
     height_px: 480,
     encoding: 'jpeg',
@@ -587,4 +697,51 @@ it('keeps logs live with no camera graph or while camera subscriptions are fence
   expect(container.querySelector('[role="log"]')?.getAttribute('data-visible')).toBe('true');
   expect(container.textContent).toContain('Waiting for the selected graph to run');
   expect(Socket.all).toHaveLength(0);
+});
+
+it('draws RGB8 on the canvas without a JPEG object URL', async () => {
+  const rendered = { width: 2, height: 1, data: new Uint8ClampedArray(8) };
+  const putImageData = vi.fn();
+  const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
+  getContext.mockReturnValue({
+    createImageData: () => rendered,
+    putImageData,
+  } as unknown as CanvasRenderingContext2D);
+  await act(async () => {
+    root.render(
+      <GraphVision
+        lang="en"
+        graph={graph}
+        status={status}
+        revision={revision}
+        visible
+        {...monitorProps}
+      />,
+    );
+  });
+  const ws = Socket.all[0];
+  expect(ws).toBeDefined();
+  await act(async () => {
+    ws.onmessage?.({
+      data: packet(
+        {
+          sample: {
+            source_time_ns: 42,
+            clock: 'simulation',
+            sequence: 1,
+            frame_id: 'rgb',
+          },
+          width_px: 2,
+          height_px: 1,
+          encoding: 'rgb8',
+          data: btoa('\x01\x02\x03\x04\x05\x06'),
+        },
+        1,
+      ),
+    });
+  });
+  expect(putImageData).toHaveBeenCalledWith(rendered, 0, 0);
+  expect([...rendered.data]).toEqual([1, 2, 3, 255, 4, 5, 6, 255]);
+  expect(container.querySelector('canvas')?.hidden).toBe(false);
+  expect(URL.createObjectURL).not.toHaveBeenCalled();
 });

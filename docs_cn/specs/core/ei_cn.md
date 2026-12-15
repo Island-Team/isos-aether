@@ -48,7 +48,7 @@
 [doc:design.isos.robot]: <isos/robot_cn.md>
 [doc:ei.first-use]: <../../start/ei_cn.md>
 [doc:node.ei-mission.decision]: <../node/ei/mission/decision_cn.md>
-[doc:nodes.ei.bridge.command]: <../node/ei/bridge/command_cn.md>
+[doc:nodes.ei.bridge.command]: <../node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../node/ei/cognition/context_cn.md>
 [doc:sdk.ei.authoring]: <ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <ei/library_cn.md>

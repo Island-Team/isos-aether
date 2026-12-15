@@ -4,7 +4,7 @@ import type { NodeTypeDefinition } from '@/services/isos/node-graph';
 
 const port = { name: 'move', data_type: 'motion', required: true };
 const definition: NodeTypeDefinition = {
-  id: 'ei.bridge.example.test@v0.2',
+  id: 'ei.cognition.example.test@v0.2',
   core: 'ei',
   layer: 'bridge',
   group: 'example',

@@ -16,15 +16,17 @@ export function planeIds(customPlanes: readonly GraphPlane[]): GraphPlane[] {
 
 export const GRAPH_GRID: [number, number] = [20, 20];
 
+export function isPassageId(id: string): boolean {
+  return id.startsWith('passage:');
+}
+
 export type NodePositions = Record<string, { x: number; y: number }>;
 export type NodeSizes = Record<string, { width: number; height: number }>;
 export type NodeMirrors = Record<string, boolean>;
 
 const forwardDemoPath = [
   'isos/ui/button/trigger',
-  'ei/bridge/input/trigger',
-  'ei/bridge/output/forwarder',
-  'eos/interface/ingress/trigger',
+  'ei/mission/input/trigger',
   'eos/skill/demo/joint_position',
   'eos/dispatcher/parts/control',
   'eos/hardware/mock/arm',
@@ -104,11 +106,19 @@ export function persistedGraphLayout(
   const assigned = Object.fromEntries(
     paths.filter((path) => planes[path]).map((path) => [path, planes[path]]),
   );
+  const passagePositions = Object.fromEntries(
+    Object.entries(positions).filter(
+      ([id]) => isPassageId(id) && planeIds(customPlanes).includes(id.split(':')[1]),
+    ),
+  );
   return {
     schema_version: '0.1.0',
     ...(Object.keys(assigned).length ? { planes: assigned } : {}),
     ...(customPlanes.length ? { custom_planes: customPlanes } : {}),
-    positions: Object.fromEntries(paths.map((path) => [path, displayed[path]])),
+    positions: {
+      ...Object.fromEntries(paths.map((path) => [path, displayed[path]])),
+      ...passagePositions,
+    },
     mirrors: Object.fromEntries(
       paths.filter((path) => mirrors[path] !== undefined).map((path) => [path, mirrors[path]]),
     ),

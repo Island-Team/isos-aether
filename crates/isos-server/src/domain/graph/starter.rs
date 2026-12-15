@@ -244,14 +244,14 @@ mod tests {
       })
     );
     assert_eq!(
-      nodes["ei/bridge/command/execute"]["inputs"],
+      nodes["ei/mission/command/execute"]["inputs"],
       json!({
-        "snapshot":{"node":"eos/primary/interface/egress/status","output":"snapshot"},
-        "result":{"node":"ei/bridge/command/parse","output":"decision"}
+        "snapshot":{"node":"eos/primary/pool/status/status","output":"snapshot"},
+        "result":{"node":"ei/cognition/model/llama","output":"decision"}
       })
     );
     assert_eq!(
-      nodes["eos/primary/interface/egress/model_image"]["resources"]["data"]["pool"],
+      nodes["eos/primary/pool/vision/model_image"]["resources"]["data"]["pool"],
       "agent_image_0"
     );
     assert_eq!(
@@ -281,16 +281,14 @@ mod tests {
       json!({"node":"ei/cognition/context/environment","output":"request"})
     );
     assert_eq!(
-      nodes["ei/bridge/command/execute"]["inputs"]["result"],
-      json!({"node":"ei/bridge/command/parse","output":"decision"})
+      nodes["ei/mission/command/execute"]["inputs"]["result"],
+      json!({"node":"ei/cognition/model/llama","output":"decision"})
     );
-    assert_eq!(
-      nodes["eos/primary/interface/ingress/command"]["inputs"]["command"]["node"],
-      "ei/bridge/command/execute"
-    );
+    assert!(!nodes.contains_key("eos/primary/interface/ingress/command"));
+    assert!(!nodes.contains_key("ei/cognition/model/parse"));
     assert_eq!(
       nodes["eos/primary/dispatcher/parts/control"]["inputs"]["request"],
-      json!({"node":"eos/primary/interface/ingress/command","output":"command"})
+      json!({"node":"ei/mission/command/execute","output":"command"})
     );
     for part in nodes["eos/primary/dispatcher/parts/control"]["settings"]["parts"]
       .as_array()
@@ -304,8 +302,8 @@ mod tests {
       );
     }
     assert_eq!(
-      nodes["eos/primary/interface/egress/camera_0"]["inputs"]["frame"]["node"],
-      "eos/primary/hardware/camera/free"
+      nodes["isos/ui/monitor/camera_0"]["inputs"]["frame"]["node"],
+      "eos/primary/pool/vision/spectator_0"
     );
     assert_eq!(
       nodes
@@ -314,6 +312,12 @@ mod tests {
         .count(),
       1
     );
+    assert_eq!(
+      nodes["eos/primary/hardware/camera/spectator_0_control"]["inputs"]["control"],
+      json!({"node":"isos/ui/monitor/camera_0","output":"control"})
+    );
+    assert!(nodes["eos/primary/hardware/camera/free"]["inputs"]["control"].is_null());
+    assert!(!nodes.contains_key("isos/ui/control/free_camera"));
     assert!(!paths.node_graph_path("robot-a").exists());
     assert_eq!(
       crate::domain::packages::collect_pins(
@@ -340,16 +344,8 @@ mod tests {
         "isos.ui.button.trigger@v0.2",
       ),
       (
-        "/cores/ei/layers/bridge/groups/input/nodes/trigger/node_type",
-        "ei.bridge.input.trigger@v0.2",
-      ),
-      (
-        "/cores/ei/layers/bridge/groups/output/nodes/forwarder/node_type",
-        "ei.bridge.output.forwarder@v0.2",
-      ),
-      (
-        "/eos_instances/primary/layers/interface/groups/ingress/nodes/trigger/node_type",
-        "eos.interface.ingress.trigger@v0.2",
+        "/cores/ei/layers/mission/groups/input/nodes/trigger/node_type",
+        "ei.mission.input.trigger@v0.2",
       ),
       (
         "/eos_instances/primary/layers/skill/groups/demo/nodes/joint_position/node_type",
@@ -395,7 +391,7 @@ mod tests {
       6
     );
     assert_eq!(
-      graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
+      graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
         ["node"],
       "isos/ui/button/trigger"
     );
@@ -458,17 +454,17 @@ mod tests {
       .unwrap()
       .remove("cognition");
     generic
-      .pointer_mut("/cores/ei/layers/bridge/groups")
+      .pointer_mut("/cores/ei/layers/mission/groups")
       .unwrap()
       .as_object_mut()
       .unwrap()
       .remove("command");
     generic
-      .pointer_mut("/cores/ei/layers")
+      .pointer_mut("/cores/ei/layers/mission/groups")
       .unwrap()
       .as_object_mut()
       .unwrap()
-      .remove("mission");
+      .remove("queue");
     generic["robot"] = expected["robot"].clone();
     assert_eq!(generic, expected);
     let count = saved["cores"]
@@ -488,7 +484,7 @@ mod tests {
           .flat_map(|layer| layer["groups"].as_object().unwrap().values())
           .map(|group| group["nodes"].as_object().unwrap().len())
           .sum::<usize>(),
-      14
+      12
     );
   }
 
@@ -498,7 +494,7 @@ mod tests {
       Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/graph/demo-only.nodes.json");
     let graph: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     let instances = super::super::graph_contract::instances(&graph);
-    assert_eq!(instances.len(), 9);
+    assert_eq!(instances.len(), 7);
     assert_eq!(
       instances
         .iter()
@@ -506,7 +502,7 @@ mod tests {
           .as_object()
           .map_or(0, |inputs| inputs.len()))
         .sum::<usize>(),
-      6
+      4
     );
     assert!(
       instances

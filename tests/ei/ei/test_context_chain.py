@@ -16,7 +16,7 @@ from ei.core.system.setup import _validate_ei_graph
 PART = "ei/cognition/context/part"
 COMPILER = "ei/cognition/context/compiler"
 INFER = "ei/cognition/model/infer"
-TRANSLATOR = "ei/bridge/command/translator"
+TRANSLATOR = "ei/mission/command/translator"
 
 
 @pytest.fixture
@@ -100,8 +100,8 @@ def graph(port, translator_first=False):
   settings.update(port=port, model="test-model")
   if translator_first:
     layers = {
-      "bridge": layers["bridge"],
-      **{key: value for key, value in layers.items() if key != "bridge"},
+      "mission": layers["mission"],
+      **{key: value for key, value in layers.items() if key != "mission"},
     }
   return {"version": "0.2.1", "cores": {"ei": {"layers": layers}}}
 

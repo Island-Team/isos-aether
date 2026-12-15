@@ -27,7 +27,6 @@ pub struct EosEdgeContract {
   pub transport: PortTransport,
   pub class: EosEdgeClass,
   pub priority: i64,
-  pub frequency_hz: Option<f64>,
 }
 
 fn pointer(node: &NodeProfile, input: &str, index: Option<usize>) -> String {
@@ -57,30 +56,14 @@ fn is_fixed_data(data_type: &str) -> bool {
 
 fn class_for(
   source: &NodeProfile,
-  output: &str,
+  _output: &str,
   target: &NodeProfile,
-  input: &str,
+  _input: &str,
   data_type: &str,
   class: Option<DataClass>,
 ) -> EosEdgeClass {
   if is_fixed_data(data_type) || class == Some(DataClass::Command) {
     return EosEdgeClass::FixedSafety;
-  }
-  if source.node_type == crate::camera_control::TYPE_ID
-    && output == "control"
-    && target.kind == NodeKind::Camera
-    && input == "control"
-    && data_type == "camera_control@v0.1"
-  {
-    return EosEdgeClass::EosLocal;
-  }
-  if source.kind == NodeKind::Camera
-    && output == "frame"
-    && target.node_type == "eos.interface.egress.standard_vision_flow@v0.2"
-    && input == "frame"
-    && data_type == "image_frame@v0.2"
-  {
-    return EosEdgeClass::EosLocal;
   }
   if source.node_type.starts_with("eos.")
     && target.node_type.starts_with("eos.")
@@ -105,11 +88,6 @@ fn validate_qos(source: &PortSource, class: EosEdgeClass, path: &str) -> Result<
         "{path}/priority: user priority is forbidden on a fixed or unrouted edge"
       )));
     }
-  }
-  if source.frequency_hz.is_some() {
-    return Err(ProfileError(format!(
-      "{path}/frequency_hz: authored edge frequency is forbidden; use destination input desired_rate_hz.max"
-    )));
   }
   Ok(())
 }
@@ -160,6 +138,14 @@ pub(crate) fn validate(
         })?;
       for (index, source) in sources.values().iter().enumerate() {
         let path = pointer(target, input_name, sources.is_many().then_some(index));
+        if target.node_type == eos_builtin_nodes::dispatcher::parts::control_remote::TYPE_ID
+          && input_name == "request"
+          && (!source.node.starts_with("ei/mission/command/") || source.output != "command")
+        {
+          return Err(ProfileError(format!(
+            "{path}: direct Dispatcher requests require an EI command output"
+          )));
+        }
         if profile.node(&source.node).is_none()
           && input.data_class == Some(DataClass::Command)
           && input.delivery_mode != DeliveryMode::Declaration
@@ -235,11 +221,10 @@ pub(crate) fn validate(
             )));
           }
           if target_type.layer == "dispatcher"
-            && (producer_type.core != "eos"
-              || !matches!(producer_type.layer.as_str(), "interface" | "skill"))
+            && (producer_type.core != "eos" || producer_type.layer != "skill")
           {
             return Err(ProfileError(format!(
-              "{path}: Dispatcher commands require an EOS interface or skill source"
+              "{path}: Dispatcher commands require an EOS skill source"
             )));
           }
         }
@@ -291,7 +276,6 @@ pub(crate) fn validate(
           transport: input_transport,
           class,
           priority: source.priority.unwrap_or(0),
-          frequency_hz: sources.desired_rate_hz().and_then(|rate| rate.max),
         });
       }
     }

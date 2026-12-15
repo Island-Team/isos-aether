@@ -59,7 +59,7 @@ Each record has a UTC RFC 3339 timestamp, lowercase level, source, and message. 
 
 Graph contract · [Runtime foundation][doc:design.eos.runtime.eos-runtime-foundation]
 
-**Delivery.** A graph edge names one producer output and one consumer input. IsOS owns `priority` and the derived `frequency_hz` in saved bytes; EOS owns delivery after both endpoints are admitted. IsOS derives the edge cap from the destination instance input `desired_rate_hz.max`. The registered source output `frequency_hz` declares its expected production frequency and does not itself cap delivery. The [hardware interface][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] owns the target status fields and bounds.
+**Delivery.** A graph edge names one producer output and one consumer input. IsOS owns saved edge priority. EOS owns delivery after both endpoints are admitted. The [hardware interface][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] owns the target status fields and bounds.
 
 <a id="scheduling-delivery-algorithm"></a><a id="delivery-algorithm"></a>
 
@@ -75,7 +75,7 @@ A gate consumer prepares a frame without changing its visible slot. Under the sa
 
 <a id="scheduling-visionservice-integration-seam"></a><a id="visionservice-integration-seam"></a>
 
-**VisionService integration seam.** The former `VisionService` capture host has been removed. Concrete image validation belongs to `crates/eos-builtin-nodes/interface/egress/standard_vision_flow.rs`; native source callbacks and media delivery belong to the System owner. See [Vision transfer][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02] and the [pool runtime][doc:design.eos.pools] for current supported delivery and Stop boundaries. The scheduling invariants above do not qualify the removed capture host.
+**VisionService integration seam.** The former `VisionService` capture host has been removed. Concrete image validation belongs to `crates/eos-builtin-nodes/hardware/camera_frame.rs`; native source callbacks and media delivery belong to the System owner. See [Vision transfer][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02] and the [pool runtime][doc:design.eos.pools] for current supported delivery and Stop boundaries. The scheduling invariants above do not qualify the removed capture host.
 
 <a id="scheduling-diagnostics-and-acceptance"></a><a id="diagnostics-and-acceptance"></a>
 

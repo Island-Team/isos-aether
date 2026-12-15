@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "2e6a15bdde61998b541e554b05fb422c0aad046eb5f75e345266e11b1b3bcb23",
+  "catalog_sha256": "1db0dd97756919a97c78369939d637a9b3ca6413cff67a686aa407bc3cc4330a",
   "artifacts": [
     {
       "path": "foundation/fixtures/conformance.json",
@@ -15,7 +15,7 @@
     {
       "path": "foundation/fixtures/publication-router-v1.fixture.json",
       "catalog": "shared-wire-fixtures",
-      "sha256": "fe956c67f4b8316309bae6901a0cc5cc56f710592f31f6abace373bf48e48271"
+      "sha256": "b8cf55463a6ce01a31fe2a08c1037dbb0c9f1b8b92fdd61b78bdd26761749199"
     },
     {
       "path": "foundation/isos_foundation.h",
@@ -723,6 +723,11 @@
       "sha256": "c28e7c0f47ce2c245a9f4cf245d54e104bfef0d23b0c4a7c05c7a7c3aa7ff090"
     },
     {
+      "path": "isos/client/isos.v0.1.10.ts",
+      "catalog": "isos-client-models",
+      "sha256": "0acd520023a46524c73b78e7e2142944063384825bb723fff57ac95ad9b0eeed"
+    },
+    {
       "path": "isos/client/isos.v0.1.6.ts",
       "catalog": "isos-client-models",
       "sha256": "a04351a7851eef6160478b0b430d28501a9aa8b52ff85fc37b0f3697a5f24b00"
@@ -765,7 +770,7 @@
     {
       "path": "isos/client/web-ui-layout.v0.1.0.ts",
       "catalog": "isos-client-models",
-      "sha256": "e5ce78735274e98bcb7fc6e28dd86851bf4434ab82ee38a19c060f48685fc6bf"
+      "sha256": "f26cb66f9ef3da51fa8c17c1817907d88ce2da01e5a70831323df6c1e922bacc"
     },
     {
       "path": "node/isos_node.h",
@@ -1291,6 +1296,11 @@
       "path": "schemas/eos.manifest.json",
       "catalog": "eos-schema-manifest",
       "sha256": "b7ffe30b9a9f982601b38b31f1fc58fefd0b2508d535d29a9e6a37117983c54c"
+    },
+    {
+      "path": "schemas/isos/client-models.v0.1.10.json",
+      "catalog": "isos-client-schema",
+      "sha256": "fefc682128553cb87fde262f3c6a2d200874a3a73232676611db8610150b1dfe"
     },
     {
       "path": "schemas/isos/client-models.v0.1.6.json",
@@ -2528,6 +2538,13 @@
       "locations": [
         "schemas/north-http.openapi.json#/components/schemas/EOS_world_world_v1",
         "schemas/world/world.v1.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/isos/client-models.v0.1.10.json",
+      "sha256": "fefc682128553cb87fde262f3c6a2d200874a3a73232676611db8610150b1dfe",
+      "locations": [
+        "schemas/isos/client-models.v0.1.10.json#"
       ]
     },
     {

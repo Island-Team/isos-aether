@@ -135,7 +135,7 @@
 [doc:design.ei.cognition.context]: <../../../core/ei/context_cn.md>
 [doc:node.ei-cognition]: <../cognition_cn.md>
 [doc:node.isos-ui.text]: <../../isos/ui/text_cn.md>
-[doc:nodes.ei.bridge.command]: <../bridge/command_cn.md>
+[doc:nodes.ei.bridge.command]: <../mission/command_cn.md>
 [doc:nodes.ei.cognition.context:en]: <../../../../../docs/specs/node/ei/cognition/context.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>

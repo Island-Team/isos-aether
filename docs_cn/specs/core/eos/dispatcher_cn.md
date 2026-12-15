@@ -61,7 +61,7 @@ EOS owner 与机械臂工作进程追加到[共享启动日志布局][doc:design
 
 图契约 · [运行时基础][doc:design.eos.runtime.eos-runtime-foundation]
 
-**传递。** 图连线指定一个生产者输出及消费者输入。IsOS 拥有已保存的 `priority` 和推导得到的 `frequency_hz`；两个端点准入后，EOS 拥有传递。IsOS 从目标实例输入的 `desired_rate_hz.max` 推导连线上限。已注册来源输出的 `frequency_hz` 声明预期生产频率，本身不限制交付。[硬件接口][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]定义目标状态字段及界限。
+**传递。** 图连线指定一个生产者输出和一个消费者输入。IsOS 管理已保存的连线优先级。两个端点准入后，由 EOS 管理传递。[硬件接口][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]定义目标状态字段及边界。
 
 <a id="scheduling-传递算法"></a><a id="传递算法"></a>
 
@@ -77,7 +77,7 @@ Gate 消费者先在不修改可见帧槽的情况下准备帧。最终期限与
 
 <a id="scheduling-visionservice-集成位置"></a><a id="visionservice-集成位置"></a>
 
-**VisionService 集成位置。** 旧 `VisionService` 采集宿主已移除。具体图像验证属于 `crates/eos-builtin-nodes/interface/egress/standard_vision_flow.rs`；原生来源回调与媒体传递属于 System 所有者。当前支持的传递与 Stop 边界见[视觉传输][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]及[池运行时][doc:design.eos.pools]。上述调度不变量不代表已移除采集宿主仍通过资格验证。
+**VisionService 集成位置。** 旧 `VisionService` 采集宿主已移除。具体图像验证属于 `crates/eos-builtin-nodes/hardware/camera_frame.rs`；原生来源回调与媒体传递属于 System 所有者。当前支持的传递与 Stop 边界见[视觉传输][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]及[池运行时][doc:design.eos.pools]。上述调度不变量不代表已移除采集宿主仍通过资格验证。
 
 <a id="scheduling-诊断与验收"></a><a id="诊断与验收"></a>
 

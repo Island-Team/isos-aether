@@ -122,16 +122,22 @@ impl NodeDiagnostics {
   }
 
   pub(super) fn record(&self, level: &str, code: &str, message: &str, port: Option<&str>) {
+    let mut fields = json!({});
+    if let Some(port) = port {
+      fields["port"] = json!(port);
+    }
+    self.record_fields(level, code, message, fields);
+  }
+
+  pub(super) fn record_fields(&self, level: &str, code: &str, message: &str, mut fields: Value) {
     let Some(queue) = queue() else {
       return;
     };
     let Ok(timestamp) = island_foundation::time::utc_timestamp() else {
       return;
     };
-    let mut fields = json!({"eos_instance":self.instance,"revision":self.revision});
-    if let Some(port) = port {
-      fields["port"] = json!(port);
-    }
+    fields["eos_instance"] = json!(self.instance);
+    fields["revision"] = json!(self.revision);
     let record = json!({
       "timestamp": timestamp,
       "core": "eos",

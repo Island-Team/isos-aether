@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { NodeGraph, ValidatedEdge } from '@/services/isos/node-graph';
-import {
-  edgeSource,
-  parseFrequency,
-  parsePriority,
-  updateEdgeQos,
-  validatedSource,
-} from '@/components/isos/graph/edge-editing';
-import { inputSources, updateDesiredRate } from '@/components/isos/graph/node-graph-edits';
+import type { NodeGraph } from '@/services/isos/node-graph';
+import { edgeSource, parsePriority, updateEdgeQos } from '@/components/isos/graph/edge-editing';
 
 const target = 'isos/ui/monitor/front';
 const graph: NodeGraph = {
@@ -28,8 +21,16 @@ const graph: NodeGraph = {
                   node_type: 'isos.ui.monitor.camera@v0.2',
                   inputs: {
                     frame: [
-                      { node: 'isos/eos_hardware/camera/a', output: 'frame', extension: 'a' },
-                      { node: 'isos/eos_hardware/camera/b', output: 'frame', extension: 'b' },
+                      {
+                        node: 'isos/eos_hardware/camera/a',
+                        output: 'frame',
+                        extension: 'a',
+                      },
+                      {
+                        node: 'isos/eos_hardware/camera/b',
+                        output: 'frame',
+                        extension: 'b',
+                      },
                     ],
                     single: {
                       node: 'isos/eos_hardware/camera/a',
@@ -46,32 +47,7 @@ const graph: NodeGraph = {
     },
   },
 };
-const admitted: ValidatedEdge[] = [0, 1].map((index) => ({
-  path: '/nodes/isos~1ui~1monitor~1front/inputs/frame',
-  source: `isos/eos_hardware/camera/${index}`,
-  output: 'frame',
-  target,
-  input: 'frame',
-  route_class: 'eos_local',
-  fixed: false,
-  routed: true,
-  qos_eligible: true,
-  priority: 0,
-  data_type: 'camera_frame',
-  transport: 'in_process',
-}));
-
 describe('selected edge QoS', () => {
-  it('matches the exact ports when several admitted sources share a path', () => {
-    const source = { node: admitted[1].source, output: 'frame' };
-    const sameNodeOtherPort = { ...admitted[1], output: 'other' };
-    const otherInput = { ...admitted[1], input: 'other' };
-    expect(
-      validatedSource([otherInput, sameNodeOtherPort, ...admitted], target, 'frame', source),
-    ).toBe(admitted[1]);
-    expect(validatedSource(admitted, target, 'single', source)).toBeUndefined();
-    expect(validatedSource(admitted, 'isos/ui/monitor/rear', 'frame', source)).toBeUndefined();
-  });
   it('edits one source and preserves siblings, unknown fields, and omitted optional values', () => {
     const next = updateEdgeQos(graph, target, 'frame', 1, { priority: -20 });
     expect(edgeSource(next, target, 'frame', 1)?.source).toMatchObject({
@@ -90,25 +66,8 @@ describe('selected edge QoS', () => {
       ),
     ).toBe(false);
   });
-  it('validates nice bounds and optional finite positive cap', () => {
-    expect([-20, 0, 19].map((value) => parsePriority(String(value)))).toEqual([-20, 0, 19]);
-    for (const value of ['-21', '20', '1.5', '', 'Infinity'])
-      expect(parsePriority(value)).toBeNull();
-    expect(parseFrequency('')).toBeUndefined();
-    expect(parseFrequency('0.01')).toBe(0.01);
-    for (const value of ['0', '-1', 'Infinity', 'NaN']) expect(parseFrequency(value)).toBeNull();
-  });
-  it('wraps an input with a port range while preserving its sources and priority edits', () => {
-    const ranged = updateDesiredRate(graph, target, 'frame', { min: 2, max: 24 });
-    const binding = ranged.cores.isos.layers.ui.groups.monitor.nodes.front.inputs?.frame;
-    expect(binding).toMatchObject({ desired_rate_hz: { min: 2, max: 24 } });
-    expect(binding && inputSources(binding)).toEqual(
-      inputSources(graph.cores.isos.layers.ui.groups.monitor.nodes.front.inputs!.frame),
-    );
-    const prioritized = updateEdgeQos(ranged, target, 'frame', 1, { priority: 5 });
-    expect(prioritized.cores.isos.layers.ui.groups.monitor.nodes.front.inputs?.frame).toMatchObject(
-      { desired_rate_hz: { min: 2, max: 24 } },
-    );
-    expect(edgeSource(prioritized, target, 'frame', 1)?.source.priority).toBe(5);
+  it('preserves authored numbers and rejects malformed input', () => {
+    expect([-21, 0, 20].map((value) => parsePriority(String(value)))).toEqual([-21, 0, 20]);
+    for (const value of ['1.5', '', 'Infinity']) expect(parsePriority(value)).toBeNull();
   });
 });

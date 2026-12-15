@@ -2,7 +2,7 @@ use super::{ConfigCommand, LibraryCommand, ServiceCommand, package};
 use crate::{
   app::config,
   runtime::owners::core_setup,
-  domain::graph::{graph_apply, graph_contract, starter},
+  domain::graph::{graph_contract, starter},
   runtime::logs as log_store,
   domain::services,
   runtime::manager::{manager_session_id, next_correlation_id, service_call},
@@ -32,24 +32,6 @@ pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigComma
         }
         println!("editable graph: {}", default.display());
       }
-    }
-    ConfigCommand::Validate { file } => {
-      let prepared = graph_apply::validate_source_file(paths, name, &file)?;
-      println!("valid node graph");
-      for warning in prepared.warnings {
-        println!(
-          "warning: {}: {}: {}",
-          warning.path, warning.code, warning.message
-        );
-      }
-    }
-    ConfigCommand::Apply { file, revision } => {
-      let pool_name = graph_apply::pool_name_for_file(paths, &file)?;
-      let revision = revision
-        .as_deref()
-        .context("graph Apply requires --revision")?;
-      super::graph::apply_revision(paths, name, &pool_name, revision)?;
-      println!("applied node graph");
     }
     ConfigCommand::Show => {
       println!("{}", fs::read_to_string(paths.node_graph_path(name))?);

@@ -217,22 +217,11 @@
       },
       "references": []
     },
-    "eos/primary/interface/egress/camera_0": {
-      "description": "",
-      "inputs": {
-        "frame": {
-          "node": "eos/primary/hardware/camera/front",
-          "output": "frame"
-        }
-      },
-      "label": "Camera transfer",
-      "node_type": "eos.interface.egress.standard_vision_flow@v0.2"
-    },
     "isos/ui/monitor/camera_0": {
       "description": "",
       "inputs": {
         "frame": {
-          "node": "eos/primary/interface/egress/camera_0",
+          "node": "eos/primary/hardware/camera/front",
           "output": "frame"
         }
       },
@@ -247,9 +236,9 @@
       "island/mujoco-sim": "source"
     }
   },
-  "version": "0.2.2",
   "robot": {
     "id": "default",
     "name": "Native MuJoCo pose demo"
-  }
+  },
+  "version": "0.2.2"
 }

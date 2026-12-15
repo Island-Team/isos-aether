@@ -6,11 +6,11 @@ const updateNodeInternals = vi.fn();
 vi.mock('reactflow', async (importOriginal) => ({
   ...(await importOriginal<typeof import('reactflow')>()),
   Handle: ({ type, position, id, ...props }: { type: string; position: string; id: string }) => (
-    <span data-testid="handle" data-id={id} data-type={type} data-position={position} {...props} />
+    <span data-testid="port" data-id={id} data-type={type} data-position={position} {...props} />
   ),
   useUpdateNodeInternals: () => updateNodeInternals,
 }));
-it('recalculates connected handle anchors when the node is mirrored', async () => {
+it('recalculates connected port anchors when the node is mirrored', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
@@ -18,14 +18,26 @@ it('recalculates connected handle anchors when the node is mirrored', async () =
   const root = createRoot(container);
   const entry = {
     path: 'isos/interface/egress/monitor',
-    node: { id: 'monitor', node_type: 'isos.interface.egress@v0.2', label: 'Monitor' },
+    node: {
+      id: 'monitor',
+      node_type: 'isos.interface.egress@v0.2',
+      label: 'Monitor',
+    },
     definition: {
       core: 'isos',
       layer: 'interface',
       group: 'egress',
       kind: 'software',
-      inputs: [{ name: 'observation', data_type: 'arm_monitor_state@v0.2', required: true }],
-      outputs: [{ name: 'observation', data_type: 'arm_monitor_state@v0.2' }],
+      inputs: [
+        {
+          name: 'observation',
+          data_type: 'arm_monitor_state@v0.2',
+          required: true,
+        },
+      ],
+      outputs: [
+        { name: 'observation', data_type: 'arm_monitor_state@v0.2', transport: 'unix_socket' },
+      ],
     },
   };
   const props = {
@@ -36,9 +48,9 @@ it('recalculates connected handle anchors when the node is mirrored', async () =
   } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
   expect(
-    [...container.querySelectorAll('[data-testid="handle"]')].map((handle) => [
-      handle.getAttribute('data-type'),
-      handle.getAttribute('data-position'),
+    [...container.querySelectorAll('[data-testid="port"]')].map((port) => [
+      port.getAttribute('data-type'),
+      port.getAttribute('data-position'),
     ]),
   ).toEqual([
     ['target', 'left'],
@@ -46,12 +58,12 @@ it('recalculates connected handle anchors when the node is mirrored', async () =
   ]);
   expect(
     container
-      .querySelector('[data-shape="notch"] [data-id="in:observation"]')
+      .querySelector('[data-carrier-shape="round"] [data-id="in:observation"]')
       ?.getAttribute('aria-label'),
   ).toContain('Sub');
   expect(
     container
-      .querySelector('[data-shape="tab"] [data-id="out:observation"]')
+      .querySelector('[data-carrier-shape="square"] [data-id="out:observation"]')
       ?.getAttribute('aria-label'),
   ).toContain('Pub');
   updateNodeInternals.mockClear();
@@ -59,9 +71,9 @@ it('recalculates connected handle anchors when the node is mirrored', async () =
     root.render(<FlowNode {...props} data={{ ...props.data, mirrored: true }} />),
   );
   expect(
-    [...container.querySelectorAll('[data-testid="handle"]')].map((handle) => [
-      handle.getAttribute('data-type'),
-      handle.getAttribute('data-position'),
+    [...container.querySelectorAll('[data-testid="port"]')].map((port) => [
+      port.getAttribute('data-type'),
+      port.getAttribute('data-position'),
     ]),
   ).toEqual([
     ['target', 'right'],
@@ -72,7 +84,7 @@ it('recalculates connected handle anchors when the node is mirrored', async () =
   container.remove();
   vi.unstubAllGlobals();
 });
-it('opens node details by focus and hover without card action buttons covering handles', async () => {
+it('opens node details by focus and hover without card action buttons covering ports', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
@@ -129,7 +141,9 @@ it('opens node details by focus and hover without card action buttons covering h
           media_type: 'application/json',
           codec: 'json_v1',
           max_payload_bytes: 1024,
-          schema: { properties: { x_m_s: { type: 'number', 'x-unit': 'm/s' } } },
+          schema: {
+            properties: { x_m_s: { type: 'number', 'x-unit': 'm/s' } },
+          },
         },
       ],
     },
@@ -157,7 +171,7 @@ it('opens node details by focus and hover without card action buttons covering h
   );
   expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('json_v1');
   expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('x_m_s');
-  expect(container.querySelector('[data-testid="handle"]')).not.toBeNull();
+  expect(container.querySelector('[data-testid="port"]')).not.toBeNull();
   expect(container.querySelector('.node-graph-card__details')).toBeNull();
   await act(async () => {
     (document.body.querySelector('.node-graph-info-card button') as HTMLButtonElement).click();
@@ -170,7 +184,13 @@ it('opens node details by focus and hover without card action buttons covering h
   });
   expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
   await act(async () =>
-    node.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: 790, clientY: 590 })),
+    node.dispatchEvent(
+      new MouseEvent('mouseover', {
+        bubbles: true,
+        clientX: 790,
+        clientY: 590,
+      }),
+    ),
   );
   expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
   await act(async () => {
@@ -225,29 +245,44 @@ it('labels a health-only node without creating graph ports', async () => {
         {...({
           id: entry.path,
           type: 'profile',
-          data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+          data: {
+            entry,
+            error: false,
+            mirrored: false,
+            lang: 'en',
+            dataTypes: [],
+          },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
       />,
     ),
   );
   expect(container.textContent).toContain('No graph ports · owner health');
-  expect(container.querySelector('[data-testid="handle"]')).toBeNull();
+  expect(container.querySelector('[data-testid="port"]')).toBeNull();
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
 });
 
-it('renders one integrated handle per endpoint and keeps independent response wires', async () => {
+it('renders one integrated port anchor per endpoint and keeps independent response wires', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/graph/FlowNode');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  const port = (name: string) => ({ name, data_type: 'data@v1', required: false });
+  const port = (name: string, transport = 'in_process') => ({
+    name,
+    data_type: 'data@v1',
+    required: false,
+    transport,
+  });
   const entry = {
     path: 'eos/process/vision/transform',
-    node: { id: 'transform', node_type: 'eos.process.vision.transform@v0.2', label: 'Vision' },
+    node: {
+      id: 'transform',
+      node_type: 'eos.process.vision.transform@v0.2',
+      label: 'Vision',
+    },
     definition: {
       id: 'eos.process.vision.transform@v0.2',
       core: 'eos',
@@ -255,11 +290,22 @@ it('renders one integrated handle per endpoint and keeps independent response wi
       group: 'vision',
       kind: 'software',
       lifecycle: 'internal',
-      inputs: [port('request'), port('goal'), port('stop')],
-      outputs: [port('reply'), port('result'), port('progress'), port('stopped')],
+      inputs: [port('request', 'unix_socket'), port('goal'), port('stop', 'none')],
+      outputs: [
+        port('reply', 'unix_socket'),
+        port('result'),
+        port('progress', 'unix_socket'),
+        port('stopped'),
+      ],
       endpoints: [
         { name: 'read', role: 'service', input: 'request', output: 'reply' },
-        { name: 'run', role: 'action', input: 'goal', output: 'result', feedback: 'progress' },
+        {
+          name: 'run',
+          role: 'action',
+          input: 'goal',
+          output: 'result',
+          feedback: 'progress',
+        },
         { name: 'halt', role: 'action', input: 'stop', output: 'stopped' },
       ],
     },
@@ -276,8 +322,11 @@ it('renders one integrated handle per endpoint and keeps independent response wi
   const service = card.querySelector('[aria-label="Service read"]')!;
   expect(service.querySelector('[data-shape="notch"] [data-id="in:request"]')).not.toBeNull();
   expect(service.querySelector('[data-id="in:request"] [data-lobes="2"]')).not.toBeNull();
+  expect(service.querySelectorAll('svg rect')).toHaveLength(2);
   expect(service.querySelector('.graph-port__response')?.textContent).toBe('Reply reply · data@v1');
   const action = card.querySelector('[aria-label="Action run"]')!;
+  expect(action.querySelectorAll('svg rect')).toHaveLength(1);
+  expect(action.querySelectorAll('svg circle')).toHaveLength(1);
   expect(action.querySelectorAll('[data-shape="notch"]')).toHaveLength(1);
   expect(action.querySelector('[data-id="in:goal"] [data-lobes="3"]')).not.toBeNull();
   expect(action.querySelector('[data-id="in:goal"]')?.getAttribute('aria-label')).toContain(
@@ -287,9 +336,10 @@ it('renders one integrated handle per endpoint and keeps independent response wi
     [...action.querySelectorAll('.graph-port__response')].map((item) => item.textContent),
   ).toEqual(['Result result · data@v1', 'Feedback progress · data@v1']);
   const halt = card.querySelector('[aria-label="Action halt"]')!;
+  expect(halt.querySelector('[data-carrier-shape="diamond"]')).not.toBeNull();
   expect(halt.querySelector('[data-id="in:stop"] [data-lobes="3"]')).not.toBeNull();
   expect(halt.textContent).not.toContain('Feedback');
-  expect(card.querySelectorAll('[data-testid="handle"]')).toHaveLength(3);
+  expect(card.querySelectorAll('[data-testid="port"]')).toHaveLength(3);
   expect(card.querySelector('[data-shape="tab"]')).toBeNull();
   await act(async () =>
     root.render(
@@ -310,12 +360,12 @@ it('renders one integrated handle per endpoint and keeps independent response wi
       .querySelector('[aria-label="服务 read"] [data-id="in:request"]')
       ?.getAttribute('data-position'),
   ).toBe('right');
-  expect(card.querySelectorAll('[data-testid="handle"]')).toHaveLength(5);
+  expect(card.querySelectorAll('[data-testid="port"]')).toHaveLength(5);
   expect(card.querySelector('[data-id="out:reply"]')?.getAttribute('data-position')).toBe('left');
   expect(card.querySelectorAll('[data-id="out:progress"]')).toHaveLength(1);
   expect(card.querySelector('[data-id="out:result"]')).toBeNull();
   await act(async () => root.render(<FlowNode {...props} />));
-  expect(card.querySelectorAll('[data-testid="handle"]')).toHaveLength(3);
+  expect(card.querySelectorAll('[data-testid="port"]')).toHaveLength(3);
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
@@ -324,7 +374,6 @@ it('renders one integrated handle per endpoint and keeps independent response wi
 it('shows selected catalog endpoint contracts and distinguishes graph debug opt-in', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/graph/FlowNode');
-  const { combineNodeTypeCatalogs } = await import('@/services/isos/node-graph');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -338,7 +387,13 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
     lifecycle: 'adapter' as const,
     capabilities: [],
     settings: [],
-    inputs: [{ name: 'command', data_type: 'normalized_axes_command@v0.2', required: true }],
+    inputs: [
+      {
+        name: 'command',
+        data_type: 'normalized_axes_command@v0.2',
+        required: true,
+      },
+    ],
     outputs: [
       {
         name: 'receipt',
@@ -353,7 +408,12 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   const selected = {
     ...base,
     endpoints: [
-      { name: 'command', role: 'service' as const, input: 'command', output: 'receipt' },
+      {
+        name: 'command',
+        role: 'service' as const,
+        input: 'command',
+        output: 'receipt',
+      },
       {
         name: 'goal',
         role: 'action' as const,
@@ -363,7 +423,6 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
       },
     ],
   };
-  const catalog = combineNodeTypeCatalogs({ types: [selected] }, { types: [base] });
   const entry = {
     path: 'eos/primary/hardware/base/mobile-base',
     node: {
@@ -374,7 +433,7 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
       package: selected.package,
       debug_endpoints: ['command'],
     },
-    definition: catalog.types[0],
+    definition: selected,
   };
   const props = {
     id: entry.path,
@@ -391,7 +450,7 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   expect(card.querySelector('[data-id="in:command"]')?.getAttribute('aria-label')).toContain(
     'Goal / Request',
   );
-  expect(card.querySelectorAll('[data-testid="handle"]')).toHaveLength(1);
+  expect(card.querySelectorAll('[data-testid="port"]')).toHaveLength(1);
   expect(card.querySelector('[data-id="in:command"] [data-lobes="3"]')).not.toBeNull();
   expect(card.querySelector('.graph-port__response')?.textContent).toBe(
     'Result / Reply receipt · command_receipt@v0.2',
@@ -442,7 +501,13 @@ it('shows graph placement and a catalog error when a definition is unavailable',
         {...({
           id: entry.path,
           type: 'profile',
-          data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+          data: {
+            entry,
+            error: false,
+            mirrored: false,
+            lang: 'en',
+            dataTypes: [],
+          },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
       />,
@@ -451,7 +516,7 @@ it('shows graph placement and a catalog error when a definition is unavailable',
   expect(container.textContent).toContain('ei > cognition > context > health@v0.2');
   expect(container.textContent).toContain(entry.node.id);
   expect(container.textContent).toContain('Definition unavailable, ports cannot be shown');
-  expect(container.querySelector('[data-testid="handle"]')).toBeNull();
+  expect(container.querySelector('[data-testid="port"]')).toBeNull();
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
@@ -482,7 +547,11 @@ it('keeps the runtime Activate action while removing Info and Configure card but
       settings: [],
       inputs: [],
       outputs: [],
-      implementation: { kind: 'built_in', interface: 'isos.ui.node.v1', version: '1' },
+      implementation: {
+        kind: 'built_in',
+        interface: 'isos.ui.node.v1',
+        version: '1',
+      },
       extensions: [
         {
           id: 'isos.ui.component',
@@ -500,7 +569,13 @@ it('keeps the runtime Activate action while removing Info and Configure card but
         {...({
           id: entry.path,
           type: 'profile',
-          data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+          data: {
+            entry,
+            error: false,
+            mirrored: false,
+            lang: 'en',
+            dataTypes: [],
+          },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
       />,
@@ -523,7 +598,13 @@ it('keeps the runtime Activate action while removing Info and Configure card but
         {...({
           id: entry.path,
           type: 'profile',
-          data: { entry: untrusted, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+          data: {
+            entry: untrusted,
+            error: false,
+            mirrored: false,
+            lang: 'en',
+            dataTypes: [],
+          },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
       />,
@@ -540,7 +621,10 @@ it('keeps the runtime Activate action while removing Info and Configure card but
       id: textType,
       group: 'text',
       extensions: [
-        { ...entry.definition.extensions[0], config: { component: 'text_speak', event: 'submit' } },
+        {
+          ...entry.definition.extensions[0],
+          config: { component: 'text_speak', event: 'submit' },
+        },
       ],
     },
   };
@@ -550,7 +634,13 @@ it('keeps the runtime Activate action while removing Info and Configure card but
         {...({
           id: text.path,
           type: 'profile',
-          data: { entry: text, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+          data: {
+            entry: text,
+            error: false,
+            mirrored: false,
+            lang: 'en',
+            dataTypes: [],
+          },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
       />,

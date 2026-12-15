@@ -13,9 +13,7 @@ import {
 const graph = (id: string): NodeGraph => ({ version: '0.2.2', robot: { id, name: id }, cores: {} });
 const forwardDemoPaths = [
   'isos/ui/button/trigger',
-  'ei/bridge/input/trigger',
-  'ei/bridge/output/forwarder',
-  'eos/primary/interface/ingress/trigger',
+  'ei/mission/input/trigger',
   'eos/primary/skill/demo/joint_position',
   'eos/primary/dispatcher/parts/control',
   'eos/primary/hardware/mock/arm',
@@ -55,7 +53,7 @@ describe('graph canvas state', () => {
   it('places the robot-bound demo chain even with an additional camera node', () => {
     const paths = [...forwardDemoPaths, ...statusDemoPaths];
     const layout = demoNodePositions([...paths, 'eos/primary/hardware/camera/front']);
-    expect(layout['eos/primary/dispatcher/parts/control']).toEqual({ x: 1750, y: 90 });
+    expect(layout['eos/primary/dispatcher/parts/control']).toEqual({ x: 1070, y: 90 });
     expect(layout['eos/primary/hardware/camera/front']).toBeUndefined();
   });
 
@@ -85,7 +83,7 @@ describe('graph canvas state', () => {
   it('lays out command nodes and the independent status pool', () => {
     const layout = demoNodePositions([...forwardDemoPaths, ...statusDemoPaths]);
     expect(layout[forwardDemoPaths[0]]).toEqual({ x: 50, y: 90 });
-    expect(layout[forwardDemoPaths[6]]).toEqual({ x: 2090, y: 90 });
+    expect(layout[forwardDemoPaths[4]]).toEqual({ x: 1410, y: 90 });
     expect(layout[statusDemoPaths[0]]).toEqual({ x: 1750, y: 490 });
     expect(layout[statusDemoPaths[1]]).toEqual({ x: 2090, y: 490 });
     expect(demoNodePositions([...forwardDemoPaths, statusDemoPaths[0]])).toEqual({});
@@ -156,7 +154,7 @@ it('persists displayed positions and mirrors only for nodes in the saved graph',
     { [path]: true, removed: false },
   );
   expect(layout.positions[path]).toEqual({ x: -25, y: 85 });
-  expect(layout.positions[forwardDemoPaths[6]]).toEqual({ x: 2090, y: 90 });
+  expect(layout.positions[forwardDemoPaths[4]]).toEqual({ x: 1410, y: 90 });
   expect(layout.positions.removed).toBeUndefined();
   expect(layout.mirrors).toEqual({ [path]: true });
 });
@@ -164,12 +162,11 @@ it('persists displayed positions and mirrors only for nodes in the saved graph',
 it('reads geometry from the graph layout document', () => {
   const layout = {
     schema_version: '0.1.0' as const,
-    positions: { node: { x: 40, y: 80 } },
+    positions: { node: { x: 40, y: 80 }, 'passage:pool:sample': { x: -40, y: 20 } },
     mirrors: { node: true },
   };
   expect(restoredGraphLayout({ revision: 'saved', layout })).toEqual({
     positions: layout.positions,
     mirrors: layout.mirrors,
   });
-  expect(restoredGraphLayout({ revision: '', layout }).positions).toEqual(layout.positions);
 });

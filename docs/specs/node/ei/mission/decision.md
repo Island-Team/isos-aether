@@ -84,7 +84,7 @@ Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker
 
 <!-- doc-links:start -->
 [doc:node.ei-mission.decision:zh]: <../../../../../docs_cn/specs/node/ei/mission/decision_cn.md>
-[doc:nodes.ei.bridge.command]: <../bridge/command.md>
+[doc:nodes.ei.bridge.command]: <command.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context.md>
 [doc:nodes.ei.mission]: <../mission.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

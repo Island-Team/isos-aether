@@ -29,7 +29,11 @@ const part: NodeTypeDefinition = {
   outputs: [],
 };
 const legacy = { ...part, id: 'eos.dispatcher.parts.control_event@v0.2' };
-const contract = { owner: 'isos', id: 'joint_position_command@v0.2', version: '1.0' };
+const contract = {
+  owner: 'isos',
+  id: 'joint_position_command@v0.2',
+  version: '1.0',
+};
 const armType: NodeTypeDefinition = {
   ...part,
   id: 'eos.hardware.mock.arm@v0.2',
@@ -91,7 +95,10 @@ describe('singular part binding', () => {
       { ...armType.inputs[0], required: false },
     ]);
     expect(entry(graph, left).node.settings).not.toHaveProperty('port');
-    expect(entry(graph, arm).node.inputs?.command).toEqual({ node: left, output: 'command' });
+    expect(entry(graph, arm).node.inputs?.command).toEqual({
+      node: left,
+      output: 'command',
+    });
   });
 
   it('rejects duplicate ownership across old and new nodes and cross-instance binding atomically', () => {
@@ -110,13 +117,18 @@ describe('singular part binding', () => {
     expect(() =>
       setPartBinding(graph, right, { ...binding, hardware_node: 'eos/b/hardware/mock/arm' }, types),
     ).toThrow('same EOS');
-    expect(entry(graph, arm).node.inputs?.command).toEqual({ node: left, output: 'command' });
+    expect(entry(graph, arm).node.inputs?.command).toEqual({
+      node: left,
+      output: 'command',
+    });
   });
 
   it('disconnects prior upstream input for mode and hardware changes and preserves direction edits', () => {
     let graph = setPartBinding(draft(), left, binding, types);
     graph = updateNode(graph, left, {
-      inputs: { command: { node: 'eos/a/skill/demo/source', output: 'command' } },
+      inputs: {
+        command: { node: 'eos/a/skill/demo/source', output: 'command' },
+      },
     });
     graph = setPartBinding(graph, left, { ...binding, input_mode: 'delta' }, types);
     expect(entry(graph, left).node.inputs).toEqual({});
@@ -144,7 +156,11 @@ describe('singular part binding', () => {
     const path = 'eos/a/dispatcher/parts/legacy';
     const parts = [
       { ...binding, port: 'arm' },
-      { port: 'other', hardware_node: 'eos/a/hardware/mock/other', hardware_input: 'command' },
+      {
+        port: 'other',
+        hardware_node: 'eos/a/hardware/mock/other',
+        hardware_input: 'command',
+      },
     ];
     graph = setDispatcherParts(graph, path, parts, types);
     const source = { node: 'eos/a/skill/demo/source', output: 'command' };
@@ -164,7 +180,9 @@ describe('singular part binding', () => {
 
   it('rejects replacing a foreign provider and unsupported conversion or direction values', () => {
     const occupied = updateNode(draft(), arm, {
-      inputs: { command: { node: 'eos/a/dispatcher/parts/foreign', output: 'command' } },
+      inputs: {
+        command: { node: 'eos/a/dispatcher/parts/foreign', output: 'command' },
+      },
     });
     expect(() => setPartBinding(occupied, left, binding, types)).toThrow('already has a provider');
     expect(() =>
@@ -175,13 +193,21 @@ describe('singular part binding', () => {
         types,
       ),
     ).toThrow('+1 or -1');
-    const vendorType = { ...armType, id: 'eos.hardware.vendor.arm@v0.2', group: 'vendor' };
+    const vendorType = {
+      ...armType,
+      id: 'eos.hardware.vendor.arm@v0.2',
+      group: 'vendor',
+    };
     const graph = addNode(draft(), vendorType, 'arm', 'a');
     expect(() =>
       setPartBinding(
         graph,
         left,
-        { ...binding, hardware_node: 'eos/a/hardware/vendor/arm', input_mode: 'delta' },
+        {
+          ...binding,
+          hardware_node: 'eos/a/hardware/vendor/arm',
+          input_mode: 'delta',
+        },
         [...types, vendorType],
       ),
     ).toThrow('mock-arm');
@@ -262,18 +288,17 @@ it('keeps part configuration off the card while reflecting the configured port',
     ),
   );
   expect(host.querySelector('select')).toBeNull();
-  expect(host.querySelectorAll('.react-flow__handle')).toHaveLength(2);
+  expect(host.querySelectorAll('.graph-port-anchor')).toHaveLength(2);
   expect(host.querySelector('.graph-port')?.textContent).toContain('joint_delta_command@v0.2');
 
   act(() => root.unmount());
   host.remove();
 });
 
-it('preserves priority and requested rate on unchanged hardware routes', () => {
+it('preserves wrapped sources and priority on unchanged hardware routes', () => {
   let graph = setPartBinding(draft(), left, { ...binding, input_mode: 'delta' }, types);
   const envelope = {
     sources: { node: left, output: 'command', priority: 4 },
-    desired_rate_hz: { max: 20 },
   };
   graph = updateNode(graph, arm, { inputs: { command: envelope } });
   graph = setPartBinding(

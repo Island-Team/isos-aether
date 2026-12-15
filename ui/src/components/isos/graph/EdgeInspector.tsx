@@ -1,15 +1,13 @@
 import React, { useEffect, useId, useState } from 'react';
-import { type Edge } from 'reactflow';
 import {
   type DataTypeDefinition,
   type NodeGraphDiagnostic,
   type NodeSource,
-  type ValidatedEdge,
 } from '@/services/isos/node-graph';
 import { type ProcessStatus } from '@/services/isos/deployment';
 import { type Language } from '@/types';
-import { portInput, type GraphNode } from './node-graph-edits';
-import { edgeContracts, edgeInputDiagnostics, parsePriority } from './edge-editing';
+import { type GraphNode } from './node-graph-edits';
+import { edgeContracts, edgeInputDiagnostics, parsePriority, type EdgePorts } from './edge-editing';
 import { ControlInput } from '@/components/ui/ControlInput';
 
 export function EdgeInspector({
@@ -17,29 +15,27 @@ export function EdgeInspector({
   entries,
   dataTypes = [],
   diagnostics,
-  validated,
   processStatus,
   lang,
   qos,
+  outputRate,
+  inputRate,
 }: {
-  edge: Edge;
+  edge: EdgePorts;
   entries: GraphNode[];
   dataTypes?: DataTypeDefinition[];
   diagnostics: NodeGraphDiagnostic[];
-  validated: boolean;
   processStatus: ProcessStatus | null;
   lang: Language;
-  qos?: Omit<EdgeQosProps, 'lang' | 'producerHint'>;
+  qos?: Omit<EdgeQosProps, 'lang'>;
+  outputRate?: number;
+  inputRate?: number;
 }): React.ReactElement {
   const { sourceType, targetType, sourcePort, targetPort, sourceIdl } = edgeContracts(
     entries,
     edge,
     dataTypes,
   );
-  const binding = entries.find((item) => item.path === edge.target)?.node.inputs?.[
-    String(edge.targetHandle).replace(/^in:/, '')
-  ];
-  const desired = binding ? portInput(binding).desired_rate_hz : undefined;
   const declaration =
     sourcePort?.delivery_mode === 'declaration' && targetPort?.delivery_mode === 'declaration';
   const protocol = sourcePort?.contract;
@@ -50,12 +46,7 @@ export function EdgeInspector({
         .filter(Boolean),
     ),
   ];
-  const issues = validated
-    ? edgeInputDiagnostics(
-        { ...edge, inputIndex: edge.data?.inputIndex, inputCount: edge.data?.inputCount },
-        diagnostics,
-      )
-    : [];
+  const issues = edgeInputDiagnostics(edge, diagnostics);
   return (
     <article className="node-graph-edge-idl workbench-article">
       <header className="workbench-article__intro">
@@ -91,14 +82,24 @@ export function EdgeInspector({
               {lang === 'cn' ? '通道' : 'Channel'}: {sourcePort?.transport || '—'} ·{' '}
               {lang === 'cn' ? '传送方式' : 'Delivery'}: {sourcePort?.delivery_mode || '—'}
             </p>
-            <p>
-              {lang === 'cn' ? '源官方频率' : 'Official source frequency'}:{' '}
-              {typeof sourcePort?.frequency_hz === 'number' ? `${sourcePort.frequency_hz} Hz` : '—'}
-            </p>
-            <p>
-              {lang === 'cn' ? '目标输入期望范围' : 'Destination input desired range'}:{' '}
-              {desired?.min ?? '—'}–{desired?.max ?? '—'} Hz
-            </p>
+            {outputRate !== undefined && (
+              <p>
+                {lang === 'cn' ? '源端口实测速率' : 'Measured source output rate'}:{' '}
+                {outputRate.toFixed(2)} Hz
+              </p>
+            )}
+            {inputRate !== undefined && (
+              <p>
+                {(edge.inputCount ?? 1) > 1
+                  ? lang === 'cn'
+                    ? '目标端口实测总速率'
+                    : 'Measured aggregate target input rate'
+                  : lang === 'cn'
+                    ? '目标端口实测速率'
+                    : 'Measured target input rate'}
+                : {inputRate.toFixed(2)} Hz
+              </p>
+            )}
             <p>
               {lang === 'cn' ? '协议' : 'Protocol'}:{' '}
               {protocol ? `${protocol.owner}/${protocol.id}@${protocol.version}` : '—'}
@@ -128,31 +129,23 @@ export function EdgeInspector({
           {lang === 'cn' ? '部署状态' : 'Deployment state'}: {processStatus?.state || '—'}
         </p>
       </section>
-      {qos && !declaration && (
-        <EdgeQosInspector {...qos} lang={lang} producerHint={sourcePort?.frequency_hz} />
-      )}
+      {qos && !declaration && <EdgeQosInspector {...qos} lang={lang} />}
     </article>
   );
 }
 
 interface EdgeQosProps {
   source: NodeSource;
-  authority?: ValidatedEdge;
-  current: boolean;
   readOnly: boolean;
   lang: Language;
-  producerHint?: number | null;
   onChange: (change: { priority?: number }) => void;
   onInvalidChange: (invalid: boolean) => void;
 }
 
 export function EdgeQosInspector({
   source,
-  authority,
-  current,
   readOnly,
   lang,
-  producerHint,
   onChange,
   onInvalidChange,
 }: EdgeQosProps): React.ReactElement {
@@ -163,19 +156,14 @@ export function EdgeQosInspector({
     setPriority(String(source.priority ?? 0));
     setError('');
     onInvalidChange(false);
-  }, [source.priority, current, onInvalidChange]);
+  }, [source.priority, onInvalidChange]);
   useEffect(() => () => onInvalidChange(false), [onInvalidChange]);
   const cn = lang === 'cn';
-  const eligible =
-    authority?.routed === true && authority.qos_eligible === true && authority.fixed === false;
-  const editable = current && eligible && !readOnly;
   const commitPriority = (): void => {
-    if (!editable) return;
+    if (readOnly) return;
     const value = parsePriority(priority);
     if (value === null) {
-      setError(
-        cn ? '优先级必须为 -20 到 19 的整数。' : 'Priority must be an integer from -20 to 19.',
-      );
+      setError(cn ? '请输入整数优先级。' : 'Enter an integer priority.');
       onInvalidChange(true);
       return;
     }
@@ -186,66 +174,19 @@ export function EdgeQosInspector({
   return (
     <section className="node-graph-edge-qos" aria-label={cn ? '连线服务质量' : 'Edge QoS'}>
       <h3>{cn ? '连线服务质量' : 'Edge QoS'}</h3>
-      <p role="status">
-        {authority ? (
-          <>
-            {authority.route_class} ·{' '}
-            {authority.fixed
-              ? cn
-                ? '固定安全连线'
-                : 'Fixed safety edge'
-              : authority.routed
-                ? cn
-                  ? '已声明路由'
-                  : 'Declared route'
-                : cn
-                  ? '仅设计用途'
-                  : 'Design only'}
-          </>
-        ) : cn ? (
-          '检查节点图后显示 IsOS 路由状态。'
-        ) : (
-          'Check graph to see IsOS route status.'
-        )}
-        {authority && !current
-          ? ` · ${cn ? '草稿已更改；保存前重新检查' : 'Draft changed; recheck before saving'}`
-          : ''}
-      </p>
       <p>
-        {cn ? '当前优先级' : 'Effective priority'}: <strong>{source.priority ?? 0}</strong> (
+        {cn ? '草稿优先级' : 'Draft priority'}: <strong>{source.priority ?? 0}</strong> (
         {cn
           ? 'Linux nice，-20 最高；权重 20 − 优先级'
           : 'Linux nice, -20 highest; weight 20 − priority'}
         : {20 - (source.priority ?? 0)})
       </p>
-      {typeof producerHint === 'number' && (
-        <p>
-          {cn ? '生产者预期频率（提示）' : 'Producer expected rate (hint)'}: {producerHint} Hz
-        </p>
-      )}
-      {!eligible && (
-        <p>
-          {authority?.fixed
-            ? cn
-              ? '固定安全连线不可设置服务质量。'
-              : 'Fixed safety edges cannot set QoS.'
-            : authority
-              ? cn
-                ? '未路由连线不可设置服务质量。'
-                : 'Unrouted edges cannot set QoS.'
-              : cn
-                ? '等待 IsOS 检查确认可编辑路由。'
-                : 'Awaiting IsOS validation of an editable route.'}
-        </p>
-      )}
-      <fieldset disabled={!editable}>
+      <fieldset disabled={readOnly}>
         <legend>{cn ? '选中连线的设置' : 'Selected edge settings'}</legend>
         <label>
           {cn ? '优先级（Linux nice）' : 'Priority (Linux nice)'}
           <ControlInput
             type="number"
-            min={-20}
-            max={19}
             step={1}
             value={priority}
             aria-describedby={help}
@@ -261,8 +202,8 @@ export function EdgeQosInspector({
         </label>
         <small id={help}>
           {cn
-            ? '优先级为 -20 至 19 的整数。修改后请重新检查图。'
-            : 'Priority is an integer from -20 to 19. Check the graph after editing.'}
+            ? '允许范围为 -20 至 19。Apply 验证连线是否支持优先级。'
+            : 'The accepted range is -20 to 19. Apply checks whether the edge supports priority.'}
         </small>
       </fieldset>
       {error && (

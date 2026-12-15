@@ -3,6 +3,8 @@ mod contracts;
 use isos_node_interface::{CompiledNode, Result, SdkError};
 use serde_json::Value;
 
+pub const CANVAS_PROJECTION_INTERFACE: &str = "isos.ui.projection.v1";
+
 /// Concrete workbench hosts remain owner adapters, separate from transport.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Host {
@@ -10,7 +12,6 @@ pub enum Host {
   SpeakText,
   HearText,
   Camera,
-  CameraControl,
   Model,
 }
 

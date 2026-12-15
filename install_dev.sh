@@ -175,6 +175,9 @@ fi
 if (( BUILD_RUST && BUILD_PYTHON && BUILD_UI )); then
   # Mark a prepared checkout without changing any operator settings.
   mkdir -p "$ROOT/data/isos"
+  target_dir="${CARGO_TARGET_DIR:-$ROOT/target}"
+  [[ "$target_dir" == /* ]] || target_dir="$ROOT/$target_dir"
+  ( cd "$ROOT" && ISOS_MODE=dev ISOS_AETHER_BIN_DIR="$target_dir/debug"       ISOS_EI_BIN_DIR="$ROOT/ei/bin" "$target_dir/debug/isos" build )
   touch "$ROOT/data/isos/dev-build-ready"
   printf 'Development build ready. Run ./isos; restart an existing manager to use rebuilt binaries.\n'
 else

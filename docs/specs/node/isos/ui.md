@@ -10,12 +10,9 @@ IsOS UI nodes link the operator to the running graph. Input nodes emit activatio
 
 **[Monitor][doc:nodes.isos.ui.monitor].** Display admitted camera and model outputs.
 
-**[Camera control][doc:node.isos-ui.control].** Publish free-camera control intent.
-
 **[Model output][doc:node.isos-ui.model].** Display retained inference results and status.
 
 <!-- doc-links:start -->
-[doc:node.isos-ui.control]: <ui/control.md>
 [doc:node.isos-ui.model]: <ui/model.md>
 [doc:node.isos-ui.text]: <ui/text.md>
 [doc:node.isos-ui:zh]: <../../../../docs_cn/specs/node/isos/ui_cn.md>

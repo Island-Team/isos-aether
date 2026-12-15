@@ -10,19 +10,17 @@ The EI owner runs built-in activation and observation callbacks in its local run
 
 A node instance may omit `description` or set it to an empty string; EI retains it as optional display text.
 
-The owner catalog declares boundary stages with `ei.owner.stage.v1`. Actual construction follows `owner_service.py`: the built-in trigger, forwarder and arm-status consumers execute through SDK `Runtime` with declarations under `ei/node/bridge/<group>/<node>.py`. Contributed native nodes follow the `isos_node_v1` lifecycle. The starter's EI activation nodes are `ei.bridge.input.trigger@v0.2` and `ei.bridge.output.forwarder@v0.2`, with default execution settings and `button_activation@v0.2` event ports. Planner graph selection still rejects with `missing_model_package`; isolated cognition types reject with `isolated_node_only`.
+The owner catalog declares boundary stages with `ei.owner.stage.v1`. Actual construction follows `owner_service.py`. Mission trigger and Cognition arm-status consumers execute through SDK `Runtime`. Contributed native nodes follow the `isos_node_v1` lifecycle. The starter’s `ei.mission.input.trigger@v0.2` uses default execution settings and delivers `button_activation@v0.2` events to the EOS demo skill through the owner interface. Planner graph selection still rejects with `missing_model_package`. Isolated cognition types reject with `isolated_node_only`.
 
-The input receives the IsOS bridge over `unix_socket`, contract `{owner:isos,id:button-activation,version:1}`. Its output and the forwarder input use `in_process`, contract `{owner:ei,id:activation-local,version:1}`. The forwarder output uses `unix_socket`, contract `{owner:ei,id:activation-to-eos,version:1}`, directly into EOS ingress. The ordered path is IsOS button → EI input → intent forwarder → EOS. IsOS validates the complete path.
+The Mission trigger receives the IsOS event over `unix_socket` with contract `{owner:isos,id:button-activation,version:1}`. Its Unix socket output uses `{owner:ei,id:activation-to-eos,version:1}` and connects directly to the EOS demo skill. IsOS validates the complete path.
 
-EI carries `{event_id,kind:"activate"}` unchanged. The owner checks the selected run, revision, live worker, route and EOS endpoint, and serializes activation with Stop. EOS admits the resulting command; an uncertain outcome is surfaced without retry. The removed safety node has no compatibility alias: migrate old graphs by deleting it and connecting intent activation directly to EOS ingress, then validate and Apply again.
-
-The direct saved route uses the existing EOS owner boundary. IsOS [preserves the canonical EI activation source in EOS projections][doc:interfaces.server.isos.ei-to-eos-projection-compatibility]; the forwarder and ingress declare the same route, without an additional EI safety node.
+EI carries `{event_id,kind:"activate"}` unchanged. The owner checks the selected run, revision, live worker, route and EOS endpoint, and serializes activation with Stop. EOS admits the resulting command through its Dispatcher. IsOS [preserves the canonical EI activation source in EOS projections][doc:interfaces.server.isos.ei-to-eos-projection-compatibility].
 
 <a id="node--read-only-arm-monitor-return"></a><a id="hosting-ei-arm-status-consumers"></a>
 
 ### EI arm-status consumers
 
-The `ei.bridge.input.arm_status@v0.2` and `ei.bridge.monitor.arm_status@v0.2` types remain available for explicitly supplied `arm_monitor_state@v0.2` observations. Their `observation` ports use the local `arm-monitor-local` contract. EI does not poll EOS for these nodes or publish a built-in arm-status route to IsOS. The starter and public demo read the EOS hardware status pool directly.
+The `ei.cognition.input.arm_status@v0.2` and `ei.cognition.monitor.arm_status@v0.2` types remain available for explicitly supplied `arm_monitor_state@v0.2` observations. Their `observation` ports use the local `arm-monitor-local` contract. EI does not poll EOS for these nodes or publish a built-in arm-status route to IsOS. The starter and public demo read the EOS hardware status pool directly.
 
 <a id="node--package-contributed-ei-nodes"></a><a id="hosting-package-contributed-ei-nodes"></a><a id="doc-sdk-ei-worker-package-contributed-ei-nodes"></a>
 

@@ -163,7 +163,7 @@ pub fn plan_reinstall(
     &[root],
     resolve,
     None,
-    Some(release),
+    Some(ExplicitRelease::Repair(release)),
     Slots::Named,
     None,
   )
@@ -175,7 +175,20 @@ pub fn plan_local(
   release: &Release,
   resolve: impl FnMut(&str, &str) -> Result<Release>,
 ) -> Result<InstallPlan> {
-  let mut plan = plan_release(paths, release, resolve)?;
+  let root = PackagePin {
+    id: release.id.clone(),
+    version: release.version.clone(),
+    path: String::new(),
+  };
+  let mut plan = plan_pins_with(
+    paths,
+    &[root],
+    resolve,
+    None,
+    Some(ExplicitRelease::Archive(release)),
+    Slots::Named,
+    None,
+  )?;
   count_local_root(&mut plan, &release.id)?;
   Ok(plan)
 }
@@ -206,12 +219,18 @@ pub fn plan_pins(
   plan_pins_with(paths, roots, resolve, None, None, Slots::Named, None)
 }
 
+#[derive(Clone, Copy)]
+enum ExplicitRelease<'a> {
+  Repair(&'a Release),
+  Archive(&'a Release),
+}
+
 fn plan_pins_with(
   paths: &Paths,
   roots: &[pin::PackagePin],
   mut resolve: impl FnMut(&str, &str) -> Result<Release>,
   center: Option<catalog_index::InstallOrigin>,
-  repair: Option<&Release>,
+  explicit_release: Option<ExplicitRelease<'_>>,
   slots: Slots<'_>,
   index: Option<&catalog_index::InstallIndex>,
 ) -> Result<InstallPlan> {
@@ -221,7 +240,7 @@ fn plan_pins_with(
     center: Option<&'a catalog_index::InstallOrigin>,
     slots: Slots<'a>,
     index: Option<&'a catalog_index::InstallIndex>,
-    repair: Option<&'a Release>,
+    explicit_release: Option<ExplicitRelease<'a>>,
     selected: BTreeMap<String, String>,
     visiting: BTreeSet<String>,
     complete: BTreeMap<String, Option<String>>,
@@ -307,7 +326,10 @@ fn plan_pins_with(
         payload_sha256: binding.map(|binding| binding.payload_sha256.clone()),
         dependency_aliases: BTreeMap::new(),
       };
-      if let Some(release) = self.repair.filter(|r| r.id == id && r.version == version) {
+      if let Some(ExplicitRelease::Repair(release)) = self.explicit_release
+        && release.id == id
+        && release.version == version
+      {
         release.validate()?;
         let uuid = lineage::declared_uuid(release)?.map(str::to_owned);
         return Ok((action(Some(release.clone()), false, None), uuid));
@@ -355,7 +377,17 @@ fn plan_pins_with(
         "package dependency {id}@{version} with UUID {} requires a verified local install or a signed Center plan",
         expected_uuid.unwrap_or_default()
       );
-      let source = if self.repair.is_none() {
+      if let Some(ExplicitRelease::Archive(release)) = self.explicit_release
+        && release.id == id
+        && release.version == version
+      {
+        release.validate()?;
+        return Ok((
+          action(Some(release.clone()), false, None),
+          lineage::declared_uuid(release)?.map(str::to_owned),
+        ));
+      }
+      let source = if !matches!(self.explicit_release, Some(ExplicitRelease::Repair(_))) {
         sync::source_path(self.paths, id)?
       } else {
         None
@@ -376,7 +408,7 @@ fn plan_pins_with(
     center: center.as_ref(),
     slots,
     index,
-    repair,
+    explicit_release,
     selected: BTreeMap::new(),
     visiting: BTreeSet::new(),
     complete: BTreeMap::new(),
@@ -990,6 +1022,7 @@ release={'contract':'isos.package@v1','schema_version':'0.2.3','id':'vendor/chil
       "vendor/root",
       serde_json::json!([{"id":"vendor/child","version":"1.0.0"}]),
     );
+    sync::register_source(&paths, "vendor/root", &source).unwrap();
     let archive = local_archive(home.path(), &mut root);
     let plan = plan_local(&paths, &root, |_, _| panic!("all inputs are offline")).unwrap();
     assert_eq!(

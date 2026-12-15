@@ -156,7 +156,6 @@ struct Selection {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Entry {
-  G03,
   V2 { generation: String },
 }
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -222,6 +221,7 @@ struct Manifest {
   schema_version: u32,
   revision: String,
   generation: String,
+  node_library: String,
   files: Vec<FileEntry>,
   launch_inputs: Vec<LaunchInput>,
   packages: Vec<PackageEntry>,
@@ -1076,6 +1076,20 @@ fn require_ei_owner_overlays(
   Ok(())
 }
 
+fn library_generation(paths: &Paths) -> Result<String, Diagnostic> {
+  #[cfg(test)]
+  if !paths.data.join("state/node-library").exists() {
+    return Ok(digest(b"synthetic test node library"));
+  }
+  crate::domain::registry::node_library::generation(paths).map_err(|_| {
+    failure(
+      "node_library_unavailable",
+      "node_library",
+      "Run isos build to prepare the node library, then Apply",
+    )
+  })
+}
+
 fn inventory(
   paths: &Paths,
   deployment: &str,
@@ -1140,6 +1154,7 @@ fn inventory(
     schema_version: 2,
     revision: revision.to_owned(),
     generation: String::new(),
+    node_library: library_generation(paths)?,
     files: entries,
     launch_inputs,
     packages,
@@ -1542,7 +1557,10 @@ pub fn selected(
       let manifest: Manifest =
         serde_json::from_slice(&inspect_regular(&root.join("manifest.json"), "snapshot")?)
           .map_err(|_| mismatch())?;
-      if manifest.revision != revision || &manifest.generation != generation {
+      if manifest.revision != revision
+        || &manifest.generation != generation
+        || manifest.node_library != library_generation(paths)?
+      {
         return Err(mismatch());
       }
       // Rendering already captures these inputs. Reuse that request-local
@@ -1624,33 +1642,10 @@ pub fn selected(
       }
       Ok(Some(root))
     }
-    Some(Entry::G03) if !marked => {
-      package_selection::verify_legacy_selection(paths, graph).map(|()| None)
-    }
-    None
-      if !marked
-        && selection
-          .as_ref()
-          .is_none_or(|map| !map.entries.contains_key(revision)) =>
-    {
-      package_selection::verify_legacy_selection(paths, graph).map(|()| None)
-    }
+    None if !marked => Ok(None),
     None if marked && selection.is_some() => Err(revision_mismatch()),
     _ => Err(mismatch()),
   }
-}
-
-#[cfg(test)]
-pub fn selected_root(
-  paths: &Paths,
-  name: &str,
-  graph: &Value,
-  revision: &str,
-) -> Result<PathBuf, Diagnostic> {
-  Ok(
-    selected(paths, name, graph, revision, None)?
-      .unwrap_or_else(|| paths.generated(name).join(revision)),
-  )
 }
 
 /// Return only an explicitly selected, fully verified schema-2 V2 generation.
@@ -1724,7 +1719,7 @@ mod tests {
   }
 
   #[test]
-  fn declared_package_checker_cannot_be_bypassed_by_legacy_launch_or_failed_apply() {
+  fn failed_package_check_preserves_the_applied_generation() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     paths.prepare().unwrap();
@@ -1797,8 +1792,8 @@ mod tests {
     );
 
     let candidate_revision = applied(&paths, &candidate);
-    let error = selected(&paths, "test", &candidate, &candidate_revision, None).unwrap_err();
-    assert_eq!(error.code, "generated_manifest_mismatch");
+    let error = selected_v2_root(&paths, "test", &candidate, &candidate_revision).unwrap_err();
+    assert_eq!(error.code, "generated_missing_input");
 
     // The actual checker executable cannot run. A successful checked draft
     // receipt must therefore be used for the matching Apply below.
@@ -2017,38 +2012,6 @@ mod tests {
     assert_eq!(
       selected_v2_root(&paths, "test", &graph, &revision).unwrap(),
       first
-    );
-  }
-
-  #[test]
-  fn managed_run_requires_explicit_v2_selection_not_g03_fallback() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = paths(temp.path());
-    let graph = graph();
-    let revision = applied(&paths, &graph);
-    assert!(selected_root(&paths, "test", &graph, &revision).is_ok());
-    assert_eq!(
-      selected_v2_root(&paths, "test", &graph, &revision)
-        .unwrap_err()
-        .code,
-      "generated_missing_input"
-    );
-    let mut selection = Selection {
-      schema_version: 2,
-      entries: BTreeMap::new(),
-    };
-    selection.entries.insert(revision.clone(), Entry::G03);
-    private_dir(&paths.generated("test")).unwrap();
-    write_private(
-      &paths.generated("test").join("selection.json"),
-      &serde_json::to_vec(&selection).unwrap(),
-    )
-    .unwrap();
-    assert_eq!(
-      selected_v2_root(&paths, "test", &graph, &revision)
-        .unwrap_err()
-        .code,
-      "generated_missing_input"
     );
   }
 

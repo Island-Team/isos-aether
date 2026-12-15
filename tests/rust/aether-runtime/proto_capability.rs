@@ -132,7 +132,7 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
   let node_type = "eos.hardware.base.proto_fixture@v0.2";
   let hardware = "eos/hardware/base/device";
   let dispatcher = "eos/dispatcher/parts/control";
-  let snapshot = "eos/interface/egress/body";
+  let snapshot = "eos/pool/status/body";
   let command = json!({"name":"command", "description":"Generated command", "required":false,
     "data_type":datatype, "transport":"in_process", "delivery_mode":"event", "data_class":"command",
     "contract":{"owner":"isos", "id":datatype, "version":"1.1"}});
@@ -169,8 +169,8 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     "id":"control", "node_type":"eos.dispatcher.parts.control_event@v0.2", "label":"Dispatcher",
     "settings":{"parts":[{"port":"body", "hardware_node":hardware, "hardware_input":"command"}]}
   });
-  graph["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["body"] = json!({
-    "id":"body", "node_type":"eos.interface.egress.status_snapshot@v0.2", "label":"Snapshot",
+  graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["body"] = json!({
+    "id":"body", "node_type":"eos.pool.status.status_snapshot@v0.2", "label":"Snapshot",
     "settings":{"capability_bindings":{"posture":{"dispatcher":dispatcher, "part_port":"body", "prerequisites":["posture"]}}},
     "resources":{"posture":{"pool":"posture", "max_borrowed_bytes":1024, "max_copy_bytes":262144}}
   });

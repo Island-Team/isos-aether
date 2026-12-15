@@ -14,49 +14,20 @@ from ei.core.system.owner_service import (
   _Handler,
   _OwnerServer,
 )
-from ei.node.bridge.input.trigger.owner import (
+from ei.node.mission.input.trigger.owner import (
   activation_eos_path as _activation_eos_path,
 )
-from ei.node.bridge.input.trigger.owner import activation_path as _activation_path
+from ei.node.mission.input.trigger.owner import activation_path as _activation_path
 
 
-def _activation_graph(source, input_id, output_id):
+def _activation_graph(source, input_id):
+  node = {
+    "node_type": "ei.mission.input.trigger@v0.2",
+    "inputs": {"activation": {"node": source, "output": "activation"}},
+  }
   return {
     "cores": {
-      "ei": {
-        "layers": {
-          "bridge": {
-            "groups": {
-              "input": {
-                "nodes": {
-                  input_id: {
-                    "node_type": "ei.bridge.input.trigger@v0.2",
-                    "inputs": {
-                      "activation": {
-                        "node": source,
-                        "output": "activation",
-                      }
-                    },
-                  }
-                }
-              },
-              "output": {
-                "nodes": {
-                  output_id: {
-                    "node_type": "ei.bridge.output.forwarder@v0.2",
-                    "inputs": {
-                      "activation": {
-                        "node": f"ei/bridge/input/{input_id}",
-                        "output": "activation",
-                      }
-                    },
-                  }
-                }
-              },
-            }
-          }
-        }
-      }
+      "ei": {"layers": {"mission": {"groups": {"input": {"nodes": {input_id: node}}}}}}
     }
   }
 
@@ -102,40 +73,27 @@ def test_qualified_node_link_routes_to_the_eos_owner(
 
 def test_disconnected_activation_cannot_reach_eos() -> None:
   source = "isos/ui/button/trigger"
-  graph: dict[str, Any] = {"cores": {"ei": {"layers": {}}}}
-  layers = graph["cores"]["ei"]["layers"]
-  previous = source
-  for layer, group, name in (
-    ("bridge", "input", "trigger"),
-    ("bridge", "output", "forwarder"),
-  ):
-    layers.setdefault(layer, {"groups": {}})["groups"].setdefault(group, {"nodes": {}})[
-      "nodes"
-    ][name] = {
-      "node_type": f"ei.{layer}.{group}.{name}@v0.2",
-      "inputs": {"activation": {"node": previous, "output": "activation"}},
-    }
-    previous = f"ei/{layer}/{group}/{name}"
+  graph = _activation_graph(source, "trigger")
   assert _activation_path(graph, source)
-  graph["cores"]["ei"]["layers"]["bridge"]["groups"]["output"]["nodes"]["forwarder"][
+  graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"][
     "inputs"
   ] = {}
   assert not _activation_path(graph, source)
 
 
-@pytest.mark.parametrize("form", ["single", "array", "wrapped", "rated"])
+@pytest.mark.parametrize("form", ["single", "array", "wrapped", "wrapped_array"])
 def test_activation_uses_normalized_single_source_binding(form) -> None:
   source = "isos/ui/button/trigger"
-  graph = _activation_graph(source, "trigger", "forwarder")
-  for group in graph["cores"]["ei"]["layers"]["bridge"]["groups"].values():
+  graph = _activation_graph(source, "trigger")
+  for group in graph["cores"]["ei"]["layers"]["mission"]["groups"].values():
     for node in group["nodes"].values():
-      binding = {**node["inputs"]["activation"], "priority": 1, "frequency_hz": 5}
+      binding = {**node["inputs"]["activation"], "priority": 1}
       if form == "array":
         binding = [binding]
       elif form == "wrapped":
         binding = {"sources": binding}
-      elif form == "rated":
-        binding = {"sources": [binding], "desired_rate_hz": {"max": 5}}
+      elif form == "wrapped_array":
+        binding = {"sources": [binding]}
       node["inputs"]["activation"] = binding
   assert _activation_path(graph, source)
 
@@ -159,50 +117,45 @@ def test_activation_uses_normalized_single_source_binding(form) -> None:
 )
 def test_activation_rejects_empty_ambiguous_or_invalid_binding(binding) -> None:
   source = "isos/ui/button/trigger"
-  graph = _activation_graph(source, "trigger", "forwarder")
-  graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"][
+  graph = _activation_graph(source, "trigger")
+  graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"][
     "inputs"
   ]["activation"] = binding
   assert not _activation_path(graph, source)
 
 
-@pytest.mark.parametrize("duplicate_group", ["input", "output"])
-def test_activation_resolves_independent_chains_and_rejects_ambiguous_successors(
-  duplicate_group,
-) -> None:
+def test_activation_resolves_independent_chains_and_rejects_ambiguous_successors() -> (
+  None
+):
   first_source, second_source = "isos/ui/button/first", "isos/ui/button/second"
-  graph = _activation_graph(first_source, "first", "first")
-  second = _activation_graph(second_source, "second", "second")
-  groups = graph["cores"]["ei"]["layers"]["bridge"]["groups"]
-  for name, group in second["cores"]["ei"]["layers"]["bridge"]["groups"].items():
+  graph = _activation_graph(first_source, "first")
+  second = _activation_graph(second_source, "second")
+  groups = graph["cores"]["ei"]["layers"]["mission"]["groups"]
+  for name, group in second["cores"]["ei"]["layers"]["mission"]["groups"].items():
     groups[name]["nodes"].update(group["nodes"])
   assert _activation_path(graph, first_source)
   assert _activation_path(graph, second_source)
-  groups[duplicate_group]["nodes"]["duplicate"] = groups[duplicate_group]["nodes"][
-    "first"
-  ]
+  groups["input"]["nodes"]["duplicate"] = groups["input"]["nodes"]["first"]
   assert not _activation_path(graph, first_source)
   assert _activation_path(graph, second_source)
 
 
 def test_activation_uses_the_declared_eos_instance_owner() -> None:
-  graph = _activation_graph("isos/ui/button/trigger", "trigger", "forwarder")
+  graph = _activation_graph("isos/ui/button/trigger", "trigger")
   edge = {
-    "source": "ei/bridge/output/forwarder",
+    "source": "ei/mission/input/trigger",
     "output": "activation",
-    "target": "eos/primary/interface/ingress/trigger",
+    "target": "eos/primary/skill/demo/trigger",
     "input": "activation",
   }
   endpoints = {"ei_to_eos_edges": [edge]}
   path = "/run/eos-primary.sock"
   assert _activation_eos_path(graph, endpoints, "primary", path) == path
   endpoints["ei_to_eos_edges"].append(
-    {**edge, "target": "eos/other/interface/ingress/trigger"}
+    {**edge, "target": "eos/other/skill/demo/trigger"}
   )
   assert _activation_eos_path(graph, endpoints, "primary", path) is None
-  endpoints["ei_to_eos_edges"] = [
-    {**edge, "target": "eos/unknown/interface/ingress/trigger"}
-  ]
+  endpoints["ei_to_eos_edges"] = [{**edge, "target": "eos/unknown/skill/demo/trigger"}]
   assert _activation_eos_path(graph, endpoints, "primary", path) is None
 
 
@@ -410,7 +363,7 @@ def test_catalog_reports_node_mismatch_at_exact_graph_path(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize("unrelated_trigger", [False, True])
-def test_activation_follows_bridge_stages_and_fences_run(
+def test_activation_follows_mission_trigger_and_fences_run(
   tmp_path: Path, monkeypatch, unrelated_trigger: bool
 ) -> None:
   from unittest.mock import Mock
@@ -425,14 +378,14 @@ def test_activation_follows_bridge_stages_and_fences_run(
   server.revision = "a" * 64
   server.eos_owner_path = str(tmp_path / "eos.sock")
   source = "isos/ui/button/trigger"
-  server.activation_graph = _activation_graph(source, "input", "forward")
+  server.activation_graph = _activation_graph(source, "input")
   if unrelated_trigger:
-    group = server.activation_graph["cores"]["ei"]["layers"]["bridge"]["groups"][
+    group = server.activation_graph["cores"]["ei"]["layers"]["mission"]["groups"][
       "input"
     ]
     group["nodes"] = {
       "debug": {
-        "node_type": "ei.bridge.input.trigger@v0.2",
+        "node_type": "ei.mission.input.trigger@v0.2",
         "inputs": {
           "activation": {
             "node": "isos/ui/button/debug",

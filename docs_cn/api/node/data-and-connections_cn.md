@@ -20,7 +20,7 @@
 
 EOS 可执行软件端点可声明 `eos_sdk_sync_v1`。EOS 目录为原生 v1 或编译 SDK 工厂支持的内部软件实现生成精确兼容的本地事件路由，要求载荷身份、协议契约、载体和数据类别均一致。该能力不授予硬件/Dispatcher 命令投递或跨所有者桥接，也不声明图 FIFO 宿主；其他 EOS 载体保留当前路由及资源要求。参见 [EOS 节点编写][doc:sdk.eos]。
 
-输入端口可以将来源包装为 `{"sources":{"node":"<source-path>","output":"<port>"},"desired_rate_hz":{"min":10,"max":30}}`。两个速率边界均为可选的有限正数，单位为 Hz；省略包装表示端口无上限。对于实现交付限速的路径，IsOS 从 `max` 推导交付上限；通用 EI FIFO 路径按[连接][doc:sdk.node.graph-edges]说明拒绝此控制。如果注册的来源输出可选的官方 `frequency_hz` 小于 `min`，则发出警告。最小值只是期望，不会生成帧。边的 `frequency_hz` 不再由图作者设置。来源可以省略软件包输出端口的 `frequency_hz`；数据继续传递，直到后续输出端口声明官方频率时才进行频率比较。若来源采集频率可配置，应优先使用节点声明的 `settings.capture_frequency_hz`（包括注册默认值）；没有该设置声明的节点类型使用旧的 `node.adapter.settings.frequency_hz`，设为 `(0, 1000]` Hz 范围内的数值。v1 或 v2 原生 Vision 来源必须设置此值，才能采集画面并写入来源池；软件包的官方频率本身不会调度采集，缺少实例设置时不会生成池中画面。此自定义适配器设置控制来源，但不会成为软件包的官方频率。旧软件包中的 `expected_rate_hz` 声明须迁移为 `frequency_hz`。
+输入绑定接受来源对象、来源数组，或通过 `sources` 包装这两种形式。端口使用运行时实测速率。要调整来源的调度频率，请配置节点声明的设置，例如原生视觉来源的 `settings.capture_frequency_hz`。没有声明该设置的节点类型使用 `node.adapter.settings.frequency_hz`，取值范围为 `(0, 1000]` Hz。
 
 <a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a>
 
@@ -28,7 +28,7 @@ EOS 可执行软件端点可声明 `eos_sdk_sync_v1`。EOS 目录为原生 v1 �
 
 一个输出可连接多个目标输入：各目标收到相同逻辑值，而不是竞争取走一条消息。每个目标输入拥有一个有界 FIFO 队列，所有连接的生产者共同向它写入。处理器只接收声明的载荷；应用需要来源时应把来源放入载荷。运行时的来源／run／revision 记录独立保留。单个来源的顺序被保留；并发生产者按准入顺序合并，不保证来源间的全局顺序。
 
-保存图的输入引用形式不变：声明 `cardinality: "many"` 的输入可列出多个引用。Apply 校验连接，不改变载荷类型；EI 绑定自动选择单目标／广播交付及单生产者／合并输入操作。修改连接后需要重新 Apply。单链接优化保持相同的准入、队列及 Stop 语义。通用 EI FIFO 路由器没有优先级或限速调度器：Apply 拒绝非零连接 `priority` 及 `desired_rate_hz.max` 请求（或 owner 投影中的交付上限），不会静默忽略。`desired_rate_hz.min` 仍是建议偏好，不保证吞吐；输出标称 `frequency_hz` 描述来源，不是交付上限。
+声明 `cardinality: many` 的输入可列出多个引用。Apply 校验连接。EI 自动选择单目标或广播交付，以及单生产者或合并输入模式。连接变更后需要再次 Apply。单连线优化保留准入、队列和 Stop 语义。在通用 EI FIFO 路线上，Apply 拒绝非零连线 `priority`。
 
 通用 EI 路由器使用有界反压，队列及发布限制由用户通过[节点执行设置][doc:sdk.ei.authoring.graph-connections-and-execution-settings]配置。目标队列满时，在来源发布截止时间内等待，不静默丢弃值。发布成功表示所有已连接目标均已准入，不表示处理器执行完成。因此慢消费者可能拖慢生产者。扇出不是原子操作：后续目标超时或失败前，先前目标可能已收到值。同一次发布不会重发已准入目标；调用方不得自动重试整条发布。这不提供事务扇出或恰好一次处理。Stop 中断待处理等待并取消排队工作。
 
@@ -42,6 +42,5 @@ EOS 可执行软件端点可声明 `eos_sdk_sync_v1`。EOS 目录为原生 v1 �
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.data-and-connections:en]: <../../../docs/api/node/data-and-connections.md>
-[doc:sdk.node.graph-edges]: <#图连接>
 [doc:sdk.node.protobuf]: <protobuf_cn.md>
 <!-- doc-links:end -->

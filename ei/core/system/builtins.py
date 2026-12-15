@@ -7,6 +7,7 @@ import importlib
 import pkgutil
 import re
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from functools import lru_cache
 from types import MappingProxyType, ModuleType
 from typing import Any, cast
@@ -104,12 +105,9 @@ def create(
   if definition.graph_error is not None or definition.runtime_factory is None:
     raise ValueError(definition.graph_error or "builtin_runtime_unavailable")
   settings = definition.validate_settings(context.instance.get("settings", {}))
-  configured = NodeContext(
-    {**context.instance, "node_type": definition.id, "settings": settings},
-    context.run_id,
-    context.revision,
-    context.diagnostics,
-    context.environment_prompt,
+  configured = replace(
+    context,
+    instance={**context.instance, "node_type": definition.id, "settings": settings},
   )
   module_name, name = definition.runtime_factory.split(":")
   try:

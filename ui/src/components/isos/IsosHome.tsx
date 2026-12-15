@@ -1,9 +1,9 @@
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  getGraphCatalogSnapshot,
+  getGraphLibrarySnapshot,
   graphPackageSlots,
-  graphCatalogReadOnlyReason,
+  graphLibraryNotice,
   nodeGraphHasEditableShape,
   type GraphPackageSlot,
 } from '@/services/isos/node-graph';
@@ -109,7 +109,6 @@ const COPY = {
     state: 'State',
     graph: 'Edit graph',
     pending: 'A saved revision differs from the active deployment. Restart to activate it.',
-    unsaved: 'Graph edits are not applied. Apply them on the Graph page before running.',
     unavailable: 'IsOS is unavailable. Start it locally and refresh.',
     scopePublish:
       'Log scope publication failed before child launch. Status and current logs are being rechecked.',
@@ -165,7 +164,6 @@ const COPY = {
     state: '状态',
     graph: '编辑节点图',
     pending: '已保存修订与运行中修订不同。重启后生效。',
-    unsaved: '节点图有未应用的修改。请先在节点图页面应用，再运行。',
     unavailable: '无法连接 IsOS。请在本机启动后刷新。',
     scopePublish: '子进程启动前日志范围发布失败，正在重新检查状态与当前日志。',
     loading: '加载中…',
@@ -203,6 +201,8 @@ interface Props {
   lang: Language;
   onOpenGraph: () => void;
   graphDirty: boolean;
+  onLaunch?: (operation: 'run' | 'restart') => Promise<void> | undefined;
+  launchAvailable?: boolean;
   onNoticesChange?: (notices: WorkbenchNotice[]) => void;
   onOpenLogs?: () => void;
   onStopIntent?: (runId: string | null) => void;
@@ -212,6 +212,8 @@ export function IsosHome({
   lang,
   onOpenGraph,
   graphDirty,
+  onLaunch,
+  launchAvailable = true,
   onNoticesChange,
   onOpenLogs,
   onStopIntent,
@@ -274,13 +276,13 @@ export function IsosHome({
       })
       .catch(() => undefined);
     try {
-      const snapshot = await getGraphCatalogSnapshot();
+      const snapshot = await getGraphLibrarySnapshot();
       const { graph } = snapshot;
       if (requestId !== refreshRequest.current) return;
       const shaped = nodeGraphHasEditableShape(graph.graph);
       setRevision(graph.revision);
-      setGraphNotice(graphCatalogReadOnlyReason(snapshot));
-      setPackageSelectionVerified(!!graph.revision && !!snapshot.selected && !snapshot.reason);
+      setGraphNotice(graphLibraryNotice(snapshot));
+      setPackageSelectionVerified(!!graph.revision && !!snapshot.library && !snapshot.reason);
       setRequired(shaped ? graphPackageSlots(graph.graph) : []);
     } catch (error) {
       if (requestId === refreshRequest.current) {
@@ -356,7 +358,8 @@ export function IsosHome({
     else setLogsOpen(true);
     try {
       if (stopAtStart !== deploymentStopEpoch()) return;
-      await runDeployment(operation, revision);
+      if (onLaunch) await onLaunch(operation);
+      else await runDeployment(operation, revision);
       if (stopAtStart === deploymentStopEpoch()) await refresh();
     } catch (error) {
       if (stopAtStart !== deploymentStopEpoch()) return;
@@ -476,18 +479,8 @@ export function IsosHome({
     if (startup) items.push({ text: startup, level: 'info', logsLabel: copy.logs });
     if (!onNoticesChange && status?.active_revision && status.active_revision !== savedRevision)
       items.push({ text: copy.pending, level: 'warn' });
-    if (!onNoticesChange && graphDirty) items.push({ text: copy.unsaved, level: 'warn' });
     return items;
-  }, [
-    graphNotice,
-    lang,
-    startup,
-    copy,
-    onNoticesChange,
-    status?.active_revision,
-    savedRevision,
-    graphDirty,
-  ]);
+  }, [graphNotice, lang, startup, copy, onNoticesChange, status?.active_revision, savedRevision]);
   useEffect(() => onNoticesChange?.(notices), [notices, onNoticesChange]);
   useEffect(() => () => onNoticesChange?.([]), [onNoticesChange]);
   const configurablePackages = installed.filter((entry) => entry.configurable);
@@ -526,14 +519,14 @@ export function IsosHome({
         <button
           type="button"
           onClick={() => void control('run')}
-          disabled={busy || stopping || !revision || graphDirty}
+          disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
         >
           {copy.run}
         </button>
         <button
           type="button"
           onClick={() => void control('restart')}
-          disabled={busy || stopping || !revision || graphDirty}
+          disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
         >
           {copy.restart}
         </button>

@@ -22,12 +22,17 @@ IsOS selects one concrete diagnostic directory for a manager launch and passes i
 
 **Manager defaults.** IsOS reads `[logging]` from `isos.toml`. `level` sets the severity floor, `detail` selects the event detail preset, and `flow_interval_ms` controls standard per-stream sampling. The archive count and total byte budget govern archived launches. `max_bytes` and `backups` govern per-source rotation.
 
+**Port throughput.** The structured `port_rate_sample` event includes the run, node, port, direction, count, elapsed window in seconds, measured Hz and stability. A measured idle window reports zero. Stability is the smaller of two consecutive rates divided by the larger, with 1 for two idle windows and null for the first window. The logging frequency approaches the reciprocal of `port_rate_max_seconds` from the reciprocal of `port_rate_initial_seconds`. The excess frequency halves every `port_rate_half_life_seconds`. Defaults are 1, 30 and 15 seconds. The settings accept whole seconds from 1 through 3600, with the maximum window at least as long as the initial one. These settings affect logging cadence. During an active Vision subscription, the camera monitor input rate measures frames sent by the WebSocket relay. IsOS and the owners write these events to separate `port-rate-*.jsonl` files. The Web UI reads these records through the [IsOS server API][doc:interfaces.server.isos]. Workbench keeps the most recent sample for each endpoint in memory.
+
 ```toml
 [logging]
 default_source = "all"
 level = "info"
 detail = "standard"
 flow_interval_ms = 1000
+port_rate_initial_seconds = 1
+port_rate_max_seconds = 30
+port_rate_half_life_seconds = 15
 replace = true
 keep_launches = 20
 max_total_bytes = 1073741824

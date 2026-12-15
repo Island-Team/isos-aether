@@ -6,6 +6,7 @@ use crate::{app::config::Paths, runtime::process};
 use anyhow::Result;
 #[cfg(test)]
 use anyhow::ensure;
+#[cfg(test)]
 use serde::Serialize;
 #[cfg(test)]
 use std::{
@@ -14,6 +15,7 @@ use std::{
   path::{Path, PathBuf},
 };
 
+#[cfg(test)]
 #[derive(Debug, Serialize)]
 pub struct Diagnostic {
   pub code: &'static str,
@@ -22,11 +24,13 @@ pub struct Diagnostic {
   pub message: &'static str,
 }
 
+#[cfg(test)]
 impl std::fmt::Display for Diagnostic {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
     write!(f, "{}: {}", self.code, self.message)
   }
 }
+#[cfg(test)]
 impl std::error::Error for Diagnostic {}
 
 #[cfg(test)]

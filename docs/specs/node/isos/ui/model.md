@@ -6,7 +6,7 @@
 
 <a id="isos-model-monitor"></a>
 
-The read-only node `isos.ui.model.monitor@v0.2` displays retained model output at `isos/ui/model/<id>`. Its required `result` and `info` inputs carry `model_result@v0.2` as Unix socket events. Connect both inputs to matching outputs of the same `ei.bridge.output.model_monitor@v0.2` transfer. That transfer receives the corresponding outputs from one `ei.cognition.model.infer@v0.2` or `ei.cognition.model.llama@v0.2` instance. The monitor grants only read access.
+The read-only node `isos.ui.model.monitor@v0.2` displays retained model output at `isos/ui/model/<id>`. Its required `result` and `info` inputs carry `model_result@v0.2` as Unix socket events. Connect both inputs to matching outputs of the same `ei.system.transfer.model_monitor@v0.2` transfer. That transfer receives the corresponding outputs from one `ei.cognition.model.infer@v0.2` or `ei.cognition.model.llama@v0.2` instance. The monitor grants only read access.
 
 The node has no settings. It updates on events and declares no periodic sampling rate.
 
@@ -20,7 +20,7 @@ The [IsOS server contract][doc:interfaces.server.isos] owns the active-run proje
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>
-[doc:node.ei-bridge.output]: <../../ei/bridge/output.md>
+[doc:node.ei-bridge.output]: <../../ei/cognition/output.md>
 [doc:node.isos-ui]: <../ui.md>
 [doc:node.isos-ui.model:zh]: <../../../../../docs_cn/specs/node/isos/ui/model_cn.md>
 <!-- doc-links:end -->

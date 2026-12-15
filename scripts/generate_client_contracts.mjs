@@ -251,6 +251,7 @@ function main() {
     ['isos', 'client-models', '0.1.7'],
     ['isos', 'client-models', '0.1.8'],
     ['isos', 'client-models', '0.1.9'],
+    ['isos', 'client-models', '0.1.10'],
     ['packages', 'packages-models', '0.1.5', 'Package installation plans and provenance'],
     ['text-monitor', 'text-monitor', '0.2.0', 'Run-scoped speech messages'],
     ['monitor', 'monitor-models', '0.2.0', 'Monitor camera control and inference contracts'],

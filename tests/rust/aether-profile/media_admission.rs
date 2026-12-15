@@ -92,14 +92,11 @@ fn binary_exports_reject_history_but_legacy_json_history_remains_admitted() {
 #[test]
 fn v3_sources_reject_ordinary_graph_targets() {
   let (registry, mut graph) = fixture();
-  graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"camera_flow":{
-    "id":"camera_flow","label":"Vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2",
-    "inputs":{"frame":{"node":"eos/vision/media/source","output":"frame"}}
-  }}}}});
+  graph["cores"]["eos"]["vision_sources"] = json!({"eos/vision/media/source":"frame"});
   assert!(
     Profile::from_json_with_registry(&graph.to_string(), &registry)
       .unwrap_err()
       .to_string()
-      .contains("v3 source")
+      .contains("Invalid Vision source")
   );
 }

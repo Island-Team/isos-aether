@@ -117,7 +117,7 @@ For a service-backed native v2 device using this carrier, an observation output 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/mission/command.md>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
 [doc:sdk.eos.hardware:zh]: <../../../../docs_cn/specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <node-sdk.md#doc-sdk-eos-native-callbacks-and-worker-interface>

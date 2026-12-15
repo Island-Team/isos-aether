@@ -299,17 +299,6 @@ pub(crate) fn call_instance(
   invoke_managed(paths, &format!("eos-{instance_id}"), &request, None)
 }
 
-pub(crate) fn call_multi_ei(
-  paths: &Paths,
-  name: &str,
-  op: &str,
-  graph: &Value,
-  graph_revision: &str,
-) -> Result<Value> {
-  let verified = packages::verify_graph_packages(paths, graph)?;
-  call_multi_ei_with_verified_packages(paths, name, op, graph, graph_revision, &verified)
-}
-
 pub(crate) fn call_multi_ei_with_verified_packages(
   paths: &Paths,
   name: &str,
@@ -338,34 +327,6 @@ pub(crate) fn call_multi_ei_with_verified_packages(
     "revision":graph_revision,"graph":projection,"endpoints":values,
     "packages":verified_package_refs(verified)});
   invoke_managed(paths, "ei", &request, Some(&environment))
-}
-
-fn request(
-  paths: &Paths,
-  name: &str,
-  role: &str,
-  op: &str,
-  graph: &Value,
-  graph_revision: &str,
-  direct: bool,
-) -> Result<Value> {
-  let verified = packages::verify_graph_packages(paths, graph)?;
-  let request = request_with_packages(
-    paths,
-    name,
-    role,
-    op,
-    graph,
-    graph_revision,
-    verified_package_refs(&verified),
-  )?;
-  let environment = if role == "ei" {
-    Some(crate::domain::graph::generated::ei_launch_env(graph)?)
-  } else {
-    None
-  };
-  check_extension_support(paths, role, &verified, environment.as_ref(), direct)?;
-  Ok(request)
 }
 
 fn request_with_packages(
@@ -672,78 +633,19 @@ pub(crate) fn call_with_verified_packages(
   invoke_managed(paths, role, &request, environment.as_ref())
 }
 
-/// Preview draft selector options against the selected adapter binary. A
-/// persistent owner may still be running an older admitted generation; draft
-/// editing does not alter that owner. Apply revalidates with the owner.
-#[cfg(test)]
-pub fn preview_options(
-  paths: &Paths,
-  name: &str,
-  role: &str,
-  graph: &Value,
-  graph_revision: &str,
-) -> Result<Value> {
-  let request = request(paths, name, role, "options", graph, graph_revision, true)?;
-  let environment = if role == "ei" {
-    Some(crate::domain::graph::generated::ei_launch_env(graph)?)
-  } else {
-    None
-  };
-  invoke_with_env(
-    &selected_adapter(paths, role)?,
-    &request,
-    environment.as_ref(),
-  )
-}
-
-/// Read draft types from the same selected adapter used for option previews.
-pub fn preview_catalog(
-  paths: &Paths,
-  name: &str,
-  role: &str,
-  graph: &Value,
-  graph_revision: &str,
-) -> Result<Value> {
-  let request = request(paths, name, role, "catalog", graph, graph_revision, true)?;
-  let environment = if role == "ei" {
-    Some(crate::domain::graph::generated::ei_launch_env(graph)?)
-  } else {
-    None
-  };
-  invoke_with_env(
-    &selected_adapter(paths, role)?,
-    &request,
-    environment.as_ref(),
-  )
-}
-
-/// The selected catalog already verified package bytes for this request.
-/// Pass those exact verified stores to the owner without hashing them again.
-pub fn catalog_with_verified_packages(
-  paths: &Paths,
-  name: &str,
-  role: &str,
-  graph: &Value,
-  graph_revision: &str,
-  verified: &[crate::domain::packages::VerifiedPackage],
-) -> Result<Value> {
-  // This entry point is only for a revisioned selected catalog. The caller
-  // supplies the exact verified package stores; type admission follows after
-  // the owner catalog is merged. Global discovery could admit an unrelated
-  // identity or reject a contributed type before its sidecar is loaded.
-  ensure!(
-    graph_contract::uses_revisioned_generation(graph),
-    "selected catalog requires a revisioned graph"
-  );
-  call_with_verified_packages(
-    paths,
-    name,
-    role,
-    "catalog",
-    graph,
-    graph_revision,
-    verified,
-  )
+/// Export EI declarations without an active deployment during Build.
+pub(crate) fn collect_ei_profiles(paths: &Paths) -> Result<Value> {
+  let graph = json!({"version":"0.2.1","cores":{"ei":{"layers":{}}}});
+  let request = json!({
+    "schema_version": SETUP_SCHEMA_VERSION,
+    "op": "catalog",
+    "core": "ei",
+    "revision": revision(&serde_json::to_vec(&graph)?),
+    "graph": graph,
+    "endpoints": {},
+    "packages": [],
+  });
+  invoke_with_env(&selected_adapter(paths, "ei")?, &request, None)
 }
 
 pub fn identity(paths: &Paths, role: &str) -> Result<Value> {
@@ -861,22 +763,11 @@ pub fn prepare_run(paths: &Paths, name: &str, expected_revision: &str) -> Result
     graph_has_nodes(&graph),
     "saved graph is empty; add nodes and Apply before Run"
   );
-  let proposal = crate::domain::graph::graph_apply::Proposal {
-    graph: graph.clone(),
-    bytes: Vec::new(),
-    revision: expected_revision.to_owned(),
-    warnings: Vec::new(),
-  };
-  let prepared = crate::domain::graph::graph_apply::prepare(paths, name, &proposal)
-    .map_err(anyhow::Error::new)?;
-  // A verified V2 generation already checks current launch paths and bytes.
-  // Legacy snapshots still require their separate launch-input validation.
-  let root =
-    verify_rendered_snapshot_inner(paths, name, &graph, expected_revision, &prepared.files)?;
-  if root.is_none() {
-    verify_launch_inputs(paths, name)?;
-  }
-  Ok(root)
+  let generation =
+    crate::domain::graph::generated::selected(paths, name, &graph, expected_revision, None)?;
+  Ok(Some(
+    generation.context("Apply the saved graph before Launch")?,
+  ))
 }
 
 fn graph_has_nodes(graph: &Value) -> bool {
@@ -1324,6 +1215,7 @@ fn verify_rendered_snapshot(
   verify_rendered_snapshot_inner(paths, name, graph, graph_revision, expected).map(|_| ())
 }
 
+#[cfg(test)]
 fn verify_rendered_snapshot_inner(
   paths: &Paths,
   name: &str,
@@ -1371,41 +1263,6 @@ fn verify_rendered_snapshot_inner(
 mod tests {
   use super::*;
   use std::os::unix::fs::PermissionsExt;
-
-  #[test]
-  fn draft_options_use_selected_adapter_with_manager_socket_present() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = paths(temp.path());
-    paths.prepare().unwrap();
-    fs::write(paths.socket(), b"stale manager socket placeholder").unwrap();
-    let graph: Value = serde_json::from_slice(
-      &fs::read(
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-          .join("../../tests/fixtures/graph/demo-only.nodes.json"),
-      )
-      .unwrap(),
-    )
-    .unwrap();
-    let revision =
-      crate::domain::graph::graph_contract::revision(&serde_json::to_vec(&graph).unwrap());
-    let reply = preview_options(&paths, "default", "eos", &graph, &revision).unwrap();
-    assert_eq!(reply["ok"], true);
-    assert!(reply["catalog"]["setting_options"].is_array());
-  }
-
-  #[test]
-  fn demo_fixture_options_use_one_selected_adapter_generation() {
-    if std::env::var_os("ISOS_EI_BIN_DIR").is_none() {
-      return;
-    }
-    let temp = tempfile::tempdir().unwrap();
-    let paths = paths(temp.path());
-    paths.prepare().unwrap();
-    fs::write(paths.socket(), b"stale manager socket placeholder").unwrap();
-    let graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
-    let options = crate::domain::graph::node_options::for_graph(&paths, "default", &graph).unwrap();
-    assert!(options["setting_options"].is_array());
-  }
 
   fn extension_package(core: &str) -> packages::VerifiedPackage {
     packages::VerifiedPackage {

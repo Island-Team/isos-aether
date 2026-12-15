@@ -47,8 +47,6 @@ fn port_profile(node: &Value) -> Value {
       "required",
       "contract",
       "description",
-      "frequency_hz",
-      "max_rate_hz",
     ] {
       if let Some(value) = port.get(field).filter(|value| !value.is_null()) {
         projected[field] = value.clone();

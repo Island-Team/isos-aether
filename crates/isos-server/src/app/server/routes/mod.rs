@@ -50,18 +50,12 @@ pub(super) fn router(app: Arc<App>) -> Router {
       get(version).options(preflight),
     )
     .route(
-      "/api/isos/v1/catalog/node-types",
-      get(node_types).options(preflight),
+      "/api/isos/v1/library/nodes",
+      get(catalog::library_nodes).options(preflight),
     )
     .route(
-      "/api/isos/v1/catalog/node-types/selected",
-      get(selected_node_types).options(preflight),
-    )
-    .route(
-      "/api/isos/v1/catalog/node-options",
-      get(node_options_current)
-        .post(node_options_for_graph)
-        .options(preflight),
+      "/api/isos/v1/library/nodes/{key}",
+      get(catalog::library_node).options(preflight),
     )
     .route(
       "/api/isos/v1/catalog/node-sets",
@@ -214,6 +208,10 @@ pub(super) fn router(app: Arc<App>) -> Router {
       post(process_control).options(preflight),
     )
     .route("/api/isos/v1/runtime/logs", get(logs).options(preflight))
+    .route(
+      "/api/isos/v1/runtime/port-rates",
+      get(runtime::port_rates).options(preflight),
+    )
     .route("/api/isos/v1/runtime/logs/ws", get(log_stream::websocket))
     .route(
       "/api/isos/v1/graph",
@@ -229,21 +227,13 @@ pub(super) fn router(app: Arc<App>) -> Router {
     )
     .route(
       "/api/isos/v1/graph-pool/{name}",
-      get(graph_pool::get).put(graph_pool::put).options(preflight),
+      get(graph_pool::get).options(preflight),
     )
     .route(
       "/api/isos/v1/graph-pool/{name}/layout",
       get(graph_pool::get_layout)
         .put(graph_pool::put_layout)
         .options(preflight),
-    )
-    .route(
-      "/api/isos/v1/graph/validate",
-      post(validate_node_graph).options(preflight),
-    )
-    .route(
-      "/api/isos/v1/graph/connection",
-      post(graph::validate_connection).options(preflight),
     )
     .route(
       "/api/isos/v1/cores/setup/{role}/{op}",

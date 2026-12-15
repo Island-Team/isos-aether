@@ -94,6 +94,6 @@ fn detached_start_requires_a_saved_graph_before_spawning_the_manager() {
     .output()
     .unwrap();
   assert!(!result.status.success());
-  assert!(String::from_utf8_lossy(&result.stderr).contains("check and apply a graph"));
+  assert!(String::from_utf8_lossy(&result.stderr).contains("Apply a graph before starting"));
   assert!(!home.path().join("data/isos/run/manager.sock").exists());
 }
