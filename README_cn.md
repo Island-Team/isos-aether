@@ -46,7 +46,7 @@ isos doctor
 
 执行下文命令时用 `./isos`。修改组件后先重新构建，再重启管理器。[源码构建选项][doc:isos.development]
 
-**只需安装一次。** 安装 IsOS 后，每次修改已保存的图或其软件包需求时运行 `isos build`。Build 列出每张图所需的精确软件包版本，估算额外磁盘空间，并在输入 `y` 后安装缺失的发行版。Workbench 使用当前打开的图对应的软件包档案。[软件包准备][doc:packages]
+**准备图所需的软件包。** 准备好开发构建或安装产品后，每次修改已保存的图或其软件包需求时运行 `isos build`。Build 列出每张图所需的精确软件包版本，估算额外磁盘空间，并在输入 `y` 后安装缺失的发行版。Workbench 使用当前打开的图对应的软件包档案。[软件包准备][doc:packages]
 
 <a id="run-the-demo"></a><a id="配置并运行演示"></a>
 
@@ -77,7 +77,7 @@ isos deployment stop
 
 快速开始使用随附设置，无需创建 `.env`。覆盖方式见首次使用。
 
-运行 `isos tui` 可通过终端客户端进行监控。使用 `isos stop` 紧急关闭工作区。[命令行指南][doc:isos.commands]
+运行 `isos tui` 可通过终端客户端进行监控。在开发检出目录中，使用 `./isos stop` 紧急关闭工作区。[命令行指南][doc:isos.commands]
 
 ## 组件和图
 

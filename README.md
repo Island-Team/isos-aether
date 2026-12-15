@@ -46,7 +46,7 @@ isos doctor
 
 Use `./isos` for the commands below. Rebuild changed components before restarting the manager. [Source build options][doc:isos.development]
 
-**Install once.** After installing IsOS, run `isos build` whenever saved graphs or their package requirements change. Build lists the exact packages for each graph, estimates the extra disk space, and installs missing releases after you type `y`. Workbench uses the package profile for the graph you open. [Package preparation][doc:packages]
+**Prepare graph packages.** After preparing the development build or installing the product, run `isos build` whenever saved graphs or their package requirements change. Build lists the exact packages for each graph, estimates extra disk space, and installs missing releases after you type `y`. Workbench uses the package profile for the graph you open. [Package preparation][doc:packages]
 
 <a id="run-the-demo"></a><a id="configure-and-run-the-demo"></a>
 
@@ -77,7 +77,7 @@ isos deployment stop
 
 The quick start uses the shipped settings with no `.env` required. See first use for configuration overrides.
 
-Run `isos tui` to monitor from the terminal client. Use `isos stop` for emergency workspace shutdown. [CLI guide][doc:isos.commands]
+Run `isos tui` to monitor from the terminal client. In a development checkout, use `./isos stop` for emergency workspace shutdown. [CLI guide][doc:isos.commands]
 
 ## Components and graphs
 
