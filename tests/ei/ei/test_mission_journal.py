@@ -231,25 +231,6 @@ def test_run_epochs_preserve_archives_and_capture_mission_changes(
   assert all(row[5].endswith("Z") for row in rows)
 
 
-def test_open_legacy_journal_preserves_existing_events(tmp_path: Path) -> None:
-  data = tmp_path / "data"
-  data.mkdir(mode=0o700)
-  fd = os.open(data / "context.sqlite3", os.O_CREAT | os.O_WRONLY, 0o600)
-  os.close(fd)
-  with sqlite3.connect(data / "context.sqlite3") as db:
-    db.execute(
-      """CREATE TABLE events (
-       sequence INTEGER PRIMARY KEY, kind TEXT NOT NULL, body BLOB NOT NULL,
-       encoding TEXT NOT NULL, summary BLOB
-      )"""
-    )
-    db.execute("INSERT INTO events VALUES (1, 'plan', ?, 'json', NULL)", (b"{}",))
-  memory = MissionMemory(tmp_path / "mission.md", data)
-  memory.start_run("run-1", "revision-1", start_fresh=False)
-  assert memory.read()["history"][0] == {"sequence": 1, "kind": "plan", "record": {}}
-  memory.close()
-
-
 def test_memory_node_records_operator_edits_and_filters_observations(
   tmp_path: Path,
 ) -> None:

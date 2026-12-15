@@ -129,15 +129,6 @@ def _open_journal(data_dir: Path) -> sqlite3.Connection:
         epoch INTEGER NOT NULL DEFAULT 0
       )"""
     )
-    columns = {column[1] for column in db.execute("PRAGMA table_info(events)")}
-    for name, datatype in (
-      ("run_id", "TEXT"),
-      ("revision", "TEXT"),
-      ("recorded_at", "TEXT"),
-      ("epoch", "INTEGER NOT NULL DEFAULT 0"),
-    ):
-      if name not in columns:
-        db.execute(f"ALTER TABLE events ADD COLUMN {name} {datatype}")
     db.execute("CREATE INDEX IF NOT EXISTS events_epoch ON events (epoch, sequence)")
     db.execute(
       "CREATE INDEX IF NOT EXISTS events_run_kind ON events (run_id, kind, sequence)"
