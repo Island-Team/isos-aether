@@ -34,6 +34,8 @@ Run `isos build` after changing installed node providers or the profile's packag
 
 Profiles contributed by packages carry an exact `package` `{id, version}` pin. UUID-backed profiles also carry `package_uuid`. Build includes the exact verified UUID slots referenced by saved graphs, including graphs in an unprofiled home. When a graph selects a contributed type, its package pin determines the profile and the corresponding verified route claims used during Apply. Settings and declared defaults can be inspected through the profile. Required runtime capabilities and package service readiness are checked by the owning process.
 
+The library index also returns `graph_packages`, a map keyed by the exact saved graph revision. Each value lists the verified dependency closure as `{id, version, receipt_sha256}` entries with optional `package_uuid`. A graph with unsatisfied requirements has no synced profile in that generation. The profile is used for draft catalog selection. Apply resolves the verified packages again.
+
 | Route | Result | State effect |
 | --- | --- | --- |
 | `GET /api/isos/v1/library/nodes` | Library generation, brief node profiles and compact datatype metadata. | None. |

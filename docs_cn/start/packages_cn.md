@@ -268,7 +268,11 @@ isos pkg install-graph PACKAGE_ID RELEASE GRAPH_ID --name local-demo
 
 ## 同步图的精确版本
 
-修改图中的精确软件包版本后，在验证和 Apply 前同步这些发行版：
+保存新图或修改当前主目录图池中图的软件包锁定后，运行 `isos build`。Build 列出每张图的精确依赖闭包，标明发行版已安装、可下载或可从已登记的检出目录构建。每个计划中的存储槽只计一次，并显示下载字节数、解包后新增的载荷大小、预计峰值额外空间和存储可用空间。旧版归档或源码构建缺少大小上界时，显示已知的最低值。
+
+在终端输入 `y` 批准已审阅的获取计划。Build 会报告无法解析软件包需求的图，并可独立准备其他图。未获批准或以非交互方式运行时，Build 使用已验证的已安装软件包。Workbench 按保存图的精确修订加载同步后的软件包档案。Apply 和 Launch 仍执行部署及启动 profile 的检查。
+
+若只需准备一张图，可在验证和 Apply 前显式同步其发行版：
 
 ```sh
 isos pkg install --graph /absolute/path/to/graph.nodes.json

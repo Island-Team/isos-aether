@@ -46,6 +46,8 @@ isos doctor
 
 Use `./isos` for the commands below. Rebuild changed components before restarting the manager. [Source build options][doc:isos.development]
 
+**Install once.** After installing IsOS, run `isos build` whenever saved graphs or their package requirements change. Build lists the exact packages for each graph, estimates the extra disk space, and installs missing releases after you type `y`. Workbench uses the package profile for the graph you open. [Package preparation][doc:packages]
+
 <a id="run-the-demo"></a><a id="configure-and-run-the-demo"></a>
 
 ### Apply and launch the demo

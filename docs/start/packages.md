@@ -268,7 +268,11 @@ The manager prepares the graph’s package dependencies after the combined insta
 
 ## Sync exact graph pins
 
-After changing a graph’s exact package pins, synchronize those releases before validation and Apply:
+For graphs in the current home’s graph pool, run `isos build` after saving a new graph or changing its package pins. Build lists each exact dependency closure and shows whether releases are installed, downloadable, or available from a registered checkout. It counts each planned store slot once and prints download bytes, additional unpacked payload, estimated peak extra space, and available store space. If a legacy archive or source build has no size bound, the totals show the known minimum.
+
+Type `y` in the terminal to approve the reviewed acquisitions. Build reports graphs whose requirements cannot be resolved and can prepare other graphs independently. Without approval, including in noninteractive runs, Build uses verified packages already installed. Workbench loads the synced package profile for the exact saved graph revision. Apply and Launch retain their deployment and launch-profile checks.
+
+To prepare one graph explicitly, synchronize its releases before validation and Apply:
 
 ```sh
 isos pkg install --graph /absolute/path/to/graph.nodes.json
