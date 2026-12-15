@@ -1,3 +1,4 @@
+import { portLabel } from './port-presentation';
 import React, { useEffect, useRef, useState } from 'react';
 import { getNodeDebugCapabilities } from '@/services/isos/node-graph';
 import type { Language } from '@/types';
@@ -46,14 +47,14 @@ export function NodeEndpointDetails({
             {
               name: endpoint.input,
               ports: definition.inputs,
-              label: service ? (cn ? '请求' : 'Request') : cn ? '目标' : 'Goal',
+              direction: 'input' as const,
             },
             {
               name: endpoint.output,
               ports: definition.outputs,
-              label: service ? (cn ? '应答' : 'Reply') : cn ? '结果' : 'Result',
+              direction: 'output' as const,
             },
-            { name: endpoint.feedback, ports: definition.outputs, label: cn ? '反馈' : 'Feedback' },
+            { name: endpoint.feedback, ports: definition.outputs, direction: 'output' as const },
           ];
           const optedIn = Array.isArray(debugEndpoints) && debugEndpoints.includes(endpoint.name);
           return (
@@ -61,16 +62,17 @@ export function NodeEndpointDetails({
               <strong>{service ? (cn ? '服务' : 'Service') : cn ? '动作' : 'Action'}</strong>{' '}
               <code>{endpoint.name}</code>
               <ul>
-                {fields.map(
-                  ({ name, ports, label }) =>
-                    name && (
-                      <li key={label}>
-                        {label} <code>{name}</code> ·{' '}
-                        {ports.find((port) => port.name === name)?.data_type ??
-                          (cn ? '端口不可用' : 'Port unavailable')}
-                      </li>
-                    ),
-                )}
+                {fields.map(({ name, ports, direction }) => {
+                  if (!name) return null;
+                  const port = ports.find((item) => item.name === name);
+                  return (
+                    <li key={`${direction}:${name}`}>
+                      {port && portLabel(definition, direction, port, lang, [endpoint])}{' '}
+                      <code>{name}</code> ·{' '}
+                      {port?.data_type ?? (cn ? '端口不可用' : 'Port unavailable')}
+                    </li>
+                  );
+                })}
               </ul>
               <small>
                 {optedIn

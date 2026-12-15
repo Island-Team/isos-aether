@@ -6,6 +6,7 @@ import { type DataTypeDefinition } from '@/services/isos/node-graph';
 import { type Language } from '@/types';
 import { type GraphNode } from './node-graph-edits';
 import { GraphPorts, portLabel, type PoolReadPort } from './GraphPorts';
+import type { PortDirection, PortOrder } from './port-presentation';
 import { nodeVisualStyle } from './node-visuals';
 import { newEventId } from '@/services/isos/node-events';
 import {
@@ -27,6 +28,8 @@ export interface FlowData {
   compatiblePorts?: ReadonlySet<string>;
   error: boolean;
   mirrored: boolean;
+  portOrder?: PortOrder;
+  onPortOrder?: (direction: PortDirection, names: string[]) => void;
   lang: Language;
   dataTypes: DataTypeDefinition[];
   interactionRun?: GraphRunIdentity | null;
@@ -48,6 +51,7 @@ export function FlowNode({
   }, [
     id,
     data.mirrored,
+    data.portOrder,
     entry.definition,
     data.connectedOutputs,
     data.poolReads,
@@ -355,7 +359,8 @@ export function FlowNode({
         </div>
       </div>
       <GraphPorts
-        connectedOutputs={data.connectedOutputs}
+        order={data.portOrder}
+        onOrder={data.onPortOrder}
         poolReads={data.poolReads}
         compatiblePorts={data.compatiblePorts}
         entry={entry}

@@ -795,7 +795,7 @@
     {
       "path": "isos/client/web-ui-layout.v0.1.0.ts",
       "catalog": "isos-client-models",
-      "sha256": "f26cb66f9ef3da51fa8c17c1817907d88ce2da01e5a70831323df6c1e922bacc"
+      "sha256": "37844e641a8944082d91f0c9393fec52eb14e0d578b6171438721106756bbb3f"
     },
     {
       "path": "node/isos_node.h",

@@ -266,6 +266,8 @@ Reads visual geometry from config/graph-pool/web-ui-&lt;name&gt;.json, separatel
 
 The layout requires `schema_version:"0.1.0"`, `positions` and `mirrors`. An optional `planes` map assigns canonical node paths to `memory`, `pool`, or a custom plane. Unlisted nodes belong to Main. The optional `custom_planes` list declares custom planes, including empty ones. The `positions` map also accepts editor projection IDs of the form `passage:<plane>:<wire ID>`. These IDs are at most 1536 UTF-8 bytes, use a declared plane and contain no control characters. Plane IDs begin with a lowercase ASCII letter and contain up to 48 lowercase ASCII letters, digits, underscores, or hyphens. A layout supports up to 128 planes including Main, Memory and Pool. Node maps accept 2048 entries each. Paths have four segments for IsOS/EI or five for instance-scoped EOS, are at most 512 UTF-8 bytes, and cannot contain empty, dot or parent segments. Each position has exactly finite numeric `x` and `y`, in canvas coordinates, each within ±1,000,000. Each mirror is a boolean; an absent mirror uses the editor default. Layouts are limited to 256 KiB. Entries do not grant node, routing or execution authority.
 
+Optional `port_order` records the displayed `input` and `output` port names by canonical node path. Each side lists unique names in display order. Workbench appends newly declared ports after the saved order and ignores retired names. The graph revision and connection endpoints stay independent of this setting.
+
 ```json
 {
   "revision": "",

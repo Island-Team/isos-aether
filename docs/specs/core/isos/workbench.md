@@ -182,6 +182,8 @@ On a narrow portrait screen, Workbench asks the operator to rotate the device or
 
 Drag from empty canvas to box-select nodes. Use the left button when Graph is in front and the right button when Graph is behind Control. Drag with the middle button to pan when Graph has keyboard focus. Node and wire drags keep the viewport fixed. Drag with the left button to select text in the foreground or with the right button to select text behind the grid. Right-click a background text field to type into it, or drag a background Monitor window by its title using the right button. Press Escape to return keyboard focus to the foreground. The lower-right hint shows the layer shortcut.
 
+Drag the grip on a port card to reorder it on its side, or focus the grip and use Up and Down. Save the canvas layout to keep the order. A side with one port needs no grip. The canvas draws a local action call from the caller to the provider's request port. The saved action binding still selects the provider by its result port.
+
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.ui.source]: <ui.md>

@@ -1,9 +1,4 @@
-import type {
-  NodeEndpointDefinition,
-  NodeInstance,
-  NodeTypeDefinition,
-  PortDefinition,
-} from '@/services/isos/node-graph';
+import type { NodeInstance, NodeTypeDefinition, PortDefinition } from '@/services/isos/node-graph';
 
 export type PortFamily =
   | 'camera'
@@ -16,46 +11,6 @@ export type PortFamily =
   | 'context'
   | 'plan'
   | 'other';
-interface PortGroup {
-  endpoints: NodeEndpointDefinition[];
-  inputs: PortDefinition[];
-  outputs: PortDefinition[];
-}
-
-/** A request owns the shared port anchor. Responses with independent wires also show an output port. */
-export function portGroups(
-  definition: NodeTypeDefinition,
-  connectedOutputs: readonly string[] = [],
-): PortGroup[] {
-  const groups: PortGroup[] = [];
-  const inputs: PortDefinition[] = [];
-  const replies = new Set<string>();
-  const independent = new Set(connectedOutputs);
-  for (const input of definition.inputs) {
-    const endpoints = definition.endpoints?.filter((endpoint) => endpoint.input === input.name);
-    if (!endpoints?.length) {
-      inputs.push(input);
-      continue;
-    }
-    const names = new Set<string>();
-    for (const endpoint of endpoints) {
-      names.add(endpoint.output);
-      if (endpoint.feedback) names.add(endpoint.feedback);
-    }
-    names.forEach((name) => replies.add(name));
-    groups.push({
-      endpoints,
-      inputs: [input],
-      outputs: definition.outputs.filter((port) => names.has(port.name)),
-    });
-  }
-  const outputs = definition.outputs.filter(
-    (port) => !replies.has(port.name) || independent.has(port.name),
-  );
-  if (inputs.length || outputs.length) groups.push({ endpoints: [], inputs, outputs });
-  return groups;
-}
-
 /** Stable layer hue with a bounded group shade for both editor themes. */
 export function nodeVisualStyle(definition?: NodeTypeDefinition): Record<string, string> {
   if (!definition)

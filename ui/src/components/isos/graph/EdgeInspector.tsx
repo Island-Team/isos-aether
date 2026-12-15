@@ -20,6 +20,7 @@ export function EdgeInspector({
   qos,
   outputRate,
   inputRate,
+  actionCall,
 }: {
   edge: EdgePorts;
   entries: GraphNode[];
@@ -30,6 +31,7 @@ export function EdgeInspector({
   qos?: Omit<EdgeQosProps, 'lang'>;
   outputRate?: number;
   inputRate?: number;
+  actionCall?: { caller: string; request: string };
 }): React.ReactElement {
   const { sourceType, targetType, sourcePort, targetPort, sourceIdl } = edgeContracts(
     entries,
@@ -51,22 +53,21 @@ export function EdgeInspector({
     <article className="node-graph-edge-idl workbench-article">
       <header className="workbench-article__intro">
         <h1>
-          {declaration
+          {actionCall
             ? lang === 'cn'
-              ? '静态拓扑连接'
-              : 'Static topology link'
-            : lang === 'cn'
-              ? '实时数据连接'
-              : 'Live data connection'}
+              ? '动作调用'
+              : 'Action call'
+            : declaration
+              ? lang === 'cn'
+                ? '静态拓扑连接'
+                : 'Static topology link'
+              : lang === 'cn'
+                ? '实时数据连接'
+                : 'Live data connection'}
         </h1>
         <p>
-          <code>
-            {edge.source}.{sourcePort?.name || '—'}
-          </code>{' '}
-          →{' '}
-          <code>
-            {edge.target}.{targetPort?.name || '—'}
-          </code>
+          <code>{actionCall?.caller ?? `${edge.source}.${sourcePort?.name || '—'}`}</code> →{' '}
+          <code>{actionCall?.request ?? `${edge.target}.${targetPort?.name || '—'}`}</code>
         </p>
       </header>
       <section className="workbench-article__group">
@@ -105,7 +106,14 @@ export function EdgeInspector({
               {protocol ? `${protocol.owner}/${protocol.id}@${protocol.version}` : '—'}
             </p>
             <p>
-              {lang === 'cn' ? '数据类型' : 'Payload type'}: {sourceType || '—'}
+              {actionCall
+                ? lang === 'cn'
+                  ? '结果数据类型'
+                  : 'Result datatype'
+                : lang === 'cn'
+                  ? '数据类型'
+                  : 'Payload type'}
+              : {sourceType || '—'}
               {units.length ? ` · ${units.join(', ')}` : ''}
             </p>
             {sourceIdl && (

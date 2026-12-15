@@ -152,11 +152,15 @@ it('persists displayed positions and mirrors only for nodes in the saved graph',
     current,
     { [path]: { x: -25, y: 85 }, removed: { x: 1, y: 2 } },
     { [path]: true, removed: false },
+    {},
+    [],
+    { [path]: { input: ['status', 'start'] }, removed: { output: ['out'] } },
   );
   expect(layout.positions[path]).toEqual({ x: -25, y: 85 });
   expect(layout.positions[forwardDemoPaths[4]]).toEqual({ x: 1410, y: 90 });
   expect(layout.positions.removed).toBeUndefined();
   expect(layout.mirrors).toEqual({ [path]: true });
+  expect(layout.port_order).toEqual({ [path]: { input: ['status', 'start'] } });
 });
 
 it('reads geometry from the graph layout document', () => {

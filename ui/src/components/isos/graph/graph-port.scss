@@ -1,0 +1,182 @@
+.graph-port {
+  --port: #64748b;
+  position: relative;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  span,
+  code,
+  small {
+    display: block;
+  }
+  span {
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: var(--node-group);
+  }
+  small {
+    color: var(--text-secondary);
+    font-size: 0.64rem;
+  }
+  &[data-shape='notch'][data-carrier-shape='round']::before {
+    mask-image: radial-gradient(
+      circle at var(--side) center,
+      transparent var(--port-notch),
+      black calc(var(--port-notch) + 0.5px)
+    );
+  }
+
+  // Keep the connection target larger than the painted port.
+  .graph-port-anchor {
+    width: var(--port-size);
+    height: var(--port-size);
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+
+    &::before {
+      content: '';
+      width: var(--port-size);
+      height: var(--port-size);
+      border-radius: 50%;
+      background: var(--port);
+      pointer-events: none;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+  }
+  .react-flow__handle-left {
+    left: calc(var(--port-size) / -2);
+  }
+  .react-flow__handle-right {
+    right: calc(var(--port-size) / -2);
+  }
+
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle-left {
+    left: var(--port-notch);
+    --port-shift: calc(-1 * var(--port-size));
+  }
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle-right {
+    right: var(--port-notch);
+    --port-shift: var(--port-size);
+  }
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle::before {
+    box-sizing: border-box;
+    border: 2px solid var(--port);
+    background: transparent;
+    clip-path: inset(0 0 0 50%);
+    transform: translateX(var(--port-shift, 0px));
+  }
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle-right::before {
+    clip-path: inset(0 50% 0 0);
+  }
+
+  &[data-shape='notch'][data-carrier-shape='round'] .react-flow__handle::after {
+    transform: translateX(calc(var(--port-shift) / 2));
+  }
+
+  &[data-carrier-shape='square'] .graph-port-anchor::before {
+    border-radius: 0;
+  }
+  &[data-carrier-shape='diamond'] .graph-port-anchor::before {
+    border-radius: 0;
+    transform: rotate(45deg) scale(0.75);
+  }
+  &[data-shape='notch']:not([data-carrier-shape='round']) .graph-port-anchor::before {
+    box-sizing: border-box;
+    border: 2px solid var(--port);
+    background: transparent;
+  }
+  &[data-shape='notch'][data-carrier-shape='square']::before {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 calc(50% + var(--port-notch)),
+      var(--port-notch) calc(50% + var(--port-notch)),
+      var(--port-notch) calc(50% - var(--port-notch)),
+      0 calc(50% - var(--port-notch))
+    );
+  }
+  &[data-shape='notch'][data-carrier-shape='diamond']::before {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 calc(50% + var(--port-notch)),
+      var(--port-notch) 50%,
+      0 calc(50% - var(--port-notch))
+    );
+  }
+  [data-side='right'] > &[data-shape='notch']:not([data-carrier-shape='round'])::before {
+    transform: scaleX(-1);
+  }
+  &[data-shape='notch'][data-carrier-shape='square'] {
+    .react-flow__handle-left::before {
+      clip-path: inset(0 0 0 50%);
+    }
+    .react-flow__handle-right::before {
+      clip-path: inset(0 50% 0 0);
+    }
+  }
+  &[data-shape='notch'][data-carrier-shape='diamond'] {
+    .react-flow__handle-left::before {
+      clip-path: polygon(0 0, 100% 0, 100% 100%);
+    }
+    .react-flow__handle-right::before {
+      clip-path: polygon(0 0, 100% 100%, 0 100%);
+    }
+  }
+  &.node-graph-port-delivery--declaration .react-flow__handle::before {
+    outline: 1px dashed var(--text);
+    outline-offset: 1px;
+  }
+}
+
+.graph-port-anchor:is(
+  :hover,
+  :focus-visible,
+  [data-layer-hover],
+  .connecting,
+  .valid,
+  [data-compatible]
+) {
+  filter: drop-shadow(0 0 4px var(--primary)) drop-shadow(0 0 2px var(--port, var(--primary)));
+}
+
+.graph-port-anchor[data-compatible]::before {
+  outline: 1px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.graph-port__reorder {
+  float: inline-end;
+  cursor: grab;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  line-height: 1;
+  background: transparent;
+  color: var(--text-secondary);
+  &:hover,
+  &:focus-visible {
+    color: var(--primary);
+  }
+  &:active {
+    cursor: grabbing;
+  }
+}
