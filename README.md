@@ -10,7 +10,7 @@ IsOS (Island OS) is an open-source platform for building embodied AI harnesses. 
 
 ## Deployment lifecycle
 
-**Initialization.** Build makes the programs and required packages available, including from verified releases. Apply verifies the selected graph revision and prepares configuration from those inputs. Launch starts the applied deployment and waits for the owners and any managed services to be ready.
+**Initialization.** Build makes the programs and required packages available, including from verified releases. Apply saves and validates the submitted graph, then prepares configuration from the built node library and verified packages. Launch starts the applied deployment and waits for the owners and any managed services to be ready.
 
 <a id="runtime"></a>
 
@@ -50,10 +50,10 @@ Use `./isos` for the commands below. Rebuild changed components before restartin
 
 ### Apply and launch the demo
 
-Open Workbench with `isos web`. Select the saved graph and Check it before Apply, then select **Run** to Launch.
+Open Workbench with `isos web`. Select the draft, choose **Apply** to save and validate it, then choose **Launch**.
 
 ```bash
-isos graph check demo &&
+isos build &&
   isos apply demo &&
   isos launch
 ```
@@ -149,11 +149,11 @@ isos pkg install island/mujoco-sim
 
 Use a catalog release or source checkout that supports IsOS 0.2.2 and exposes the graph’s contributed node and port declarations. To use the bundled graph with a compatible checkout, prepare its `source` pin using the [package operations guide][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration.
 
-**Apply and Launch.** If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. Launch the applied graph, then inspect the running deployment and confirm Stop as in the [first deployment guide][doc:isos.first-deployment].
+**Apply and Launch.** If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Apply. Launch the applied graph, then inspect the running deployment and confirm Stop as in the [first deployment guide][doc:isos.first-deployment].
 
 ### Connect your own hardware
 
-During Build, install the EOS adapter package. Configure it and connect its observation and command ports before Check and Apply. After Launch, inspect device health and confirm Stop.
+During Build, install the EOS adapter package. Configure it and connect its observation and command ports before Apply. After Launch, inspect device health and confirm Stop.
 
 For a new device, implement an EOS adapter with explicit units, limits and Stop behavior. EOS Dispatcher admits every actuator command; matching ports alone do not authorize movement.
 

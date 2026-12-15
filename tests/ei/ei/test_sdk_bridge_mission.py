@@ -1,24 +1,22 @@
-"""Shipped Bridge/Mission nodes use SDK admission, ownership and Stop fences."""
+"""Shipped Cognition and Mission nodes use SDK admission, ownership and Stop fences."""
 
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from ei.lib.node import Reject, compile_node, start
 from ei.lib.node.models import json_bytes
-from ei.node.bridge.input.arm_status import ArmStatusInput
-from ei.node.bridge.input.trigger import Trigger
-from ei.node.bridge.link.gateway import Gateway
-from ei.node.bridge.monitor.arm_status import ArmStatusMonitor
-from ei.node.bridge.monitor.health import HealthMonitor
-from ei.node.bridge.output.forwarder import Forwarder
+from ei.node.cognition.input.arm_status import ArmStatusInput
+from ei.node.mission.input.trigger import Trigger
+from ei.node.cognition.link.gateway import Gateway
+from ei.node.cognition.monitor.arm_status import ArmStatusMonitor
+from ei.node.cognition.monitor.health import HealthMonitor
 from ei.node.mission.queue.priority import PriorityQueue
 
 
-@pytest.mark.parametrize("cls", [Trigger, Forwarder])
-def test_activation_nodes_validate_forward_and_stop(cls):
+def test_activation_trigger_validates_forwards_and_stops():
   outputs = []
   value = {"event_id": "activation-1", "kind": "activate"}
-  owner = start(cls, emit=outputs.append)
+  owner = start(Trigger, emit=outputs.append)
   with pytest.raises(ValueError):
     owner.input({"port": "activation", "payload": {**value, "kind": "move"}})
   assert owner.ready()

@@ -31,6 +31,7 @@ class NodeContext:
   revision: str
   diagnostics: NodeLogSink | None = None
   environment_prompt: EnvironmentPrompt | None = None
+  record_input: Callable[[str], None] | None = None
 
   @cached_property
   def environment(self) -> EnvironmentPrompt:

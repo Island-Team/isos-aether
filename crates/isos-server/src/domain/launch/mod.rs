@@ -9,7 +9,9 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::{
   collections::{BTreeMap, BTreeSet},
@@ -324,26 +326,6 @@ pub fn validate_payload(
     catalog(root, &resource.descriptor)?;
   }
   Ok(())
-}
-
-pub fn option_resources(
-  root: &std::path::Path,
-  _release: &Release,
-  process: &ProcessDeclaration,
-) -> Result<Vec<Value>> {
-  let mut rows = Vec::new();
-  for declaration in &process.resources {
-    for resource in catalog(root, &declaration.descriptor)?.resources {
-      rows.push(json!({
-          "kind":resource.kind,
-          "id":resource.id,
-          "label":resource.label,
-          "description":resource.description,
-          "metadata":resource.metadata,
-      }));
-    }
-  }
-  Ok(rows)
 }
 
 pub fn resolve(

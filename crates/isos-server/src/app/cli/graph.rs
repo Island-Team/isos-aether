@@ -19,73 +19,54 @@ pub(crate) enum GraphCommand {
     #[arg(long, default_value = "demo", value_parser = super::demo_templates())]
     template: String,
   },
-  /// Validate the exact saved revision for this deployment.
-  Check { name: String },
-  /// Apply the revision most recently checked for this deployment.
-  Apply { name: String },
 }
 
 pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Result<()> {
   validate_deployment_name(deployment)?;
-  let name = match &command {
-    GraphCommand::New { name, .. }
-    | GraphCommand::Check { name }
-    | GraphCommand::Apply { name } => name,
-  };
-  validate_deployment_name(name)?;
-  let pool = paths.graph_pool_path(name);
-  let check = invocation(deployment, &["graph", "check", name])?;
-  let (action, revision, tip) = match &command {
-    GraphCommand::New { template, .. } => {
-      let revision = starter::create_named_draft(paths, deployment, name, template)
-        .with_context(|| format!("create graph {}", pool.display()))?;
-      ("saved", revision, check)
-    }
-    GraphCommand::Check { .. } => {
-      let proposal = graph_apply::check_pool(paths, deployment, name).inspect_err(|error| {
-        if matches!(error, graph_apply::ApplyError::Diagnostic(diagnostic) if diagnostic.code == "package_missing_file")
-          && let Some(file) = pool.to_str()
-          && let Ok(command) = invocation(deployment, &["pkg", "install", "--graph", file])
-        {
-          eprintln!("Prepare the graph’s required packages with {command}");
-        }
-      })?;
-      for warning in proposal.warnings {
-        eprintln!(
-          "warning: {}: {}: {}",
-          warning.path, warning.code, warning.message
-        );
-      }
-      (
-        "checked",
-        proposal.revision,
-        invocation(deployment, &["apply", name])?,
-      )
-    }
-    GraphCommand::Apply { .. } => {
-      let revision = graph_apply::checked_revision(paths, deployment, name)
-        .inspect_err(|_| super::commands::log_apply_failure(paths, deployment))
-        .map_err(anyhow::Error::from)
-        .and_then(|revision| apply_revision(paths, deployment, name, &revision))
-        .with_context(|| {
-          format!(
-            "apply checked graph {name} in deployment {deployment}; recheck changes with {check}"
-          )
-        })?;
-      ("applied", revision, invocation(deployment, &["launch"])?)
-    }
-  };
+  let GraphCommand::New { name, template } = command;
+  validate_deployment_name(&name)?;
+  let pool = paths.graph_pool_path(&name);
+  let revision = starter::create_named_draft(paths, deployment, &name, &template)
+    .with_context(|| format!("create graph {}", pool.display()))?;
   println!(
-    "Deployment  {deployment}\nGraph file  {}\nRevision    {revision}\nOutcome     {action}",
+    "Deployment  {deployment}\nGraph file  {}\nRevision    {revision}\nOutcome     saved",
     pool.display()
   );
   eprintln!(
-    "{}: {tip}",
-    match action {
-      "saved" => "Check this graph",
-      "checked" => "Apply the checked revision",
-      _ => "Launch this deployment",
+    "Apply this draft: {}",
+    invocation(deployment, &["apply", &name])?
+  );
+  Ok(())
+}
+
+pub(crate) fn apply(
+  paths: &Paths,
+  deployment: &str,
+  name: &str,
+  draft: Option<(&std::path::Path, &str)>,
+) -> Result<()> {
+  validate_deployment_name(deployment)?;
+  validate_deployment_name(name)?;
+  let pool = paths.graph_pool_path(name);
+  let (graph, revision) = match draft {
+    Some((file, revision)) => (
+      serde_json::from_slice(&std::fs::read(file)?)?,
+      revision.to_owned(),
+    ),
+    None => {
+      let bytes = graph_apply::read_pool(paths, name)?;
+      let revision = crate::domain::graph::graph_contract::revision(&bytes);
+      (serde_json::from_slice(&bytes)?, revision)
     }
+  };
+  let revision = apply_revision(paths, deployment, name, &revision, graph)?;
+  println!(
+    "Deployment  {deployment}\nGraph file  {}\nRevision    {revision}\nOutcome     applied",
+    pool.display()
+  );
+  eprintln!(
+    "Launch this deployment: {}",
+    invocation(deployment, &["launch"])?
   );
   Ok(())
 }
@@ -95,25 +76,44 @@ pub(super) fn apply_revision(
   deployment: &str,
   name: &str,
   revision: &str,
+  graph: serde_json::Value,
 ) -> Result<String> {
-  if has_local_api(paths)? {
+  let (revision, warnings) = if has_local_api(paths)? {
     let applied = crate::app::foreground::lifecycle_request(
       paths,
       deployment,
       Method::PUT,
       "/graph",
-      &json!({"schema_version":"0.1.0","pool_name":name,"revision":revision}),
+      &json!({"schema_version":"0.1.0","pool_name":name,"revision":revision,"graph":graph}),
     )?;
-    anyhow::ensure!(
-      applied["revision"] == revision,
-      "Apply returned an unexpected revision"
+    (
+      applied["revision"]
+        .as_str()
+        .context("Apply returned no revision")?
+        .to_owned(),
+      applied["warnings"].as_array().cloned().unwrap_or_default(),
+    )
+  } else {
+    let proposal = graph_apply::apply_draft(paths, deployment, name, revision, graph)
+      .inspect_err(|_| super::commands::log_apply_failure(paths, deployment))?;
+    (
+      proposal.revision,
+      proposal
+        .warnings
+        .iter()
+        .map(graph_apply::public_diagnostic)
+        .collect(),
+    )
+  };
+  for warning in warnings {
+    eprintln!(
+      "warning: {}: {}: {}",
+      warning["path"].as_str().unwrap_or("/"),
+      warning["code"].as_str().unwrap_or("warning"),
+      warning["message"].as_str().unwrap_or("Apply warning"),
     );
-    return Ok(revision.to_owned());
   }
-  graph_apply::apply_pool(paths, deployment, name, revision)
-    .map(|proposal| proposal.revision)
-    .inspect_err(|_| super::commands::log_apply_failure(paths, deployment))
-    .map_err(Into::into)
+  Ok(revision)
 }
 
 fn has_local_api(paths: &Paths) -> Result<bool> {
@@ -164,7 +164,7 @@ mod tests {
       serde_json::from_slice(&fs::read(paths.graph_pool_path("demo")).unwrap()).unwrap();
     assert_eq!(graph["nodes"].as_object().unwrap().len(), 2);
     assert_eq!(
-      graph["nodes"]["ei/bridge/input/trigger"]["inputs"]["activation"]["node"],
+      graph["nodes"]["ei/mission/input/trigger"]["inputs"]["activation"]["node"],
       "isos/ui/button/trigger"
     );
     assert_eq!(graph["requirements"]["packages"], serde_json::json!({}));
@@ -200,40 +200,5 @@ mod tests {
       fs::read(paths.graph_pool_path("demo")).unwrap(),
       b"legacy demo"
     );
-  }
-
-  #[test]
-  fn named_graph_requires_a_matching_deployment_check_and_preserves_edits() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    let name = "first-run".to_owned();
-    let create = || GraphCommand::New {
-      name: name.clone(),
-      template: "mock".into(),
-    };
-    let apply = || GraphCommand::Apply { name: name.clone() };
-    run(&paths, "default", create()).unwrap();
-    assert!(run(&paths, "default", create()).is_err());
-    assert!(run(&paths, "default", apply()).is_err());
-    let path = paths.graph_pool_path(&name);
-    // Seed the receipt to isolate revision fencing from owner/package readiness.
-    config::atomic_write(
-      &paths.data.join("state/checked-graphs/default").join(&name),
-      starter::revision(&path).unwrap().as_bytes(),
-    )
-    .unwrap();
-    assert!(run(&paths, "other", apply()).is_err());
-    let mut bytes = fs::read(&path).unwrap();
-    bytes.push(b'\n');
-    fs::write(&path, &bytes).unwrap();
-    let error = run(&paths, "default", apply()).unwrap_err();
-    assert!(format!("{error:#}").contains("revision changed"));
-    assert_eq!(fs::read(&path).unwrap(), bytes);
-    assert!(!paths.graph_binding_path("default").exists());
   }
 }

@@ -114,7 +114,7 @@ Stop closes pool publication and acquisition before closing lanes. A callback al
 
 ## Combined status interface
 
-Use [`eos.interface.egress.status_snapshot@v0.2`][doc:nodes.eos.interface.statussnapshot-combined-robot-status] to expose several status resources as one bounded `robot_snapshot@v0.1` output. Core combines exact heterogeneous payloads, keeps each source cursor and clock, and records unavailable members rather than manufacturing values. Warm-up membership/deadline and per-resource freshness are explicit. The interface reserves an additional 192 KiB workspace and one copy handle in the compiled pool budget; reads release all short source handles before returning. This is a latest-value vector, not a synchronized batch guarantee. `joint_channels@v0.1` carries measured prismatic (`m`) and revolute (`rad`) channels without assigning a gripper role to torso or head joints.
+Use [`eos.pool.status.status_snapshot@v0.2`][doc:nodes.eos.interface.statussnapshot-combined-robot-status] to expose several status resources as one bounded `robot_snapshot@v0.1` output. Core combines exact heterogeneous payloads, keeps each source cursor and clock, and records unavailable members rather than manufacturing values. Warm-up membership/deadline and per-resource freshness are explicit. The interface reserves an additional 192 KiB workspace and one copy handle in the compiled pool budget; reads release all short source handles before returning. This is a latest-value vector, not a synchronized batch guarantee. `joint_channels@v0.1` carries measured prismatic (`m`) and revolute (`rad`) channels without assigning a gripper role to torso or head joints.
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

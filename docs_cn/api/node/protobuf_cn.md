@@ -72,7 +72,7 @@ ei/.venv/bin/python -m ei.lib.node.proto \
 
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README_cn.md>
-[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-contract-source-map>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../specs/core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>

@@ -35,7 +35,7 @@ def test_routes_derive_exact_claims_from_port_carrier_and_contract():
   setup.output("external", Message, transport="unix_socket")
   setup.ingress("incoming", "isos.ui.button.trigger@v0.2", "activation")
   setup.route("local", "ei.bridge.sdk.consumer@v0.2", "input")
-  setup.route("external", "eos.interface.ingress.trigger@v0.2", "activation")
+  setup.route("external", "eos.skill.demo.joint_position@v0.2", "activation")
   assert [route["transport"] for route in setup.routes] == [
     "unix_socket",
     "in_process",
@@ -47,9 +47,9 @@ def test_routes_derive_exact_claims_from_port_carrier_and_contract():
   )
   assert setup.routes[0]["contract"] == setup.inputs["incoming"].catalog()["contract"]
   with pytest.raises(ValueError, match="duplicate"):
-    setup.route("external", "eos.interface.ingress.trigger@v0.2", "activation")
+    setup.route("external", "eos.skill.demo.joint_position@v0.2", "activation")
   for output, target in (
-    ("local", "eos.interface.ingress.trigger@v0.2"),
+    ("local", "eos.skill.demo.joint_position@v0.2"),
     ("external", "ei.bridge.sdk.consumer@v0.2"),
   ):
     with pytest.raises(ValueError, match="carrier"):

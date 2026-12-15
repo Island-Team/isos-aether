@@ -850,7 +850,7 @@ fn stop_child(child: &mut Child, socket: &Path) -> Result<(), String> {
   match child.kill() {
     Ok(()) => {}
     Err(_error) if child.try_wait().ok().flatten().is_some() => {
-      return cleanup_worker_socket(socket)
+      return cleanup_worker_socket(socket);
     }
     Err(error) => return Err(format!("worker kill failed: {error}")),
   }
@@ -1122,9 +1122,14 @@ fn probe_service_handoff(
     .ok_or("service_not_ready")?;
   let mut stream = island_foundation::bridge::connect_bounded(Path::new(socket), remaining)
     .map_err(|_| "service_not_ready")?;
-  let body = serde_json::to_vec(&json!({"version":"2.0.0","id":"eos-health","node":device,
-    "op":"health","generation_id":expected}))
-  .map_err(|_| "service_not_ready")?;
+  let mut health = json!({"version":"2.0.0","id":"eos-health","node":device,
+    "op":"health","generation_id":expected});
+  if node.node_type == eos_profile::camera_control::CONTROL_TYPE
+    && handoff["service_instance"] == "native"
+  {
+    health["camera_control_only"] = json!(true);
+  }
+  let body = serde_json::to_vec(&health).map_err(|_| "service_not_ready")?;
   let mut header = [0u8; 8];
   header[..4].copy_from_slice(&(body.len() as u32).to_le_bytes());
   service_write_all(&mut stream, &header, deadline)?;
@@ -1935,38 +1940,41 @@ fn run_native(
     })
     .collect();
 
-  for transfer in profile
-    .all_nodes()
-    .filter(|node| node.node_type == "eos.interface.egress.standard_vision_flow@v0.2")
-  {
-    let Some(source) = transfer
-      .inputs
-      .get("frame")
-      .and_then(|sources| sources.values().first())
-    else {
-      continue;
+  if let Err(error) = eos_profile::camera_flow::validate_sources(profile, registry) {
+    return json!({"ok":false,"error":"vision_source_invalid","diagnostic":error.to_string()});
+  }
+  let requested_vision = profile
+    .cores
+    .get("eos")
+    .into_iter()
+    .flat_map(|core| core.vision_sources.iter());
+  let mut vision_transfers = BTreeMap::new();
+  let mut vision_ports = BTreeMap::new();
+  for (path, port) in requested_vision {
+    let Some(source) = profile.node(path) else {
+      return json!({"ok":false,"error":"vision_source_missing"});
     };
-    let Some(source_node) = profile.node(&source.node) else {
-      continue;
+    let Some(definition) = registry.get(&source.node_type) else {
+      return json!({"ok":false,"error":"vision_source_missing"});
     };
-    let Some(source_type) = registry.get(&source_node.node_type) else {
-      continue;
-    };
-    let source_abi = source_type
+    if definition
       .implementation
       .as_ref()
-      .and_then(|implementation| implementation.abi.as_deref());
-    if matches!(
-      source_abi,
-      Some("isos_node_v1" | "isos_node_v2" | "isos_node_v3")
-    ) {
-      let frequency = source_frequency(source_node, registry);
-      if frequency.is_none_or(|hz| !hz.is_finite() || hz <= 0.0 || hz > 1000.0) {
-        return json!({"schema_version":1,"core":"eos","ok":false,
-          "error":"source_frequency_hz_required",
-          "diagnostic":format!("Camera source {} for {} uses an observe callback; set declared settings.capture_frequency_hz (or legacy adapter.settings.frequency_hz) to a finite value above 0 and at most 1000", source.node, transfer.path())});
-      }
+      .is_some_and(|implementation| {
+        matches!(
+          implementation.abi.as_deref(),
+          Some("isos_node_v1" | "isos_node_v2" | "isos_node_v3")
+        )
+      })
+      && source_frequency(source, registry)
+        .is_none_or(|hz| !hz.is_finite() || hz <= 0.0 || hz > 1000.0)
+    {
+      return json!({"schema_version":1,"core":"eos","ok":false,
+        "error":"source_frequency_hz_required",
+        "diagnostic":format!("Camera source {path} uses an observe callback; set declared settings.capture_frequency_hz to a finite value above 0 and at most 1000")});
     }
+    vision_transfers.insert(path.clone(), path.clone());
+    vision_ports.insert(path.clone(), port.clone());
   }
   let demo_nodes: BTreeSet<String> = if profile
     .all_nodes()
@@ -1978,7 +1986,7 @@ fn run_native(
         .map(|node| node.path().to_owned())
         .collect(),
       Err(reason) => {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_eos_graph","diagnostic":reason})
+        return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_eos_graph","diagnostic":reason});
       }
     }
   } else {
@@ -2018,8 +2026,6 @@ fn run_native(
   let mut native_outputs = BTreeMap::new();
   let mut sdk_dispatcher_grants = BTreeMap::new();
   let mut native_observers = Vec::new();
-  let mut vision_transfers = BTreeMap::new();
-  let mut vision_ports = BTreeMap::new();
   let mut external_ports = BTreeMap::new();
   let mut external_types = BTreeMap::new();
   let mut external_frames = BTreeMap::new();
@@ -2042,21 +2048,6 @@ fn run_native(
     if eos_profile::pool::is_image_snapshot(&node.node_type) {
       vision_transfers.insert(node.path().to_owned(), node.path().to_owned());
       vision_ports.insert(node.path().to_owned(), "frame".into());
-    }
-    if node.node_type == "eos.interface.egress.standard_vision_flow@v0.2" {
-      let Some(source) = node
-        .inputs
-        .get("frame")
-        .and_then(|sources| sources.values().first())
-      else {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":"vision_source_missing"});
-      };
-      vision_transfers.insert(node.path().to_owned(), source.node.clone());
-      vision_ports.insert(node.path().to_owned(), source.output.clone());
-      continue;
-    }
-    if node.node_type == eos_profile::camera_control::TYPE_ID {
-      continue;
     }
     if process
       .as_ref()
@@ -2084,6 +2075,8 @@ fn run_native(
         if let Err(error) = health.result {
           return json!({"schema_version":1,"core":"eos","ok":false,"error":error});
         }
+      }
+      if !already_checked || node.node_type == eos_profile::camera_control::CONTROL_TYPE {
         service_endpoints.push((handoff.clone(), node.clone()));
       }
     }
@@ -2153,7 +2146,7 @@ fn run_native(
       match registry.verified_adapter_library_for_family(&node.adapter.adapter_type) {
         Ok(path) => path,
         Err(_) => {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"adapter_library_unavailable"})
+          return json!({"schema_version":1,"core":"eos","ok":false,"error":"adapter_library_unavailable"});
         }
       }
     } else if definition.kind == NodeKind::Camera {
@@ -2184,14 +2177,14 @@ fn run_native(
       match registry.verified_adapter_library_for_family(family) {
         Ok(path) => path,
         Err(_) => {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"adapter_library_unavailable"})
+          return json!({"schema_version":1,"core":"eos","ok":false,"error":"adapter_library_unavailable"});
         }
       }
     } else if definition.kind == NodeKind::Software {
       match registry.verified_native_library_for_type(&node.node_type) {
         Ok(path) => path,
         Err(_) => {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"native_library_unavailable"})
+          return json!({"schema_version":1,"core":"eos","ok":false,"error":"native_library_unavailable"});
         }
       }
     } else {
@@ -2449,7 +2442,7 @@ fn run_native(
         }
         None => None,
         Some(_) => {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_ei_source_identity"})
+          return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_ei_source_identity"});
         }
       };
       ei_links.push(EiLink {
@@ -2496,7 +2489,7 @@ fn run_native(
   let executable = match std::env::current_exe() {
     Ok(path) => path.with_file_name("aether-runtime"),
     Err(_) => {
-      return json!({"schema_version":1,"core":"eos","ok":false,"error":"runtime_unavailable"})
+      return json!({"schema_version":1,"core":"eos","ok":false,"error":"runtime_unavailable"});
     }
   };
   let Ok(bytes) = fs::read(&executable) else {
@@ -2520,7 +2513,7 @@ fn run_native(
     let args = match launch.arguments(&process_socket) {
       Ok(args) => args,
       Err(_) => {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":"package_process_arguments_invalid"})
+        return json!({"schema_version":1,"core":"eos","ok":false,"error":"package_process_arguments_invalid"});
       }
     };
     state.processes.mark("package-worker", "starting", None);
@@ -2532,7 +2525,7 @@ fn run_native(
         state.package_child = Some(child);
       }
       Err(_) => {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":"package_process_start_failed"})
+        return json!({"schema_version":1,"core":"eos","ok":false,"error":"package_process_start_failed"});
       }
     }
     state.package_socket = process_socket.clone();
@@ -2744,7 +2737,7 @@ fn run_native(
   let budget = match eos_profile::pool::runtime_budget(profile, registry) {
     Ok(budget) => budget,
     Err(error) => {
-      return json!({"schema_version":1,"core":"eos","ok":false,"error":"pool_plan_invalid","diagnostic":error.to_string()})
+      return json!({"schema_version":1,"core":"eos","ok":false,"error":"pool_plan_invalid","diagnostic":error.to_string()});
     }
   };
   let native_budget = core
@@ -2754,7 +2747,7 @@ fn run_native(
   let config = json!({"run_id":run_id,"revision":revision,"robot_id":profile.robot.id,"eos_instance":core.and_then(|core|core.instance_id.as_deref()).unwrap_or("eos"),"nodes":nodes,"edges":edges,
     "pools":core.map(|core| &core.pools),"pool_budget_bytes":native_budget,"external_sources":external_sources,
     "output_types":output_types,"data_types":data_types,"admission_token":admission_token,"vision_token":vision_token,
-    "vision_sources":vision_transfers.iter().map(|(transfer,node)|json!({"node":node,"port":vision_ports.get(transfer).map(String::as_str).unwrap_or("frame")})).collect::<Vec<_>>()});
+    "vision_sources":vision_transfers.iter().map(|(path,node)|json!({"node":node,"port":vision_ports.get(path).map(String::as_str).unwrap_or("frame")})).collect::<Vec<_>>()});
   let Ok(config_bytes) = serde_json::to_vec(&config) else {
     abort_package_child(state);
     return json!({"schema_version":1,"core":"eos","ok":false,"error":"native_graph_invalid"});
@@ -2893,17 +2886,24 @@ fn run_native(
   state.external_dispatchers = external_dispatchers;
   state.external_part_owners = external_part_owners;
   state.admission_token = admission_token;
-  for _ in 0..40 {
-    if state.worker_socket.exists() {
-      break;
-    }
-    std::thread::sleep(Duration::from_millis(25));
-  }
-  let ready = worker_state(&state.worker_socket, run_id) == Some("ready")
-    && state
+  // Native adapter initialization can take longer than a single status exchange.
+  // Keep one startup deadline while allowing the child to finish opening its socket.
+  const NATIVE_READY_TIMEOUT: Duration = Duration::from_secs(10);
+  let ready_deadline = Instant::now() + NATIVE_READY_TIMEOUT;
+  let ready = loop {
+    if !state
       .child
       .as_mut()
-      .is_some_and(|child| child.try_wait().ok().flatten().is_none());
+      .is_some_and(|child| child.try_wait().ok().flatten().is_none())
+      || Instant::now() >= ready_deadline
+    {
+      break false;
+    }
+    if state.worker_socket.exists() && worker_state(&state.worker_socket, run_id) == Some("ready") {
+      break true;
+    }
+    std::thread::sleep(Duration::from_millis(25));
+  };
   report_worker_loss(state, ready);
   if !ready {
     let stopped = rollback_native_start(state);
@@ -2979,7 +2979,7 @@ fn run_demo(
     state.admission_token = match new_admission_token() {
       Ok(token) => token,
       Err(_) => {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":"dispatcher_token_unavailable"})
+        return json!({"schema_version":1,"core":"eos","ok":false,"error":"dispatcher_token_unavailable"});
       }
     };
   }
@@ -3369,7 +3369,7 @@ fn lifecycle(
       }
       match super::setup::execution_mode(profile, registry) {
         Ok(super::setup::ExecutionMode::Native) => {
-          return run_native(request, registry, state, socket, profile, run_id, revision)
+          return run_native(request, registry, state, socket, profile, run_id, revision);
         }
         Ok(super::setup::ExecutionMode::Mixed) => {
           let demo = match super::setup::demo_projection(profile) {
@@ -3392,7 +3392,7 @@ fn lifecycle(
             Ok(plan) => plan,
             Err(reason) => {
               return json!({"schema_version":1,"core":"eos","ok":false,
-              "error":"unsupported_execution","diagnostic":reason})
+              "error":"unsupported_execution","diagnostic":reason});
             }
           };
           if plan.links.iter().any(|link| {
@@ -3475,7 +3475,7 @@ fn lifecycle(
         }
         Ok(super::setup::ExecutionMode::Demo) => state.processes.queue("mock-runtime"),
         Err(reason) => {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"unsupported_execution","diagnostic":reason})
+          return json!({"schema_version":1,"core":"eos","ok":false,"error":"unsupported_execution","diagnostic":reason});
         }
       }
     }
@@ -3596,7 +3596,7 @@ fn lifecycle(
       Some(value) => match value.as_u64() {
         Some(ms) if ms > 0 && ms <= reader.max_age.as_millis() as u64 => Duration::from_millis(ms),
         _ => {
-          return json!({"schema_version":1,"core":"eos","ok":false,"error":"status_max_age_invalid"})
+          return json!({"schema_version":1,"core":"eos","ok":false,"error":"status_max_age_invalid"});
         }
       },
     };
@@ -3609,7 +3609,7 @@ fn lifecycle(
     {
       Ok(sample) => sample["output"]["payload"].clone(),
       Err(error) => {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":if error.contains("Stale") {"status_stale"} else {"status_unavailable"}})
+        return json!({"schema_version":1,"core":"eos","ok":false,"error":if error.contains("Stale") {"status_stale"} else {"status_unavailable"}});
       }
     };
     let observation = &reply;
@@ -3691,7 +3691,7 @@ fn lifecycle(
     ) {
       Ok(reply) if reply["ok"] == true => reply,
       _ => {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":"vision_source_failed"})
+        return json!({"schema_version":1,"core":"eos","ok":false,"error":"vision_source_failed"});
       }
     };
     let frames: Vec<_> = reply["outputs"]
@@ -3886,7 +3886,7 @@ fn lifecycle(
         reply
       }
       _ => {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":"vision_source_failed"})
+        return json!({"schema_version":1,"core":"eos","ok":false,"error":"vision_source_failed"});
       }
     };
     let sample = &reply["sample"];
@@ -5703,7 +5703,7 @@ mod tests {
 
   #[test]
   fn snapshot_delivery_uses_only_the_export_pump() {
-    let source = "eos/interface/egress/status";
+    let source = "eos/pool/status/status";
     let link = |source: &str, output: &str, target: &str| EiLink {
       source: source.into(),
       source_identity: None,
@@ -5715,7 +5715,7 @@ mod tests {
       export_nodes: BTreeSet::from([source.into()]),
       ei_links: vec![
         link(source, "snapshot", "ei/cognition/context/observations"),
-        link(source, "snapshot", "ei/bridge/command/execute"),
+        link(source, "snapshot", "ei/mission/command/execute"),
       ],
       ..State::default()
     };
@@ -7021,7 +7021,7 @@ mod tests {
       worker_socket: directory.path().join("eos-run.sock"),
       native_observers: vec!["eos/hardware/camera/front".into()],
       vision_transfers: BTreeMap::from([(
-        "eos/interface/egress/front".into(),
+        "eos/hardware/camera/front".into(),
         "eos/hardware/camera/front".into(),
       )]),
       vision_token: "b".repeat(64),
@@ -7029,7 +7029,7 @@ mod tests {
     };
     let request = json!({"schema_version":1,"core":"eos","op":"vision_subscribe",
       "run_id":"run_1","revision":"a".repeat(64),
-      "transfer_path":"eos/interface/egress/front","source_path":"eos/hardware/camera/front"});
+      "transfer_path":"eos/hardware/camera/front","source_path":"eos/hardware/camera/front"});
     let ticket = lifecycle(
       "vision_subscribe",
       &request,
@@ -7101,7 +7101,7 @@ mod tests {
       native: true,
       native_observers: vec!["eos/hardware/camera/front".into()],
       vision_transfers: BTreeMap::from([(
-        "eos/interface/egress/front".into(),
+        "eos/hardware/camera/front".into(),
         "eos/hardware/camera/front".into(),
       )]),
       ..State::default()
@@ -7109,15 +7109,15 @@ mod tests {
     let reply = lifecycle(
       "latest_output",
       &json!({"schema_version":1,"core":"eos","op":"latest_output",
-      "run_id":"run_1","revision":revision,"transfer_path":"eos/interface/egress/front",
-      "source_path":"eos/hardware/camera/front","node":"eos/interface/egress/front","port":"frame",
+      "run_id":"run_1","revision":revision,"transfer_path":"eos/hardware/camera/front",
+      "source_path":"eos/hardware/camera/front","node":"eos/hardware/camera/front","port":"frame",
       "after_sequence":7,"wait_ms":20}),
       &NodeTypeRegistry::builtin(),
       &mut state,
       directory.path(),
     );
     assert_eq!(reply["ok"], true, "{reply}");
-    assert_eq!(reply["sample"]["node"], "eos/interface/egress/front");
+    assert_eq!(reply["sample"]["node"], "eos/hardware/camera/front");
     assert_eq!(reply["sample"]["sequence"], 8);
     state.child.as_mut().unwrap().kill().unwrap();
     state.child.as_mut().unwrap().wait().unwrap();
@@ -7158,10 +7158,10 @@ mod tests {
       worker_socket: socket,
       native: true,
       cross_error: Some("other_consumer_failed".into()),
-      vision_ports: BTreeMap::from([("eos/interface/egress/front".into(), "data".into())]),
+      vision_ports: BTreeMap::from([("eos/pool/vision/front".into(), "data".into())]),
       native_observers: vec!["eos/pool/vision/front".into()],
       vision_transfers: BTreeMap::from([(
-        "eos/interface/egress/front".into(),
+        "eos/pool/vision/front".into(),
         "eos/pool/vision/front".into(),
       )]),
       ..State::default()
@@ -7169,15 +7169,15 @@ mod tests {
     let reply = lifecycle(
       "latest_output",
       &json!({"schema_version":1,"core":"eos","op":"latest_output",
-      "run_id":"run_1","revision":revision,"transfer_path":"eos/interface/egress/front",
-      "source_path":"eos/pool/vision/front","node":"eos/interface/egress/front","port":"frame",
+      "run_id":"run_1","revision":revision,"transfer_path":"eos/pool/vision/front",
+      "source_path":"eos/pool/vision/front","node":"eos/pool/vision/front","port":"frame",
       "after_sequence":7,"wait_ms":20}),
       &NodeTypeRegistry::builtin(),
       &mut state,
       directory.path(),
     );
     assert_eq!(reply["ok"], true, "{reply}");
-    assert_eq!(reply["sample"]["node"], "eos/interface/egress/front");
+    assert_eq!(reply["sample"]["node"], "eos/pool/vision/front");
     assert_eq!(reply["sample"]["sequence"], 8);
     assert_eq!(reply["sample"]["output"]["port"], "frame");
     state.child.as_mut().unwrap().kill().unwrap();
@@ -7248,14 +7248,18 @@ mod tests {
   }
   #[test]
   fn execute_reads_dispatcher_outcome_without_a_reverse_link() {
+    exercise_execute_receipt_route("eos/interface/ingress/command", "command");
+    exercise_execute_receipt_route("eos/dispatcher/parts/control", "request");
+  }
+
+  fn exercise_execute_receipt_route(target: &'static str, input_port: &'static str) {
     let directory = tempfile::tempdir().unwrap();
     let socket = directory.path().join("worker.sock");
     let listener = UnixListener::bind(&socket).unwrap();
-    let source = "ei/bridge/command/execute";
-    let ingress = "eos/interface/ingress/command";
+    let source = "ei/mission/command/execute";
     let dispatcher = "eos/dispatcher/parts/control";
     let worker = std::thread::spawn(move || {
-      for _ in 0..2 {
+      for _ in 0..4 {
         let (mut stream, _) = listener.accept().unwrap();
         let mut command = [0u8; 7];
         stream.read_exact(&mut command).unwrap();
@@ -7267,7 +7271,8 @@ mod tests {
       let (stream, _) = listener.accept().unwrap();
       let input: Value = serde_json::from_reader(&stream).unwrap();
       assert_eq!(input["source_node"], source);
-      assert_eq!(input["node"], ingress);
+      assert_eq!(input["node"], target);
+      assert_eq!(input["port"], input_port);
       serde_json::to_writer(
         &stream,
         &json!({"ok":true,"outputs":[{
@@ -7286,8 +7291,8 @@ mod tests {
       native_inputs: vec![InputLink {
         source: source.into(),
         output: "command".into(),
-        target: ingress.into(),
-        input: "command".into(),
+        target: target.into(),
+        input: input_port.into(),
         data_type: eos_builtin_nodes::contracts::COMMAND_TYPE.into(),
       }],
       native_outputs: BTreeMap::from([(
@@ -7311,11 +7316,19 @@ mod tests {
     assert_eq!(read(&mut state)["error"], "observer_not_declared");
     // No hardware grant. A submitted intent must produce an actual rejection.
     let command = json!({"schema_version":1,"core":"eos","op":"input",
-    "run_id":"run_1","revision":revision,"node":ingress,"port":"command",
+    "run_id":"run_1","revision":revision,"node":target,"port":input_port,
     "source_node":source,"source_port":"command","payload":{
       "op":"command","event_id":"move-1","dispatcher":dispatcher,"part_port":"torso",
       "node":"eos/hardware/robot/torso","port":"command","payload":{"lift":0.1}
     }});
+    for (field, value) in [("run_id", "run_2".to_owned()), ("revision", "b".repeat(64))] {
+      let mut stale = command.clone();
+      stale[field] = json!(value);
+      assert_eq!(
+        lifecycle("input", &stale, &registry, &mut state, directory.path())["error"],
+        "stale_or_missing_run"
+      );
+    }
     let reply = lifecycle("input", &command, &registry, &mut state, directory.path());
     assert_eq!(reply["ok"], true, "{reply}");
     worker.join().unwrap();

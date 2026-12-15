@@ -17,6 +17,7 @@ from ei.lib.node import (
 from ei.node.cognition.model.infer.client import OpenAIClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
 from ei.node.cognition.model.llama.input import bind_model_input, bind_request
+from ei.node.cognition.model.model import completed_reply
 
 if TYPE_CHECKING:
   from ei.node.cognition.model.llama import GraphInferenceSettings
@@ -27,6 +28,7 @@ GraphSettings = TypeVar("GraphSettings", bound="GraphInferenceSettings")
 
 class GraphRuntime(Node[GraphSettings]):
   result: Publisher
+  decision: Publisher
   info: Publisher
   text: Publisher
 
@@ -113,6 +115,9 @@ class GraphRuntime(Node[GraphSettings]):
     if changed:
       self.result.publish(payload)
       self.info.publish({key: item for key, item in payload.items() if key != "text"})
+      reply = completed_reply(payload, self.context.run_id, self.context.revision)
+      if reply and reply[1]:
+        self.decision.publish(payload)
 
   def on_image(self, value: dict[str, Any]) -> None:
     with self._lock:

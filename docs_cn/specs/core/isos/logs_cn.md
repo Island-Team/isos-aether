@@ -22,12 +22,17 @@ IsOS 为一次管理器启动选择唯一的具体诊断目录，并将目录、
 
 **管理器默认配置。** IsOS 从 `isos.toml` 读取 `[logging]`。`level` 设置最低严重级别，`detail` 选择事件详情级别，`flow_interval_ms` 控制标准模式下每个流的采样间隔。归档数量和总字节预算适用于已归档的启动记录。`max_bytes` 和 `backups` 控制每个来源的文件轮换。
 
+**端口吞吐量。** 结构化事件 `port_rate_sample` 记录运行、节点、端口、方向、消息数、实际统计窗口秒数、实测频率和稳定度。空闲窗口的实测频率为 0。稳定度为相邻两次频率的较小值除以较大值，两次均为 0 时取 1，首个窗口取 null。日志记录频率从 `port_rate_initial_seconds` 的倒数逐渐趋近 `port_rate_max_seconds` 的倒数，超出部分每经过 `port_rate_half_life_seconds` 减半。默认值分别为 1、30 和 15 秒。各项接受 1 至 3600 的整数秒，且最长窗口不得短于初始窗口。这些设置控制日志记录间隔。视觉订阅期间，相机监视器的输入频率按 WebSocket 中继发出的帧计算。IsOS 和各 owner 将此类事件写入单独的 `port-rate-*.jsonl` 文件。Web UI 通过 [IsOS 服务器 API][doc:interfaces.server.isos] 读取这些记录。Workbench 在内存中保留各端口的最新样本。
+
 ```toml
 [logging]
 default_source = "all"
 level = "info"
 detail = "standard"
 flow_interval_ms = 1000
+port_rate_initial_seconds = 1
+port_rate_max_seconds = 30
+port_rate_half_life_seconds = 15
 replace = true
 keep_launches = 20
 max_total_bytes = 1073741824

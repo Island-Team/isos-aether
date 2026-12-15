@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 
 import pytest
 from ei.lib.node.types import NodeContext
-from ei.node.bridge.command.translator import ActionSettings
-from ei.node.bridge.command.translator.runtime import ActionNode
+from ei.node.mission.command.translator import ActionSettings
+from ei.node.mission.command.translator.runtime import ActionNode
 
 
 class Clock:
@@ -226,7 +226,7 @@ def test_argument_schema_rejects_open_and_remote_features(schema):
 
 def test_settings_are_uniform_and_descriptor_declares_real_routes():
   from ei.lib.node import compile_node
-  from ei.node.bridge.command.translator import ActionTranslator
+  from ei.node.mission.command.translator import ActionTranslator
 
   definition = compile_node(ActionTranslator).definition()
   assert definition.runtime_factory == "ei.lib.node.runtime:factory"
@@ -259,7 +259,7 @@ def test_identical_replaced_request_does_not_rearm_old_context():
 
 def test_sdk_action_rejection_success_and_stop():
   from ei.lib.node import Reject, start
-  from ei.node.bridge.command.translator import ActionTranslator
+  from ei.node.mission.command.translator import ActionTranslator
 
   service, _, clock = make_node()
   outputs = []
@@ -289,7 +289,7 @@ def test_sdk_action_rejection_success_and_stop():
 
 def test_sdk_action_emitter_failure_is_not_recoverable():
   from ei.lib.node import start
-  from ei.node.bridge.command.translator import ActionTranslator
+  from ei.node.mission.command.translator import ActionTranslator
 
   service, _, clock = make_node()
 

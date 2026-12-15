@@ -22,7 +22,7 @@ interface PortGroup {
   outputs: PortDefinition[];
 }
 
-/** A request owns the handle. Responses only need source handles for independent wires. */
+/** A request owns the shared port anchor. Responses with independent wires also show an output port. */
 export function portGroups(
   definition: NodeTypeDefinition,
   connectedOutputs: readonly string[] = [],
@@ -58,11 +58,30 @@ export function portGroups(
 
 /** Stable layer hue with a bounded group shade for both editor themes. */
 export function nodeVisualStyle(definition?: NodeTypeDefinition): Record<string, string> {
-  if (!definition) return { '--node-layer': '#64748b', '--node-group-light': '#475569', '--node-group-dark': '#94a3b8' };
-  const hues: Record<string, number> = { process: 215, hardware: 194, dispatcher: 224, control: 265, common: 145, data: 145, pool: 165 };
-  const hash = [...definition.layer].reduce((value, character) => (value * 31 + character.charCodeAt(0)) >>> 0, 0);
+  if (!definition)
+    return {
+      '--node-layer': '#64748b',
+      '--node-group-light': '#475569',
+      '--node-group-dark': '#94a3b8',
+    };
+  const hues: Record<string, number> = {
+    process: 215,
+    hardware: 194,
+    dispatcher: 224,
+    control: 265,
+    common: 145,
+    data: 145,
+    pool: 165,
+  };
+  const hash = [...definition.layer].reduce(
+    (value, character) => (value * 31 + character.charCodeAt(0)) >>> 0,
+    0,
+  );
   const hue = hues[definition.layer] ?? hash % 360;
-  const groupHash = [...definition.group].reduce((value, character) => (value * 31 + character.charCodeAt(0)) >>> 0, 0);
+  const groupHash = [...definition.group].reduce(
+    (value, character) => (value * 31 + character.charCodeAt(0)) >>> 0,
+    0,
+  );
   const step = groupHash % 5;
   return {
     '--node-layer': `hsl(${hue} 65% 46%)`,
@@ -87,7 +106,10 @@ export function portFamily(dataType: string): PortFamily {
 
 export function dataTypeColor(dataType: string): string {
   if (!dataType) return '#64748b';
-  const hash = [...dataType].reduce((value, character) => (Math.imul(value ^ character.charCodeAt(0), 16777619)) >>> 0, 2166136261);
+  const hash = [...dataType].reduce(
+    (value, character) => Math.imul(value ^ character.charCodeAt(0), 16777619) >>> 0,
+    2166136261,
+  );
   return `hsl(${hash % 360} 70% 45%)`;
 }
 
@@ -98,15 +120,15 @@ export function priorityColor(priority = 0): string {
   return `hsl(${hue} 78% 42%)`;
 }
 
-export function frequencyPattern(rate?: number | null): 'unknown' | 'low' | 'medium' | 'high' | 'solid' {
-  if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) return 'unknown';
-  if (rate < 1) return 'low';
-  if (rate < 10) return 'medium';
-  if (rate < 30) return 'high';
-  return 'solid';
+export function carrierShape(transport?: string): 'round' | 'square' | 'diamond' {
+  if (!transport || transport === 'in_process') return 'round';
+  return transport === 'none' ? 'diamond' : 'square';
 }
 
-export function portVisual(port: PortDefinition): { className: string; style: Record<string, string> } {
+export function portVisual(port: PortDefinition): {
+  className: string;
+  style: Record<string, string>;
+} {
   const transport = (port.transport || 'in_process').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
   const delivery = (port.delivery_mode || 'snapshot').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
   return {
@@ -115,14 +137,33 @@ export function portVisual(port: PortDefinition): { className: string; style: Re
   };
 }
 
-/** Payload colors belong to ports. Wires encode the rate cap and priority. */
-export function interfaceVisual(port?: PortDefinition, edgeCap?: number, priority = 0): { className: string; style: Record<string, string>; label: string } {
-  const rate = edgeCap;
-  const transport = (port?.transport || 'in_process').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-  return { className: `node-graph-edge-frequency--${rate === undefined ? 'unlimited' : frequencyPattern(rate)}`, style: { '--wire': priorityColor(priority) }, label: `${typeof rate === 'number' && rate > 0 ? `${rate} Hz cap` : 'Unlimited cap'} · priority ${priority} · ${transport} · ${port?.delivery_mode || 'message'} · ${port?.data_type || 'unknown type'}` };
+export function interfaceVisual(
+  port?: PortDefinition,
+  measuredRate?: number,
+  priority = 0,
+): {
+  style: Record<string, string>;
+  label: string;
+} {
+  const transport = port?.transport || 'in_process';
+  return {
+    style: { '--wire': priorityColor(priority) },
+    label: [
+      measuredRate === undefined ? null : `${measuredRate.toFixed(2)} Hz measured`,
+      `priority ${priority}`,
+      transport,
+      port?.delivery_mode || 'message',
+      port?.data_type || 'unknown type',
+    ]
+      .filter((part) => part !== null)
+      .join(' · '),
+  };
 }
 
-export function nodeSummary(definition: NodeTypeDefinition | undefined, node: NodeInstance): string[] {
+export function nodeSummary(
+  definition: NodeTypeDefinition | undefined,
+  node: NodeInstance,
+): string[] {
   if (!definition) return [];
   const settings = node.settings || {};
   const selected = definition.settings.flatMap((field) => {
@@ -133,7 +174,10 @@ export function nodeSummary(definition: NodeTypeDefinition | undefined, node: No
     return [`${field.name}: ${String(value)}`];
   });
   if (node.package) selected.unshift(`package: ${node.package.id}@${node.package.version}`);
-  const connections = Object.values(node.inputs || {}).reduce((count, source) => count + (Array.isArray(source) ? source.length : 1), 0);
+  const connections = Object.values(node.inputs || {}).reduce(
+    (count, source) => count + (Array.isArray(source) ? source.length : 1),
+    0,
+  );
   if (connections) selected.push(`connections: ${connections}`);
   return selected.slice(0, 3);
 }

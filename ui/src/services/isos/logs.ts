@@ -4,7 +4,7 @@ import type {
   CurrentLogQuery,
   CurrentLogPage,
   LogLine,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 export type {
   CurrentLogQuery,
   CurrentLogPage,
@@ -15,7 +15,7 @@ export type {
   LogAnchor,
   LogDiagnosticCode,
   LogDiagnostic,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 
 export async function getCurrentLogPage(
   query: CurrentLogQuery,
@@ -298,4 +298,22 @@ export function logLevelColor(
     default:
       return undefined;
   }
+}
+
+export async function getPortRatePage(
+  limit: number,
+  cursor: string | undefined,
+  signal?: AbortSignal,
+): Promise<CurrentLogPage | null> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (cursor) params.set('cursor', cursor);
+  const page = await request<unknown>(
+    `/runtime/port-rates?${params.toString()}`,
+    'GET',
+    undefined,
+    signal,
+  );
+  if (isRecord(page) && page.lines === null) return null;
+  if (isCurrentLogPage(page)) return page;
+  throw new Error('IsOS returned an invalid port-rate page.');
 }

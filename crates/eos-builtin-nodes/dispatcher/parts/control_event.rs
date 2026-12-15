@@ -18,12 +18,24 @@ struct Part {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Config {
+pub(super) struct Config<const REMOTE: bool> {
   parts: Vec<Part>,
+  #[serde(default = "default_bound")]
+  max_command_bytes: usize,
 }
-impl Settings for Config {
+fn default_bound() -> usize {
+  32768
+}
+impl<const REMOTE: bool> Settings for Config<REMOTE> {
   fn schema() -> Value {
-    json!({"type":"object","additionalProperties":false,"properties":{"parts":{"type":"array","minItems":1,"maxItems":256,"description":"Named dispatcher hardware part bindings","items":{"type":"object","additionalProperties":false,"properties":{"port":{"type":"string"},"hardware_node":{"type":"string"},"hardware_input":{"type":"string"}},"required":["port","hardware_node","hardware_input"]}}},"required":["parts"]})
+    let mut schema = json!({"type":"object","additionalProperties":false,"properties":{"parts":{"type":"array","minItems":1,"maxItems":256,"description":"Named dispatcher hardware part bindings","items":{"type":"object","additionalProperties":false,"properties":{"port":{"type":"string"},"hardware_node":{"type":"string"},"hardware_input":{"type":"string"}},"required":["port","hardware_node","hardware_input"]}}},"required":["parts"]});
+    if REMOTE {
+      schema["properties"]["max_command_bytes"] = json!({
+        "type":"integer","default":default_bound(),"minimum":256,"maximum":32768,
+        "description":"Maximum serialized command intent bytes."
+      });
+    }
+    schema
   }
 }
 #[derive(Serialize, Deserialize)]
@@ -40,23 +52,25 @@ impl Payload for Receipt {
     command_datatype(RECEIPT_TYPE)
   }
 }
-struct Control {
-  settings: Config,
+pub(super) struct Control<const REMOTE: bool> {
+  settings: Config<REMOTE>,
   runtime: Runtime,
 }
-impl Node for Control {
-  type Settings = Config;
+impl<const REMOTE: bool> Node for Control<REMOTE> {
+  type Settings = Config<REMOTE>;
   fn metadata() -> Value {
-    json!({"id":TYPE_ID,"core":"eos","layer":"dispatcher","group":"parts","kind":"software","lifecycle":"internal","description":"Admits commands for the named hardware parts of one robot"})
+    let id = if REMOTE { super::control_remote::TYPE_ID } else { TYPE_ID };
+    json!({"id":id,"core":"eos","layer":"dispatcher","group":"parts","kind":"software","lifecycle":"internal","description":"Admits commands for the named hardware parts of one robot"})
   }
   fn declare(setup: &mut Setup) -> Result<()> {
-    let mut request = command_port(COMMAND_TYPE, "in_process");
+    let carrier = if REMOTE { "unix_socket" } else { "in_process" };
+    let mut request = command_port(COMMAND_TYPE, carrier);
     request.required = false;
     setup.input_with::<Command>("request", request)?;
     setup.output_with::<Receipt>("receipt", command_port(RECEIPT_TYPE, "unix_socket"))?;
     setup.dispatcher("receipt")
   }
-  fn create(settings: Config, runtime: Runtime) -> Result<Self> {
+  fn create(settings: Config<REMOTE>, runtime: Runtime) -> Result<Self> {
     let mut ports = BTreeSet::new();
     let mut hardware = BTreeSet::new();
     for part in &settings.parts {
@@ -76,6 +90,9 @@ impl Node for Control {
     if value["dispatcher"].as_str() != Some(self.runtime.instance()) {
       return Err(SdkError("dispatcher_grant_mismatch".into()));
     }
+    if REMOTE && serde_json::to_vec(&value)?.len() > self.settings.max_command_bytes {
+      return Err(SdkError("command_byte_limit".into()));
+    }
     if value["op"] == "command"
       && !self.settings.parts.iter().any(|part| {
         value["part_port"] == part.port
@@ -89,7 +106,7 @@ impl Node for Control {
   }
 }
 pub fn compiled() -> Result<CompiledNode> {
-  CompiledNode::compile::<Control>()
+  CompiledNode::compile::<Control<false>>()
 }
 pub fn declaration() -> Value {
   compiled().expect("parts Dispatcher").metadata().clone()

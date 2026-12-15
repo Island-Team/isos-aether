@@ -201,8 +201,7 @@ impl OutputPools {
         };
         let mut declared = Vec::new();
         let mut bytes = 0usize;
-        let snapshot =
-          definition["node"]["node_type"] == "eos.interface.egress.status_snapshot@v0.2";
+        let snapshot = definition["node"]["node_type"] == "eos.pool.status.status_snapshot@v0.2";
         let mut copies = if snapshot { 196608usize } else { 0 };
         let mut leases = 0usize;
         let mut copy_handles = usize::from(snapshot);
@@ -470,20 +469,44 @@ impl OutputPools {
     }
     (forwarded, failure.map_or(Ok(()), Err))
   }
-  pub fn latest(&self, node: &str, port: &str, age: Duration) -> Result<Value, String> {
+  pub(super) fn latest_encoded(
+    &self,
+    node: &str,
+    port: &str,
+    age: Duration,
+    after: Option<&Cursor>,
+  ) -> Result<OwnedSample, crate::pool::PoolError> {
     let pool = self
       .host_sources
       .get(&(node.into(), port.into()))
-      .ok_or("pool_source_undeclared")?;
-    let mut sample = self
-      .broker
-      .copy(
+      .ok_or(crate::pool::PoolError::UnknownPool)?;
+    match after {
+      Some(after) => self.broker.copy_recycled_if_newer(
         "@host",
         pool,
         ReadRequest::latest(age),
         &Cancellation::default(),
-      )
-      .map_err(|error| error.to_string())?;
+        Some(after),
+      ),
+      None => self.broker.copy(
+        "@host",
+        pool,
+        ReadRequest::latest(age),
+        &Cancellation::default(),
+      ),
+    }
+  }
+
+  pub fn latest(&self, node: &str, port: &str, age: Duration) -> Result<Value, String> {
+    let mut sample = self
+      .latest_encoded(node, port, age, None)
+      .map_err(|error| {
+        if error == crate::pool::PoolError::UnknownPool {
+          "pool_source_undeclared".into()
+        } else {
+          error.to_string()
+        }
+      })?;
     let decoded_bytes = decoded_bound(sample.as_bytes())?;
     sample
       .account_additional_bytes(decoded_bytes.checked_mul(3).ok_or("pool_size_overflow")?)
@@ -563,7 +586,7 @@ impl OutputPools {
       .get("capabilities")
       .cloned()
       .unwrap_or_else(|| json!({}));
-    eos_builtin_nodes::interface::egress::status_snapshot::capability_availability(
+    eos_builtin_nodes::pool::status::status_snapshot::capability_availability(
       &mut capabilities,
       &members,
     );
@@ -1495,7 +1518,7 @@ mod tests {
 mod snapshot_tests {
   use super::*;
   fn pools() -> OutputPools {
-    let mut settings = json!({"robot_id":"robot","pools":{},"nodes":[{"path":"eos/interface/egress/body","builtin":"pool_export","node":{"resources":{}}}]});
+    let mut settings = json!({"robot_id":"robot","pools":{},"nodes":[{"path":"eos/pool/status/body","builtin":"pool_export","node":{"resources":{}}}]});
     let mut outputs = Vec::new();
     for (id, ty) in [("base", "pose_state@v0.2"), ("hand", "gripper_state@v0.2")] {
       let node = format!("eos/hardware/test/{id}");
@@ -1508,7 +1531,7 @@ mod snapshot_tests {
   #[test]
   fn combined_snapshot_preserves_types_degrades_and_fences_stop() {
     let pools = pools();
-    let reader = "eos/interface/egress/body";
+    let reader = "eos/pool/status/body";
     assert_eq!(
       pools.status_snapshot(reader, &json!({})).unwrap_err(),
       "pool_snapshot_warming_up"

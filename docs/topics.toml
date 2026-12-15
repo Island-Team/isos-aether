@@ -398,13 +398,13 @@ zh = "docs_cn/specs/core/isos/workbench_cn.md"
 parent = "design.isos"
 
 [pages."nodes.ei.bridge"]
-en = "docs/specs/node/ei/bridge.md"
-zh = "docs_cn/specs/node/ei/bridge_cn.md"
+en = "docs/specs/node/ei/composition.md"
+zh = "docs_cn/specs/node/ei/composition_cn.md"
 parent = "system.overview"
 
 [pages."nodes.ei.bridge.command"]
-en = "docs/specs/node/ei/bridge/command.md"
-zh = "docs_cn/specs/node/ei/bridge/command_cn.md"
+en = "docs/specs/node/ei/mission/command.md"
+zh = "docs_cn/specs/node/ei/mission/command_cn.md"
 parent = "nodes.ei.bridge"
 
 [pages."nodes.ei.cognition.context"]
@@ -1082,7 +1082,7 @@ page = "nodes.isos.ui.input"
 anchor = "doc-nodes-isos-ui-input-button-group-interface"
 
 [topics."nodes.isos.ui.monitor.camera-control-source"]
-page = "node.isos-ui.control"
+page = "nodes.isos.ui.monitor"
 anchor = "doc-nodes-isos-ui-monitor-camera-control-source"
 
 [topics."packages.sync-exact-graph-pins"]
@@ -1182,23 +1182,23 @@ page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-pool-origin"
 
 [pages."node.ei-bridge.input"]
-en = "docs/specs/node/ei/bridge/input.md"
-zh = "docs_cn/specs/node/ei/bridge/input_cn.md"
+en = "docs/specs/node/ei/mission/input.md"
+zh = "docs_cn/specs/node/ei/mission/input_cn.md"
 parent = "nodes.ei.bridge"
 
 [pages."node.ei-bridge.link"]
-en = "docs/specs/node/ei/bridge/link.md"
-zh = "docs_cn/specs/node/ei/bridge/link_cn.md"
+en = "docs/specs/node/ei/cognition/link.md"
+zh = "docs_cn/specs/node/ei/cognition/link_cn.md"
 parent = "nodes.ei.bridge"
 
 [pages."node.ei-bridge.monitor"]
-en = "docs/specs/node/ei/bridge/monitor.md"
-zh = "docs_cn/specs/node/ei/bridge/monitor_cn.md"
+en = "docs/specs/node/ei/cognition/monitor.md"
+zh = "docs_cn/specs/node/ei/cognition/monitor_cn.md"
 parent = "nodes.ei.bridge"
 
 [pages."node.ei-bridge.output"]
-en = "docs/specs/node/ei/bridge/output.md"
-zh = "docs_cn/specs/node/ei/bridge/output_cn.md"
+en = "docs/specs/node/ei/cognition/output.md"
+zh = "docs_cn/specs/node/ei/cognition/output_cn.md"
 parent = "nodes.ei.bridge"
 
 [pages."node.ei-mission.queue"]
@@ -1259,11 +1259,6 @@ parent = "system.overview"
 [pages."node.isos-ui.text"]
 en = "docs/specs/node/isos/ui/text.md"
 zh = "docs_cn/specs/node/isos/ui/text_cn.md"
-parent = "node.isos-ui"
-
-[pages."node.isos-ui.control"]
-en = "docs/specs/node/isos/ui/control.md"
-zh = "docs_cn/specs/node/isos/ui/control_cn.md"
 parent = "node.isos-ui"
 
 [pages."node.isos-ui.model"]

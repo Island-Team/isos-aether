@@ -27,7 +27,6 @@ const definition: NodeTypeDefinition = {
       data_type: 'image_frame@v0.2',
       transport: 'in_process',
       required: true,
-      frequency_hz: 30,
     },
   ],
   settings: [
@@ -222,8 +221,8 @@ it('edits resource, observation and execution limits without replacing unknown o
   ).toBeNull();
   expect(currentNode.adapter?.settings).toEqual(initial.adapter?.settings);
   await change('resources.vision.timeout_ms', '60001');
-  expect(currentNode.resources?.vision.timeout_ms).toBeUndefined();
-  expect(container.querySelector('[role="alert"]')?.textContent).toContain('bounds');
+  expect(currentNode.resources?.vision.timeout_ms).toBe(60001);
+  expect(container.querySelector('[role="alert"]')).toBeNull();
 });
 it('edits selected EOS pool history and budget without touching another instance or materializing omitted defaults', async () => {
   await change('pools.vision.history.max_age_ms', '250');

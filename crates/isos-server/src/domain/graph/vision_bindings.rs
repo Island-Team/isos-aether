@@ -19,7 +19,6 @@ pub fn bindings(
         output: edge.output.clone(),
         input: edge.input.clone(),
         routed: edge.routed,
-        frequency_hz: edge.frequency_hz,
         data_type: edge.data_type.clone(),
       },
     )
@@ -61,7 +60,6 @@ pub(crate) mod tests {
       qos_eligible: false,
       routed: true,
       priority: 0,
-      frequency_hz: None,
       data_type: "image_frame@v0.2".into(),
       transport: "unix_socket".into(),
       delivery_mode: "stream".into(),
@@ -73,29 +71,18 @@ pub(crate) mod tests {
       "eos_instances":{"primary":{},"secondary":{}}, "nodes":{}});
     for instance in ["primary", "secondary"] {
       let camera = format!("eos/{instance}/hardware/camera/front");
-      let transfer = format!("eos/{instance}/interface/egress/out");
       graph["nodes"][&camera] =
         json!({"node_type":"eos.hardware.camera.device@v0.2", "label":"Camera"});
-      graph["nodes"][&transfer] = json!({"node_type":"eos.interface.egress.standard_vision_flow@v0.2", "label":"Transfer",
-        "inputs":{"frame":{"node":camera,"output":"frame"}}});
       graph["nodes"][format!("isos/ui/monitor/{instance}")] = json!({"node_type":"isos.ui.monitor.camera@v0.2", "label":instance,
-        "inputs":{"frame":{"sources":{"node":transfer,"output":"frame"},"desired_rate_hz":{"max":5}}}});
+        "inputs":{"frame":{"sources":{"node":camera,"output":"frame"}}}});
     }
-    let port = json!({"name":"frame","data_type":"image_frame@v0.2","transport":"in_process", "delivery_mode":"event",
+    let output = json!({"name":"frame","data_type":"image_frame@v0.2","data_class":"image","transport":"in_process", "delivery_mode":"event",
       "contract":{"owner":"eos","id":"image_frame@v0.2","version":"0.2"}});
-    let camera = "eos.hardware.camera.device@v0.2";
-    let transfer = "eos.interface.egress.standard_vision_flow@v0.2";
-    let monitor = "isos.ui.monitor.camera@v0.2";
+    let input = json!({"name":"frame","data_type":"image_frame@v0.2","data_class":"image","transport":"unix_socket", "delivery_mode":"stream",
+      "contract":{"owner":"eos","id":"camera-flow-to-isos","version":"1"}});
     let catalog = json!({"types":[
-    {"id":camera,"outputs":[port]},
-    {"id":transfer,"inputs":[port],"outputs":[port]},
-    {"id":monitor,"inputs":[port]}],
-    "port_routes":[
-      {"source_type":camera,"output":"frame","target_type":transfer,"input":"frame",
-        "data_type":port["data_type"],"transport":port["transport"],"delivery_mode":port["delivery_mode"],"contract":port["contract"]},
-      {"source_type":transfer,"output":"frame","target_type":monitor,"input":"frame",
-        "data_type":port["data_type"],"transport":port["transport"],"delivery_mode":port["delivery_mode"],"contract":port["contract"]}
-    ]});
+      {"id":"eos.hardware.camera.device@v0.2","core":"eos","kind":"camera","outputs":[output]},
+      {"id":"isos.ui.monitor.camera@v0.2","core":"isos","inputs":[input]}]});
     (graph, catalog)
   }
 
@@ -111,11 +98,11 @@ pub(crate) mod tests {
         binding.source_path,
         format!("eos/{instance}/hardware/camera/front")
       );
-      assert_eq!(binding.interval_ms, Some(200));
+      assert_eq!(binding.interval_ms, None);
       let route = owner_route(binding).unwrap();
       assert_eq!(route.service, format!("eos-{instance}"));
       assert_eq!(route.source_path, "eos/hardware/camera/front");
-      assert_eq!(route.transfer_path, "eos/interface/egress/out");
+      assert_eq!(route.transfer_path, "eos/hardware/camera/front");
     }
     let mut wrong = bound[0].clone();
     wrong.source_path = bound[1].source_path.clone();
@@ -129,16 +116,12 @@ pub(crate) mod tests {
     let (mut saved, mut catalog) = multi_fixture();
     let export = "eos/primary/pool/vision/front";
     saved["nodes"][export] = json!({"node_type":"eos.pool.vision.export@v0.2","label":"Export"});
-    saved["nodes"]["eos/primary/interface/egress/out"]["inputs"]["frame"] =
+    saved["nodes"]["isos/ui/monitor/primary"]["inputs"]["frame"] =
       json!({"node":export,"output":"data"});
     let mut definition = catalog["types"][0].clone();
     definition["id"] = json!("eos.pool.vision.export@v0.2");
     definition["outputs"][0]["name"] = json!("data");
     catalog["types"].as_array_mut().unwrap().push(definition);
-    let mut route = catalog["port_routes"][0].clone();
-    route["source_type"] = json!("eos.pool.vision.export@v0.2");
-    route["output"] = json!("data");
-    catalog["port_routes"].as_array_mut().unwrap().push(route);
     let internal = super::super::multi_eos::to_multi_internal(&saved).unwrap();
     let edges = super::super::multi_eos::admit_multi_edges(&saved, &catalog).unwrap();
     let result = bindings(&internal, &catalog, &edges).unwrap();
@@ -153,15 +136,13 @@ pub(crate) mod tests {
   }
 
   #[test]
-  fn requires_complete_routed_camera_transfer_monitor_path() {
-    let graph = json!({"cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"node_type":"eos.hardware.camera.device@v0.2"}}}}},
-      "interface":{"groups":{"egress":{"nodes":{"out":{"node_type":"eos.interface.egress.standard_vision_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}},
-      "isos":{"layers":{"ui":{"groups":{"monitor":{"nodes":{"view":{"node_type":"isos.ui.monitor.camera@v0.2","label":"Front","inputs":{"frame":{"node":"eos/interface/egress/out","output":"frame"}}}}}}}}}}});
-    let edges = vec![
-      edge("eos/hardware/camera/front", "eos/interface/egress/out"),
-      edge("eos/interface/egress/out", "isos/ui/monitor/view"),
-    ];
-    let catalog = json!({"types":[{"id":"eos.hardware.camera.device@v0.2","outputs":[{"name":"frame","frequency_hz":30.0}]}]});
+  fn requires_complete_routed_camera_monitor_path() {
+    let mut graph = json!({"cores":{}});
+    graph["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"] =
+      json!({"node_type":"eos.hardware.camera.device@v0.2"});
+    graph["cores"]["isos"]["layers"]["ui"]["groups"]["monitor"]["nodes"]["view"] = json!({"node_type":"isos.ui.monitor.camera@v0.2","label":"Front","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}});
+    let edges = vec![edge("eos/hardware/camera/front", "isos/ui/monitor/view")];
+    let catalog = json!({"types":[]});
     let bound = bindings(&graph, &catalog, &edges).unwrap();
     assert_eq!(bound[0].label, "Front");
     assert_eq!(bound[0].source_path, "eos/hardware/camera/front");
@@ -172,61 +153,59 @@ pub(crate) mod tests {
       bindings(&graph, &json!({"types":[]}), &edges).unwrap(),
       bound
     );
-    let mut capped = edges.clone();
-    capped[1].frequency_hz = Some(1.0);
-    assert_eq!(
-      bindings(&graph, &catalog, &capped).unwrap()[0].interval_ms,
-      Some(1000)
-    );
-    capped[1].frequency_hz = Some(f64::MIN_POSITIVE);
-    assert_eq!(
-      bindings(&graph, &catalog, &capped).unwrap()[0].interval_ms,
-      None
-    );
-    assert!(bindings(&graph, &catalog, &capped).unwrap()[0].single_frame);
     assert!(bindings(&graph, &catalog, &edges[1..]).is_err());
   }
   #[test]
-  fn free_camera_requires_an_explicit_admitted_control_chain() {
+  fn combined_monitor_admits_frame_and_control_independently() {
     let (saved, catalog) = multi_fixture();
     let mut graph = super::super::graph_contract::to_internal(&saved).unwrap();
-    let mut edges = super::super::multi_eos::admit_multi_edges(&graph, &catalog).unwrap();
-    let readonly = bindings(&graph, &catalog, &edges).unwrap();
-    assert!(
-      readonly
-        .iter()
-        .all(|binding| control_owner_route(binding).is_none())
+    let ui = "isos/ui/monitor/primary";
+    let capture = "eos/primary/hardware/camera/front";
+    let controller = "eos/primary/hardware/camera/control";
+    let export = "eos/primary/pool/vision/free";
+    let owner = &mut graph["eos_instances"]["primary"];
+    owner["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"]["adapter"] =
+      json!({"settings":{"service_instance":"robocasa"}});
+    owner["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"]["hardware_id"] =
+      json!("free");
+    owner["layers"]["hardware"]["groups"]["camera"]["nodes"]["control"] = json!({"node_type":"eos.hardware.camera.control@v0.2",
+        "adapter":{"settings":{"service_instance":"robocasa","device_id":"robocasa/camera/free"}},
+        "inputs":{"control":{"node":ui,"output":"control"}}});
+    owner["pools"]["free"] = json!({"source_node":capture,"source_port":"frame"});
+    owner["layers"]["pool"]["groups"]["vision"]["nodes"]["free"] = json!({"node_type":"eos.pool.vision.image_snapshot@v0.2","resources":{"data":{"pool":"free"}}});
+    graph["cores"]["isos"]["layers"]["ui"]["groups"]["monitor"]["nodes"] = json!({"primary":{"node_type":"isos.ui.monitor.camera@v0.2",
+        "inputs":{"frame":{"node":export,"output":"frame"}}}});
+    graph["robot"]["hardware"]["free"]["device_id"] = json!("robocasa/camera/free");
+    let mut control_edge = edge(ui, controller);
+    control_edge.input = "control".into();
+    control_edge.output = "control".into();
+    control_edge.data_type = "camera_control@v0.1".into();
+    let frame_edge = edge(export, ui);
+    let bound = bindings(
+      &graph,
+      &catalog,
+      &[frame_edge.clone(), control_edge.clone()],
+    )
+    .unwrap();
+    assert_eq!(
+      owner_route(&bound[0]).unwrap().source_path,
+      "eos/pool/vision/free"
     );
-    let camera = "eos/primary/hardware/camera/front";
-    let ingress = "eos/primary/interface/ingress/free";
-    let ui = "isos/ui/control/free";
-    graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"]
-      ["inputs"]["control"] = json!({"node":ingress,"output":"control"});
-    graph["eos_instances"]["primary"]["layers"]["interface"]["groups"]["ingress"]["nodes"]["free"] = json!({"node_type":"eos.interface.ingress.camera_control@v0.2","inputs":{"control":{"node":ui,"output":"control"}}});
-    graph["cores"]["isos"]["layers"]["ui"]["groups"]["control"]["nodes"]["free"] =
-      json!({"node_type":"isos.ui.control.camera@v0.2"});
-    for (source, target) in [(ui, ingress), (ingress, camera)] {
-      let mut edge = edge(source, target);
-      edge.output = "control".into();
-      edge.input = "control".into();
-      edge.data_type = "camera_control@v0.1".into();
-      edges.push(edge);
-    }
-    let bound = bindings(&graph, &catalog, &edges).unwrap();
-    let control =
-      control_owner_route(bound.iter().find(|b| b.source_path == camera).unwrap()).unwrap();
+    let control = control_owner_route(&bound[0]).unwrap();
+    assert_eq!(control.source_path, "eos/hardware/camera/control");
     assert_eq!(control.control_source_path, ui);
-    assert_eq!(control.ingress_path, "eos/interface/ingress/free");
-    assert_eq!(control.source_path, "eos/hardware/camera/front");
-    assert_eq!(control.service, "eos-primary");
-    assert!(bindings(&graph, &catalog, &edges[..edges.len() - 1]).is_err());
-    let mut wrong_camera = graph.clone();
-    wrong_camera["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"]
-      ["inputs"]["control"]["output"] = json!("frame");
-    assert!(bindings(&wrong_camera, &catalog, &edges).is_err());
-    let mut wrong_ui = graph;
-    wrong_ui["cores"]["isos"]["layers"]["ui"]["groups"]["control"]["nodes"]["free"]["node_type"] =
-      json!("isos.ui.button.trigger@v0.2");
-    assert!(bindings(&wrong_ui, &catalog, &edges).is_err());
+    let bound = bindings(&graph, &catalog, &[frame_edge.clone()]).unwrap();
+    assert!(owner_route(&bound[0]).is_some() && control_owner_route(&bound[0]).is_none());
+    let control_node = &mut graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["camera"]
+      ["nodes"]["control"];
+    control_node["adapter"]["settings"]["device_id"] = json!("wrong_camera");
+    assert!(bindings(&graph, &catalog, &[frame_edge, control_edge.clone()]).is_err());
+    graph["cores"]["isos"]["layers"]["ui"]["groups"]["monitor"]["nodes"]["primary"]
+      .as_object_mut()
+      .unwrap()
+      .remove("inputs");
+    let bound = bindings(&graph, &catalog, &[control_edge]).unwrap();
+    assert!(owner_route(&bound[0]).is_none() && control_owner_route(&bound[0]).is_some());
+    assert!(bindings(&graph, &catalog, &[]).unwrap().is_empty());
   }
 }

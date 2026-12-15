@@ -7,28 +7,21 @@ fn compiled_builtin_catalog_preserves_existing_public_declarations() -> Result<(
   assert_eq!(
     declarations()?
       .into_iter()
-      .filter(|node| node["id"] != "isos.ui.text.hear_text@v0.2"
-        && node["id"] != "isos.ui.text.speak_text@v0.2"
-        && node["id"] != "isos.ui.model.monitor@v0.2"
-        && node["id"] != "isos.ui.control.camera@v0.2")
-      .collect::<Vec<_>>(),
-    vec![
-      serde_json::from_str::<Value>(include_str!("fixtures/button.json"))?,
-      serde_json::from_str::<Value>(include_str!("fixtures/camera.json"))?,
-    ]
+      .find(|node| node["id"] == "isos.ui.button.trigger@v0.2")
+      .unwrap(),
+    serde_json::from_str::<Value>(include_str!("fixtures/button.json"))?,
   );
   assert_eq!(
     hosts(),
     vec![
       ("isos.ui.button.trigger@v0.2", Host::Button),
-      ("isos.ui.control.camera@v0.2", Host::CameraControl),
       ("isos.ui.model.monitor@v0.2", Host::Model),
       ("isos.ui.monitor.camera@v0.2", Host::Camera),
       ("isos.ui.text.hear_text@v0.2", Host::HearText),
       ("isos.ui.text.speak_text@v0.2", Host::SpeakText),
     ]
   );
-  assert_eq!(bridge_adapters()?.len(), 6);
+  assert_eq!(bridge_adapters()?.len(), 5);
   Ok(())
 }
 
@@ -100,7 +93,7 @@ fn workbench_callbacks_emit_canonical_outputs_from_native_declarations() -> Resu
 #[test]
 fn route_claim_requires_exact_compiled_port_and_protocol() -> Result<()> {
   let mut route = json!({"source_type":"isos.ui.button.trigger@v0.2","output":"activation",
-    "target_type":"ei.bridge.input.trigger@v0.2","input":"activation",
+    "target_type":"ei.mission.input.trigger@v0.2","input":"activation",
     "transport":"unix_socket","delivery_mode":"event","data_type":"button_activation@v0.2",
     "contract":{"owner":"isos","id":"button-activation","version":"1"}});
   assert!(isos_builtin_nodes::accepts_route(&route)?);
@@ -111,7 +104,7 @@ fn route_claim_requires_exact_compiled_port_and_protocol() -> Result<()> {
   for route in isos_builtin_nodes::routes() {
     assert!(isos_builtin_nodes::accepts_route(&route)?);
   }
-  assert_eq!(compiled_nodes()?.len(), 6);
+  assert_eq!(compiled_nodes()?.len(), 7);
   Ok(())
 }
 
@@ -138,9 +131,11 @@ fn compiled_camera_host_rejects_bad_frames_and_fences_after_stop() -> Result<()>
 
 #[test]
 fn camera_control_uses_canonical_pose_contract() -> Result<()> {
-  use isos_builtin_nodes::ui::control::camera::{Control, compiled};
+  use isos_builtin_nodes::ui::monitor::camera::compiled;
   let definition = compiled()?;
-  assert!(Control::datatype().canonical);
+  let frame = &definition.metadata()["inputs"][0];
+  assert_eq!(frame["name"], "frame");
+  assert_eq!(frame["required"], false);
   let metadata = definition.metadata();
   let port = &metadata["outputs"][0];
   assert_eq!(port["name"], "control");
@@ -150,6 +145,7 @@ fn camera_control_uses_canonical_pose_contract() -> Result<()> {
     json!({"owner":"isos","id":"camera_control@v0.1","version":"0.1"})
   );
   assert_eq!(port["transport"], "unix_socket");
+  assert_eq!(port["required"], false);
   Ok(())
 }
 

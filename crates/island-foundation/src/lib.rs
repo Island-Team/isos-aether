@@ -12,6 +12,7 @@ pub mod session;
 pub mod io;
 pub mod time;
 pub mod logging;
+pub mod port_rate;
 pub mod ffi;
 
 pub mod identity;

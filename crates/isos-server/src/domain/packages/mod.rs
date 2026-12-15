@@ -2320,13 +2320,10 @@ pub fn check_source(
   let owner_validation = if graphs.is_empty() {
     "not_requested".to_owned()
   } else {
+    crate::domain::registry::node_library::build(&isolated)?;
     let mut outcome = "passed".to_owned();
     for (index, graph) in graphs.iter().enumerate() {
       let value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
-      if let Err(error) = crate::runtime::process::validate_value(&isolated, &value) {
-        outcome = format!("failed: {error:#}");
-        break;
-      }
       if uses_managed_qualification(&release) {
         match apply_qualification_graph(&isolated, &value) {
           Ok(applied) => {
@@ -2343,6 +2340,9 @@ pub fn check_source(
             break;
           }
         }
+      } else if let Err(error) = crate::runtime::process::validate_value(&isolated, &value) {
+        outcome = format!("failed: {error:#}");
+        break;
       }
     }
     outcome
@@ -2767,11 +2767,13 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
     ),
     "native ABI recheck failed"
   );
+  crate::domain::registry::node_library::build(&isolated)?;
   for (index, graph) in graphs.iter().enumerate() {
     let graph_value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
-    crate::runtime::process::validate_value(&isolated, &graph_value)?;
     if uses_managed_qualification(&release) {
       apply_qualification_graph(&isolated, &graph_value).context("fresh Apply failed")?;
+    } else {
+      crate::runtime::process::validate_value(&isolated, &graph_value)?;
     }
     replay::managed_replay(
       &isolated,
@@ -3248,22 +3250,79 @@ pub fn link_with_manifest(
   Ok(target)
 }
 
-pub fn node_type_sidecars(paths: &Paths) -> Result<Vec<PathBuf>> {
-  if let Some(sidecars) = crate::domain::profiles::selected_uuid_sidecars(paths)? {
-    return Ok(sidecars);
-  }
-  let mut sidecars = Vec::new();
-  for receipt in list(paths)? {
-    if crate::domain::profiles::ensure_selected(paths, &receipt.id, &receipt.version).is_err() {
-      continue;
+/// Build from verified profiles and exact UUID slots bound by current saved graphs.
+pub(crate) fn node_library_sidecars(paths: &Paths) -> Result<Vec<(PathBuf, Option<String>)>> {
+  use crate::domain::graph::{graph_apply, graph_contract, requirements};
+
+  let sidecars = |packages: Vec<VerifiedPackage>| {
+    let mut slots = BTreeMap::new();
+    for package in packages {
+      let uuid = package.store_uuid().map(str::to_owned);
+      if let Some(path) = package.sidecar {
+        slots.insert((package.release.id, package.release.version, uuid), path);
+      }
     }
-    if let Ok(verified) = verify(paths, &receipt.id, &receipt.version)
-      && let Some(file) = verified.sidecar
-    {
-      sidecars.push(file);
-    }
+    slots
+      .into_iter()
+      .map(|((_, _, uuid), path)| (path, uuid))
+      .collect()
+  };
+  if let Some(projection) = &paths.qualification_projection {
+    return Ok(sidecars(projection.node_library_packages(paths)?));
   }
-  Ok(sidecars)
+  let mut verified = if let Some(selected) = crate::domain::profiles::selected_uuid_packages(paths)?
+  {
+    selected
+  } else {
+    list(paths)?
+      .into_iter()
+      .filter(|receipt| {
+        crate::domain::profiles::ensure_selected(paths, &receipt.id, &receipt.version).is_ok()
+      })
+      .filter_map(|receipt| verify(paths, &receipt.id, &receipt.version).ok())
+      .collect()
+  };
+  let pool = paths.config.join("graph-pool");
+  match fs::read_dir(pool) {
+    Ok(entries) => {
+      let mut checked = BTreeSet::new();
+      for entry in entries {
+        let entry = entry?;
+        let file = entry.file_name();
+        let Some(name) = file
+          .to_str()
+          .and_then(|file| file.strip_suffix(".nodes.json"))
+        else {
+          continue;
+        };
+        let Ok(bytes) = graph_apply::read_pool(paths, name) else {
+          continue;
+        };
+        let Ok(graph) = graph_contract::parse(&bytes) else {
+          continue;
+        };
+        let Ok(Some(bindings)) = requirements::uuid_store_bindings(&graph.value) else {
+          continue;
+        };
+        for (id, binding) in bindings {
+          let key = (id.clone(), binding.version.clone(), binding.uuid.clone());
+          if checked.contains(&key) {
+            continue;
+          }
+          if let Ok(package) =
+            requirements::verify_graph_pin(paths, &graph.value, &id, &binding.version)
+            && package.store_uuid() == Some(binding.uuid.as_str())
+          {
+            checked.insert(key);
+            verified.push(package);
+          }
+        }
+      }
+    }
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+    Err(error) => return Err(error).context("list saved graphs for the node library"),
+  }
+  Ok(sidecars(verified))
 }
 
 pub fn node_type_sidecars_for_graph(
@@ -3492,6 +3551,17 @@ pub fn verify_graph_packages(
 ) -> Result<Vec<VerifiedPackage>> {
   let selected = resolve_verified_graph_packages(paths, graph)?;
   crate::domain::profiles::check_graph_pins(paths, &selected)?;
+  Ok(selected.into_iter().map(|(_, package)| package).collect())
+}
+
+pub(crate) fn verify_deployment_packages(
+  paths: &Paths,
+  deployment: &str,
+  graph: &serde_json::Value,
+) -> Result<Vec<VerifiedPackage>> {
+  crate::runtime::process::validate_deployment_name(deployment)?;
+  let selected = resolve_verified_graph_packages(paths, graph)?;
+  crate::domain::profiles::check_graph_pins_except(paths, &selected, Some(deployment))?;
   Ok(selected.into_iter().map(|(_, package)| package).collect())
 }
 

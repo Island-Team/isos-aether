@@ -18,9 +18,10 @@ use std::{
 };
 use serde_json::{json, Value};
 use base64::Engine;
+use island_foundation::port_rate::{Policy as RatePolicy, PortRates};
 use eos_profile::{DataTypeDescriptor, NodeTypeRegistry};
 use crate::pool_runtime::{OutputPools, ResourceRead, SnapshotStamp};
-use crate::pool::SharedSample;
+use crate::pool::{Cursor, SharedSample};
 use crate::node_diagnostics::{FlushOnExit, NodeDiagnostics};
 use std::sync::{
   mpsc, Arc,
@@ -658,11 +659,13 @@ impl eos_builtin_nodes::inference::Provider for crate::providers::Client {
   }
 }
 struct NativeGraph {
+  rates: PortRates,
   nodes: Vec<GraphNode>,
   indices: BTreeMap<String, usize>,
   edges: Vec<GraphEdge>,
   output_types: BTreeMap<(String, String), String>,
   output_limits: BTreeMap<(String, String), u64>,
+  frame_encodings: BTreeMap<String, &'static str>,
   delivery_budget: usize,
   registry: NodeTypeRegistry,
   pools: OutputPools,
@@ -696,8 +699,10 @@ impl SourceClock {
 }
 const MAX_GRAPH_DELIVERY_BYTES: usize = 24 * 1024 * 1024;
 const MAX_VISION_SUBSCRIBERS: usize = 4;
-fn vision_jpeg_limit(admitted_payload_bytes: usize) -> usize {
-  // Base64 uses four encoded bytes per three JPEG bytes. Wire lengths use u32.
+const VISION_WRITE_BUDGET: usize = 1024 * 1024;
+const VISION_PACKET_DEADLINE: Duration = Duration::from_secs(2);
+fn vision_frame_limit(admitted_payload_bytes: usize) -> usize {
+  // Base64 uses four encoded bytes per three frame bytes. Wire lengths use u32.
   (admitted_payload_bytes / 4)
     .saturating_mul(3)
     .min(u32::MAX as usize)
@@ -708,11 +713,13 @@ struct VisionSubscriber {
   source: String,
   port: String,
   sequence: u64,
+  cursor: Option<Cursor>,
   pending: Vec<u8>,
   written: usize,
   pending_since: Instant,
 }
 
+#[cfg(test)]
 fn vision_packet(
   sample: &Value,
   run_id: &str,
@@ -720,43 +727,74 @@ fn vision_packet(
   source: &str,
   admitted_payload_bytes: usize,
 ) -> Option<Vec<u8>> {
-  let frame = &sample["output"]["payload"];
-  if frame["encoding"] != "jpeg" {
-    return None;
-  }
+  vision_packet_from_json(
+    &sample["output"]["payload"],
+    sample["sequence"].as_u64()?,
+    run_id,
+    revision,
+    source,
+    admitted_payload_bytes,
+  )
+}
+
+fn vision_packet_from_json(
+  frame: &Value,
+  sequence: u64,
+  run_id: &str,
+  revision: &str,
+  source: &str,
+  admitted_payload_bytes: usize,
+) -> Option<Vec<u8>> {
   let encoded = frame["data"].as_str()?;
   if encoded.len() > admitted_payload_bytes {
     return None;
   }
-  let jpeg = base64::engine::general_purpose::STANDARD
+  let bytes = base64::engine::general_purpose::STANDARD
     .decode(encoded)
     .ok()?;
-  if jpeg.len() > vision_jpeg_limit(admitted_payload_bytes)
-    || jpeg.len() < 4
-    || !jpeg.starts_with(&[0xff, 0xd8])
-    || !jpeg.ends_with(&[0xff, 0xd9])
-  {
+  eos_builtin_nodes::hardware::camera_frame::validate_frame_bytes(frame, &bytes).ok()?;
+  vision_packet_from_bytes(
+    frame,
+    sequence,
+    run_id,
+    revision,
+    source,
+    &bytes,
+    admitted_payload_bytes,
+  )
+}
+
+fn vision_packet_from_bytes(
+  frame: &Value,
+  sequence: u64,
+  run_id: &str,
+  revision: &str,
+  source: &str,
+  bytes: &[u8],
+  admitted_payload_bytes: usize,
+) -> Option<Vec<u8>> {
+  if bytes.len() > vision_frame_limit(admitted_payload_bytes) {
     return None;
   }
   let header = serde_json::to_vec(&json!({"run_id":run_id,"revision":revision,
-    "source_path":source,"output_sequence":sample["sequence"],"sample":frame["sample"],
-    "width_px":frame["width_px"],"height_px":frame["height_px"],"encoding":"jpeg"}))
+    "source_path":source,"output_sequence":sequence,"sample":frame["sample"],
+    "width_px":frame["width_px"],"height_px":frame["height_px"],"encoding":frame["encoding"]}))
   .ok()?;
   if header.len() > 4096 {
     return None;
   }
-  let packet_len = 8usize.checked_add(header.len())?.checked_add(jpeg.len())?;
+  let packet_len = 8usize.checked_add(header.len())?.checked_add(bytes.len())?;
   let mut packet = Vec::with_capacity(packet_len);
   packet.extend_from_slice(&(header.len() as u32).to_be_bytes());
   packet.extend_from_slice(&header);
-  packet.extend_from_slice(&(jpeg.len() as u32).to_be_bytes());
-  packet.extend_from_slice(&jpeg);
+  packet.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
+  packet.extend_from_slice(bytes);
   Some(packet)
 }
 
 fn publish_vision(
   subscribers: &mut Vec<VisionSubscriber>,
-  graph: &NativeGraph,
+  graph: &mut NativeGraph,
   run_id: &str,
   revision: &str,
 ) {
@@ -765,42 +803,38 @@ fn publish_vision(
       return false;
     }
     if subscriber.pending.is_empty() || subscriber.written == 0 {
-      if let Some(sample) = graph.latest_output(&subscriber.source, &subscriber.port) {
-        if let Some(sequence) = sample["sequence"].as_u64() {
-          if sequence > subscriber.sequence {
-            let limit = graph
-              .output_limits
-              .get(&(subscriber.source.clone(), subscriber.port.clone()))
-              .copied()
-              .and_then(|limit| usize::try_from(limit).ok())
-              .unwrap_or(0);
-            let Some(packet) = vision_packet(&sample, run_id, revision, &subscriber.source, limit)
-            else {
-              return false;
-            };
-            subscriber.sequence = sequence;
-            subscriber.pending = packet;
-            subscriber.written = 0;
-            subscriber.pending_since = Instant::now();
-          }
+      let next = graph.next_vision_packet(subscriber, run_id, revision);
+      match next {
+        Ok(Some((sequence, packet))) => {
+          subscriber.sequence = sequence;
+          subscriber.pending = packet;
+          subscriber.written = 0;
+          subscriber.pending_since = Instant::now();
         }
+        Ok(None) => {}
+        Err(_) => return false,
       }
     }
     if !subscriber.pending.is_empty() {
-      match subscriber
-        .stream
-        .write(&subscriber.pending[subscriber.written..])
-      {
-        Ok(0) => return false,
-        Ok(count) => subscriber.written += count,
-        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {}
-        Err(_) => return false,
+      if subscriber.pending_since.elapsed() >= VISION_PACKET_DEADLINE {
+        return false;
+      }
+      let end = (subscriber.written + VISION_WRITE_BUDGET).min(subscriber.pending.len());
+      while subscriber.written < end {
+        match subscriber
+          .stream
+          .write(&subscriber.pending[subscriber.written..end])
+        {
+          Ok(0) => return false,
+          Ok(count) => subscriber.written += count,
+          Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => break,
+          Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+          Err(_) => return false,
+        }
       }
       if subscriber.written == subscriber.pending.len() {
         subscriber.pending.clear();
         subscriber.written = 0;
-      } else if subscriber.pending_since.elapsed() > Duration::from_millis(150) {
-        return false;
       }
     }
     true
@@ -892,11 +926,27 @@ impl NativeGraph {
         return Err("invalid native graph output declaration".into());
       }
     }
+    let mut frame_encodings = BTreeMap::new();
     for definition in definitions {
       let path = definition["path"]
         .as_str()
         .ok_or("native node path missing")?;
       let node_config = json!({"run_id":config["run_id"],"revision":config["revision"],"eos_instance":config["eos_instance"],"instance":definition});
+      if let Some(encoding) = definition
+        .pointer("/node/settings/frame_encoding")
+        .filter(|_| {
+          output_types
+            .get(&(path.to_owned(), "frame".to_owned()))
+            .is_some_and(|id| id == "image_frame@v0.2")
+        })
+      {
+        let encoding = match encoding.as_str() {
+          Some("jpeg") => "jpeg",
+          Some("rgb8") => "rgb8",
+          _ => return Err("invalid camera frame_encoding setting".into()),
+        };
+        frame_encodings.insert(path.to_owned(), encoding);
+      }
       let diagnostics = NodeDiagnostics::from_config(&node_config);
       let opened = if definition["builtin"] == "sdk" {
         (|| -> Result<GraphImplementation, Box<dyn Error>> {
@@ -924,15 +974,12 @@ impl NativeGraph {
       } else if definition["builtin"] == "pool_export" {
         Ok(GraphImplementation::PoolExport {
           stopped: false,
-          output_port: if definition["node"]["node_type"]
-            == "eos.interface.egress.image_snapshot@v0.2"
-          {
+          output_port: if definition["node"]["node_type"] == "eos.pool.vision.image_snapshot@v0.2" {
             "frame"
           } else {
             "data"
           },
-          snapshot: (definition["node"]["node_type"]
-            == "eos.interface.egress.status_snapshot@v0.2")
+          snapshot: (definition["node"]["node_type"] == "eos.pool.status.status_snapshot@v0.2")
             .then(|| SnapshotExport {
               settings: definition["node"]["settings"].clone(),
               published: None,
@@ -1046,22 +1093,8 @@ impl NativeGraph {
         {
           return Err("media_output_requires_pool_writer".into());
         }
-        let target_definition = &definitions[indices[target]];
-        let rate = if target_definition["builtin"] == "inference" && input == "frame" {
-          target_definition["node"]["inputs"][input]["desired_rate_hz"]["max"].as_f64()
-        } else {
-          None
-        };
-        let interval = rate
-          .map(|hz| {
-            if !hz.is_finite() || hz <= 0.0 {
-              return Err("invalid inference delivery rate");
-            }
-            Duration::try_from_secs_f64(1.0 / hz).map_err(|_| "invalid inference delivery rate")
-          })
-          .transpose()?;
         edges.push(GraphEdge {
-          interval,
+          interval: None,
           last_delivery: None,
           source: source.into(),
           output: output.into(),
@@ -1202,12 +1235,39 @@ impl NativeGraph {
       .and_then(|bytes| usize::try_from(bytes).ok())
       .unwrap_or(reply_limit)
       .min(reply_limit);
+    let mut rates = PortRates::new(RatePolicy::from_env()?, Instant::now());
+    for (node, port) in output_types.keys() {
+      rates.register(node, "output", port);
+    }
+    for definition in definitions {
+      if let (Some(path), Some(node_type)) = (
+        definition["path"].as_str(),
+        definition["node"]["node_type"]
+          .as_str()
+          .and_then(|id| registry.get(id)),
+      ) {
+        for port in &node_type.inputs {
+          rates.register(path, "input", &port.name);
+        }
+      }
+    }
+    for edge in &edges {
+      rates.register(&edge.target, "input", &edge.input);
+    }
+    for source in config["vision_sources"].as_array().into_iter().flatten() {
+      if let Some(transfer) = source["transfer"].as_str() {
+        rates.register(transfer, "input", "frame");
+        rates.register(transfer, "output", "frame");
+      }
+    }
     Ok(Self {
+      rates,
       nodes,
       indices,
       edges,
       output_types,
       output_limits,
+      frame_encodings,
       delivery_budget,
       registry,
       pools,
@@ -1222,6 +1282,36 @@ impl NativeGraph {
       direct_completions: BTreeMap::new(),
     })
   }
+  fn validate_frame_encoding_setting(
+    &self,
+    node: &str,
+    port: &str,
+    payload: &Value,
+  ) -> Result<(), &'static str> {
+    if port == "frame"
+      && self
+        .frame_encodings
+        .get(node)
+        .is_some_and(|encoding| payload["encoding"] != *encoding)
+    {
+      return Err("camera frame encoding does not match frame_encoding setting");
+    }
+    Ok(())
+  }
+
+  fn log_rates(&mut self, run_id: &str, revision: &str, instance: &str) {
+    self.rates.flush(Instant::now(), |sample| {
+      let Some(log) = NodeDiagnostics::new(sample.node, run_id, revision, instance) else {
+        return;
+      };
+      log.record_fields("info", "port_rate_sample", "Measured port rate", json!({
+        "port": sample.port, "direction": sample.direction, "rate_hz": sample.rate_hz,
+        "count": sample.count, "window_seconds": sample.window_seconds, "stability": sample.stability,
+        "log_kind": "measurement",
+      }));
+    });
+  }
+
   fn is_media_source(&self, source: &str, seen: &mut BTreeSet<String>) -> bool {
     if !seen.insert(source.into()) || seen.len() > 64 {
       return false;
@@ -1411,12 +1501,14 @@ impl NativeGraph {
           )
         };
         if publication.is_ok() {
+          self.rates.count(&target, "output", export_port);
           self.failed_sources.remove(&target);
           if let Some(sample) = shared {
             self.forward_media_alias(&target, export_port, sample);
           }
         } else {
           self.invalidate_source(&target);
+          continue;
         }
       } else if media {
         let envelope = json!({"run_id":run_id,"revision":revision,"source_node":source,"source_port":output,"target_node":target,"target_port":input,"port":input,"payload":payload});
@@ -1458,10 +1550,12 @@ impl NativeGraph {
             }
             Err(_) => {
               self.invalidate_source(&target);
+              continue;
             }
           }
         }
       }
+      self.rates.count(&target, "input", &input);
       if let Some(cursor) = cursor {
         self.resource_cursors.insert((target, input), cursor);
       }
@@ -1509,6 +1603,8 @@ impl NativeGraph {
             .pools
             .publish_forwarded(&target, "data", &sample, false);
           if result.is_ok() {
+            self.rates.count(&target, "input", &input);
+            self.rates.count(&target, "output", "data");
             if let Some(alias) = alias {
               pending.push_back((target, "data".into(), alias));
             }
@@ -1545,6 +1641,7 @@ impl NativeGraph {
       return Err("media_output_limit".into());
     }
     let metadata = view.metadata["payload"].clone();
+    self.validate_frame_encoding_setting(source, &port, &metadata)?;
     self.sequence = self
       .sequence
       .checked_add(1)
@@ -1554,6 +1651,7 @@ impl NativeGraph {
         .pools
         .publish_media_cached(source, &port, self.sequence, &metadata, packet, received);
     result?;
+    self.rates.count(source, "output", &port);
     self.failed_sources.remove(source);
     if let Some(sample) = shared {
       self.forward_media_alias(source, &port, sample);
@@ -1678,6 +1776,101 @@ impl NativeGraph {
       }
     }
   }
+  fn next_vision_packet(
+    &self,
+    subscriber: &mut VisionSubscriber,
+    run_id: &str,
+    revision: &str,
+  ) -> Result<Option<(u64, Vec<u8>)>, String> {
+    let source = &subscriber.source;
+    let port = &subscriber.port;
+    let limit = self
+      .output_limits
+      .get(&(source.clone(), port.clone()))
+      .copied()
+      .and_then(|limit| usize::try_from(limit).ok())
+      .ok_or("vision_output_limit_missing")?;
+    if self.indices.get(source).is_some_and(|index| {
+      matches!(
+        &self.nodes[*index].node,
+        GraphImplementation::PoolExport {
+          output_port: "frame",
+          ..
+        }
+      )
+    }) {
+      let Ok(read) =
+        self
+          .pools
+          .acquire_media_binding(source, "data", subscriber.cursor.clone(), run_id, true)
+      else {
+        return Ok(None);
+      };
+      if read.validate_input_freshness().is_err() {
+        return Ok(None);
+      }
+      let cursor = read.cursor().ok_or("vision_sequence_missing")?;
+      let view = read.media_view()?.ok_or("vision_frame_missing")?;
+      eos_builtin_nodes::hardware::camera_frame::validate_frame_bytes(
+        &view.metadata["payload"],
+        view.bytes,
+      )?;
+      let packet = vision_packet_from_bytes(
+        &view.metadata["payload"],
+        cursor.sequence,
+        run_id,
+        revision,
+        source,
+        view.bytes,
+        limit,
+      )
+      .ok_or("vision_packet_invalid")?;
+      let sequence = cursor.sequence;
+      subscriber.cursor = Some(cursor);
+      return Ok(Some((sequence, packet)));
+    }
+    let mut sample = match self.pools.latest_encoded(
+      source,
+      port,
+      Duration::from_secs(60),
+      subscriber.cursor.as_ref(),
+    ) {
+      Ok(sample) => sample,
+      Err(crate::pool::PoolError::Empty | crate::pool::PoolError::Stale) => return Ok(None),
+      Err(error) => return Err(error.to_string()),
+    };
+    let cursor = sample.info().cursor.clone();
+    let sequence = cursor.sequence;
+    let packet = if let Some(view) = crate::media::decode(sample.as_bytes())? {
+      // ABI3 bytes were validated before immutable pool publication. Do not
+      // materialize JSON/base64 or re-encode the retained image for Vision.
+      vision_packet_from_bytes(
+        &view.metadata["payload"],
+        sequence,
+        run_id,
+        revision,
+        source,
+        view.bytes,
+        limit,
+      )
+    } else {
+      let workspace = sample
+        .as_bytes()
+        .len()
+        .checked_mul(3)
+        .ok_or("vision_workspace_overflow")?;
+      sample
+        .account_additional_bytes(workspace)
+        .map_err(|error| error.to_string())?;
+      let frame: Value =
+        serde_json::from_slice(sample.as_bytes()).map_err(|error| error.to_string())?;
+      vision_packet_from_json(&frame, sequence, run_id, revision, source, limit)
+    }
+    .ok_or("vision_packet_invalid")?;
+    subscriber.cursor = Some(cursor);
+    Ok(Some((sequence, packet)))
+  }
+
   fn latest_output(&self, node: &str, port: &str) -> Option<Value> {
     if self.failed_sources.contains(node) {
       return None;
@@ -1826,6 +2019,9 @@ impl NativeGraph {
       &request["payload"],
       self.output_limits[&(source.into(), port.into())],
     )?;
+    if type_id == "image_frame@v0.2" {
+      eos_builtin_nodes::hardware::camera_frame::validate_frame_encoding(&request["payload"])?;
+    }
     self.sequence = self
       .sequence
       .checked_add(1)
@@ -1836,6 +2032,9 @@ impl NativeGraph {
       self
         .pools
         .publish_cached(source, port, source_sequence, &request["payload"], received);
+    if publication.is_ok() {
+      self.rates.count(source, "output", port);
+    }
     let mut failure = publication.err();
     let deliveries: Vec<_> = self.edges.iter_mut().filter(|edge| edge.source == source && edge.output == port).filter_map(|edge| edge.admit(Instant::now()).then(|| json!({"op":"input","run_id":run_id,"revision":revision,"node":edge.target,"port":edge.input,"source_node":source,"source_port":port,"payload":request["payload"]}))).collect();
     let mut outputs = Vec::new();
@@ -2188,6 +2387,12 @@ impl NativeGraph {
           continue;
         }
       }
+      if let Some(port) = envelope["target_port"]
+        .as_str()
+        .or_else(|| envelope["port"].as_str())
+      {
+        self.rates.count(&source, "input", port);
+      }
       let mut ordinary_outputs = Vec::new();
       for output in outputs {
         if output.get("dispatcher_intent").is_some() {
@@ -2257,6 +2462,10 @@ impl NativeGraph {
             &payload,
             self.output_limits[&(source.clone(), port.to_owned())],
           )?;
+          if data_type == "image_frame@v0.2" {
+            self.validate_frame_encoding_setting(&source, port, &payload)?;
+            eos_builtin_nodes::hardware::camera_frame::validate_frame_encoding(&payload)?;
+          }
         }
         // Several resource notifications or explicit reads can describe the same
         // vector. Preserve the cached generation even as receive ages advance.
@@ -2296,6 +2505,9 @@ impl NativeGraph {
             .pools
             .publish_cached(&source, port, source_sequence, &payload, output_received)
         };
+        if publication.is_ok() && !unchanged {
+          self.rates.count(&source, "output", port);
+        }
         if let Err(error) = publication {
           inference_error = Some(Box::new(ResourceFailure(error)) as Box<dyn Error>);
         } else if let Some(export) = snapshot.filter(|_| !unchanged) {
@@ -2527,7 +2739,12 @@ pub fn serve_graph(
     if !inference {
       graph.capture_due(run_id, revision);
     }
-    publish_vision(&mut vision_subscribers, &graph, run_id, revision);
+    graph.log_rates(
+      run_id,
+      revision,
+      config["eos_instance"].as_str().unwrap_or("eos"),
+    );
+    publish_vision(&mut vision_subscribers, &mut graph, run_id, revision);
     match listener.accept() {
       Ok((stream, _)) => {
         if clients.len() < MAX_WORKER_CLIENTS && stream.set_nonblocking(true).is_ok() {
@@ -2574,6 +2791,7 @@ pub fn serve_graph(
                 source: source.to_owned(),
                 port: source_port.into(),
                 sequence: 0,
+                cursor: None,
                 pending: Vec::new(),
                 written: 0,
                 pending_since: Instant::now(),
@@ -2767,7 +2985,7 @@ pub fn serve_graph(
       None => {
         if inference {
           graph.capture_due(run_id, revision);
-          publish_vision(&mut vision_subscribers, &graph, run_id, revision);
+          publish_vision(&mut vision_subscribers, &mut graph, run_id, revision);
         }
         let now = Instant::now();
         let until_capture = graph
@@ -3783,9 +4001,9 @@ int retained_emit(void) {{
     let socket = directory.path().join("snapshot.sock");
     let worker_socket = socket.clone();
     let mut config = ingest_config();
-    let reader = "eos/interface/egress/body";
+    let reader = "eos/pool/status/body";
     config["admission_token"] = json!("c".repeat(64));
-    config["nodes"].as_array_mut().unwrap().push(json!({"path":reader,"builtin":"pool_export","node":{"node_type":"eos.interface.egress.status_snapshot@v0.2","settings":{},"resources":{"body":{"pool":"state","access":"copy","max_borrowed_bytes":128,"max_copy_bytes":262144,"max_age_ms":1000}}}}));
+    config["nodes"].as_array_mut().unwrap().push(json!({"path":reader,"builtin":"pool_export","node":{"node_type":"eos.pool.status.status_snapshot@v0.2","settings":{},"resources":{"body":{"pool":"state","access":"copy","max_borrowed_bytes":128,"max_copy_bytes":262144,"max_age_ms":1000}}}}));
     config["output_types"]
       .as_array_mut()
       .unwrap()
@@ -3860,8 +4078,8 @@ int retained_emit(void) {{
   #[test]
   fn image_snapshot_bridges_cached_frame_without_capture() {
     let source = "eos/hardware/camera/front";
-    let export = "eos/interface/egress/image";
-    let config = json!({"run_id":"run_1","revision":"a".repeat(64),"nodes":[{"path":export,"builtin":"pool_export","node":{"node_type":"eos.interface.egress.image_snapshot@v0.2","resources":{"data":{"pool":"camera","access":"copy","max_age_ms":1000,"max_borrowed_bytes":2048,"max_copy_bytes":262144}}}}],"edges":[],"data_types":[],"external_sources":[{"node":source,"port":"frame"}],"output_types":[{"node":source,"port":"frame","data_type":"image_frame@v0.2"},{"node":export,"port":"frame","data_type":"image_frame@v0.2"}],"pools":{"camera":{"type_id":"image_frame@v0.2","source_node":source,"source_port":"frame","max_sample_bytes":2048,"capacity_bytes":4096,"max_age_ms":1000}}});
+    let export = "eos/pool/vision/image";
+    let config = json!({"run_id":"run_1","revision":"a".repeat(64),"nodes":[{"path":export,"builtin":"pool_export","node":{"node_type":"eos.pool.vision.image_snapshot@v0.2","resources":{"data":{"pool":"camera","access":"copy","max_age_ms":1000,"max_borrowed_bytes":2048,"max_copy_bytes":262144}}}}],"edges":[],"data_types":[],"external_sources":[{"node":source,"port":"frame"}],"output_types":[{"node":source,"port":"frame","data_type":"image_frame@v0.2"},{"node":export,"port":"frame","data_type":"image_frame@v0.2"}],"pools":{"camera":{"type_id":"image_frame@v0.2","source_node":source,"source_port":"frame","max_sample_bytes":2048,"capacity_bytes":4096,"max_age_ms":1000}}});
     let mut graph = NativeGraph::open(&config).unwrap();
     let payload = json!({"sample":{"source_time_ns":1,"clock":"simulation","sequence":1,"frame_id":"front"},"width_px":1,"height_px":1,"encoding":"rgb8","data":"AAEC"});
     graph
@@ -3887,8 +4105,8 @@ int retained_emit(void) {{
   #[test]
   fn status_snapshot_combines_registered_pool_and_observes_without_capture() {
     let mut config = ingest_config();
-    let reader = "eos/interface/egress/body";
-    config["nodes"].as_array_mut().unwrap().push(json!({"path":reader,"builtin":"pool_export","node":{"node_type":"eos.interface.egress.status_snapshot@v0.2","settings":{"capabilities":{"controls":[]}},"resources":{"body":{"pool":"state","access":"copy","max_borrowed_bytes":128,"max_copy_bytes":262144,"max_age_ms":1000}}}}));
+    let reader = "eos/pool/status/body";
+    config["nodes"].as_array_mut().unwrap().push(json!({"path":reader,"builtin":"pool_export","node":{"node_type":"eos.pool.status.status_snapshot@v0.2","settings":{"capabilities":{"controls":[]}},"resources":{"body":{"pool":"state","access":"copy","max_borrowed_bytes":128,"max_copy_bytes":262144,"max_age_ms":1000}}}}));
     config["output_types"]
       .as_array_mut()
       .unwrap()
@@ -4025,13 +4243,17 @@ int retained_emit(void) {{
   }
 
   #[test]
-  fn vision_jpeg_byte_limit_follows_admitted_payload_and_wire_range() {
-    assert_eq!(vision_jpeg_limit(32 * 1024 * 1024), 24 * 1024 * 1024);
-    assert!(vision_jpeg_limit(32 * 1024 * 1024) > 20 * 1024 * 1024);
-    assert_eq!(vision_jpeg_limit(usize::MAX), u32::MAX as usize);
-    let sample = json!({"output":{"payload":{"encoding":"jpeg","data":"/9j/2Q=="}}});
+  fn vision_frame_byte_limit_follows_admitted_payload_and_wire_range() {
+    assert_eq!(vision_frame_limit(32 * 1024 * 1024), 24 * 1024 * 1024);
+    assert!(vision_frame_limit(32 * 1024 * 1024) > 20 * 1024 * 1024);
+    assert_eq!(vision_frame_limit(usize::MAX), u32::MAX as usize);
+    let mut sample = json!({"sequence":1,"output":{"payload":{
+      "width_px":2,"height_px":1,"encoding":"rgb8","data":"AQIDBAUG"}}});
     assert!(vision_packet(&sample, "run", "rev", "camera", 4).is_none());
-    assert!(vision_packet(&sample, "run", "rev", "camera", 8).is_some());
+    let packet = vision_packet(&sample, "run", "rev", "camera", 8).unwrap();
+    assert_eq!(&packet[packet.len() - 6..], &[1, 2, 3, 4, 5, 6]);
+    sample["output"]["payload"]["encoding"] = json!("jpeg");
+    assert!(vision_packet(&sample, "run", "rev", "camera", 8).is_none());
   }
 
   #[test]
@@ -4395,6 +4617,15 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
   }
   #[test]
   fn vision_worker_streams_typed_pool_export_data_port() {
+    check_vision_worker_pool_export("eos.pool.vision.export@v0.2", "data", "jpeg");
+  }
+
+  #[test]
+  fn vision_worker_streams_rgb_from_external_snapshot_frame() {
+    check_vision_worker_pool_export("eos.pool.vision.image_snapshot@v0.2", "frame", "rgb8");
+  }
+
+  fn check_vision_worker_pool_export(node_type: &str, port: &str, encoding: &str) {
     let directory = tempfile::tempdir().unwrap();
     let socket = directory.path().join("vision-pool.sock");
     let worker_socket = socket.clone();
@@ -4403,12 +4634,12 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     let revision = "a".repeat(64);
     let token = "c".repeat(64);
     let config = json!({"run_id":"run_1","revision":revision,"admission_token":token,"vision_token":token,
-      "vision_sources":[{"node":export,"port":"data"}],
-      "nodes":[{"path":export,"builtin":"pool_export","node":{"resources":{"data":{
+      "vision_sources":[{"node":export,"port":port}],
+      "nodes":[{"path":export,"builtin":"pool_export","node":{"node_type":node_type,"resources":{"data":{
         "pool":"camera","access":"borrow","max_age_ms":1000,"lease_ms":1000,
         "max_borrowed_bytes":2048,"max_copy_bytes":262144
       }}}}],"edges":[],"data_types":[],"external_sources":[{"node":source,"port":"frame"}],
-      "output_types":[{"node":source,"port":"frame","data_type":"image_frame@v0.2"},{"node":export,"port":"data","data_type":"image_frame@v0.2"}],
+      "output_types":[{"node":source,"port":"frame","data_type":"image_frame@v0.2"},{"node":export,"port":port,"data_type":"image_frame@v0.2"}],
       "pools":{"camera":{"type_id":"image_frame@v0.2","source_node":source,"source_port":"frame","max_sample_bytes":2048,"capacity_bytes":6144,"max_age_ms":1000}}});
     let worker = std::thread::spawn(move || {
       serve_graph(&worker_socket, "run_1", &"a".repeat(64), &config).unwrap()
@@ -4419,12 +4650,16 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
       }
       std::thread::sleep(Duration::from_millis(10));
     }
-    let jpeg = std::fs::read(
-      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/media/camera.jpg"),
-    )
-    .unwrap();
+    let expected = if encoding == "jpeg" {
+      std::fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/media/camera.jpg"),
+      )
+      .unwrap()
+    } else {
+      vec![0, 1, 2, 3, 4, 5]
+    };
     let mut publish = UnixStream::connect(&socket).unwrap();
-    let request = json!({"op":"pool_publish","run_id":"run_1","revision":revision,"admission_token":token,"source_node":source,"source_port":"frame","payload":{"sample":{"source_time_ns":1,"clock":"simulation","sequence":1,"frame_id":"front"},"width_px":2,"height_px":1,"encoding":"jpeg","data":base64::engine::general_purpose::STANDARD.encode(&jpeg)}});
+    let request = json!({"op":"pool_publish","run_id":"run_1","revision":revision,"admission_token":token,"source_node":source,"source_port":"frame","payload":{"sample":{"source_time_ns":1,"clock":"simulation","sequence":1,"frame_id":"front"},"width_px":2,"height_px":1,"encoding":encoding,"data":base64::engine::general_purpose::STANDARD.encode(&expected)}});
     publish.write_all(request.to_string().as_bytes()).unwrap();
     publish.shutdown(std::net::Shutdown::Write).unwrap();
     let mut reply = String::new();
@@ -4438,7 +4673,7 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     subscriber
       .set_read_timeout(Some(Duration::from_secs(2)))
       .unwrap();
-    let request = json!({"op":"vision_subscribe","run_id":"run_1","revision":revision,"vision_token":token,"node":export,"source_port":"data"});
+    let request = json!({"op":"vision_subscribe","run_id":"run_1","revision":revision,"vision_token":token,"node":export,"source_port":port});
     subscriber
       .write_all(request.to_string().as_bytes())
       .unwrap();
@@ -4449,11 +4684,12 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     subscriber.read_exact(&mut header).unwrap();
     let header: Value = serde_json::from_slice(&header).unwrap();
     assert_eq!(header["source_path"], export);
+    assert_eq!(header["encoding"], encoding);
     assert_eq!(header["sample"]["sequence"], 1);
     subscriber.read_exact(&mut size).unwrap();
     let mut pixels = vec![0; u32::from_be_bytes(size) as usize];
     subscriber.read_exact(&mut pixels).unwrap();
-    assert_eq!(pixels, jpeg);
+    assert_eq!(pixels, expected);
     drop(subscriber);
     let mut stop = UnixStream::connect(&socket).unwrap();
     stop.write_all(b"stop\n").unwrap();
@@ -4470,12 +4706,12 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     let socket = directory.path().join("vision-pool.sock");
     let worker_socket = socket.clone();
     let source = "eos/hardware/camera/front";
-    let export = "eos/interface/egress/agent";
+    let export = "eos/pool/vision/agent";
     let revision = "a".repeat(64);
     let token = "c".repeat(64);
     let config = json!({"run_id":"run_1","revision":revision,"admission_token":token,"vision_token":token,
       "vision_sources":[{"node":export,"port":"frame"}],
-      "nodes":[{"path":export,"builtin":"pool_export","node":{"node_type":"eos.interface.egress.image_snapshot@v0.2","resources":{"data":{
+      "nodes":[{"path":export,"builtin":"pool_export","node":{"node_type":"eos.pool.vision.image_snapshot@v0.2","resources":{"data":{
         "pool":"camera","access":"copy","max_age_ms":1000,"lease_ms":1000,
         "max_borrowed_bytes":4194304,"max_copy_bytes":16777216
       }}}}],"edges":[],"data_types":[],"external_sources":[{"node":source,"port":"frame"}],
@@ -4983,10 +5219,12 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
       .unwrap();
     let source = "eos/hardware/camera/front";
     let mut graph = NativeGraph {
+      rates: PortRates::new(RatePolicy::default(), Instant::now()),
       nodes: Vec::new(),
       indices: BTreeMap::new(),
       edges: Vec::new(),
       output_types: BTreeMap::new(),
+      frame_encodings: BTreeMap::from([(source.to_owned(), "jpeg")]),
       output_limits: BTreeMap::from([
         ((source.into(), "frame".into()), 24 * 1024 * 1024),
         (
@@ -5025,6 +5263,13 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
       direct_jobs: BTreeSet::new(),
       direct_completions: BTreeMap::new(),
     };
+    assert!(graph
+      .validate_frame_encoding_setting(source, "frame", &json!({"encoding":"rgb8"}))
+      .is_err());
+    assert!(graph
+      .validate_frame_encoding_setting(source, "frame", &json!({"encoding":"jpeg"}))
+      .is_ok());
+    let jpeg = [0xff, 0xd8, 0xff, 0xc0, 0, 7, 8, 0, 1, 0, 2, 0xff, 0xd9];
     graph
       .pools
       .publish(
@@ -5032,8 +5277,8 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
         "frame",
         1,
         &json!({"port":"frame","payload":{"sample":{"source_time_ns":1,"clock":"simulation",
-        "sequence":1,"frame_id":"front-1"},"width_px":1280,"height_px":720,
-        "encoding":"jpeg","data":"/9j/2Q=="}}),
+        "sequence":1,"frame_id":"front-1"},"width_px":2,"height_px":1,
+        "encoding":"jpeg","data":base64::engine::general_purpose::STANDARD.encode(jpeg)}}),
       )
       .unwrap();
     let mut subscribers = vec![VisionSubscriber {
@@ -5041,11 +5286,12 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
       source: source.into(),
       port: "frame".into(),
       sequence: 0,
+      cursor: None,
       pending: Vec::new(),
       written: 0,
       pending_since: Instant::now(),
     }];
-    publish_vision(&mut subscribers, &graph, "run_1", &"a".repeat(64));
+    publish_vision(&mut subscribers, &mut graph, "run_1", &"a".repeat(64));
     let mut length = [0u8; 4];
     client.read_exact(&mut length).unwrap();
     let header_len = u32::from_be_bytes(length) as usize;
@@ -5055,17 +5301,34 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
     let header: Value = serde_json::from_slice(&header).unwrap();
     assert_eq!(header["output_sequence"], 1);
     client.read_exact(&mut length).unwrap();
-    assert_eq!(u32::from_be_bytes(length), 4);
-    let mut jpeg = [0u8; 4];
-    client.read_exact(&mut jpeg).unwrap();
-    assert_eq!(jpeg, [0xff, 0xd8, 0xff, 0xd9]);
+    assert_eq!(u32::from_be_bytes(length) as usize, jpeg.len());
+    let mut received = vec![0; jpeg.len()];
+    client.read_exact(&mut received).unwrap();
+    assert_eq!(received, jpeg);
+    publish_vision(&mut subscribers, &mut graph, "run_1", &"a".repeat(64));
     graph.capture_failed = true;
     graph.failed_sources.insert(source.into());
-    publish_vision(&mut subscribers, &graph, "run_1", &"a".repeat(64));
+    publish_vision(&mut subscribers, &mut graph, "run_1", &"a".repeat(64));
     assert!(subscribers.is_empty());
-    assert_eq!(client.read(&mut jpeg).unwrap(), 0);
+    assert_eq!(client.read(&mut received).unwrap(), 0);
     let other = "eos/hardware/camera/other";
-    graph.pools.publish(other, "frame", 2, &json!({"port":"frame","payload":{"sample":{"source_time_ns":2,"clock":"simulation", "sequence":2,"frame_id":"other-2"},"width_px":1280,"height_px":720,"encoding":"jpeg","data":"/9j/2Q=="}})).unwrap();
+    let rgb = [1, 2, 3, 4, 5, 6];
+    let metadata = json!({"port":"frame","payload":{"sample":{"source_time_ns":2,
+      "clock":"simulation","sequence":2,"frame_id":"other-2"},
+      "width_px":2,"height_px":1,"encoding":"rgb8"}});
+    let packet = crate::media::encode(&serde_json::to_vec(&metadata).unwrap(), &rgb, 1024).unwrap();
+    graph
+      .pools
+      .publish_media_cached(
+        other,
+        "frame",
+        2,
+        &metadata["payload"],
+        packet,
+        Instant::now(),
+      )
+      .1
+      .unwrap();
     let (server, mut client) = UnixStream::pair().unwrap();
     server.set_nonblocking(true).unwrap();
     client
@@ -5076,14 +5339,26 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
       source: other.into(),
       port: "frame".into(),
       sequence: 0,
+      cursor: None,
       pending: Vec::new(),
       written: 0,
       pending_since: Instant::now(),
     });
-    publish_vision(&mut subscribers, &graph, "run_1", &"a".repeat(64));
+    publish_vision(&mut subscribers, &mut graph, "run_1", &"a".repeat(64));
     assert_eq!(subscribers.len(), 1);
     client.read_exact(&mut length).unwrap();
-    assert!(u32::from_be_bytes(length) > 0);
+    let mut header = vec![0; u32::from_be_bytes(length) as usize];
+    client.read_exact(&mut header).unwrap();
+    assert_eq!(
+      serde_json::from_slice::<Value>(&header).unwrap()["encoding"],
+      "rgb8"
+    );
+    client.read_exact(&mut length).unwrap();
+    assert_eq!(u32::from_be_bytes(length) as usize, rgb.len());
+    let mut received = [0; 6];
+    client.read_exact(&mut received).unwrap();
+    assert_eq!(received, rgb);
+
     assert!(graph.latest_output(other, "frame").is_some());
     assert!(graph.latest_output(source, "frame").is_none());
     assert_eq!(graph.health(), 0);
@@ -5334,39 +5609,41 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
     assert!(edge.admit(start + Duration::from_secs(1)));
   }
   #[test]
-  fn sdk_command_carrier_reaches_dispatcher_only_through_graph_edge() {
-    let ingress = "eos/interface/ingress/command";
+  fn direct_sdk_request_preserves_dispatcher_target_stop_and_byte_bound() {
+    use eos_builtin_nodes::contracts::RECEIPT_TYPE;
     let dispatcher = "eos/dispatcher/parts/control";
-    use eos_builtin_nodes::contracts::{COMMAND_TYPE, RECEIPT_TYPE};
-    let ingress_type = "eos.interface.ingress.command_event@v0.2";
-    let dispatcher_type = "eos.dispatcher.parts.control_event@v0.2";
-    let config = json!({"run_id":"run_1","revision":"a".repeat(64),
-      "nodes":[
-        {"path":ingress,"builtin":"sdk","node":{"node_type":ingress_type,"settings":{"dispatcher":dispatcher}}},
-        {"path":dispatcher,"builtin":"sdk","node":{"node_type":dispatcher_type,"settings":{"parts":[{"port":"torso","hardware_node":"eos/hardware/torso/lift","hardware_input":"command"}]}}}
-      ],
-      "edges":[{"source":ingress,"output":"command","target":dispatcher,"input":"request"}],
-      "data_types":[],
-      "output_types":[{"node":ingress,"port":"command","data_type":COMMAND_TYPE},{"node":dispatcher,"port":"receipt","data_type":RECEIPT_TYPE}]
+    let revision = "a".repeat(64);
+    let config = json!({"run_id":"run_1","revision":revision,
+      "nodes":[{"path":dispatcher,"builtin":"sdk","node":{
+        "node_type":"eos.dispatcher.parts.control_remote@v0.2",
+        "settings":{"max_command_bytes":256,"parts":[{"port":"torso",
+          "hardware_node":"eos/hardware/torso/lift","hardware_input":"command"}]}
+      }}],
+      "edges":[],"data_types":[],
+      "output_types":[{"node":dispatcher,"port":"receipt","data_type":RECEIPT_TYPE}]
     });
-    let request = json!({"node":ingress,"port":"command","payload":{"op":"stop","event_id":"stop-once","dispatcher":dispatcher}});
+    let request = json!({"node":dispatcher,"port":"request","payload":{
+      "op":"stop","event_id":"stop-once","dispatcher":dispatcher
+    }});
     let mut graph = NativeGraph::open(&config).unwrap();
-    let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
-    assert_eq!(outputs.len(), 2);
-    assert_eq!(outputs[0]["node"], ingress);
-    assert_eq!(outputs[0]["output"]["port"], "command");
-    assert_eq!(outputs[1]["node"], dispatcher);
-    assert_eq!(outputs[1]["dispatcher_intent"]["event_id"], "stop-once");
-    assert_eq!(outputs[1]["receipt_port"], "receipt");
-    assert!(outputs[0].get("dispatcher_intent").is_none());
+    let mut invalid = request.clone();
+    invalid["payload"]["dispatcher"] = json!("eos/dispatcher/parts/other");
+    assert!(graph.input(&invalid, "run_1", &revision).is_err());
     assert!(graph.stop());
-    assert!(graph.input(&request, "run_1", &"a".repeat(64)).is_err());
-    let mut disconnected = config;
-    disconnected["edges"] = json!([]);
-    let mut graph = NativeGraph::open(&disconnected).unwrap();
-    let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
+    let mut graph = NativeGraph::open(&config).unwrap();
+    invalid["payload"] = json!({"op":"command","event_id":"oversize","dispatcher":dispatcher,
+      "part_port":"torso","node":"eos/hardware/torso/lift","port":"command",
+      "payload":{"value":"x".repeat(300)}});
+    let error = graph.input(&invalid, "run_1", &revision).unwrap_err();
+    assert!(error.to_string().contains("command_byte_limit"), "{error}");
+    assert!(graph.stop());
+    let mut graph = NativeGraph::open(&config).unwrap();
+    let outputs = graph.input(&request, "run_1", &revision).unwrap();
     assert_eq!(outputs.len(), 1);
-    assert!(outputs[0].get("dispatcher_intent").is_none());
+    assert_eq!(outputs[0]["node"], dispatcher);
+    assert_eq!(outputs[0]["receipt_port"], "receipt");
+    assert_eq!(outputs[0]["dispatcher_intent"], request["payload"]);
     assert!(graph.stop());
+    assert!(graph.input(&request, "run_1", &revision).is_err());
   }
 }

@@ -84,7 +84,7 @@ Stop 关闭输入；直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-c
 
 <!-- doc-links:start -->
 [doc:node.ei-mission.decision:en]: <../../../../../docs/specs/node/ei/mission/decision.md>
-[doc:nodes.ei.bridge.command]: <../bridge/command_cn.md>
+[doc:nodes.ei.bridge.command]: <command_cn.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context_cn.md>
 [doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

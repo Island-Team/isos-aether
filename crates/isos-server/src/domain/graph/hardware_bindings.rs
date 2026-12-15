@@ -79,17 +79,6 @@ fn selection<'a>(
   Ok(Some(reference.clone()))
 }
 
-/// The options view consumes a validated graph and can report the effective
-/// selection without writing it into the saved node.
-pub(super) fn effective_device<'a>(graph: &'a Value, node: &'a Value) -> Option<&'a str> {
-  if let Some(id) = node["hardware_id"].as_str()
-    && let Some(device) = graph["robot"]["hardware"][id]["device_id"].as_str()
-  {
-    return Some(device);
-  }
-  node["adapter"]["settings"]["device_id"].as_str()
-}
-
 /// Hydrate the private selector only when projecting a saved node for an owner.
 pub(super) fn materialize_device(node: &mut Value, binding: &Binding<'_>) {
   node["adapter"]["settings"]["device_id"] =
@@ -589,7 +578,7 @@ mod tests {
   }
 
   #[test]
-  fn source_pin_matches_the_verified_slot_and_declared_service() {
+  fn exact_pin_matches_the_verified_slot_and_declared_service() {
     let graph = demo();
     let package = |version: &str| VerifiedPackage {
       root: Default::default(),

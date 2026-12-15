@@ -26,36 +26,24 @@ The CLI sends the optional `X-Isos-Deployment` request header on Apply and Launc
 
 <a id="http_catalog"></a><a id="http_catalog--catalog-http-api"></a><a id="doc-interfaces-server-isos-catalog-http-api"></a>
 
-## Catalog HTTP API
+## Node library HTTP API
 
 [Envelope](isos.md#http_envelope)
 
-Use the catalog routes to discover registered node types, resolve definitions for a saved graph, read node options, or preview node sets. The manager combines verified `node_contributions` with the selected owner catalog and applies the same parsing and priority rules to every package ID. To inspect installed package releases while owners are offline, use `GET /api/isos/v1/packages`. All routes require loopback Host/Origin admission. The global and selected node catalogs also return `type_usage`, indexed by exact payload ID. Each use identifies the registered node type, its input or output port, and the package selection when applicable. The index uses the same rules for IsOS, EI, and EOS declarations.
+Run `isos build` after changing installed node providers or the profile's package selection. Build publishes one JSON profile per node type and exact package identity, plus a compact index for the selected IsOS home. The index contains the current library generation, type identities, and port signatures. The detail endpoint serves the exact profile addressed by the index's content key. Both reads use the published library and work without a running owner.
 
-Catalog entries for contributed types include their exact `package` `{id, version}`. The same type ID and placement may appear more than once when distinct installed releases contribute it. A launch profile filters contributed node catalogs to its selected package versions; shared installed inventory remains separate. A graph instance selects one definition with its top-level `package` pin; selectors, settings, and edge admission use that same identity. An unpinned or mismatched contributed instance is rejected rather than assigned to an arbitrary release. The current EOS runtime registry is keyed by type ID; Apply rejects a graph selecting two releases that contribute the same EOS type ID to one owner.
+Profiles contributed by packages carry an exact `package` `{id, version}` pin. UUID-backed profiles also carry `package_uuid`. Build includes the exact verified UUID slots referenced by saved graphs, including graphs in an unprofiled home. When a graph selects a contributed type, its package pin determines the profile and the corresponding verified route claims used during Apply. Settings and declared defaults can be inspected through the profile. Required runtime capabilities and package service readiness are checked by the owning process.
 
 | Route | Result | State effect |
 | --- | --- | --- |
-| `GET /api/isos/v1/catalog/node-types` | Registered types and availability. | None. |
-| `GET /api/isos/v1/catalog/node-types/selected` | Type definitions for the bound, saved graph and its revision. | None. |
-| `GET /api/isos/v1/catalog/node-options` | Setting options and owner selectors for the currently saved graph. | None. |
-| `POST /api/isos/v1/catalog/node-options` | Choices for declared settings, stable resource IDs, and contextual EOS/EI owner selectors for the supplied draft. | None. |
+| `GET /api/isos/v1/library/nodes` | Library generation, brief node profiles and compact datatype metadata. | None. |
+| `GET /api/isos/v1/library/nodes/{key}` | One full node profile from the active library. | None. |
 | `GET /api/isos/v1/catalog/node-sets` | Verified declared node sets. | None. |
 | `POST /api/isos/v1/catalog/node-sets/preview` | Candidate graph composition; never publication. | None. |
 
-Node-set preview preserves existing nodes. When an added node's path or EOS hardware instance ID is already used, IsOS assigns the first free `_2`, `_3`, … suffix to the added instance and rewrites references within the set to the assigned path. The response's `added_paths` reports the final paths. A preview still validates the complete candidate graph and rejects unsupported owner types, adapters, routes, and mixed execution modes; it never repairs an invalid existing node. A rejected preview returns `node_set_preview_rejected` with a bounded reason instead of an opaque validation error.
+Node-set preview preserves existing nodes. When an added node's path or EOS hardware instance ID is already used, IsOS assigns the first free `_2`, `_3`, … suffix to the added instance and rewrites references within the set to the assigned path. The response's `added_paths` reports the final paths. Preview composes the candidate and refreshes its package summary. Apply checks owner types, adapters, routes, and execution modes on the resulting graph. A rejected preview returns `node_set_preview_rejected` with a bounded reason instead of an opaque validation error.
 
 Requests use `schema_version:"0.1.0"` where a body is required. Malformed schema is 400; unknown exact pin, type, resource, or owner returns a bounded admission diagnostic. A stale draft revision is 409. Details of field identity and validation are in [graph][doc:sdk.node.saved-node-instance], [options][doc:sdk.node.settings-and-selectors], and [resources][doc:sdk.package.generic-package-resources].
-
-For a package camera, node-options also offers `adapter.settings.service_instance` and `adapter.settings.device_id` from that exact verified package's camera node-set profiles. A service is available only when its configuration for the selected deployment and its local prerequisites validate; this is not a live process-health claim. Unavailable choices distinguish `package_service_config_invalid`, `package_service_requirement_missing`, `package_service_requirement_invalid`, and `package_service_undeclared`. Reasons identify declared configuration fields without exposing private paths or values. Choosing a service clears the previous device choice; choosing a device applies its declared frame and adapter profile while retaining the selected package pin, including `source`. A newly added camera has no implicit device. A selected value absent from the verified package remains visible as unavailable; Apply and Run reject an undeclared camera source.
-
-Setting option groups retain `node_path`, `setting`, the draft's `selected` value, and bounded `options` with availability and reason fields. IsOS derives choices from the selected catalog, the draft graph, and verified package declarations. The Workbench ties each response to the current draft. The response includes empty `primitive_bindings` and `targets` arrays. Apply checks the selected configuration again because a preview can become stale.
-
-Graph `0.2.2` adapter nodes receive an `adapter.type` choice group filtered by their exact package pin and device kind. Both compiled families and verified loadable families are selectable; unavailable implementations remain visible with a reason. Package camera service/device choices still require valid service configuration and local prerequisites. Package verification and service prerequisite checks are reused across camera nodes within one request; the next request checks them again.
-
-### GET /api/isos/v1/catalog/node-options
-
-Uses the currently saved graph for the same option projection as POST. POST accepts the edited draft and remains the editor path. An unavailable catalog or owner returns 503; invalid graph selections return 422. Neither method saves a graph or grants runtime admission.
 
 <a id="http_cores"></a><a id="http_cores--cores-api-v1"></a><a id="doc-interfaces-server-isos-cores-api-v1"></a>
 
@@ -67,7 +55,7 @@ Uses the currently saved graph for the same option projection as POST. POST acce
 
 ### GET /api/isos/v1/cores/readiness
 
-Returns `data.cores`, graph and IsOS/UI configuration readiness. It validates the saved graph against the selected package and EI owner stage catalog, including each registered `isos.<layer>.<name>@v0.2` placement. It describes selected installed paths and compatibility; use deployment status and owner events for live readiness.
+Returns `data.cores`, graph and IsOS/UI configuration readiness. It reports the applied generation and selected owner executables. Use deployment status and owner events for live readiness.
 
 An enabled core with no selected generation reports `graph_configured: false` and asks the operator to Apply the saved graph. If a previously applied pool file is saved with new bytes, `configuration_diagnostic.code` is `pending_apply` and Run remains fenced until Apply. If a selected binary changed after Apply, `configuration_diagnostic.code` is `generated_launch_input_mismatch`, `ready` is false, and the action asks for another Apply. An invalid selected snapshot reports its diagnostic instead of being presented as an unsaved graph. A stopped but ready core asks the operator to run the saved graph. A core with owner layers but no process node reports that missing process explicitly. A truly empty graph leaves EOS and EI disabled without an error.
 
@@ -264,21 +252,13 @@ An empty pool returns:
 
 Returns `data:{name,revision,graph}` for one draft. Names contain 1–48 ASCII letters, digits, hyphens, or underscores. An absent name returns 404. An unsupported graph format returns 422.
 
-<a id="http_graph_pool--put-apiisosv1graph-poolname"></a>
-
-### PUT /api/isos/v1/graph-pool/{name}
-
-Saves a `0.2.2` graph file. Saving regenerates [graph requirements][doc:sdk.node.requirements] from concrete node and adapter references, preserving the authored product range and rejecting different versions of one package. Start from the configured starter graph returned by `GET /api/isos/v1/graph/new`, then send `{"schema_version":"0.1.0","revision":"","graph":<draft>}` to create a new name. To replace an existing file, send its exact revision returned by GET; the editor informs the user that saving to the same name replaces that file. A changed revision returns 409. Files may be incomplete while edited; Apply validates every saved node and its registered owner placement. Graphs are limited to 1 MiB.
-
-The Web editor opens one named file from the pool. It combines the revision-checked selected owner catalog with the global catalog, so owner-only node types keep their settings and ports. Canvas positions and port mirroring are saved through the [graph layout API](#graph-layout); the last opened pool name remains browser-local. If that file disappears, the editor asks for a new name when saving.
-
-<a id="graph-layout"></a><a id="doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout"></a>
+<a id="http_graph_pool--put-apiisosv1graph-poolname"></a><a id="graph-layout"></a><a id="doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout"></a>
 
 ### GET /api/isos/v1/graph-pool/{name}/layout
 
 Reads visual geometry from config/graph-pool/web-ui-&lt;name&gt;.json, separately from the executable graph. The graph must exist; names use the same validation as graph-pool entries. Returns `data:{revision,layout}`. The revision is the layout file's exact-byte SHA-256, or an empty string when no layout file exists. Absent layouts return empty maps, including for `demo`; existing files are always read from disk without a bundled layout fallback. No file is created by GET. Missing graphs return 404; unsafe paths, invalid JSON or invalid stored layouts return 422. Normal graph API Host, Origin and authentication admission applies to both layout routes.
 
-The layout requires `schema_version:"0.1.0"`, `positions` and `mirrors`. An optional `planes` map assigns canonical node paths to `memory`, `pool`, or a custom plane. Unlisted nodes belong to Main. The optional `custom_planes` list declares custom planes, including empty ones. Plane IDs begin with a lowercase ASCII letter and contain up to 48 lowercase ASCII letters, digits, underscores, or hyphens. A layout supports up to 128 planes including Main, Memory and Pool. Node maps accept 2048 entries each. Paths have four segments for IsOS/EI or five for instance-scoped EOS, are at most 512 UTF-8 bytes, and cannot contain empty, dot or parent segments. Each position has exactly finite numeric `x` and `y`, in canvas coordinates, each within ±1,000,000. Each mirror is a boolean; an absent mirror uses the editor default. Layouts are limited to 256 KiB. Entries do not grant node, routing or execution authority.
+The layout requires `schema_version:"0.1.0"`, `positions` and `mirrors`. An optional `planes` map assigns canonical node paths to `memory`, `pool`, or a custom plane. Unlisted nodes belong to Main. The optional `custom_planes` list declares custom planes, including empty ones. The `positions` map also accepts editor projection IDs of the form `passage:<plane>:<wire ID>`. These IDs are at most 1536 UTF-8 bytes, use a declared plane and contain no control characters. Plane IDs begin with a lowercase ASCII letter and contain up to 48 lowercase ASCII letters, digits, underscores, or hyphens. A layout supports up to 128 planes including Main, Memory and Pool. Node maps accept 2048 entries each. Paths have four segments for IsOS/EI or five for instance-scoped EOS, are at most 512 UTF-8 bytes, and cannot contain empty, dot or parent segments. Each position has exactly finite numeric `x` and `y`, in canvas coordinates, each within ±1,000,000. Each mirror is a boolean; an absent mirror uses the editor default. Layouts are limited to 256 KiB. Entries do not grant node, routing or execution authority.
 
 ```json
 {
@@ -306,27 +286,13 @@ Send `{"schema_version":"0.1.0","revision":<layout revision>,"layout":<layout>}`
 
 IsOS owns the saved graph and its exact-byte SHA-256 revision. All `/api/isos/v1/*` routes require loopback Host and Origin admission. JSON mutations use `schema_version: "0.1.0"`. Successful responses use `{ "schema_version": "0.1.0", "ok": true, "data": ..., "error": null }`; failures set `ok: false` and return a stable error code, safe message, and correlation ID. A stale revision returns 409, and graph admission failure returns 422.
 
-`GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, the response includes an editable flat-node starter draft, an empty revision, and `missing_file:true`. Save it under a pool name before Apply. `GET /api/isos/v1/graph/new` reads `graph-pool/demo.nodes.json` in the selected configuration directory, or uses the compiled software demo when the file is absent. An unreadable, unsafe, invalid or conflicted file rejects.
+`GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, the response includes an editable flat-node starter draft, an empty revision, and `missing_file:true`. Name it when applying. `GET /api/isos/v1/graph/new` reads `graph-pool/demo.nodes.json` in the selected configuration directory, or uses the compiled software demo when the file is absent. An unreadable, unsafe, invalid or conflicted file rejects.
 
-`GET /api/isos/v1/graph?include_catalog=true` also returns `selected_catalog` from the same graph read and owner admission pass. The catalog object uses the selected catalog projection and belongs to the returned pool name and revision, or the returned starter draft if the bound file is missing. When no admitted catalog is available, the field is `null`. The field is omitted if the option is false or absent. The global catalog remains a separate read.
+A draft remains readable and editable when packages or owners are unavailable. Apply returns diagnostics at the affected fields.
 
-**Unavailable dependencies:** For a parseable saved graph, `GET /api/isos/v1/graph` still returns 200 when a package is missing, package verification fails or the selected owner catalog is unavailable. It preserves the graph and exact revision, sets `read_only:true` and returns diagnostics. Package failures retain their safe code, package ID, version, stage and graph path; other catalog failures use `selected_catalog_unavailable`. Warnings are empty when the catalog is unavailable; no edge admission is inferred. The selected catalog route still rejects unavailable catalogs, and validation, Apply and Run retain full admission checks.
+`PUT /api/isos/v1/graph` accepts `{schema_version, pool_name, revision, graph}`. The revision is the expected exact saved digest, or an empty string for a new file. Apply checks the submitted graph and its package configuration, publishes the prepared revision, and binds the deployment. A revision conflict returns 409. A rejected draft returns structured diagnostics and leaves the previous Apply available. Launch verifies the prepared generation and its inputs before starting the owners.
 
-Open, Save and Apply require a flat saved graph in format `0.2.2`.
-
-`POST /api/isos/v1/graph/validate` accepts `{schema_version, graph}` and returns `{valid, diagnostics}`. `PUT /api/isos/v1/graph` accepts `{schema_version, pool_name, revision}` and returns the applied `{revision, graph, pool_name, warnings}`. The revision must equal the named pool file's exact-byte digest. IsOS verifies the node paths, registered owner types, static links, package pins, and owner projections, publishes a generation, and binds the deployment to that pool file. A missing file returns 404; a stale revision returns 409.
-
-Workbench Apply and `isos apply <name>` use this same request when the local HTTP API is running. The CLI sends the revision recorded by `isos graph check <name>`. Workbench uses the saved revision returned by the graph pool. The illustrative payload below selects `demo`.
-
-```json
-{
-  "schema_version": "0.1.0",
-  "pool_name": "demo",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-}
-```
-
-`POST /api/isos/v1/graph/connection` previews one draft connection. It accepts `{schema_version, graph, source, output, target, input}` after the draft contains that input reference. `source` and `target` are canonical node paths (four segments for IsOS/EI, five for EOS); `output` and `input` are port names. It returns `{allowed:true, edge}` with the exact admitted `source`, `output`, `target`, `input`, route class, channel, and QoS fields, or `{allowed:false, diagnostic}`. Other required inputs and fixed binding targets may still be unconnected during this preview. The selected catalog must be available (503 otherwise); malformed API versions return 400. This read does not save the draft, and Apply repeats full admission.
+Workbench and the CLI use the same Apply endpoint when the local API is running.
 
 The current saved graph format is `0.2.2`. See saved node instances for placement and exact package references. The software demo imports no package and selects no EOS instance. Existing graph files are preserved by init. Live worker health is read through deployment status.
 
@@ -334,9 +300,7 @@ The current saved graph format is `0.2.2`. See saved node instances for placemen
 
 ### EI-to-EOS projection compatibility
 
-IsOS preserves the activation source `ei/bridge/output/<id>` in saved graphs, EI projections and EOS owner projections. The built-in forwarder and EOS ingress both declare this route; EOS validates the same canonical source at setup, preflight and Run. Projection converts EOS instance paths to the selected owner's local paths without renaming EI nodes. Package nodes and other sources still require their own admitted declarations and routes.
-
-`POST /api/isos/v1/graph/validate` returns `warnings` alongside `valid`, `diagnostics`, and admitted `edges`. A missing registered required input is an `edge_required_input` warning at the input pointer, with target node and input name; it does not make the graph invalid or read-only. Connected edges still require full type and route admission. The warning never authorizes runtime delivery along a disconnected path.
+IsOS preserves the activation source `ei/mission/input/<id>` in saved graphs, EI projections and EOS owner projections. The Mission trigger and EOS demo skill declare the direct route. EOS validates the same canonical source at setup, preflight and Run. Projection converts EOS instance paths to the selected owner's local paths without renaming EI nodes. Package nodes and other sources still require their own admitted declarations and routes.
 
 <a id="http_owners"></a><a id="http_owners--owner-control-projection"></a><a id="doc-interfaces-server-isos-owner-control-projection"></a>
 
@@ -556,6 +520,10 @@ Workbench **Run** and `isos launch` use this route for the Launch step, with `op
 Request `{"schema_version":"0.1.0","operation":"stop","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`. `operation` is `run`, `start`, `stop`, `stop_dispatcher`, or `restart`; `revision` is an optional exact saved-byte SHA-256 fence for whole-deployment operations. For `stop_dispatcher`, `revision`, `eos_instance`, and `dispatcher` are required. `eos_instance` is the saved EOS instance ID; `dispatcher` is the dispatcher node ID within that instance, without a path prefix. For example, `{"schema_version":"0.1.0","operation":"stop_dispatcher","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","eos_instance":"primary","dispatcher":"control"}` stops that Dispatcher's admission and bound hardware parts. The two dispatcher fields are invalid for other operations. Successful `data` is the manager's operation result. A stale revision returns 409; owner failure or uncertain stop returns a structured fault and never claims success. This route cannot bypass EOS actuator admission.
 
 <a id="http_runtime--get-apiisosv1runtimelogs"></a>
+
+### GET /api/isos/v1/runtime/port-rates
+
+Reads the current run’s rate records from the dedicated JSONL files. Pass `limit` from 1 to 200, with a default of 40, and pass `next_cursor` as `cursor` to read subsequent records. The response uses the current-log page shape. An empty `lines` array contains no changes. A response with `lines: null` indicates there is no active run.
 
 ### GET /api/isos/v1/runtime/logs
 
@@ -1023,11 +991,11 @@ When the active run uses an older saved revision, the endpoint returns `graph_fe
 
 ## Vision bindings and WebSocket frames
 
-`GET /api/isos/v1/vision/bindings` returns the active `run_id`, graph `revision`, and one `{monitor_path,transfer_path,source_path,label,interval_ms,single_frame}` binding per monitor. A stopped, stale, or unavailable run fails closed. After reading the bindings, the browser opens `/api/isos/v1/vision/ws` and sends one text subscription `{monitor_path,run_id,revision}`. IsOS accepts only a binding in the active saved graph. Each outbound binary WebSocket message is `[u32 big-endian header length][JSON header][JPEG bytes]`. The header contains `{op:"frame",run_id,revision,monitor_path,transfer_path,source_path,output_sequence,sample,width_px,height_px,encoding:"jpeg"}`. The header is at most 4096 bytes. JPEG length is bounded by the active EOS source’s explicitly admitted encoded image limit, converted conservatively from base64 to raw bytes and capped by the unsigned 32-bit worker packet framing. IsOS obtains this finite limit from the fenced private owner subscription ticket; a missing or invalid limit rejects the stream before allocating a frame. There is no fixed 20 MiB or resolution ceiling in this relay. `output_sequence` is the native graph's capture output sequence; `sample.sequence` is the source clock's sample sequence and may advance independently. IsOS checks each packet against the selected binding and fences; a changed graph, EOS failure, Stop, or socket closure ends the stream. The browser retains only the newest output sequence and clears the view when a live stream closes or its run changes. If `single_frame` is true, the browser retains the delivered snapshot until its run or revision changes.
+`GET /api/isos/v1/vision/bindings` returns the active `run_id`, graph `revision`, and one `{monitor_path,frame_connected,transfer_path,source_path,label,interval_ms,single_frame,encoding}` binding per connected monitor. If only the control output is wired, `frame_connected` is false, the two path fields identify the control target, and frame subscriptions are unavailable. A stopped, stale, or unavailable run fails closed. After reading the bindings, the browser opens `/api/isos/v1/vision/ws` and sends one text subscription `{monitor_path,run_id,revision}`. IsOS accepts only a binding in the active saved graph. For direct Vision routes, `transfer_path` repeats the producer’s `source_path`. Each outbound binary WebSocket message is `[u32 big-endian header length][JSON header][frame bytes]`. The header contains `{op:"frame",run_id,revision,monitor_path,transfer_path,source_path,output_sequence,sample,width_px,height_px,encoding}`. The header is at most 4096 bytes. The frame encoding is `jpeg` or `rgb8` and the monitor setting selects its accepted format. The relay preserves frame bytes. JPEG requires JPEG markers, while RGB8 requires exactly `width_px × height_px × 3` bytes. A monitor encoding mismatch closes the subscription with code 1003. Frame length is bounded by the active EOS source’s explicitly admitted encoded image limit, converted conservatively from base64 to raw bytes and capped by the unsigned 32-bit worker packet framing. IsOS obtains this finite limit from the fenced private owner subscription ticket; a missing or invalid limit rejects the stream before allocating a frame. There is no fixed 20 MiB or resolution ceiling in this relay. `output_sequence` is the native graph's capture output sequence; `sample.sequence` is the source clock's sample sequence and may advance independently. IsOS checks each packet against the selected binding and fences; a changed graph, EOS failure, Stop, or socket closure ends the stream. The browser retains only the newest output sequence and clears the view when a live stream closes or its run changes. If `single_frame` is true, the browser retains the delivered snapshot until its run or revision changes.
 
 For saved graph `0.2.2`, the camera and transfer belong to the same declared EOS instance. Binding responses and WebSocket headers retain their canonical `eos/<instance>/...` paths. IsOS selects that instance’s owner and translates only the private owner/worker exchange to owner-local `eos/...` paths. A source from another instance is rejected.
 
-The camera captures at its configured frequency. EOS pushes each new JPEG through a separate bounded worker data connection after admitting the exact run, revision, transfer, and source route. IsOS applies the authored delivery interval before sending. The package output port's optional official `frequency_hz` does not schedule capture or limit delivery. The lower `desired_rate_hz.max` on the two downstream inputs limits delivery when present; otherwise delivery is uncapped. `interval_ms` reports only that delivery cap (`null` means no representable interval). A cap below one frame per year sets `single_frame` to true. IsOS delivers the first frame and closes the stream. Long delivery waits recheck the active run and discard buffered frames when it stops or changes. An upgraded socket must send its subscription within five seconds.
+The camera captures at its configured frequency. EOS pushes each new JPEG through a separate bounded worker data connection after admitting the exact run, revision and direct source route. IsOS forwards frames as they arrive. Binding responses have `interval_ms: null` and `single_frame: false`. An upgraded socket must send its subscription within five seconds.
 
 If the bindings read fails or the stream closes during a server or owner restart, the visible Vision panel retries with bounded backoff. Every attempt fetches bindings again and checks the exact current run ID, revision, and monitor path before subscribing. The panel clears its image on disconnect and never replays a control request. A hidden panel waits until it becomes visible.
 
@@ -1106,7 +1074,7 @@ Acceptance confirms delivery to EI. Model completion, speech and execution are s
 
 Monitor virtual-camera control uses existing authentication. The request carries current `run_id`, `revision`, bound `ui_path`, `source_path` and required `control_node`, plus `operation` (`acquire`, `pose`, `release`), ASCII `session_id` (1–128 characters), and increasing unsigned `sequence`. A `pose` contains `position` (three world coordinates in meters, each bounded to ±1000), `yaw_deg` (±360; 0 faces +X, 90 faces +Y), and `pitch_deg` (±89; positive upwards). Requests are bounded to 4096 bytes; all pose numbers must be finite. Acquire omits the pose and returns the acknowledged current pose. Success uses the standard `data` envelope with pose, session, sequence, `lease_ms:3000`, and `max_rate_hz:30`. Clients retain only the latest pose and cap transmission rate. EOS enforces a monotonic 30 Hz admission bound; faster new poses reject as `camera_rate_limited`, while release bypasses the rate bound.
 
-The applied graph must connect `isos.ui.control.camera@v0.2.control` through `eos.interface.ingress.camera_control@v0.2.control` to the displayed camera’s `control` input. `control_node` must match that source. Bindings include its saved path and `ingress_path`; absent or mismatched chains remain read-only.
+The applied graph connects the camera monitor’s `control` output to the separate simulator camera controller’s `control` input. `control_node` identifies the monitor and `ingress_path` identifies the controller. When a frame input is connected, its source must select the same camera. An unwired control output leaves the view read-only.
 
 Bindings expose optional `control` only after EOS verifies `virtual-camera-control-v1` on the selected private service. It names mode `free_fly`, position/pitch bounds, rate, lease and default/maximum speed (2/10 meters per second). The browser supplies no device, socket or generation. EOS resolves the camera from the same admitted graph binding; ordinary sensors gain no control. Each camera has one session with a three-second idle expiry. Identical duplicate requests are idempotent; conflicting or older sequences reject. Release and expiry preserve the last pose. Stop, run replacement, service loss and foreign instances fence this lane. Invalid arguments return 400, stale identity or service rejection returns 409, and an unavailable run returns 503.
 
@@ -1142,7 +1110,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 {
   "schema_version": 1,
   "op": "echo",
-  "node": "ei/bridge/input/debug",
+  "node": "ei/mission/input/debug",
   "port": "activation",
   "run_id": "run_1",
   "active_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -1159,7 +1127,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:interfaces.server.isos:zh]: <../../../docs_cn/api/server/isos_cn.md>
 [doc:isos.first-use]: <../../start.md>
 [doc:node.isos-ui.text]: <../../specs/node/isos/ui/text.md>
-[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:packages]: <../../start/packages.md>
@@ -1170,7 +1138,6 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-generic-output-data-selection>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration.md#doc-sdk-node-node-ports>
-[doc:sdk.node.requirements]: <../node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.package]: <../../api.md#doc-api-packages>

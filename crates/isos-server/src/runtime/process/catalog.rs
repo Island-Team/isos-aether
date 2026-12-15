@@ -1,26 +1,21 @@
 //! Selected node and adapter catalogs from the verified graph and package pins.
 
 use super::*;
+use serde_json::json;
 use std::time::Instant;
 use island_node_sdk::{DataTypeDescriptor, DataTypeOrigin, DataTypeRegistry};
 
-pub fn catalog_at(paths: &Paths) -> Result<Value> {
-  let catalog = catalog_with_sidecars(packages::node_type_sidecars(paths)?)?;
-  // Named drafts use discovery before they have an applied owner catalog. Read
-  // EI's built-ins from a package-free graph so the active graph and its pins
-  // cannot determine which built-in declarations the editor sees.
-  let graph = crate::domain::graph::starter::mock_draft("default")?;
-  match with_ei_stage_catalog(paths, &graph, catalog.clone(), true, None, true) {
-    Ok(complete) => Ok(complete),
-    Err(error) => {
-      tracing::debug!("EI built-in discovery unavailable: {error:#}");
-      Ok(catalog)
-    }
-  }
+/// Collect declarations once at Build, independently of any applied graph.
+pub(crate) fn collect_library(paths: &Paths) -> Result<Value> {
+  let mut catalog = catalog_with_sidecars(packages::node_library_sidecars(paths)?)?;
+  let reply = crate::runtime::owners::core_setup::collect_ei_profiles(paths)?;
+  merge_ei_stage_catalog(&mut catalog, &reply)?;
+  Ok(catalog)
 }
 
 /// Built-in EOS registry without installed package contributions. Option
 /// projection resolves package selectors and selected EI stages from the draft.
+#[cfg(test)]
 pub fn catalog_base() -> Result<Value> {
   catalog_with_sidecars(Vec::new())
 }
@@ -33,7 +28,7 @@ pub fn catalog_for_option_graph(paths: &Paths, graph: &Value) -> Result<Value> {
     graph["version"] == "0.2.1" || graph["version"] == "0.3.1",
     "node graph must be version 0.2.1 or 0.3.1"
   );
-  let mut sidecars = BTreeSet::new();
+  let mut selected = Vec::new();
   let mut seen_pins = BTreeSet::new();
   let mut verification_ms = 0_u64;
   let mut verification_count = 0_u64;
@@ -117,9 +112,7 @@ pub fn catalog_for_option_graph(paths: &Paths, graph: &Value) -> Result<Value> {
           pin.version.clone(),
         )
       }));
-      if let Some(sidecar) = verified.sidecar {
-        sidecars.insert(sidecar);
-      }
+      selected.push(verified);
     }
   }
   tracing::debug!(
@@ -128,18 +121,7 @@ pub fn catalog_for_option_graph(paths: &Paths, graph: &Value) -> Result<Value> {
     elapsed_ms = verification_ms,
     count = verification_count
   );
-  let catalog = match sidecars.is_empty() {
-    false => catalog_with_sidecars(sidecars.into_iter().collect())?,
-    true => catalog_base()?,
-  };
-  with_ei_stage_catalog(
-    paths,
-    graph,
-    catalog,
-    crate::domain::graph::graph_contract::ei_owner_selected(graph),
-    None,
-    true,
-  )
+  crate::domain::registry::node_library::selected(paths, selected.iter())
 }
 
 pub fn catalog_for_graph(paths: &Paths, graph: &Value) -> Result<Value> {
@@ -147,32 +129,33 @@ pub fn catalog_for_graph(paths: &Paths, graph: &Value) -> Result<Value> {
   catalog_for_graph_with_verified_packages(paths, graph, &verified)
 }
 
-/// Build a projection catalog using only its selected, already verified closure.
+/// Read the Build artifact for the exact verified stores selected by the graph.
 pub(crate) fn catalog_for_graph_with_verified_packages(
   paths: &Paths,
   graph: &Value,
   verified: &[packages::VerifiedPackage],
 ) -> Result<Value> {
-  let catalog = catalog_for_projection(graph, verified)?;
-  with_ei_stage_catalog(
-    paths,
-    graph,
-    catalog,
-    crate::domain::graph::graph_contract::ei_owner_selected(graph),
-    Some(verified),
-    false,
-  )
+  let selected = packages::selected_graph_packages(graph, verified)?;
+  if graph["version"] == crate::domain::graph::multi_eos::MULTI_VERSION {
+    for id in graph["eos_instances"]
+      .as_object()
+      .into_iter()
+      .flatten()
+      .map(|(id, _)| id)
+    {
+      let projection = crate::domain::graph::multi_eos::eos_owner_projection(graph, id)?;
+      verify_eos_type_identity(&packages::selected_graph_packages(&projection, verified)?)?;
+    }
+  } else {
+    verify_eos_type_identity(&selected)?;
+  }
+  crate::domain::registry::node_library::selected(paths, selected)
 }
 
-pub(crate) fn catalog_for_projection(
-  graph: &Value,
-  verified: &[packages::VerifiedPackage],
-) -> Result<Value> {
-  let selected = packages::selected_graph_packages(graph, verified)?;
-  // EOS currently keys its runtime registry by type ID. Two selected releases
-  // with the same contributed EOS ID cannot both be loaded into one owner.
+fn verify_eos_type_identity(selected: &[&packages::VerifiedPackage]) -> Result<()> {
+  // One EOS owner cannot load two packages claiming the same exact type ID.
   let mut eos_types = BTreeMap::new();
-  for package in &selected {
+  for package in selected {
     if let Some(contributions) = &package.release.node_contributions {
       for node_type in &contributions.node_types {
         if node_type["core"] != "eos" {
@@ -191,47 +174,7 @@ pub(crate) fn catalog_for_projection(
       }
     }
   }
-  let sidecars = selected
-    .iter()
-    .filter_map(|package| package.sidecar.clone())
-    .collect();
-  catalog_with_sidecars(sidecars)
-}
-
-fn with_ei_stage_catalog(
-  paths: &Paths,
-  graph: &Value,
-  mut catalog: Value,
-  include: bool,
-  verified: Option<&[packages::VerifiedPackage]>,
-  preview: bool,
-) -> Result<Value> {
-  if graph_contract::uses_revisioned_generation(graph) && include {
-    let bytes = serde_json::to_vec(graph)?;
-    let revision = graph_contract::revision(&bytes);
-    let reply = if graph["version"] == "0.3.1" {
-      if let Some(verified) = verified {
-        crate::runtime::owners::core_setup::call_multi_ei_with_verified_packages(
-          paths, "default", "catalog", graph, &revision, verified,
-        )?
-      } else {
-        crate::runtime::owners::core_setup::call_multi_ei(
-          paths, "default", "catalog", graph, &revision,
-        )?
-      }
-    } else if preview {
-      crate::runtime::owners::core_setup::preview_catalog(paths, "default", "ei", graph, &revision)?
-    } else if let Some(verified) = verified {
-      crate::runtime::owners::core_setup::catalog_with_verified_packages(
-        paths, "default", "ei", graph, &revision, verified,
-      )?
-    } else {
-      crate::runtime::owners::core_setup::call(paths, "default", "ei", "catalog", graph, &revision)?
-    };
-    merge_ei_stage_catalog(&mut catalog, &reply)?;
-    finalize_owner_routes(&mut catalog)?;
-  }
-  Ok(catalog)
+  Ok(())
 }
 
 pub(crate) fn finalize_owner_routes(catalog: &mut Value) -> Result<()> {
@@ -442,7 +385,7 @@ pub(crate) fn merge_ei_stage_catalog(catalog: &mut Value, reply: &Value) -> Resu
   Ok(())
 }
 
-fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
+fn catalog_with_sidecars(sidecars: Vec<(PathBuf, Option<String>)>) -> Result<Value> {
   let program = catalog_program()?;
   let mut command = Command::new(&program);
   command.arg("catalog");
@@ -471,14 +414,19 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
     .as_array()
     .cloned()
     .unwrap_or_default();
+  let mut built_in_routes = eos_routes.clone();
+  let mut built_in_bridges = eos_bridges.clone();
+  let mut library_packages = Vec::new();
   let mut contributed = BTreeMap::new();
   let mut contributed_data = BTreeMap::new();
   let mut contributed_adapters = BTreeMap::new();
   let sidecars = sidecars
     .into_iter()
-    .map(|path| {
-      let value = serde_json::from_slice::<Value>(&fs::read(&path)?)?;
-      Ok((path, value))
+    .map(|(path, package_uuid)| {
+      let bytes = packages::read_bounded(&path, 4_194_304)?;
+      let value = serde_json::from_slice::<Value>(&bytes)?;
+      let digest = graph_contract::revision(&bytes);
+      Ok((path, value, digest, package_uuid))
     })
     .collect::<Result<Vec<_>>>()?;
   let datatype_ids = |value: &Value| -> BTreeSet<String> {
@@ -492,10 +440,10 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
   let builtin_data = datatype_ids(&catalog);
   let providers: BTreeMap<_, _> = sidecars
     .iter()
-    .map(|(path, value)| (path, datatype_ids(value)))
+    .map(|(path, value, _, _)| (path, datatype_ids(value)))
     .filter(|(_, types)| !types.is_empty())
     .collect();
-  for (sidecar, value) in &sidecars {
+  for (sidecar, value, sidecar_sha256, package_uuid) in &sidecars {
     let package_id = value["package"]["id"]
       .as_str()
       .context("sidecar lacks package id")?;
@@ -515,6 +463,7 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
               (
                 package_id.to_owned(),
                 package_version.to_owned(),
+                package_uuid.clone(),
                 id.to_owned()
               ),
               data_type
@@ -557,6 +506,8 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
       String::from_utf8_lossy(&admitted.stderr).trim()
     );
     let admitted: Value = serde_json::from_slice(&admitted.stdout)?;
+    let mut package_routes = Vec::new();
+    let mut package_bridges = Vec::new();
     // The EOS owner also derives routes from verified contributed port declarations.
     for route in admitted["port_routes"].as_array().into_iter().flatten() {
       let eos_endpoint = route["source_type"]
@@ -568,11 +519,15 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
       if !eos_endpoint {
         continue;
       }
+      if !built_in_routes.contains(route) && !package_routes.contains(route) {
+        package_routes.push(route.clone());
+      }
       if !eos_routes.contains(route) {
         eos_routes.push(route.clone());
       }
     }
     for bridge in value["bridge_adapters"].as_array().into_iter().flatten() {
+      package_bridges.push(bridge.clone());
       if bridge["core"] != "eos" {
         continue;
       }
@@ -586,6 +541,28 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
         eos_bridges.push(bridge.clone());
       }
     }
+    let ei_routes: Vec<_> = value["port_routes"]
+      .as_array()
+      .into_iter()
+      .flatten()
+      .filter(|route| {
+        ["source_type", "target_type"].iter().any(|endpoint| {
+          route[*endpoint]
+            .as_str()
+            .is_some_and(|id| id.starts_with("ei."))
+        })
+      })
+      .cloned()
+      .collect();
+    library_packages.push(json!({
+      "package": value["package"],
+      "package_uuid": package_uuid,
+      "sidecar_sha256": sidecar_sha256,
+      "eos_routes": package_routes,
+      "ei_routes": ei_routes,
+      "bridges": package_bridges,
+      "data_types": datatype_ids(value),
+    }));
     if let Some(types) = value["node_types"].as_array() {
       for node_type in types {
         let id = node_type["id"]
@@ -593,12 +570,16 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
           .context("contributed node type lacks id")?;
         let mut node_type = node_type.clone();
         node_type["package"] = value["package"].clone();
+        if let Some(uuid) = package_uuid {
+          node_type["package_uuid"] = json!(uuid);
+        }
         ensure!(
           contributed
             .insert(
               (
                 package_id.to_owned(),
                 package_version.to_owned(),
+                package_uuid.clone(),
                 id.to_owned()
               ),
               node_type
@@ -621,12 +602,16 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
         }
         let mut adapter = adapter.clone();
         adapter["package"] = value["package"].clone();
+        if let Some(uuid) = package_uuid {
+          adapter["package_uuid"] = json!(uuid);
+        }
         ensure!(
           contributed_adapters
             .insert(
               (
                 package_id.to_owned(),
                 package_version.to_owned(),
+                package_uuid.clone(),
                 id.to_owned()
               ),
               adapter
@@ -646,7 +631,7 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
     .iter()
     .filter_map(|value| value["id"].as_str().map(str::to_owned))
     .collect();
-  for ((_, _, id), node_type) in contributed {
+  for ((_, _, _, id), node_type) in contributed {
     ensure!(
       !builtin.contains(&id),
       "package node type {id} conflicts with built-in type"
@@ -654,6 +639,9 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
     types.push(node_type);
   }
   for bridge in isos_builtin_nodes::bridge_adapters()? {
+    if !built_in_bridges.contains(&bridge) {
+      built_in_bridges.push(bridge.clone());
+    }
     if !eos_bridges.contains(&bridge) {
       eos_bridges.push(bridge);
     }
@@ -666,9 +654,15 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
         .as_array()
         .is_some_and(|types| types.iter().any(|entry| entry["id"] == route[endpoint]))
     }) {
+      if !built_in_routes.contains(&route) {
+        built_in_routes.push(route.clone());
+      }
       catalog["port_routes"].as_array_mut().unwrap().push(route);
     }
   }
+  catalog["library_packages"] = Value::Array(library_packages);
+  catalog["library_base_routes"] = json!(built_in_routes);
+  catalog["library_base_bridges"] = json!(built_in_bridges);
   if !catalog["data_types"].is_array() {
     catalog["data_types"] = serde_json::json!([]);
   }
@@ -682,7 +676,7 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
     .iter()
     .filter_map(|value| value["id"].as_str().map(str::to_owned))
     .collect();
-  for ((_, _, id), family) in contributed_adapters {
+  for ((_, _, _, id), family) in contributed_adapters {
     ensure!(
       !builtin_families.contains(&id),
       "package adapter family {id} conflicts with built-in family"
@@ -721,8 +715,8 @@ mod ei_stage_catalog_tests {
 
   fn ei_wrapper(id: &str, layer: &str, group: &str) -> Value {
     let monitor = id.ends_with(".arm_status@v0.2");
-    let first = layer == "bridge" && group == "input" && !monitor;
-    let last = id == "ei.bridge.output.forwarder@v0.2";
+    let first = layer == "mission" && group == "input";
+    let last = first;
     let port = |transport: &str, owner: &str, contract: &str, required: bool| {
       json!({
         "name":if monitor {"observation"} else {"activation"},
@@ -757,14 +751,13 @@ mod ei_stage_catalog_tests {
 
   fn ei_reply() -> Value {
     json!({"ok":true,"catalog":{"stage_types":[
-      ei_wrapper("ei.bridge.input.trigger@v0.2","bridge","input"),
-      ei_wrapper("ei.bridge.output.forwarder@v0.2","bridge","output")
-      ,ei_wrapper("ei.bridge.input.arm_status@v0.2","bridge","input")
-      ,ei_wrapper("ei.bridge.monitor.arm_status@v0.2","bridge","monitor")
-      ,ei_pipeline("ei.bridge.link.gateway@v0.2","bridge","link")
+      ei_wrapper("ei.mission.input.trigger@v0.2","mission","input")
+      ,ei_wrapper("ei.cognition.input.arm_status@v0.2","cognition","input")
+      ,ei_wrapper("ei.cognition.monitor.arm_status@v0.2","cognition","monitor")
+      ,ei_pipeline("ei.cognition.link.gateway@v0.2","cognition","link")
       ,ei_pipeline("ei.mission.queue.priority@v0.2","mission","queue")
       ,ei_pipeline("ei.mission.decision.planner@v0.2","mission","decision")
-      ,ei_pipeline("ei.bridge.monitor.health@v0.2","bridge","monitor")
+      ,ei_pipeline("ei.cognition.monitor.health@v0.2","cognition","monitor")
     ],"data_types":[],"routed_edges":[]}})
   }
 
@@ -818,16 +811,13 @@ mod ei_stage_catalog_tests {
       .map(|entry| entry["id"].as_str().unwrap())
       .collect();
     let expected: BTreeSet<_> = [
+      "isos.system.transfer.pin_in@v0.2",
+      "isos.system.transfer.pin_out@v0.2",
       "isos.ui.button.trigger@v0.2",
       "isos.ui.text.speak_text@v0.2",
       "isos.ui.text.hear_text@v0.2",
       "isos.ui.monitor.camera@v0.2",
       "isos.ui.model.monitor@v0.2",
-      "isos.ui.control.camera@v0.2",
-      "eos.interface.ingress.trigger@v0.2",
-      "eos.interface.ingress.command@v0.2",
-      "eos.interface.ingress.command_event@v0.2",
-      "eos.interface.ingress.camera_control@v0.2",
       "eos.skill.demo.joint_position@v0.2",
       "eos.hardware.mock.arm@v0.2",
       "eos.hardware.mock.arm_observer@v0.2",
@@ -835,23 +825,21 @@ mod ei_stage_catalog_tests {
       "eos.pool.vision.export@v0.2",
       "eos.pool.status.export@v0.2",
       "eos.pool.status.joint_export@v0.2",
-      "eos.interface.egress.status_snapshot@v0.2",
-      "eos.interface.egress.image_snapshot@v0.2",
+      "eos.pool.status.status_snapshot@v0.2",
+      "eos.pool.vision.image_snapshot@v0.2",
       "eos.pool.ingest.writer@v0.2",
       "eos.pool.point_cloud.export@v0.2",
       "eos.inference.vision.objects@v0.2",
       "eos.inference.vision.humans@v0.2",
       "eos.inference.vision.pose@v0.2",
       "eos.inference.vision.faces@v0.2",
-      "eos.inference.language.vlm@v0.2",
       "eos.inference.audio.asr@v0.2",
       "eos.inference.audio.vad@v0.2",
       "eos.inference.audio.tts@v0.2",
-      "eos.interface.egress.standard_vision_flow@v0.2",
       "eos.hardware.mock.camera@v0.2",
       "eos.perception.physical.features@v0.2",
-      "eos.dispatcher.parts.control@v0.2",
       "eos.dispatcher.parts.control_event@v0.2",
+      "eos.dispatcher.parts.control_remote@v0.2",
       "eos.dispatcher.parts.part@v0.2",
       "eos.safety.device.guard@v0.2",
       "eos.safety.device.estop@v0.2",
@@ -922,10 +910,10 @@ mod ei_stage_catalog_tests {
       .iter()
       .map(|entry| entry["id"].as_str().unwrap())
       .collect();
-    assert_eq!(actual.len(), builtin_count + 8);
+    assert_eq!(actual.len(), builtin_count + 7);
     assert!(actual.contains("isos.ui.monitor.camera@v0.2"));
     assert!(!actual.contains("ei.governance.safety.gate@v0.2"));
-    assert!(actual.contains("ei.bridge.input.trigger@v0.2"));
+    assert!(actual.contains("ei.mission.input.trigger@v0.2"));
     assert_eq!(
       catalog["types"]
         .as_array()
@@ -957,7 +945,7 @@ mod ei_stage_catalog_tests {
     wrong["catalog"]["stage_types"][0]["group"] = json!("wrong");
     assert!(merge_ei_stage_catalog(&mut json!({"types":[],"data_types":[]}), &wrong).is_err());
     let mut unknown = ei_reply();
-    unknown["catalog"]["stage_types"][0]["id"] = json!("ei.bridge.input.unknown@v0.2");
+    unknown["catalog"]["stage_types"][0]["id"] = json!("ei.mission.input.unknown@v0.2");
     assert!(merge_ei_stage_catalog(&mut json!({"types":[],"data_types":[]}), &unknown).is_ok());
   }
 

@@ -66,8 +66,8 @@ it.each([false, true, 'denied'])(
           lang="en"
           capability={{
             mode: 'free_fly',
-            control_node: 'isos/ui/control/free_camera',
-            ingress_path: 'eos/primary/interface/ingress/free_camera',
+            control_node: 'isos/ui/monitor/front',
+            ingress_path: 'eos/primary/hardware/camera/control',
             position_limit: 1000,
             pitch_limit_deg: 89,
             default_speed: 2,
@@ -98,8 +98,8 @@ it.each([false, true, 'denied'])(
     expect(locked).toBeNull();
     expect(api.request.mock.calls.map((call) => call[2].operation)).toEqual(['acquire', 'release']);
     expect(api.request.mock.calls.map((call) => call[2].control_node)).toEqual([
-      'isos/ui/control/free_camera',
-      'isos/ui/control/free_camera',
+      'isos/ui/monitor/front',
+      'isos/ui/monitor/front',
     ]);
     await act(async () => root.unmount());
     container.remove();
@@ -150,8 +150,8 @@ it('mouse up looks up and forward movement follows that view without a Y inversi
         lang="en"
         capability={{
           mode: 'free_fly',
-          control_node: 'isos/ui/control/free_camera',
-          ingress_path: 'eos/primary/interface/ingress/free_camera',
+          control_node: 'isos/ui/monitor/front',
+          ingress_path: 'eos/primary/hardware/camera/control',
           position_limit: 1000,
           pitch_limit_deg: 89,
           default_speed: 2,

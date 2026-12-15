@@ -30,18 +30,7 @@
         "max_result_bytes": 65536
       }
     },
-    "ei/bridge/output/forwarder": {
-      "description": "Forward admitted activation",
-      "inputs": {
-        "activation": {
-          "node": "ei/bridge/input/trigger",
-          "output": "activation"
-        }
-      },
-      "label": "EI bridge output",
-      "node_type": "ei.bridge.output.forwarder@v0.2"
-    },
-    "ei/bridge/input/trigger": {
+    "ei/mission/input/trigger": {
       "description": "Receive button activation",
       "inputs": {
         "activation": {
@@ -50,7 +39,7 @@
         }
       },
       "label": "EI input",
-      "node_type": "ei.bridge.input.trigger@v0.2"
+      "node_type": "ei.mission.input.trigger@v0.2"
     },
     "eos/primary/hardware/mock/arm": {
       "adapter": {
@@ -100,22 +89,11 @@
       "label": "Arm observation source",
       "node_type": "eos.hardware.mock.arm_observer@v0.2"
     },
-    "eos/primary/interface/ingress/trigger": {
-      "description": "Receive EI activation",
-      "inputs": {
-        "activation": {
-          "node": "ei/bridge/output/forwarder",
-          "output": "activation"
-        }
-      },
-      "label": "EOS ingress",
-      "node_type": "eos.interface.ingress.trigger@v0.2"
-    },
     "eos/primary/skill/demo/joint_position": {
       "description": "Map activation to a standard joint position command",
       "inputs": {
         "activation": {
-          "node": "eos/primary/interface/ingress/trigger",
+          "node": "ei/mission/input/trigger",
           "output": "activation"
         }
       },
@@ -174,8 +152,8 @@
       },
       "label": "Model context compiler"
     },
-    "ei/bridge/command/translator": {
-      "node_type": "ei.bridge.command.translator@v0.2",
+    "ei/mission/command/translator": {
+      "node_type": "ei.mission.command.translator@v0.2",
       "settings": {
         "target": "arm",
         "primitive": "move",

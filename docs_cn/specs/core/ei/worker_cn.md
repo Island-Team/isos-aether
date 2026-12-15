@@ -10,19 +10,17 @@ EI 归属方在本地运行时执行内置激活和观测回调。已验证软�
 
 节点实例可以省略 `description` 或将其设为空字符串；EI 将其作为可选展示文本保留。
 
-所有者目录以 `ei.owner.stage.v1` 声明边界阶段。实际构造以 `owner_service.py` 为准：内置 trigger、forwarder 与机械臂状态消费节点通过 SDK `Runtime` 执行，声明位于 `ei/node/bridge/<group>/<node>.py`；贡献原生节点遵循 `isos_node_v1` 生命周期。起始图中的 EI 激活节点为 `ei.bridge.input.trigger@v0.2` 与 `ei.bridge.output.forwarder@v0.2`，使用默认执行设置，事件端口承载 `button_activation@v0.2`。规划器图选择仍以 `missing_model_package` 拒绝；隔离认知类型以 `isolated_node_only` 拒绝。
+所有者目录以 `ei.owner.stage.v1` 声明边界阶段。实际构造以 `owner_service.py` 为准。Mission 触发节点与 Cognition 机械臂状态节点通过 SDK `Runtime` 执行。贡献原生节点遵循 `isos_node_v1` 生命周期。起始图使用默认执行设置的 `ei.mission.input.trigger@v0.2`，通过 owner 接口将 `button_activation@v0.2` 事件交给 EOS 示例技能。规划器图选择仍以 `missing_model_package` 拒绝，隔离认知类型以 `isolated_node_only` 拒绝。
 
-输入通过 `unix_socket` 接收 IsOS 桥接，契约为 `{owner:isos,id:button-activation,version:1}`。输入的输出与转发器输入使用 `in_process`，契约为 `{owner:ei,id:activation-local,version:1}`。转发器输出使用 `unix_socket` 与 `{owner:ei,id:activation-to-eos,version:1}`，直接连接 EOS 入口。有序路径为 IsOS 按钮 → EI 输入 → 意图转发 → EOS，IsOS 验证完整路径。
+Mission 触发节点通过 `unix_socket` 接收 IsOS 事件，契约为 `{owner:isos,id:button-activation,version:1}`。其 Unix socket 输出采用 `{owner:ei,id:activation-to-eos,version:1}`，直接连接 EOS 示例技能。IsOS 验证完整路径。
 
-EI 原样携带 `{event_id,kind:"activate"}`。所有者检查选定运行、修订、工作进程存活、路由与 EOS 端点，并将激活处理与 Stop 串行。EOS 接纳所得命令；不确定结果直接报告，不重试。已移除的安全节点没有兼容别名：旧图须删除该节点，把意图激活直接连接 EOS 入口，再重新验证和 Apply。
-
-保存图的直接路由使用现有 EOS 所有者边界。IsOS [在 EOS 投影中保留规范 EI 激活来源][doc:interfaces.server.isos.ei-to-eos-projection-compatibility]；转发器与入口声明同一路由，无需额外的 EI 安全节点。
+EI 原样携带 `{event_id,kind:"activate"}`。所有者检查选定运行、修订、工作进程、路由与 EOS 端点，并将激活处理与 Stop 串行。EOS 通过 Dispatcher 准入所得命令。IsOS [在 EOS 投影中保留规范 EI 激活来源][doc:interfaces.server.isos.ei-to-eos-projection-compatibility]。
 
 <a id="node_cn--只读机械臂监测回传"></a><a id="hosting-ei-机械臂状态消费节点"></a>
 
 ### EI 机械臂状态消费节点
 
-`ei.bridge.input.arm_status@v0.2` 与 `ei.bridge.monitor.arm_status@v0.2` 仍可处理显式提供的 `arm_monitor_state@v0.2` 观测。其 `observation` 端口使用本地 `arm-monitor-local` 契约。EI 不为这些节点轮询 EOS，也不向 IsOS 发布内置机械臂状态路由。起始图和公开演示图直接读取 EOS 硬件状态池。
+`ei.cognition.input.arm_status@v0.2` 与 `ei.cognition.monitor.arm_status@v0.2` 仍可处理显式提供的 `arm_monitor_state@v0.2` 观测。其 `observation` 端口使用本地 `arm-monitor-local` 契约。EI 不为这些节点轮询 EOS，也不向 IsOS 发布内置机械臂状态路由。起始图和公开演示图直接读取 EOS 硬件状态池。
 
 <a id="node_cn--软件包贡献的-ei-节点"></a><a id="hosting-软件包贡献的-ei-节点"></a><a id="doc-sdk-ei-worker-package-contributed-ei-nodes"></a>
 

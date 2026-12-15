@@ -485,6 +485,7 @@
         "schemas/isos/client-models.v0.1.7.json",
         "schemas/isos/client-models.v0.1.8.json",
         "schemas/isos/client-models.v0.1.9.json",
+        "schemas/isos/client-models.v0.1.10.json",
         "schemas/isos/packages-models.v0.1.5.json",
         "schemas/isos/text-monitor.v0.2.0.json",
         "schemas/isos/monitor-models.v0.2.0.json"

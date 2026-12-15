@@ -11,7 +11,7 @@
   },
   "eos_instances": {},
   "nodes": {
-    "ei/bridge/input/trigger": {
+    "ei/mission/input/trigger": {
       "description": "Receive button activation",
       "inputs": {
         "activation": {
@@ -20,7 +20,7 @@
         }
       },
       "label": "EI input",
-      "node_type": "ei.bridge.input.trigger@v0.2"
+      "node_type": "ei.mission.input.trigger@v0.2"
     },
     "isos/ui/button/trigger": {
       "description": "Send a sample activation to the EI input",

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
-from ei.node.bridge.command.execute import Execute
+from ei.node.mission.command.execute import Execute
 from ei.node.cognition.model.compact import render
 from ei.node.system2_store import System2Store
 from isos_foundation.identity import child_id, new_id
@@ -13,7 +13,8 @@ from tests.ei.ei.system2_fixtures import decision, goal, snapshot, wait_until
 
 SOURCE = "eos/primary/interface/egress/status"
 TARGET = "eos/primary/interface/ingress/command"
-NODE = "ei/bridge/command/execute"
+DIRECT_TARGET = "eos/primary/dispatcher/parts/lift"
+NODE = "ei/mission/command/execute"
 DISPATCHER = "eos/dispatcher/parts/lift"
 REVISION = "a" * 64
 
@@ -22,7 +23,7 @@ P1, P2 = new_id(), new_id()
 
 
 class Harness:
-  def __init__(self, *, target=TARGET, source=SOURCE, **settings):
+  def __init__(self, *, target=TARGET, input_name="command", source=SOURCE, **settings):
     self.store = System2Store(source, "run", REVISION)
     self.commands = []
     self.sample = snapshot()
@@ -48,7 +49,7 @@ class Harness:
       eos_owner_path="mock",
       post_eos_owner=self.observe,
       cross_inputs={},
-      cross_outputs={NODE: [(target, "command", "command")]},
+      cross_outputs={NODE: [(target, input_name, "command")]},
       custom_nodes={
         "parent": SimpleNamespace(
           node=SimpleNamespace(system2_parent="", _system2_store=self.store)
@@ -107,9 +108,15 @@ class Harness:
     }
 
 
-@pytest.fixture
-def execute():
-  node = Harness(feedback_timeout_seconds=0.5, task_verification_seconds=0.2)
+@pytest.fixture(params=[(TARGET, "command"), (DIRECT_TARGET, "request")])
+def execute(request):
+  target, input_name = request.param
+  node = Harness(
+    target=target,
+    input_name=input_name,
+    feedback_timeout_seconds=0.5,
+    task_verification_seconds=0.2,
+  )
   node.store.remember(P1, goal(), snapshot())
   try:
     yield node
@@ -209,6 +216,21 @@ def test_uncertain_commands_never_replay(execute, fault):
     wait_until(lambda: execute.store.execution()["request_id"] == P2)
     assert execute.store.execution()["state"] == "rejected"
   assert len(execute.commands) == 1
+
+
+def test_direct_command_requires_the_snapshot_dispatcher():
+  execute = Harness(
+    target=DIRECT_TARGET.replace("/lift", "/other"), input_name="request"
+  )
+  try:
+    execute.store.remember(P1, goal(), snapshot())
+    execute.send(decision(P1, "s0"))
+    wait_until(execute.store.execution)
+    assert execute.store.execution()["state"] == "failed"
+    assert "does not match direct command route" in execute.store.execution()["error"]
+    assert execute.commands == []
+  finally:
+    execute.runtime.stop()
 
 
 def test_command_and_evidence_must_share_one_owner():

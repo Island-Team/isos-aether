@@ -76,6 +76,11 @@ class GraphInference(GraphRuntime[GraphSettings]):
       shared_payload("model_result@v0.2"),
       contract={"owner": "ei", "id": "result-local", "version": "1"},
     )
+    self.decision = setup.output(
+      "decision",
+      shared_payload("model_result@v0.2"),
+      contract={"owner": "ei", "id": "result-local", "version": "1"},
+    )
     self.info = setup.output(
       "info",
       shared_payload("model_result@v0.2"),

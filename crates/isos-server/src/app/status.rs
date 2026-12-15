@@ -120,9 +120,9 @@ pub(crate) fn show(paths: &Paths, name: &str, machine: bool) -> Result<()> {
     &["doctor"]
   } else if state == "stopped" && terminal.is_null() {
     if saved {
-      &["graph", "check", &bound_name]
+      &["apply", &bound_name]
     } else if paths.graph_pool_path("first-run").try_exists()? {
-      &["graph", "check", "first-run"]
+      &["apply", "first-run"]
     } else {
       &["graph", "new", "first-run"]
     }

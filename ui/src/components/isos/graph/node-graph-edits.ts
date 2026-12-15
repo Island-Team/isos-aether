@@ -1,8 +1,7 @@
 import {
   catalogTypeKey,
   nodePathParts,
-  type ConnectionPreviewResult,
-  type DesiredRate,
+  profilesForGraph,
   type DataTypeDefinition,
   type EosPoolDefinition,
   type PortDefinition,
@@ -14,7 +13,10 @@ import {
 } from '@/services/isos/node-graph';
 
 export function isMultiDispatcher(type: string): boolean {
-  return type === 'eos.dispatcher.parts.control_event@v0.2';
+  return (
+    type === 'eos.dispatcher.parts.control_event@v0.2' ||
+    type === 'eos.dispatcher.parts.control_remote@v0.2'
+  );
 }
 
 export interface GraphNode {
@@ -75,12 +77,9 @@ export function addableTypes(types: NodeTypeDefinition[]): NodeTypeDefinition[] 
 }
 export const nodeIdPattern = /^[a-z][a-z0-9_-]{0,47}$/;
 
-export function portInput(source: InputBinding): {
-  sources: NodeSource | NodeSource[];
-  desired_rate_hz?: DesiredRate;
-} {
+export function portInput(source: InputBinding): { sources: NodeSource | NodeSource[] } {
   return !Array.isArray(source) && 'sources' in source
-    ? (source as { sources: NodeSource | NodeSource[]; desired_rate_hz?: DesiredRate })
+    ? { sources: source.sources as NodeSource | NodeSource[] }
     : { sources: source as NodeSource | NodeSource[] };
 }
 export function inputSources(source: InputBinding): NodeSource[] {
@@ -92,24 +91,6 @@ function replaceSources(binding: InputBinding, sources: NodeSource[]): InputBind
   const next = Array.isArray(raw) ? sources : sources[0];
   return 'sources' in binding ? { ...binding, sources: next } : next;
 }
-export function updateDesiredRate(
-  graph: NodeGraph,
-  target: string,
-  input: string,
-  rate: DesiredRate,
-): NodeGraph {
-  const next = graphCopy(graph);
-  const slot = nodeSlot(next, target);
-  const node = slot?.nodes[slot.id];
-  const current = node?.inputs?.[input];
-  if (!node?.inputs || !current) return graph;
-  node.inputs[input] = {
-    sources: portInput(current).sources,
-    ...(Object.keys(rate).length ? { desired_rate_hz: rate } : {}),
-  };
-  return next;
-}
-
 /** Choose a stable type-and-index default without colliding with any graph node. */
 export function nextNodeId(graph: NodeGraph, definition: NodeTypeDefinition): string {
   const hardware =
@@ -143,7 +124,9 @@ export function nodePath(
 }
 
 export function graphNodes(graph: NodeGraph, types: NodeTypeDefinition[]): GraphNode[] {
-  const definitions = new Map(types.map((type) => [catalogTypeKey(type), type]));
+  const definitions = new Map(
+    profilesForGraph(graph, types).map((type) => [catalogTypeKey(type), type]),
+  );
   const entries = Object.entries(graph.cores).flatMap(([coreId, core]) =>
     Object.entries(core.layers).flatMap(([layerId, layer]) =>
       Object.entries(layer.groups).flatMap(([groupId, group]) =>
@@ -548,7 +531,9 @@ export function renameNode(graph: NodeGraph, path: string, id: string): NodeGrap
 }
 
 /** Local preview rules shared by drag hints and graph edits. The manager still admits the route. */
-export function connectionPorts(
+export class DraftConnectionMismatch extends Error {}
+
+function connectionPortDefinitions(
   provider: GraphNode,
   output: string,
   consumer: GraphNode,
@@ -556,48 +541,48 @@ export function connectionPorts(
 ) {
   if (provider.path === consumer.path) throw new Error('Choose two different nodes.');
   const outputPort = provider.definition?.outputs.find((port) => port.name === output);
-  const outputType = outputPort?.data_type;
   const inputPort =
-    consumer.node.node_type === poolWriterType &&
-    input === 'data' &&
-    outputPort &&
-    sameEosInstance(provider.path, consumer.path) &&
-    ['image', 'observation', 'state', 'event'].includes(outputPort.data_class || '') &&
-    outputPort.transport === 'in_process' &&
-    outputPort.delivery_mode !== 'declaration'
+    consumer.node.node_type === poolWriterType && input === 'data' && outputPort
       ? { ...outputPort, name: 'data', cardinality: 'one' as const }
       : consumer.definition?.inputs.find((port) => port.name === input);
-  const inputType = inputPort?.data_type;
-  if (!outputType || !inputType || outputType !== inputType)
-    throw new Error('Ports must have the same data type.');
-  if ((outputPort?.transport || 'in_process') !== (inputPort.transport || 'in_process'))
-    throw new Error('Ports must use the same transport or an explicit bridge node.');
+  if (!outputPort || !inputPort) throw new Error('Connect an output to a declared input.');
+  return { outputPort, inputPort };
+}
+
+export function draftConnectionIssue(
+  provider: GraphNode,
+  output: string,
+  consumer: GraphNode,
+  input: string,
+): string | undefined {
+  const { outputPort, inputPort } = connectionPortDefinitions(provider, output, consumer, input);
+  if (outputPort.data_type !== inputPort.data_type) return 'Ports must have the same data type.';
+  const outputs = outputPort.port_types ?? (outputPort.port_type ? [outputPort.port_type] : []);
+  const inputs = inputPort.port_types ?? (inputPort.port_type ? [inputPort.port_type] : []);
+  const controls = ['service', 'action'];
+  const outputKinds = outputs.filter((kind) => controls.includes(kind));
+  const inputKinds = inputs.filter((kind) => controls.includes(kind));
   if (
-    outputPort?.delivery_mode &&
-    inputPort.delivery_mode &&
-    outputPort.delivery_mode !== inputPort.delivery_mode
+    (outputKinds.length || inputKinds.length) &&
+    !outputKinds.some((kind) => inputKinds.includes(kind))
   )
-    throw new Error('Ports must have the same delivery mode.');
-  const declaration =
-    outputPort?.delivery_mode === 'declaration' && inputPort.delivery_mode === 'declaration';
-  if (declaration && (outputPort.transport !== 'none' || inputPort.transport !== 'none'))
-    throw new Error('Static ports require the none channel.');
-  if (
-    !declaration &&
-    (!outputPort?.contract ||
-      !inputPort.contract ||
-      outputPort.contract.owner !== inputPort.contract.owner ||
-      outputPort.contract.id !== inputPort.contract.id ||
-      outputPort.contract.version !== inputPort.contract.version)
-  )
-    throw new Error('Ports must have the same protocol contract.');
-  if (
-    provider.definition?.core !== consumer.definition?.core &&
-    (outputPort?.transport || 'in_process') === 'in_process'
-  )
-    throw new Error('Cross-core edges need a declared transport and bridge.');
+    return 'Ports must use compatible connection roles.';
+}
+
+export function connectionPorts(
+  provider: GraphNode,
+  output: string,
+  consumer: GraphNode,
+  input: string,
+  force = false,
+) {
+  const { inputPort } = connectionPortDefinitions(provider, output, consumer, input);
+  if (!force) {
+    const issue = draftConnectionIssue(provider, output, consumer, input);
+    if (issue) throw new DraftConnectionMismatch(issue);
+  }
   const existing = consumer.node.inputs?.[input];
-  if (existing && inputPort?.cardinality !== 'many')
+  if (existing && inputPort.cardinality !== 'many')
     throw new Error('This input already has a provider.');
   if (
     existing &&
@@ -614,12 +599,13 @@ export function connectNodes(
   output: string,
   consumerPath: string,
   input: string,
+  force = false,
 ): NodeGraph {
   const nodes = graphNodes(graph, types);
   const provider = nodes.find((entry) => entry.path === providerPath);
   const consumer = nodes.find((entry) => entry.path === consumerPath);
-  if (!provider || !consumer) throw new Error('Choose two different nodes.');
-  const { inputPort, existing } = connectionPorts(provider, output, consumer, input);
+  if (!provider || !consumer) throw new Error('Choose an output and an input.');
+  const { inputPort, existing } = connectionPorts(provider, output, consumer, input, force);
   const next = graphCopy(graph);
   const slot = nodeSlot(next, consumerPath)!;
   const target = slot.nodes[slot.id];
@@ -627,33 +613,13 @@ export function connectNodes(
   target.inputs = {
     ...target.inputs,
     [input]:
-      inputPort?.cardinality === 'many'
+      inputPort.cardinality === 'many'
         ? existing
           ? replaceSources(existing, [...inputSources(existing), source])
           : [source]
         : source,
   };
   return next;
-}
-
-/** Only a matching edge in the authoritative IsOS result can authorize a live draft wire. */
-export function admittedConnection(
-  result: ConnectionPreviewResult,
-  providerPath: string,
-  output: string,
-  consumerPath: string,
-  input: string,
-): boolean {
-  const edge = result.edge;
-  return (
-    !!result.allowed &&
-    !!edge &&
-    edge.source === providerPath &&
-    edge.output === output &&
-    edge.target === consumerPath &&
-    edge.input === input &&
-    edge.route_class !== 'design_only'
-  );
 }
 
 export function disconnectInput(

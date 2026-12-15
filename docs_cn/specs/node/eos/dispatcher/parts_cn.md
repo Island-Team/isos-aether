@@ -4,7 +4,7 @@
 
 [English][doc:node.eos-dispatcher.parts:en] | [系统架构][doc:system.overview] > Dispatcher 部件节点
 
-**节点声明** [`part`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/part.rs)、[`control_event`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_event.rs)
+**节点声明** [`part`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/part.rs)、[`control_event`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_event.rs), [`control_remote`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_remote.rs)
 
 Dispatcher 为绑定的机器人硬件执行命令准入。使用 `part` 实例检查单个硬件输入的命令，或用 `control_event` 实例检查同一机器人上多个具名部件的命令。
 
@@ -56,6 +56,12 @@ Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有�
 **System 2 回执读取。** Execute 使用当前 Run ID、修订和归属方本地的 Dispatcher 路径调用私有接口 `POST /v1/observe`。归属方返回该 Dispatcher 保留的最新 `receipt`。Execute 核对 Dispatcher 身份和命令的 `event_id`，旧命令的回执不能确认新请求的结果。即使生产者失联，归属方也会保留最后一条回执，直到本次 Run 清理完毕。
 
 `request` 输入是可选的：仅通过 API 控制或使用现有类型化部件输入的图无需连接它。通过 `request` 提交命令时，图 `inputs` 可省略硬件特定部件输入。现有类型化部件输入仍支持合格的直接生产者。各硬件输入仍绑定其精确 Dispatcher 输出。`parts` 中不得使用保留名 `request` 与 `receipt`；重复部件名或硬件归属会拒绝验证。
+
+## `eos.dispatcher.parts.control_remote@v0.2`
+
+将 EI Execute 的 `command` 输出直接连到可选的 `request` 输入，Dispatcher 与 Execute 的快照来源须位于同一 EOS 实例。此节点沿用 `control_event` 的 `parts`、回执和局部 Stop 契约。`request` 使用由 Run 和修订围栏保护的 Foundation Unix 数据会话。`settings.max_command_bytes` 限制序列化命令信封的大小，范围为 256 至 32768 字节，默认为 32768。归属进程只接受声明的来源和端口，Dispatcher 检查目标及部件后提交准入。
+
+**验证。** 运行 `cargo test -p eos-owner direct_sdk_request_preserves_dispatcher_target_stop_and_byte_bound`，验证目标匹配、字节上限及 Stop 后拒绝输入。运行 `cargo test -p eos-owner execute_reads_dispatcher_outcome_without_a_reverse_link`，验证两种入口的回执关联及对过期 Run 或修订的拒绝。
 
 <a id="端口接口"></a>
 

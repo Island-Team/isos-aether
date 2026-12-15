@@ -29,10 +29,14 @@ it('loads the graph and selected catalog, starts its revision and reads process 
       const path = pathname + search;
       const body: unknown = init.body ? JSON.parse(String(init.body)) : null;
       calls.push({ path, method: init.method || 'GET', body });
-      const data = path.endsWith('/catalog/node-types')
+      const data = path.endsWith('/library/nodes')
         ? { types: [], data_types: [] }
-        : path.endsWith('/graph?include_catalog=true')
-          ? { revision: 'rev-a', graph, selected_catalog: { types: [], data_types: [] } }
+        : path.endsWith('/graph')
+          ? {
+              revision: 'rev-a',
+              graph,
+              selected_catalog: { types: [], data_types: [] },
+            }
           : path.endsWith('/runtime/process-status') || path.endsWith('/runtime/control')
             ? status
             : null;
@@ -40,20 +44,25 @@ it('loads the graph and selected catalog, starts its revision and reads process 
       return {
         ok: true,
         status: 200,
-        json: async () => ({ schema_version: '0.1.0', ok: true, data, error: null }),
+        json: async () => ({
+          schema_version: '0.1.0',
+          ok: true,
+          data,
+          error: null,
+        }),
       };
     }),
   );
-  const { getGraphCatalogSnapshot } = await import('@/services/isos/node-graph');
+  const { getGraphLibrarySnapshot } = await import('@/services/isos/node-graph');
   const { getProcessStatus, controlProcesses } = await import('@/services/isos/deployment');
-  const snapshot = await getGraphCatalogSnapshot();
+  const snapshot = await getGraphLibrarySnapshot();
   expect(snapshot.reason).toBeNull();
-  expect(snapshot.selected?.types).toEqual([]);
+  expect(snapshot.library?.types).toEqual([]);
   expect((await getProcessStatus()).run_id).toBe('run-a');
   await controlProcesses('run', snapshot.graph.revision);
   expect(calls.map((call) => call.path)).toEqual([
-    '/api/isos/v1/catalog/node-types',
-    '/api/isos/v1/graph?include_catalog=true',
+    '/api/isos/v1/library/nodes',
+    '/api/isos/v1/graph',
     '/api/isos/v1/runtime/process-status',
     '/api/isos/v1/runtime/control',
   ]);

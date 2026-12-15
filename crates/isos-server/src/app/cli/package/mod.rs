@@ -657,7 +657,6 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
         .transpose()?
         .unwrap_or_default();
       let mut preview = node_sets::compose(paths, &id, &version, &set_id, &graph, &values)?;
-      process::validate_value(paths, &preview["graph"])?;
       preview["graph"] = crate::domain::graph::graph_contract::to_flat(&preview["graph"])?;
       println!("{}", serde_json::to_string_pretty(&preview)?);
     }

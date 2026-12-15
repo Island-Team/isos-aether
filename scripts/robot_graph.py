@@ -242,10 +242,10 @@ def compose(
         raise ValueError("discovery fragment must belong to one EOS instance")
     prefix = prefixes.pop()
     instance = prefix.split("/")[1]
-    snapshot = prefix + "/interface/egress/status"
-    image = prefix + "/interface/egress/model_image"
+    snapshot = prefix + "/pool/status/status"
+    image = prefix + "/pool/vision/model_image"
     llama = "ei/cognition/model/llama"
-    ingress = prefix + "/interface/ingress/command"
+    bridge = "ei/mission/command/execute"
     dispatchers = {
         control["dispatcher"]
         for control in fragment["capabilities"].get("controls", [])
@@ -260,11 +260,12 @@ def compose(
         or dispatcher_node["node_type"] != "eos.dispatcher.parts.control_event@v0.2"
     ):
         raise ValueError("discovered Dispatcher must exist in the hardware fragment")
+    dispatcher_node["node_type"] = "eos.dispatcher.parts.control_remote@v0.2"
     dispatcher_node.setdefault("inputs", {})["request"] = {
-        "node": ingress,
+        "node": bridge,
         "output": "command",
     }
-    # Retain every agent view as its own pool. The image interface's resource
+    # Retain every agent view as its own pool. The image snapshot's resource
     # selects one; operators can rebind it without changing camera settings.
     image_resources = {}
     for index, camera in enumerate(agents):
@@ -292,7 +293,7 @@ def compose(
             "max_age_ms": 5000,
         }
     nodes[snapshot] = {
-        "node_type": "eos.interface.egress.status_snapshot@v0.2",
+        "node_type": "eos.pool.status.status_snapshot@v0.2",
         "label": "Available robot snapshot",
         "settings": {
             "min_members": 1,
@@ -302,7 +303,7 @@ def compose(
         "resources": resources,
     }
     nodes[image] = {
-        "node_type": "eos.interface.egress.image_snapshot@v0.2",
+        "node_type": "eos.pool.vision.image_snapshot@v0.2",
         "resources": {"data": image_resources[selected["id"]]},
     }
     # Use the reviewed demo for the software loop only. Never import its
@@ -312,7 +313,6 @@ def compose(
     )
     software = json.loads(template.read_text())["nodes"]
     observations = "ei/cognition/context/observations"
-    bridge = "ei/bridge/command/execute"
     for path, node in software.items():
         if path.startswith(("ei/", "isos/ui/text/", "isos/ui/model/")):
             nodes[path] = node
@@ -327,40 +327,78 @@ def compose(
     }
     if model_port is not None:
         settings["port"] = model_port
-    nodes[ingress] = {
-        "node_type": "eos.interface.ingress.command_event@v0.2",
-        "label": "Dispatcher command ingress",
-        "settings": {"dispatcher": dispatcher_local},
-        "inputs": {"command": {"node": bridge, "output": "command"}},
-    }
     for index, camera in enumerate(spectators):
-        control = f"isos/ui/control/camera_{index}"
-        camera_ingress = prefix + f"/interface/ingress/camera_{index}"
-        nodes[control] = {
-            "node_type": "isos.ui.control.camera@v0.2",
-            "label": "Free camera control",
+        capture = nodes[camera["node"]]
+        pool = f"spectator_{index}"
+        bound = capture.get("observation", {}).get("max_payload_bytes")
+        if type(bound) is not int or bound <= 0:
+            raise ValueError(
+                "camera node must declare a positive observation payload bound"
+            )
+        pools[pool] = {
+            "kind": "vision",
+            "source_node": camera["node"],
+            "source_port": camera["port"],
+            "type_id": camera["type_id"],
+            "max_sample_bytes": bound,
+            "capacity_bytes": 2 * bound,
+            "max_age_ms": 5000,
         }
-        nodes[camera_ingress] = {
-            "node_type": "eos.interface.ingress.camera_control@v0.2",
-            "label": "Free camera control transfer",
-            "inputs": {"control": {"node": control, "output": "control"}},
+        export = prefix + f"/pool/vision/{pool}"
+        nodes[export] = {
+            "node_type": "eos.pool.vision.image_snapshot@v0.2",
+            "label": "Free camera Vision output",
+            "resources": {
+                "data": {
+                    "pool": pool,
+                    "access": "copy",
+                    "max_copy_bytes": 4 * bound,
+                    "max_borrowed_bytes": bound,
+                    "max_age_ms": 5000,
+                }
+            },
         }
-        nodes[camera["node"]].setdefault("inputs", {})["control"] = {
-            "node": camera_ingress,
-            "output": "control",
-        }
-        flow = prefix + f"/interface/egress/camera_{index}"
-        nodes[flow] = {
-            "node_type": "eos.interface.egress.standard_vision_flow@v0.2",
-            "inputs": {"frame": {"node": camera["node"], "output": camera["port"]}},
-        }
-        nodes[f"isos/ui/monitor/camera_{index}"] = {
+        monitor = f"isos/ui/monitor/camera_{index}"
+        nodes[monitor] = {
             "node_type": "isos.ui.monitor.camera@v0.2",
             "label": "Free camera"
             if len(spectators) == 1
             else camera["id"].split("/")[-1],
-            "inputs": {"frame": {"node": flow, "output": "frame"}},
+            "inputs": {"frame": {"node": export, "output": "frame"}},
         }
+
+        control_input = {"node": monitor, "output": "control"}
+        package = capture.get("package", {})
+        adapter = capture.get("adapter")
+        device_settings = adapter.get("settings", {}) if adapter else {}
+        matching_controls = []
+        for path, node in nodes.items():
+            if (
+                not path.startswith(prefix + "/hardware/camera/")
+                or node["node_type"] != "eos.hardware.camera.control@v0.2"
+                or node.get("package") != package
+            ):
+                continue
+            control_settings = node.get("adapter", {}).get("settings", {})
+            hardware_id = capture.get("hardware_id")
+            same_device = (
+                node.get("hardware_id") == hardware_id
+                if hardware_id is not None
+                else device_settings.get("device_id") is not None
+                and device_settings["device_id"] == control_settings.get("device_id")
+            )
+            if same_device and control_settings.get(
+                "service_instance"
+            ) == device_settings.get("service_instance"):
+                matching_controls.append(node)
+        if len(matching_controls) > 1:
+            raise ValueError(
+                f"multiple controllers select spectator camera {camera['id']}"
+            )
+        if matching_controls:
+            matching_controls[0].setdefault("inputs", {})["control"] = control_input
+        if "control" in capture.get("inputs", {}):
+            del capture["inputs"]["control"]
     for path, node in nodes.items():
         node.setdefault("label", path.split("/")[-1])
         node.setdefault("description", "")

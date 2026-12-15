@@ -32,7 +32,7 @@ struct Row {
   value: Value,
 }
 
-fn core_paths(store: &LogStore) -> Vec<(String, PathBuf)> {
+fn core_paths(store: &LogStore, rates: bool) -> Vec<(String, PathBuf)> {
   let mut files = fs::read_dir(store.root())
     .into_iter()
     .flatten()
@@ -40,6 +40,11 @@ fn core_paths(store: &LogStore) -> Vec<(String, PathBuf)> {
     .filter_map(|entry| {
       let name = entry.file_name().into_string().ok()?;
       let stem = name.strip_suffix(".jsonl")?;
+      let stem = if rates {
+        stem.strip_prefix("port-rate-")?
+      } else {
+        stem
+      };
       (matches!(stem, "isos" | "ei" | "eos" | "launcher")
         || stem.strip_prefix("eos-").is_some_and(valid_source))
       .then(|| (stem.to_owned(), entry.path()))
@@ -92,6 +97,7 @@ fn read(
   _paths: &Paths,
   scope_run_id: Option<&str>,
   query: CurrentQuery<'_>,
+  rates: bool,
 ) -> Result<Value, CurrentError> {
   if !matches!(query.source, "all" | "services") && !valid_source(query.source) {
     return Err(invalid(
@@ -148,9 +154,12 @@ fn read(
       query.node_path,
       query.correlation_id,
     );
-    hex::encode(Sha256::digest(
-      serde_json::to_vec(&fields).expect("string fields serialize"),
-    ))
+    let mut hash = Sha256::new();
+    if rates {
+      hash.update(b"port-rates");
+    }
+    hash.update(serde_json::to_vec(&fields).expect("string fields serialize"));
+    hex::encode(hash.finalize())
   };
   let mut cursor = if let Some(raw) = query.cursor {
     if raw.len() > 4096 || !raw.is_ascii() {
@@ -219,7 +228,7 @@ fn read(
   let mut rows = Vec::new();
   let mut rotated = false;
   let mut gaps = Vec::new();
-  let files = core_paths(store);
+  let files = core_paths(store, rates);
   cursor
     .files
     .retain(|stem, _| files.iter().any(|(current, _)| current == stem));
@@ -290,6 +299,9 @@ fn read(
         gaps.push(json!({"code":"log_collector_gap","count":null}));
         continue;
       };
+      if rates && value["event_code"] != "port_rate_sample" {
+        continue;
+      }
       if !has_event_code(&value) {
         gaps.push(json!({"code":"log_collector_gap","count":null}));
         continue;
@@ -347,7 +359,7 @@ fn read(
         continue;
       }
       // This is a feed classification, not a field that producers can set.
-      if let Some(fields) = value["fields"].as_object_mut() {
+      if let Some(fields) = value.get_mut("fields").and_then(Value::as_object_mut) {
         fields.remove("log_scope");
       }
       if initialization {
@@ -411,7 +423,16 @@ pub(super) fn read_current(
   run_id: Option<&str>,
   query: CurrentQuery<'_>,
 ) -> Result<Value, CurrentError> {
-  read(store, paths, run_id, query)
+  read(store, paths, run_id, query, false)
+}
+
+pub(super) fn read_rates(
+  store: &LogStore,
+  paths: &Paths,
+  run_id: &str,
+  query: CurrentQuery<'_>,
+) -> Result<Value, CurrentError> {
+  read(store, paths, Some(run_id), query, true)
 }
 
 pub(super) fn tail(
@@ -429,7 +450,7 @@ pub(super) fn tail(
     ),
     "invalid log source"
   );
-  let mut files = core_paths(store);
+  let mut files = core_paths(store, false);
   files.push(("install".to_owned(), store.root().join("install.jsonl")));
   let mut output = Vec::new();
   for (stem, path) in files {
@@ -534,6 +555,37 @@ mod tests {
       limit,
       active_revision: None,
     }
+  }
+
+  #[test]
+  fn rate_feed_uses_separate_files_and_returns_cursor_deltas() {
+    let (_temp, paths, store) = startup_store();
+    let run = "run_a";
+    let mut record = json!({
+      "timestamp":"2026-12-15T00:00:00Z", "source":"ei.node.runtime@aether-v0.2.2",
+      "level":"info", "event_code":"node_started", "run_id":run, "message":"Started"
+    });
+    fs::write(store.root().join("ei.jsonl"), format!("{record}\n")).unwrap();
+    let general = read_current(&store, &paths, Some(run), query(None, 10)).unwrap();
+    crate::interfaces::client::validate("CurrentLogPage", &general).unwrap();
+    assert!(general["lines"][0].get("fields").is_none());
+    record["event_code"] = json!("port_rate_sample");
+    record["fields"] = json!({"rate_hz":2.0});
+    let rate_path = store.root().join("port-rate-ei.jsonl");
+    fs::write(&rate_path, format!("{record}\n")).unwrap();
+    let first = read_rates(&store, &paths, run, query(None, 1)).unwrap();
+    assert_eq!(first["lines"][0]["fields"]["rate_hz"], 2.0);
+    let cursor = first["next_cursor"].as_str();
+    let empty = read_rates(&store, &paths, run, query(cursor, 1)).unwrap();
+    assert!(empty["lines"].as_array().unwrap().is_empty());
+    record["fields"]["rate_hz"] = json!(4.0);
+    writeln!(
+      OpenOptions::new().append(true).open(&rate_path).unwrap(),
+      "{record}"
+    )
+    .unwrap();
+    let next = read_rates(&store, &paths, run, query(cursor, 1)).unwrap();
+    assert_eq!(next["lines"][0]["fields"]["rate_hz"], 4.0);
   }
 
   fn startup_store() -> (tempfile::TempDir, Paths, LogStore) {

@@ -52,11 +52,11 @@ const entries = (mode: string): GraphNode[] => [
 const edge = {
   id: 'a-b',
   source: 'a',
-  sourceHandle: 'out:outgoing',
+  outputPort: 'outgoing',
   target: 'b',
-  targetHandle: 'in:incoming',
+  inputPort: 'incoming',
 };
-const panel = (mode: string, lang: 'en' | 'cn') =>
+const panel = (mode: string, lang: 'en' | 'cn', rates = {}) =>
   renderToStaticMarkup(
     <EdgeInspector
       edge={edge}
@@ -73,9 +73,9 @@ const panel = (mode: string, lang: 'en' | 'cn') =>
         },
       ]}
       diagnostics={[]}
-      validated
       processStatus={null}
       lang={lang}
+      {...rates}
     />,
   );
 
@@ -91,5 +91,10 @@ describe('edge details', () => {
     expect(html).toContain('eos/status@1.0');
     expect(html).toContain('Fields');
     expect(html).toContain('state');
+  });
+  it('shows the source and destination runtime rates separately', () => {
+    const html = panel('event', 'en', { outputRate: 30, inputRate: 2 });
+    expect(html).toContain('Measured source output rate: 30.00 Hz');
+    expect(html).toContain('Measured target input rate: 2.00 Hz');
   });
 });

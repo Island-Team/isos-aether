@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 
 from ei.lib.node import start
-from ei.node.bridge.output.model_monitor import ModelMonitor, owner_snapshot
+from ei.node.system.transfer.model_monitor import ModelMonitor, owner_snapshot
 
 
 def test_transfer_keeps_two_independent_snapshots_and_fences_stop():

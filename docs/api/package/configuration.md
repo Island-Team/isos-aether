@@ -2,6 +2,8 @@
 
 [中文][doc:sdk.package.configuration:zh] | [API][doc:interfaces] > Package configuration and checkers
 
+**Initialization worker.** Descriptor schema `0.5.0` accepts `init_worker` with the same verified executable and bounded request/reply shape as `check`. Apply prefers the worker when declared and uses the check command when the worker declaration is absent. The worker runs in the checker sandbox for initialization and exits with its reply. Managed runtime services start on Launch. Packages without either declaration produce an Apply warning.
+
 An external package declares its operator settings in a configuration descriptor and ships a TOML template. A package can also provide a checker that validates submitted settings through the manager’s bounded protocol.
 
 <a id="release--package-owned-configuration-form"></a>

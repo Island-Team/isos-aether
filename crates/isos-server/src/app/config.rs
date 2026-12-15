@@ -184,6 +184,9 @@ struct LoggingConfig {
   level: Option<String>,
   detail: Option<String>,
   flow_interval_ms: Option<u64>,
+  port_rate_initial_seconds: Option<u64>,
+  port_rate_max_seconds: Option<u64>,
+  port_rate_half_life_seconds: Option<u64>,
   replace: Option<bool>,
   keep_launches: Option<u16>,
   max_total_bytes: Option<u64>,
@@ -198,6 +201,9 @@ impl Default for LoggingConfig {
       level: Some("info".into()),
       detail: Some("standard".into()),
       flow_interval_ms: Some(1000),
+      port_rate_initial_seconds: Some(1),
+      port_rate_max_seconds: Some(30),
+      port_rate_half_life_seconds: Some(15),
       replace: Some(true),
       keep_launches: Some(20),
       max_total_bytes: Some(1_073_741_824),
@@ -303,6 +309,24 @@ fn config_values_from(config: RuntimeConfig, repo_root: &Path) -> Result<BTreeMa
     values.insert("ISOS_LOG_REPLACE".into(), replace.to_string());
   }
   for (key, value, minimum, maximum) in [
+    (
+      "ISOS_PORT_RATE_HALF_LIFE_SECONDS",
+      config.logging.port_rate_half_life_seconds,
+      1,
+      3600,
+    ),
+    (
+      "ISOS_PORT_RATE_MAX_SECONDS",
+      config.logging.port_rate_max_seconds,
+      1,
+      3600,
+    ),
+    (
+      "ISOS_PORT_RATE_INITIAL_SECONDS",
+      config.logging.port_rate_initial_seconds,
+      1,
+      3600,
+    ),
     (
       "ISOS_LOG_FLOW_INTERVAL_MS",
       config.logging.flow_interval_ms,
@@ -549,6 +573,18 @@ fn apply_process_overrides(config: &mut RuntimeConfig) -> Result<()> {
     );
   }
   number!(config.logging.flow_interval_ms, "ISOS_LOG_FLOW_INTERVAL_MS");
+  number!(
+    config.logging.port_rate_half_life_seconds,
+    "ISOS_PORT_RATE_HALF_LIFE_SECONDS"
+  );
+  number!(
+    config.logging.port_rate_max_seconds,
+    "ISOS_PORT_RATE_MAX_SECONDS"
+  );
+  number!(
+    config.logging.port_rate_initial_seconds,
+    "ISOS_PORT_RATE_INITIAL_SECONDS"
+  );
   number!(config.logging.keep_launches, "ISOS_LOG_KEEP_LAUNCHES");
   number!(config.logging.max_total_bytes, "ISOS_LOG_MAX_TOTAL_BYTES");
   number!(config.logging.max_bytes, "ISOS_LOG_MAX_BYTES");
@@ -625,10 +661,22 @@ fn validate_effective_values(values: &BTreeMap<String, String>) -> Result<()> {
       "ISOS_LOG_LEVEL must be trace, debug, info, warn, or error"
     );
   }
+  if let (Some(initial), Some(max)) = (
+    values.get("ISOS_PORT_RATE_INITIAL_SECONDS"),
+    values.get("ISOS_PORT_RATE_MAX_SECONDS"),
+  ) {
+    ensure!(
+      initial.parse::<u64>()? <= max.parse::<u64>()?,
+      "logging.port_rate_max_seconds must be at least port_rate_initial_seconds"
+    );
+  }
   for (key, range) in [
     ("ISOS_LOG_MAX_BYTES", 65_536..=100_000_000),
     ("ISOS_LOG_BACKUPS", 1..=10),
     ("ISOS_LOG_FLOW_INTERVAL_MS", 100..=60_000),
+    ("ISOS_PORT_RATE_HALF_LIFE_SECONDS", 1..=3600),
+    ("ISOS_PORT_RATE_MAX_SECONDS", 1..=3600),
+    ("ISOS_PORT_RATE_INITIAL_SECONDS", 1..=3600),
     ("ISOS_LOG_KEEP_LAUNCHES", 1..=1000),
     ("ISOS_LOG_MAX_TOTAL_BYTES", 65_536..=1_099_511_627_776),
   ] {

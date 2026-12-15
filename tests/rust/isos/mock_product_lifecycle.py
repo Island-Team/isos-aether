@@ -46,7 +46,7 @@ def ui_exchange(port: int, route: str, body: dict | None = None) -> tuple[int, d
 
 
 UI_TEXT_NODE = "isos/ui/text/send"
-UI_SNAPSHOT_NODE = "eos/primary/interface/egress/ui-snapshot"
+UI_SNAPSHOT_NODE = "eos/primary/pool/status/ui-snapshot"
 
 
 def add_ui_text_profile(graph: dict) -> None:
@@ -67,7 +67,7 @@ def add_ui_text_profile(graph: dict) -> None:
                 "label": "Fixture text input",
             },
             UI_SNAPSHOT_NODE: {
-                "node_type": "eos.interface.egress.status_snapshot@v0.2",
+                "node_type": "eos.pool.status.status_snapshot@v0.2",
                 "label": "Fixture snapshot",
                 "resources": {
                     "arm": {
@@ -104,7 +104,7 @@ def add_ui_text_profile(graph: dict) -> None:
 def exercise_ui_events(
     port: int, run: dict, runtime: Path, record: Callable[[str, dict], None]
 ) -> tuple[dict, dict]:
-    status, catalog = ui_exchange(port, "catalog/node-types")
+    status, catalog = ui_exchange(port, "library/nodes")
     assert status == 200 and catalog["ok"], catalog
     expected = {
         "isos.ui.button.trigger@v0.2": {"component": "button", "event": "activate"},
@@ -659,7 +659,7 @@ def run(
                     assert doctor["assets"] == {"ei": True, "eos": True, "ui": True}, (
                         doctor
                     )
-                command("graph", "check", "demo")
+                command("build")
                 if external:
                     assert_installed_checker(
                         command,
@@ -671,7 +671,7 @@ def run(
                         revision,
                         accepted=True,
                     )
-                command("graph", "apply", "demo")
+                command("apply", "demo")
                 command("deployment", "start")
                 running = json.loads(command("status", "--json").stdout)
                 record("running", running)

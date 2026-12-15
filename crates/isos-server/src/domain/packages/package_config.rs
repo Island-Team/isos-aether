@@ -75,7 +75,16 @@ pub struct Descriptor {
   pub setup: Option<Setup>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub check: Option<Checker>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub init_worker: Option<Checker>,
   pub sections: Vec<Section>,
+}
+
+impl Descriptor {
+  /// Select the initialization worker first. Its failure never runs a second checker.
+  pub(crate) fn initialization_check(&self) -> Option<&Checker> {
+    self.init_worker.as_ref().or(self.check.as_ref())
+  }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -325,7 +334,7 @@ fn validate_files(
     );
   }
   validate_descriptor(&descriptor)?;
-  if let Some(check) = &descriptor.check {
+  for check in descriptor.init_worker.iter().chain(&descriptor.check) {
     check.verify_assets(root)?;
   }
   if let Some(setup) = &descriptor.setup {
@@ -348,19 +357,24 @@ fn validate_files(
 fn validate_descriptor(descriptor: &Descriptor) -> Result<()> {
   ensure!(
     descriptor.contract == "isos.package-config@v1"
-      && matches!(
-        (
-          descriptor.schema_version.as_str(),
-          descriptor
-            .check
-            .as_ref()
-            .map(|check| (check.python.is_some(), check.inputs.is_empty()))
-        ),
-        ("0.1.0", None)
-          | ("0.2.0", Some((false, true)))
-          | ("0.3.0", Some((false, false)))
-          | ("0.4.0", Some((true, _)))
-      ),
+      && if descriptor.schema_version == "0.5.0" {
+        descriptor.init_worker.is_some()
+      } else {
+        descriptor.init_worker.is_none()
+          && matches!(
+            (
+              descriptor.schema_version.as_str(),
+              descriptor
+                .check
+                .as_ref()
+                .map(|check| (check.python.is_some(), check.inputs.is_empty()))
+            ),
+            ("0.1.0", None)
+              | ("0.2.0", Some((false, true)))
+              | ("0.3.0", Some((false, false)))
+              | ("0.4.0", Some((true, _)))
+          )
+      },
     "unsupported package config descriptor"
   );
   let mut sections = BTreeSet::new();
@@ -487,7 +501,7 @@ fn validate_descriptor(descriptor: &Descriptor) -> Result<()> {
       );
     }
   }
-  if let Some(check) = &descriptor.check {
+  for check in descriptor.init_worker.iter().chain(&descriptor.check) {
     check.validate_runtime()?;
     ensure!(
       check.inputs.len() <= package_check::MAX_INPUTS,
@@ -523,7 +537,7 @@ fn validate_descriptor(descriptor: &Descriptor) -> Result<()> {
 
 fn validate_template(descriptor: &Descriptor, template: &str) -> Result<toml::Value> {
   let values = validate_values(descriptor, template, &[])?;
-  if let Some(check) = &descriptor.check {
+  for check in descriptor.init_worker.iter().chain(&descriptor.check) {
     for input in &check.inputs {
       ensure!(
         table_at(&values, &input.section)
@@ -540,7 +554,11 @@ pub(crate) fn checker_declared(package: &super::VerifiedPackage) -> Result<bool>
   let Some(files) = &package.release.package_config else {
     return Ok(false);
   };
-  Ok(read_descriptor(&package.root, files)?.check.is_some())
+  Ok(
+    read_descriptor(&package.root, files)?
+      .initialization_check()
+      .is_some(),
+  )
 }
 
 fn read_descriptor(
@@ -961,10 +979,10 @@ fn check_verified_draft(
     Ok(config) => config,
     Err(error) => return Ok(DraftCheck::Invalid(error)),
   };
-  let Some(check) = saved.descriptor.check else {
+  let Some(check) = saved.descriptor.initialization_check() else {
     return Ok(DraftCheck::NotDeclared);
   };
-  let inputs = match checker_inputs(Some(&check), &config, None) {
+  let inputs = match checker_inputs(Some(check), &config, None) {
     Ok(inputs) => inputs,
     Err(error) => return Ok(DraftCheck::Invalid(error)),
   };
@@ -978,7 +996,7 @@ fn check_verified_draft(
     inputs.stamps(),
   ))?);
   super::check_reuse::run(paths, deployment, &fingerprint, arrival, || {
-    execute_check(&check, package, None, &config, &inputs)
+    execute_check(check, package, None, &config, &inputs)
   })
   .map(DraftCheck::Completed)
 }
@@ -1302,6 +1320,29 @@ mod tests {
     );
   }
   #[test]
+  fn initialization_worker_is_selected_before_the_check_command() {
+    let descriptor: Descriptor = serde_json::from_value(serde_json::json!({
+      "contract": "isos.package-config@v1",
+      "schema_version": "0.5.0",
+      "sections": [],
+      "init_worker": {"entrypoint":"bin/init", "sha256":"a".repeat(64)},
+      "check": {"entrypoint":"bin/check", "sha256":"b".repeat(64)}
+    }))
+    .unwrap();
+    assert_eq!(
+      descriptor.initialization_check().unwrap().entrypoint,
+      "bin/init"
+    );
+    let mut command_only = descriptor;
+    command_only.init_worker = None;
+    command_only.schema_version = "0.2.0".into();
+    assert_eq!(
+      command_only.initialization_check().unwrap().entrypoint,
+      "bin/check"
+    );
+  }
+
+  #[test]
   fn external_file_requirement_fingerprint_changes_with_bytes() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("driver");
@@ -1329,6 +1370,7 @@ mod tests {
         schema_version: "0.1.0".into(),
         setup: None,
         check: None,
+        init_worker: None,
         sections: Vec::new(),
       },
       values,
@@ -1346,6 +1388,7 @@ mod tests {
       schema_version: "0.1.0".into(),
       setup: None,
       check: None,
+      init_worker: None,
       sections: vec![Section {
         id: "services.native".into(),
         label: Text {

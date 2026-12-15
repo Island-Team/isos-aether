@@ -1,14 +1,14 @@
-import {
-  Handle,
-  Position,
-  type Edge,
-  type Node,
-  type NodeProps,
-  Background,
-  BackgroundVariant,
-} from 'reactflow';
+import { type Edge, type Node, Background, BackgroundVariant } from 'reactflow';
 import { type Language } from '@/types';
-import { GRAPH_GRID, type GraphPlane, type NodePlanes } from './graph-canvas-state';
+import {
+  GRAPH_GRID,
+  type GraphPlane,
+  type NodePlanes,
+  type NodePositions,
+} from './graph-canvas-state';
+import { projectionDirection } from './node-extensions';
+import type { GraphNode } from './node-graph-edits';
+import type { NodeTypeDefinition, PortDefinition } from '@/services/isos/node-graph';
 import 'reactflow/dist/style.css';
 
 export function planeLabel(plane: GraphPlane, lang: Language): string {
@@ -18,27 +18,22 @@ export function planeLabel(plane: GraphPlane, lang: Language): string {
   return plane;
 }
 
-interface ViaData {
-  incoming: boolean;
-  mirrored: boolean;
-  peer: string;
-  caption: string;
+export function nodePlane(path: string, planes: NodePlanes): GraphPlane {
+  return /^eos\/[^/]+\/pool\//.test(path) ? 'pool' : (planes[path] ?? 'main');
 }
 
-export function GraphVia({ data }: NodeProps<ViaData>): React.ReactElement {
-  return (
-    <div className="node-graph-via" title={data.peer}>
-      <Handle
-        id="via"
-        className="graph-port-handle"
-        type={data.incoming ? 'source' : 'target'}
-        position={data.incoming === data.mirrored ? Position.Left : Position.Right}
-        isConnectable={false}
-      />
-      {data.caption}
-    </div>
-  );
+export interface PassageData {
+  peer: string;
+  port: PortDefinition;
+  jumpLabel: string;
+  jump?: () => void;
+  edge: Edge<{ poolRead?: boolean }>;
 }
+
+const pinTypeIds = {
+  input: 'isos.system.transfer.pin_in@v0.2',
+  output: 'isos.system.transfer.pin_out@v0.2',
+};
 
 /** Project each cross-plane wire onto its visible endpoint. Keep the executable edge ID. */
 export function projectGraphPlane(
@@ -47,12 +42,21 @@ export function projectGraphPlane(
   planes: NodePlanes,
   plane: GraphPlane,
   lang: Language,
+  options: {
+    profiles: NodeTypeDefinition[];
+    positions?: NodePositions;
+    selected?: readonly string[];
+    jump?: (path: string, plane: GraphPlane) => void;
+    select?: (id: string) => void;
+    frontNode?: string | null;
+  },
 ): { nodes: Node[]; edges: Edge[] } {
   const byId = new Map(nodes.map((node) => [node.id, node]));
-  const visible = new Map([...byId].filter(([id]) => (planes[id] ?? 'main') === plane));
+  const visible = new Map([...byId].filter(([id]) => nodePlane(id, planes) === plane));
   const projectedNodes = [...visible.values()];
   const projectedEdges: Edge[] = [];
-  const viaCounts = new Map<string, number>();
+  const passageCounts = new Map<string, number>();
+  const profiles = new Map(options.profiles.map((profile) => [profile.id, profile]));
   for (const edge of edges) {
     const source = visible.get(edge.source);
     const target = visible.get(edge.target);
@@ -63,43 +67,82 @@ export function projectGraphPlane(
     const local = source ?? target;
     if (!local) continue;
     const incoming = Boolean(target);
+    const direction = incoming ? 'output' : 'input';
+    const nodeType = pinTypeIds[direction];
+    const profile = profiles.get(nodeType);
+    const port: PortDefinition = {
+      ...edge.data?.sourcePort,
+      name: 'passage',
+      required: false,
+      port_types: undefined,
+      port_type: incoming ? 'pub' : 'sub',
+      data_type: edge.data?.dataType ?? '',
+    };
     const peer = incoming ? edge.source : edge.target;
-    const peerHandle = incoming ? edge.sourceHandle : edge.targetHandle;
+    const peerPortId = incoming ? edge.sourceHandle : edge.targetHandle;
     if (!byId.has(peer)) continue;
-    const remotePlane = planes[peer] ?? 'main';
-    const id = `via:${plane}:${edge.id}`;
+    const remotePlane = nodePlane(peer, planes);
+    const id = `passage:${plane}:${edge.id}`;
     const mirrored = Boolean(local.data.mirrored);
     const onLeft = incoming !== mirrored;
     const lane = `${local.id}:${onLeft}`;
-    const count = viaCounts.get(lane) ?? 0;
-    viaCounts.set(lane, count + 1);
+    const count = passageCounts.get(lane) ?? 0;
+    passageCounts.set(lane, count + 1);
     const [stepX, stepY] = GRAPH_GRID;
     const caption = planeLabel(remotePlane, lang);
+    const entry: GraphNode = {
+      path: id,
+      node: {
+        id: incoming ? 'pin_out' : 'pin_in',
+        node_type: nodeType,
+        label: caption,
+        description: profile?.description ?? '',
+      },
+      definition:
+        profile && projectionDirection(profile) === direction
+          ? {
+              ...profile,
+              inputs: incoming ? [] : [port],
+              outputs: incoming ? [port] : [],
+            }
+          : undefined,
+    };
     projectedNodes.push({
       id,
-      type: 'via',
+      type: 'profile',
       data: {
-        incoming,
+        entry,
         mirrored,
-        peer: `${peer} · ${peerHandle?.split(':').at(-1) ?? ''}`,
-        caption: incoming ? `${caption} →` : `→ ${caption}`,
-      } satisfies ViaData,
-      position: {
+        lang,
+        dataTypes: [],
+        error: false,
+        onSelect: options.select,
+        passage: {
+          peer: `${peer} · ${peerPortId?.split(':').at(-1) ?? ''}`,
+          port,
+          jumpLabel: lang === 'cn' ? `前往 ${caption} 的 ${peer}` : `Go to ${peer} on ${caption}`,
+          jump: options.jump ? () => options.jump?.(peer, remotePlane) : undefined,
+          edge,
+        } satisfies PassageData,
+      },
+      position: options.positions?.[id] ?? {
         x:
           stepX *
-          Math.round((local.position.x + (onLeft ? -180 : (local.width ?? 270) + 60)) / stepX),
-        y: stepY * Math.round(local.position.y / stepY) + count * 2 * stepY,
+          Math.round((local.position.x + (onLeft ? -280 : (local.width ?? 270) + 60)) / stepX),
+        y: stepY * Math.round(local.position.y / stepY) + count * 6 * stepY,
       },
-      draggable: false,
-      selectable: false,
-      focusable: false,
-      connectable: false,
+      draggable: true,
+      selectable: true,
+      focusable: true,
+      selected: options.selected?.includes(id) ?? false,
+      zIndex: options.frontNode === id ? 2000 : options.selected?.includes(id) ? 1 : 0,
+      connectable: Boolean(entry.definition && !edge.data?.poolRead && port.data_type),
       deletable: false,
     });
     projectedEdges.push(
       incoming
-        ? { ...edge, source: id, sourceHandle: 'via' }
-        : { ...edge, target: id, targetHandle: 'via' },
+        ? { ...edge, source: id, sourceHandle: `out:${port.name}` }
+        : { ...edge, target: id, targetHandle: `in:${port.name}` },
     );
   }
   return { nodes: projectedNodes, edges: projectedEdges };

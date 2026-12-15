@@ -61,10 +61,10 @@ class FlatConfigPreflight(unittest.TestCase):
 
             run("config", "init", "--template", "mock")
             graph = home / "config/graph-pool/demo.nodes.json"
-            self.assertEqual(json.loads(graph.read_text())["version"], "0.2.1")
+            self.assertEqual(json.loads(graph.read_text())["version"], "0.2.2")
             revision = hashlib.sha256(graph.read_bytes()).hexdigest()
-            run("config", "validate", graph)
-            run("config", "apply", graph, "--revision", revision)
+            run("build")
+            run("apply", "demo", "--file", graph, "--revision", revision)
             generated = home / "data/isos/state/generated/default"
             selection = json.loads((generated / "selection.json").read_text())
             generation = selection["entries"][revision]["generation"]
@@ -78,7 +78,7 @@ class FlatConfigPreflight(unittest.TestCase):
             self.assertTrue((leaf / "ei/prompt.md").is_file())
             self.assertTrue((leaf / "ei/profiles/isos.toml").is_file())
             (component / "ui.toml").write_text("different unrelated malformed TOML {{{")
-            run("config", "apply", graph, "--revision", revision)
+            run("apply", "demo", "--file", graph, "--revision", revision)
             repeated = json.loads((generated / "selection.json").read_text())
             self.assertEqual(repeated["entries"][revision]["generation"], generation)
 

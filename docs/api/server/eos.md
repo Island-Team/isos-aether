@@ -250,7 +250,6 @@ EOS closes actuator admission and obtains Stop proof before terminating an EOS-o
 
 IsOS probes the selected EOS executable before Apply. `aether-profile --capabilities` reports source package version `0.2.2`, owner projection graph format `0.2.1`, and node type version `0.2`. The current four-node demo control chain uses:
 
-- `eos.interface.ingress.trigger@v0.2`
 - `eos.skill.demo.joint_position@v0.2`
 - `eos.dispatcher.parts.control_event@v0.2` (multi-part control; the former mock-specific delta dispatcher is no longer registered)
 - `eos.hardware.mock.arm@v0.2`
@@ -367,7 +366,7 @@ The owner socket is local and mode `0600`. IsOS controls launch, run ID, revisio
 
 The [button node][doc:nodes.isos.ui.input] owns the activation payload. The demo skill computes a small target from current joint state, then emits the [standard joint-position command][doc:types.hardware.jointpositioncommandv02] on `command`. The starter part node's `command` input/output in direct mode, the mock arm's `command` input, and package manipulators all use `joint_position_command@v0.2`. Control payloads contain joint names and absolute positions, not `joint_deltas_rad`. The mock adapter checks its six declared joints and graph position limits, capped at 3.14 rad. Sampling, command deduplication, and Stop admission are independent of the button source.
 
-The starter nodes are `eos.interface.ingress.trigger@v0.2`, `eos.skill.demo.joint_position@v0.2`, `eos.dispatcher.parts.part@v0.2`, and `eos.hardware.mock.arm@v0.2`. Their [node contracts][doc:nodes.eos.dispatcher] own ports, fields, and examples. This API page defines owner exchanges; direct standard commands use `/v1/command`, while activation supplies the demonstration ingress.
+The starter nodes are `eos.skill.demo.joint_position@v0.2`, `eos.dispatcher.parts.part@v0.2`, and `eos.hardware.mock.arm@v0.2`. Their [node contracts][doc:nodes.eos.dispatcher] own ports, fields, and examples. This API page defines owner exchanges; direct standard commands use `/v1/command`, while activation supplies the demonstration ingress.
 
 <a id="arm_control--routes"></a>
 **Routes:**
@@ -554,7 +553,7 @@ The selected software service uses the existing strict socket frame (two little-
 
 ## Camera frame subscription
 
-The EOS owner admits `vision_subscribe` only for the active run, revision, and exact transfer-to-camera route. It returns the run-scoped worker socket, a separate 64-hex admission token and the selected source port’s admitted encoded `max_payload_bytes`. IsOS subscribes on that socket with `{op:"vision_subscribe",run_id,revision,node,vision_token}`. The native worker pushes `[u32 big-endian JSON header length][JSON header][u32 big-endian JPEG length][JPEG bytes]` for each new capture. The header carries run, revision, source path, output sequence, sample, dimensions, and `encoding:"jpeg"`. The header bound is 4096 bytes; the worker JPEG limit follows its admitted encoded image bound and the unsigned 32-bit packet framing. The IsOS browser relay derives the same finite JPEG limit from the fenced owner ticket; the worker allows at most four subscribers and disconnects a slow partial writer after 150 ms. Stop closes the worker and its subscriptions. The control socket remains available while frames are pushed.
+For direct Vision and image snapshot subscriptions, `transfer_path` equals `source_path`. The EOS owner admits `vision_subscribe` only for the active run, revision, and exact direct producer route. It returns the run-scoped worker socket, a separate 64-hex admission token and the selected source port’s admitted encoded `max_payload_bytes`. IsOS subscribes on that socket with `{op:"vision_subscribe",run_id,revision,node,vision_token}`. The native worker pushes `[u32 big-endian JSON header length][JSON header][u32 big-endian frame length][frame bytes]` for each new capture. The header carries run, revision, source path, output sequence, sample, dimensions, and the producer’s `encoding` (`jpeg` or `rgb8`). EOS forwards the original codec bytes and rejects frames whose dimensions do not match the declared representation. RGB8 requires exactly width × height × 3 bytes. The header bound is 4096 bytes. The worker frame limit follows its admitted encoded image bound and unsigned 32-bit packet framing. The IsOS browser relay derives the same finite frame limit from the fenced owner ticket; the worker allows at most four subscribers and disconnects a slow partial writer after 150 ms. Stop closes the worker and its subscriptions. The control socket remains available while frames are pushed.
 
 ## Owner node debugging
 

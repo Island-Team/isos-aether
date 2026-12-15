@@ -246,7 +246,7 @@
       "desired_rate_hz": {
         "max": 30
       },
-      "code": "edge_qos_unavailable"
+      "code": "port_rate_removed"
     }
   ]
 }

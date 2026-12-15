@@ -1,7 +1,10 @@
 //! Run-fenced projection of graph-declared EI text and model transfer snapshots.
 use super::*;
 use crate::domain::graph::{edge_admission, multi_eos};
-use crate::runtime::{logs::node::NodeLog, owners::owner_services};
+use crate::runtime::{
+  logs::node::{NodeLog, PortObservation},
+  owners::owner_services,
+};
 
 fn source(binding: &Value) -> &Value {
   match multi_eos::source_bindings(binding).as_slice() {
@@ -87,7 +90,7 @@ fn speech_link(graph: &Value, receiver: &str, speaker: &str) -> bool {
     && binding["node"] == speaker
     && binding["output"] == "speak_text"
     && node(graph, speaker).is_some_and(|transfer| {
-      transfer["node_type"] == "ei.bridge.output.speak@v0.2" && transfer["package"].is_null()
+      transfer["node_type"] == "ei.cognition.output.speak@v0.2" && transfer["package"].is_null()
     })
 }
 
@@ -116,6 +119,22 @@ pub(crate) async fn text(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
     .ok()
     .and_then(Result::ok)
     .and_then(|reply| speech_messages(reply, &run_id, &revision, &edge.source));
+    if let Some(messages) = messages.as_ref().and_then(Value::as_array)
+      && let Some(log) = NodeLog::open(&app.paths, &app.deployment, &run_id, &edge.target)
+    {
+      for message in messages {
+        if let Some(sequence) = message["sequence"].as_u64() {
+          log.count_port(
+            &app.paths,
+            &app.deployment,
+            &revision,
+            "input",
+            "text",
+            Some(PortObservation::Sequence(sequence)),
+          );
+        }
+      }
+    }
     monitors
       .push(json!({"monitor_path":edge.target,"source_path":edge.source,"messages":messages}));
   }
@@ -143,7 +162,7 @@ fn inference_source<'a>(graph: &'a Value, transfer: &'a Value) -> Option<&'a str
   }
   if result["node"] != path {
     let relay = node(graph, result["node"].as_str()?)?;
-    if relay["node_type"] != "ei.bridge.command.parse@v0.2" || !relay["package"].is_null() {
+    if relay["node_type"] != "ei.cognition.model.parse@v0.2" || !relay["package"].is_null() {
       return None;
     }
     result = source(&relay["inputs"]["result"]);
@@ -188,7 +207,7 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
           "Model monitor requires result and info from one inference source",
         )
       })?;
-      let valid = transfer["node_type"] == "ei.bridge.output.model_monitor@v0.2"
+      let valid = transfer["node_type"] == "ei.system.transfer.model_monitor@v0.2"
         && transfer["package"].is_null()
         && ["result", "info"].iter().all(|port| {
           let input = source(&monitor["inputs"][port]);
@@ -223,6 +242,23 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
               && reply["revision"] == requested_revision
           });
         if let Some(log) = NodeLog::open(&paths, &deployment, &requested_run, &log_path) {
+          if let Some(reply) = &reply {
+            for port in ["result", "info"] {
+              if let (Some(id), Some(status)) = (
+                reply[port]["request_id"].as_str(),
+                reply[port]["status"].as_str(),
+              ) {
+                log.count_port(
+                  &paths,
+                  &deployment,
+                  &requested_revision,
+                  "input",
+                  port,
+                  Some(PortObservation::Snapshot(format!("{id}:{status}"))),
+                );
+              }
+            }
+          }
           log.observe(
             "model_monitor",
             reply.is_some(),
@@ -256,7 +292,7 @@ mod tests {
   #[test]
   fn model_monitor_accepts_direct_and_speak_results_from_the_info_origin_only() {
     let path = "ei/cognition/model/test";
-    let relay = "ei/bridge/command/parse";
+    let relay = "ei/cognition/model/parse";
     let mut graph = json!({"cores":{}});
     graph["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["test"] =
       json!({"node_type":"ei.cognition.model.llama@v0.2"});
@@ -265,10 +301,10 @@ mod tests {
     assert_eq!(inference_source(&graph, &transfer), Some(path));
     transfer["inputs"]["result"] = json!({"node":relay,"output":"result"});
     assert!(inference_source(&graph, &transfer).is_none());
-    graph["cores"]["ei"]["layers"]["bridge"]["groups"]["command"]["nodes"]["parse"] =
-      json!({"node_type":"ei.bridge.command.parse@v0.2","inputs":{"result":{"sources":[direct]}}});
+    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["parse"] =
+      json!({"node_type":"ei.cognition.model.parse@v0.2","inputs":{"result":{"sources":[direct]}}});
     assert_eq!(inference_source(&graph, &transfer), Some(path));
-    let voice = "/cores/ei/layers/bridge/groups/command/nodes/parse";
+    let voice = "/cores/ei/layers/cognition/groups/model/nodes/parse";
     for invalid in [
       json!({"node":path,"output":"info"}),
       json!({"node":"ei/cognition/model/other","output":"result"}),
@@ -279,21 +315,21 @@ mod tests {
       assert!(inference_source(&graph, &transfer).is_none());
     }
     graph.pointer_mut(voice).unwrap()["inputs"]["result"] = direct;
-    graph.pointer_mut(voice).unwrap()["node_type"] = json!("ei.bridge.output.forwarder@v0.2");
+    graph.pointer_mut(voice).unwrap()["node_type"] = json!("ei.mission.input.trigger@v0.2");
     assert!(inference_source(&graph, &transfer).is_none());
   }
 
   #[test]
   fn receive_only_monitor_requires_one_bound_speech_bridge() {
-    let speaker = "ei/bridge/output/voice";
+    let speaker = "ei/cognition/output/voice";
     let receiver = "isos/ui/text/listener";
     let mut graph = json!({"cores":{}});
-    graph["cores"]["ei"]["layers"]["bridge"]["groups"]["output"]["nodes"]["voice"] =
-      json!({"node_type":"ei.bridge.output.speak@v0.2"});
+    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["output"]["nodes"]["voice"] =
+      json!({"node_type":"ei.cognition.output.speak@v0.2"});
     let binding = json!({"node":speaker,"output":"speak_text"});
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["text"]["nodes"]["listener"] = json!({"node_type":isos_builtin_nodes::ui::text::hear_text::TYPE,"inputs":{"text":{"sources":[binding]}}});
     assert!(speech_link(&graph, receiver, speaker));
-    assert!(!speech_link(&graph, receiver, "ei/bridge/output/other"));
+    assert!(!speech_link(&graph, receiver, "ei/cognition/output/other"));
     let path = "/cores/isos/layers/ui/groups/text/nodes/listener/inputs/text";
     for invalid in [
       json!([binding, binding]),
@@ -327,8 +363,8 @@ mod tests {
     for binding in [
       edge.clone(),
       json!([edge]),
-      json!({"sources":edge,"desired_rate_hz":{"max":1}}),
-      json!({"sources":[edge],"desired_rate_hz":{"max":1}}),
+      json!({"sources":edge}),
+      json!({"sources":[edge]}),
     ] {
       assert_eq!(source(&binding), &edge);
     }

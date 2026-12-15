@@ -5,7 +5,7 @@ import type { GraphRunIdentity } from '@/services/isos/deployment';
 import { type DataTypeDefinition } from '@/services/isos/node-graph';
 import { type Language } from '@/types';
 import { type GraphNode } from './node-graph-edits';
-import { GraphPorts, portLabel } from './GraphPorts';
+import { GraphPorts, portLabel, type PoolReadPort } from './GraphPorts';
 import { nodeVisualStyle } from './node-visuals';
 import { newEventId } from '@/services/isos/node-events';
 import {
@@ -13,14 +13,18 @@ import {
   sendButtonActivation,
   type ButtonActivationResult,
 } from '@/services/isos/node-events';
+import ArrowUpRight from 'lucide-react/icons/arrow-up-right';
+import type { PassageData } from './GraphPlanes';
 import { workbenchComponent } from './node-extensions';
 import { IsosApiError } from '@/services/isos/transport';
 import { MissingEndpointNotice, NodeEndpointDetails, NodeIdentity } from './NodeDetails';
 
 export interface FlowData {
   connectedOutputs?: string[];
+  poolReads?: readonly PoolReadPort[];
+  passage?: PassageData;
   entry: GraphNode;
-  compatibleHandles?: ReadonlySet<string>;
+  compatiblePorts?: ReadonlySet<string>;
   error: boolean;
   mirrored: boolean;
   lang: Language;
@@ -31,12 +35,24 @@ export interface FlowData {
 const activationPending = ({ status }: ButtonActivationResult): boolean =>
   status === 'accepted' || status === 'running';
 
-export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.ReactElement {
+export function FlowNode({
+  id,
+  data,
+  selected,
+  isConnectable,
+}: NodeProps<FlowData>): React.ReactElement {
   const { entry, interactionRun } = data;
   const updateNodeInternals = useUpdateNodeInternals();
   useLayoutEffect(() => {
     updateNodeInternals(id);
-  }, [id, data.mirrored, entry.definition, data.connectedOutputs, updateNodeInternals]);
+  }, [
+    id,
+    data.mirrored,
+    entry.definition,
+    data.connectedOutputs,
+    data.poolReads,
+    updateNodeInternals,
+  ]);
   const [open, setOpen] = useState(false);
   const [pendingEvent, setPendingEvent] = useState<string | null>(null);
   const [lastEventId, setLastEventId] = useState<string | null>(null);
@@ -210,20 +226,17 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
   };
   return (
     <div
-      className={`canvas-card node-graph-card${data.compatibleHandles?.size ? ' node-graph-card--compatible' : ''}${selected ? ' node-graph-card--selected' : ''}${data.error ? ' node-graph-card--error' : ''}${data.mirrored ? ' node-graph-card--mirrored' : ''}`}
+      className={`canvas-card node-graph-card${data.passage ? ' node-graph-card--passage' : ''}${data.compatiblePorts?.size ? ' node-graph-card--compatible' : ''}${selected ? ' node-graph-card--selected' : ''}${data.error ? ' node-graph-card--error' : ''}${data.mirrored ? ' node-graph-card--mirrored' : ''}`}
       style={nodeVisualStyle(entry.definition) as React.CSSProperties}
       tabIndex={0}
       role="group"
       aria-label={`${entry.node.label || entry.node.id}: ${entry.path}. ${entry.node.node_type}. ${data.lang === 'cn' ? '按 Enter 编辑' : 'Press Enter to edit'}`}
       onMouseEnter={(event) => {
-        if (!(event.target as Element).closest('.graph-port-handle'))
+        if (!(event.target as Element).closest('.graph-port-anchor'))
           showAfterPause(event.clientX, event.clientY);
       }}
       onMouseMove={(event) => {
-        if (
-          (event.target as Element).closest('.graph-port-handle') ||
-          data.compatibleHandles?.size
-        ) {
+        if ((event.target as Element).closest('.graph-port-anchor') || data.compatiblePorts?.size) {
           cancelHover();
           setOpen(false);
         } else showAfterPause(event.clientX, event.clientY);
@@ -270,7 +283,21 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
         <code className="node-graph-card__path">
           {entry.node.node_type.replace(/^[^@]+/, (catalog) => catalog.split('.').join(' > '))}
         </code>
-        <strong>{entry.node.id}</strong>
+        <strong>{data.passage ? entry.node.label : entry.node.id}</strong>
+        {data.passage && (
+          <button
+            type="button"
+            className="node-graph-passage__jump icon-only nodrag nopan"
+            aria-label={data.passage.jumpLabel}
+            title={data.passage.peer}
+            onClick={(event) => {
+              event.stopPropagation();
+              data.passage?.jump?.();
+            }}
+          >
+            <ArrowUpRight aria-hidden="true" />
+          </button>
+        )}
         <MissingEndpointNotice entry={entry} lang={data.lang} />
         {buttonNode && (
           <div className="node-graph-card__actions nodrag nowheel">
@@ -316,10 +343,10 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
           </small>
         )}
         <div className="node-graph-card__badges">
-          {entry.node.label && entry.node.label !== entry.node.id && (
+          {!data.passage && entry.node.label && entry.node.label !== entry.node.id && (
             <span>{entry.node.label}</span>
           )}
-          {entry.definition?.kind && <span>{entry.definition.kind}</span>}
+          {!data.passage && entry.definition?.kind && <span>{entry.definition.kind}</span>}
           {entry.node.package && (
             <span>
               {entry.node.package.id}@{entry.node.package.version}
@@ -329,8 +356,10 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
       </div>
       <GraphPorts
         connectedOutputs={data.connectedOutputs}
-        compatibleHandles={data.compatibleHandles}
+        poolReads={data.poolReads}
+        compatiblePorts={data.compatiblePorts}
         entry={entry}
+        isConnectable={isConnectable}
         mirrored={data.mirrored}
         lang={data.lang}
       />
@@ -422,7 +451,7 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
   );
 }
 
-/** Keep a floating inspector inside the viewport while leaving the node handles free. */
+/** Keep a floating inspector inside the viewport while leaving the node ports accessible. */
 export function clampInfoCard(
   x: number,
   y: number,

@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { GraphCatalogSnapshot } from '@/services/isos/node-graph';
+import type { GraphLibrarySnapshot } from '@/services/isos/node-graph';
 import type { InstalledPackage, PackageCheckSelection } from '@/services/isos/packages';
 import type { ProcessStatus } from '@/services/isos/deployment';
 
@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@/services/isos/node-graph', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/isos/node-graph')>()),
-  getGraphCatalogSnapshot: mocks.snapshot,
+  getGraphLibrarySnapshot: mocks.snapshot,
 }));
 vi.mock('@/services/isos/deployment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/isos/deployment')>()),
@@ -48,10 +48,10 @@ const graph = {
   robot: { id: 'test', name: 'Test' },
   cores: { isos: { layers: {} }, ei: { layers: {} } },
 };
-const snapshot = (revision: string): GraphCatalogSnapshot => ({
+const snapshot = (revision: string): GraphLibrarySnapshot => ({
   graph: { revision, graph },
-  selected: { types: [] },
-  global: { types: [] },
+  library: { types: [] },
+
   reason: null,
 });
 const status: ProcessStatus = {
@@ -89,7 +89,13 @@ it('distinguishes same-pin releases and scopes Check to the saved graph UUID', a
     payload_sha256,
     source_commit: null,
     local_link: null,
-    center: { source, key_id, revision: 7, expires_at: 0, snapshot_sha256: 'e'.repeat(64) },
+    center: {
+      source,
+      key_id,
+      revision: 7,
+      expires_at: 0,
+      snapshot_sha256: 'e'.repeat(64),
+    },
   });
   const key_id = 'f'.repeat(64);
   mocks.inventory.mockResolvedValueOnce({
@@ -166,7 +172,12 @@ it('shows process status while graph and readiness requests remain pending', asy
     service: 'isos',
     state: 'ready',
     owners: [
-      { core: 'eos', state: 'failed', run_id: 'old-run', revision: 'a'.repeat(64) },
+      {
+        core: 'eos',
+        state: 'failed',
+        run_id: 'old-run',
+        revision: 'a'.repeat(64),
+      },
       { core: 'ei', state: 'idle', run_id: null, revision: null },
     ],
   });
@@ -249,7 +260,7 @@ it('shows source build progress and keeps logs available during startup', async 
 
 it('keeps the newer selected graph when an older refresh completes late', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  let finishOld!: (value: GraphCatalogSnapshot) => void;
+  let finishOld!: (value: GraphLibrarySnapshot) => void;
   mocks.snapshot
     .mockImplementationOnce(
       () =>
@@ -282,10 +293,14 @@ it('keeps Stop callable while a Run request is pending', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   mocks.snapshot.mockResolvedValue({
     ...snapshot('b'.repeat(64)),
-    selected: null,
+    library: null,
     reason: 'Selected definition catalog is unavailable.',
   });
-  const stopped = { ...status, state: 'stopped', run_id: null } as ProcessStatus;
+  const stopped = {
+    ...status,
+    state: 'stopped',
+    run_id: null,
+  } as ProcessStatus;
   mocks.status.mockResolvedValueOnce(status).mockResolvedValue(stopped);
   let finishRun!: (value: ProcessStatus) => void;
   mocks.control.mockImplementation(
@@ -296,7 +311,12 @@ it('keeps Stop callable while a Run request is pending', async () => {
   );
   mocks.stop.mockResolvedValue({
     stopped: [],
-    terminal: { run_id: 'run-a', outcome: 'confirmed', reason_code: null, processes: [] },
+    terminal: {
+      run_id: 'run-a',
+      outcome: 'confirmed',
+      reason_code: null,
+      processes: [],
+    },
   });
   const { IsosHome } = await import('@/components/isos/IsosHome');
   const container = document.createElement('div');
@@ -338,7 +358,12 @@ it('fences Home Run when the workspace Stop arrives from another surface', async
   );
   mocks.stop.mockResolvedValue({
     stopped: [],
-    terminal: { run_id: 'run-a', outcome: 'confirmed', reason_code: null, processes: [] },
+    terminal: {
+      run_id: 'run-a',
+      outcome: 'confirmed',
+      reason_code: null,
+      processes: [],
+    },
   });
   const { stopDeploymentConverged } = await import(
     '@/components/isos/deployment/deployment-control'

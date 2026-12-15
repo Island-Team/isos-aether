@@ -10,12 +10,9 @@ IsOS UI 节点连接操作员和运行中的图。输入节点发送激活、文
 
 **[监视][doc:nodes.isos.ui.monitor]。** 显示已准入的相机和模型输出。
 
-**[相机控制][doc:node.isos-ui.control]。** 发布自由相机控制意图。
-
 **[模型输出][doc:node.isos-ui.model]。** 显示保留的推理结果和状态。
 
 <!-- doc-links:start -->
-[doc:node.isos-ui.control]: <ui/control_cn.md>
 [doc:node.isos-ui.model]: <ui/model_cn.md>
 [doc:node.isos-ui.text]: <ui/text_cn.md>
 [doc:node.isos-ui:en]: <../../../../docs/specs/node/isos/ui.md>

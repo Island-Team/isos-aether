@@ -1,4 +1,4 @@
-import { isPositiveFinite, isRecord } from './transport';
+import { isRecord } from './transport';
 import { subscribeRuntimeStatus } from './deployment';
 import type {
   WebUiGraphLayout,
@@ -11,9 +11,8 @@ export type {
 import { request } from './api-client';
 import type {
   ServiceBinding,
-  NodeTypeDefinition,
-  NodeTypeCatalog,
-  GraphCatalogSnapshot,
+  NodeTypeDefinition as BaseNodeTypeDefinition,
+  NodeTypeCatalog as BaseNodeTypeCatalog,
   DataTypeDefinition,
   NodeSource,
   InputBinding,
@@ -21,14 +20,11 @@ import type {
   NodeGraph,
   FlatNodeGraph,
   NodeGraphDocument,
-  NodeGraphValidation,
-  ConnectionPreviewResult,
   NodeSetDefinition,
   NodeSetPreview,
-  NodeOptions,
   GraphPoolEntry,
   UuidGraphPackageLineageBinding,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 export type {
   NodeExtension,
   ServiceDefinition,
@@ -38,7 +34,6 @@ export type {
   DataSchema,
   DataTypeDefinition,
   NodeSource,
-  DesiredRate,
   PortInput,
   InputBinding,
   EosPoolDefinition,
@@ -49,8 +44,6 @@ export type {
   NodeGraphDocument,
   NodeGraphDiagnostic,
   ValidatedEdge,
-  NodeGraphValidation,
-  ConnectionPreviewResult,
   NodeSetDefinition,
   NodeSetPreview,
   AdapterFamilyOption,
@@ -61,15 +54,20 @@ export type {
   NodeOptions,
   PrimitiveSpec,
   GraphPoolEntry,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 /** The endpoint metadata published by the owner catalog alongside the base client model. */
 export type {
   PortType,
   NodeEndpointDefinition,
-  NodeTypeDefinition,
-  NodeTypeCatalog,
-  GraphCatalogSnapshot,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
+
+export type NodeTypeDefinition = BaseNodeTypeDefinition & { package_uuid?: string };
+export type NodeTypeCatalog = Omit<BaseNodeTypeCatalog, 'types' | 'adapter_families'> & {
+  types: NodeTypeDefinition[];
+  adapter_families?: (NonNullable<BaseNodeTypeCatalog['adapter_families']>[number] & {
+    package_uuid?: string;
+  })[];
+};
 
 type NodeDebugCapability = {
   name: string;
@@ -181,12 +179,6 @@ function toWireGraph(graph: NodeGraph): FlatNodeGraph {
           const { id: _id, ...value } = node;
           nodes[`${coreId}/${layerId}/${groupId}/${id}`] = value;
         }
-  const packages: Record<string, string> = {};
-  for (const pin of graphPackagePins(graph)) {
-    if (packages[pin.id] && packages[pin.id] !== pin.version)
-      throw new Error(`Package ${pin.id} selects conflicting versions; use separate profiles.`);
-    packages[pin.id] = pin.version;
-  }
   return {
     version: GRAPH_VERSION,
     robot: graph.robot,
@@ -195,8 +187,8 @@ function toWireGraph(graph: NodeGraph): FlatNodeGraph {
     requirements: {
       isos_min_inclusive: '0.2.2',
       isos_max_exclusive: '0.2.3',
+      packages: {},
       ...graph.requirements,
-      packages,
     },
   };
 }
@@ -212,15 +204,7 @@ function isNodeSource(value: unknown): value is NodeSource {
 function isInputBinding(value: unknown): value is InputBinding {
   if (isRecord(value) && 'sources' in value) {
     const sources = value.sources;
-    const rate = value.desired_rate_hz;
-    return (
-      (Array.isArray(sources) ? sources.every(isNodeSource) : isNodeSource(sources)) &&
-      (rate === undefined ||
-        (isRecord(rate) &&
-          (rate.min === undefined || isPositiveFinite(rate.min)) &&
-          (rate.max === undefined || isPositiveFinite(rate.max)) &&
-          (rate.min === undefined || rate.max === undefined || rate.min <= rate.max)))
-    );
+    return Array.isArray(sources) ? sources.every(isNodeSource) : isNodeSource(sources);
   }
   return Array.isArray(value) ? value.every(isNodeSource) : isNodeSource(value);
 }
@@ -372,7 +356,7 @@ export function nodeGraphReadOnlyReason(
   if (!nodeGraphHasEditableShape(document.graph))
     return 'This graph structure cannot be edited by this IsosUI build.';
   if (!types) return 'Definition catalog is unavailable.';
-  const known = new Set(types.map(catalogTypeKey));
+  const known = new Set(profilesForGraph(document.graph, types).map(catalogTypeKey));
   const issues: string[] = [];
   for (const [coreId, core] of Object.entries(document.graph.cores)) {
     for (const [layerId, layer] of Object.entries(core.layers)) {
@@ -449,6 +433,22 @@ export function graphPackageSlots(graph: NodeGraph): GraphPackageSlot[] {
     : graphPackagePins(graph);
 }
 
+/** Resolve the installation identity before indexing by the authored package pin. */
+export function profilesForGraph(
+  graph: NodeGraph | null,
+  profiles: NodeTypeDefinition[],
+): NodeTypeDefinition[] {
+  const lineage = graph?.requirements?.package_lineage;
+  return profiles.filter((profile) => {
+    if (!profile.package) return !profile.package_uuid;
+    const binding =
+      lineage?.schema_version === '0.1.2' ? lineage.packages[profile.package.id] : undefined;
+    return binding
+      ? profile.package.version === binding.version && profile.package_uuid === binding.uuid
+      : !profile.package_uuid;
+  });
+}
+
 export async function getNodeGraph(): Promise<NodeGraphDocument> {
   return fromWireDocument(await request<GraphWireDocument>('/graph'));
 }
@@ -461,55 +461,64 @@ export async function getGraphPoolEntry(name: string): Promise<GraphPoolEntryDoc
   );
   return fromWireDocument(entry);
 }
-export async function putGraphPoolEntry(
-  name: string,
-  revision: string,
-  graph: NodeGraph,
-): Promise<GraphPoolEntryDocument> {
-  const entry = await request<GraphWireDocument<GraphPoolEntryDocument>>(
-    `/graph-pool/${encodeURIComponent(name)}`,
-    'PUT',
-    {
-      schema_version: '0.1.0',
-      revision,
-      graph: toWireGraph(graph),
-    },
-  );
-  return fromWireDocument(entry);
+export interface GraphLibrarySnapshot {
+  graph: NodeGraphDocument;
+  library: NodeTypeCatalog | null;
+  reason: string | null;
 }
-export function graphCatalogReadOnlyReason(snapshot: GraphCatalogSnapshot): string | null {
+
+export function graphLibraryNotice(snapshot: GraphLibrarySnapshot): string | null {
   return (
     (!snapshot.graph.read_only && snapshot.reason) ||
-    nodeGraphReadOnlyReason(snapshot.graph, snapshot.selected?.types || null)
+    nodeGraphReadOnlyReason(snapshot.graph, snapshot.library?.types || null)
   );
 }
 
-/** A catalog snapshot may describe an active graph other than the opened pool file. */
-export function catalogSnapshotMatches(
-  snapshot: GraphCatalogSnapshot,
+export function graphSnapshotMatches(
+  snapshot: GraphLibrarySnapshot,
   poolName: string,
   revision: string,
 ): boolean {
   const { graph } = snapshot;
   return graph.revision === revision && (!graph.pool_name || graph.pool_name === poolName);
 }
-export function getNodeTypes(): Promise<NodeTypeCatalog> {
-  return request('/catalog/node-types');
-}
-interface CatalogGraphRead {
-  graph: NodeGraphDocument;
-  selected: NodeTypeCatalog | null;
+export type NodeProfileBrief = NodeTypeDefinition & { key: string };
+export type NodeLibraryIndex = Omit<NodeTypeCatalog, 'types'> & {
+  generation: string;
+  types: NodeProfileBrief[];
+};
+
+export async function getNodeTypes(): Promise<NodeLibraryIndex> {
+  const index = await request<NodeLibraryIndex>('/library/nodes');
+  return {
+    ...index,
+    types: index.types.map((type) => ({
+      ...type,
+      settings: [],
+      capabilities: type.capabilities ?? [],
+      inputs: type.inputs ?? [],
+      outputs: type.outputs ?? [],
+    })),
+  };
 }
 
-let catalogGraphInFlight: Promise<CatalogGraphRead> | undefined;
+export async function getNodeProfile(key: string): Promise<NodeTypeDefinition> {
+  const { profile } = await request<{ profile: NodeTypeDefinition }>(
+    `/library/nodes/${encodeURIComponent(key)}`,
+  );
+  return {
+    ...profile,
+    settings: profile.settings ?? [],
+    capabilities: profile.capabilities ?? [],
+    inputs: profile.inputs ?? [],
+    outputs: profile.outputs ?? [],
+  };
+}
+let catalogGraphInFlight: Promise<NodeGraphDocument> | undefined;
 
-function readCatalogGraph(): Promise<CatalogGraphRead> {
-  const current = request<GraphWireDocument & { selected_catalog: NodeTypeCatalog | null }>(
-    '/graph?include_catalog=true',
-  ).then(({ selected_catalog, ...document }) => ({
-    graph: fromWireDocument(document),
-    selected: selected_catalog ?? null,
-  }));
+function readCatalogGraph(): Promise<NodeGraphDocument> {
+  if (catalogGraphInFlight) return catalogGraphInFlight;
+  const current = getNodeGraph();
   catalogGraphInFlight = current;
   const clear = () => {
     if (catalogGraphInFlight === current) catalogGraphInFlight = undefined;
@@ -518,54 +527,12 @@ function readCatalogGraph(): Promise<CatalogGraphRead> {
   return current;
 }
 
-/** The manager returns selected definitions from the same graph read and admission. */
-export async function getGraphCatalogSnapshot(
-  globalCatalog = getNodeTypes().catch(() => null),
-): Promise<GraphCatalogSnapshot> {
-  const [{ graph, selected }, global] = await Promise.all([readCatalogGraph(), globalCatalog]);
-  return {
-    graph,
-    selected,
-    global,
-    reason: selected ? null : 'Selected definition catalog is unavailable.',
-  };
-}
-/** Selected owner types describe the applied graph; global types remain available for package discovery. */
-export function combineNodeTypeCatalogs(
-  selected: NodeTypeCatalog | null,
-  global: NodeTypeCatalog | null,
-): NodeTypeCatalog {
-  const types = new Map<string, NodeTypeDefinition>();
-  // Owner catalogs may omit empty arrays. Keep the editor's array contract stable
-  // before a node is selected, since selection also happens during a drag.
-  const normalize = (type: NodeTypeDefinition): NodeTypeDefinition => ({
-    ...type,
-    capabilities: Array.isArray(type.capabilities) ? type.capabilities : [],
-    settings: Array.isArray(type.settings) ? type.settings : [],
-    inputs: Array.isArray(type.inputs) ? type.inputs : [],
-    outputs: Array.isArray(type.outputs) ? type.outputs : [],
-  });
-  for (const type of global?.types || []) types.set(catalogTypeKey(type), normalize(type));
-  for (const type of selected?.types || []) types.set(catalogTypeKey(type), normalize(type));
-  const dataTypes = new Map<string, DataTypeDefinition>();
-  for (const type of global?.data_types || []) dataTypes.set(type.id, type);
-  for (const type of selected?.data_types || []) dataTypes.set(type.id, type);
-  const families = new Map<string, NonNullable<NodeTypeCatalog['adapter_families']>[number]>();
-  for (const family of [
-    ...(global?.adapter_families || []),
-    ...(selected?.adapter_families || []),
-  ]) {
-    families.set(
-      `${family.package?.id || ''}@${family.package?.version || ''}:${family.id}`,
-      family,
-    );
-  }
-  return {
-    types: [...types.values()],
-    data_types: [...dataTypes.values()],
-    primitive_specs: selected?.primitive_specs || global?.primitive_specs || [],
-    adapter_families: [...families.values()],
-  };
+/** Static profiles and the editable graph are read independently. */
+export async function getGraphLibrarySnapshot(
+  libraryIndex: Promise<NodeTypeCatalog | null> = getNodeTypes().catch(() => null),
+): Promise<GraphLibrarySnapshot> {
+  const [graph, library] = await Promise.all([readCatalogGraph(), libraryIndex]);
+  return { graph, library, reason: library ? null : 'Node library is unavailable.' };
 }
 export function getNodeSets(): Promise<{ sets: NodeSetDefinition[] }> {
   return request('/catalog/node-sets');
@@ -582,40 +549,17 @@ export async function previewNodeSet(
   );
   return { ...preview, graph: fromWireGraph(preview.graph) };
 }
-export function getNodeOptions(graph: NodeGraph, signal?: AbortSignal): Promise<NodeOptions> {
-  const body = { schema_version: '0.1.0', graph: toWireGraph(graph) };
-  return signal
-    ? request('/catalog/node-options', 'POST', body, signal)
-    : request('/catalog/node-options', 'POST', body);
-}
-export function validateNodeGraph(graph: NodeGraph): Promise<NodeGraphValidation> {
-  return request('/graph/validate', 'POST', { schema_version: '0.1.0', graph: toWireGraph(graph) });
-}
-export function validateConnection(
-  graph: NodeGraph,
-  source: string,
-  output: string,
-  target: string,
-  input: string,
-): Promise<ConnectionPreviewResult> {
-  return request('/graph/connection', 'POST', {
-    schema_version: '0.1.0',
-    graph: toWireGraph(graph),
-    source,
-    output,
-    target,
-    input,
-  });
-}
 export async function applyNodeGraph(
   poolName: string,
   revision: string,
+  graph: NodeGraph,
 ): Promise<NodeGraphDocument> {
   return fromWireDocument(
     await request<GraphWireDocument>('/graph', 'PUT', {
       schema_version: '0.1.0',
       pool_name: poolName,
       revision,
+      graph: toWireGraph(graph),
     }),
   );
 }
@@ -652,7 +596,7 @@ export function subscribeSavedGraph(
       const pending =
         !expectedRevision || expectedRevision === savedRevision ? catalogGraphInFlight : undefined;
       // A status event announcing a newer revision starts its own fresh graph read.
-      const document = pending ? (await pending).graph : await getNodeGraph();
+      const document = pending ? await pending : await getNodeGraph();
       if (!disposed && current === request) {
         graphAvailable = true;
         savedRevision = document.revision;

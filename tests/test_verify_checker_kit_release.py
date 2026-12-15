@@ -20,7 +20,7 @@ RUN_OWNERS = ("ei", "eos-primary")
 PACKAGE = "test/echo"
 PACKAGE_VERSION = "0.2.0"
 NODE = "ei/cognition/pkg_test_echo/echo"
-GATE = (Path(__file__).resolve().parents[1] / "scripts" / "verify_checker_kit_release.py")
+GATE = Path(__file__).resolve().parents[1] / "scripts" / "verify_checker_kit_release.py"
 
 
 def sha(data):
@@ -487,7 +487,7 @@ def prepare_qualification(
                     encode(rejected).decode(),
                 ]
             )
-        lines.extend(["$ isos graph check demo => 0", f"Revision    {selected}"])
+        lines.extend(["$ isos build => 0", f"Revision    {selected}"])
         if label == "external":
             lines.extend(
                 [
@@ -497,7 +497,7 @@ def prepare_qualification(
             )
         lines.extend(
             [
-                "$ isos graph apply demo => 0",
+                "$ isos apply demo => 0",
                 f"Revision    {selected}",
                 "$ isos deployment start => 0",
                 "$ isos deployment stop => 0",

@@ -80,8 +80,8 @@ fn validate_cli_rejects_non_executable_eos_projection() {
   let dir = tempfile::tempdir().unwrap();
   let file = dir.path().join("graph.json");
   let mut graph = demo_projection();
-  let ingress = graph["cores"]["eos"]["layers"]["interface"]["groups"]["ingress"].clone();
-  graph["cores"]["eos"]["layers"] = json!({"interface":{"groups":{"ingress":ingress}}});
+  let demo = graph["cores"]["eos"]["layers"]["skill"]["groups"]["demo"].clone();
+  graph["cores"]["eos"]["layers"] = json!({"skill":{"groups":{"demo":demo}}});
   fs::write(&file, serde_json::to_vec(&graph).unwrap()).unwrap();
   let output = Command::new(env!("CARGO_BIN_EXE_aether-profile"))
     .arg("validate")

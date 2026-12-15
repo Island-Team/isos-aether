@@ -255,7 +255,7 @@ IsOS 通过可重复的 `--node-types <absolute-path>` 参数把已验证的侧�
 
 可选的 `adapter_families` 数组声明适配器族。每项必填 `id`（有效族名段）、`device_kinds`（非空的 `camera`、`base`、`manipulator`、`gripper`、`torso` 或 `gimbal` 列表）、`transport`（`in_process`、`unix_socket`、`websocket` 或 `ros2`）和 `description`（非空说明）。可选 `settings_schema` 为 JSON 对象；可选 `supported_primitives` 是已注册 `<名称>@<版本>` 字符串数组。侧文件外层的 `package` 提供精确来源。软件包作者不能设置 `compiled`；EOS 根据实际已编译的工厂计算该字段，并在目录中暴露 `compiled` 与 `reason`。通用硬件实例把软件包引用写在 `node.adapter.package`，与内置节点类型独立。
 
-每个输入或输出端口必填 `name`（图内名称字符串）、`data_type`（已注册 ID 字符串）和 `required`（布尔值）。可选 `description` 说明用途；`frequency_hz` 是正且有限的赫兹数；`transport` 可为 `in_process`、`unix_socket`、`websocket` 或 `ros2`；`data_class` 可为 `image`、`observation`、`command`、`event`、`state` 或 `opaque`；`cardinality` 可为 `one` 或 `many`（默认为 `one`）。连线校验使用基数、传输和数据类别；相机软件包作者可以在相机帧输出端口声明官方频率。原生 Vision 采集优先使用节点声明的 `settings.capture_frequency_hz` 值或注册默认值；没有此设置声明的节点类型使用旧的 `node.adapter.settings.frequency_hz`，范围为 `(0, 1000]` Hz。官方输出频率本身不会调度采集。省略时，EOS 继续传递样本，直到后续节点声明官方频率才进行比较；EOS 不从仅表示上限的 `observation.max_rate_hz` 推断该频率。对于输出端口，可选 `frequency_hz` 是注册的官方频率，供安全和诊断使用，并非交付上限；处理节点即使改变了输入频率，也独立声明自己的输出频率。图节点输入可用 `{"sources": <来源对象或数组>, "desired_rate_hz": {"min": <Hz>, "max": <Hz>}}` 代替旧的直接来源对象或数组。期望范围的两个边界均可省略；提供时必须是有限正数，且 `min <= max`。最小值表示偏好，不能生成来源帧；IsOS 根据 `max` 推导连线交付上限。省略边界不增加限速。每个 `@v0.2` 类型的端口都声明传输与数据类别。运行时数据身份由精确的已注册 `data_type` ID 决定。JPEG 编解码和只读传输见 [Vision 接口][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]。
+每个输入或输出端口必填 `name`（图内名称字符串）、`data_type`（已注册 ID 字符串）和 `required`（布尔值）。可选 `description` 说明用途。`transport` 可为 `in_process`、`unix_socket`、`websocket` 或 `ros2`。`data_class` 可为 `image`、`observation`、`command`、`event`、`state` 或 `opaque`。基数为 `one` 或 `many`，默认为 `one`。所有 `@v0.2` 类型都声明端口的传输和数据类别。输入绑定参见[数据与连接][doc:sdk.node.data-and-connections]，JPEG 和只读传输参见[视觉接口][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]。
 
 <a id="node_contributions_cn--类型化数据身份"></a><a id="类型化数据身份"></a>
 
@@ -329,6 +329,7 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 [doc:sdk.eos.pools]: <pool-sdk_cn.md>
 [doc:sdk.eos:en]: <../../../../docs/specs/core/eos/node-sdk.md>
 [doc:sdk.isos]: <../isos/node-sdk_cn.md>
+[doc:sdk.node.data-and-connections]: <../../../api/node/data-and-connections_cn.md>
 [doc:sdk.node.namespaces]: <../../../api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>
 [doc:sdk.package]: <../../../api_cn.md#doc-api-packages>

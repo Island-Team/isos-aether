@@ -41,7 +41,7 @@ class Observations(Node[ObservationSettings]):
       data_class="observation",
       cardinality="one",
     )
-    setup.ingress("snapshot", "eos.interface.egress.status_snapshot@v0.2", "snapshot")
+    setup.ingress("snapshot", "eos.pool.status.status_snapshot@v0.2", "snapshot")
     setup.input(
       "image",
       image,
@@ -52,7 +52,7 @@ class Observations(Node[ObservationSettings]):
       data_class="image",
       cardinality="one",
     )
-    setup.ingress("image", "eos.interface.egress.image_snapshot@v0.2", "frame")
+    setup.ingress("image", "eos.pool.vision.image_snapshot@v0.2", "frame")
     self.snapshot = setup.output(
       "snapshot", snapshot, contract=SNAPSHOT_CONTRACT, data_class="observation"
     )

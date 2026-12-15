@@ -5,7 +5,6 @@ use std::{collections::BTreeMap, sync::LazyLock};
 pub enum Host {
   Demo,
   Dispatcher,
-  Bridge,
   Pool,
   Inference,
   DirectOnly,

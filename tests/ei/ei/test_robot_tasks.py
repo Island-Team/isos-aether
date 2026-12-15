@@ -66,8 +66,8 @@ def test_system2_demo_uses_admitted_forward_only_routes():
     "node": "ei/cognition/model/llama",
     "output": "result",
   }
-  assert nodes["ei/bridge/command/execute"]["inputs"]["result"] == {
-    "node": "ei/bridge/command/parse",
+  assert nodes["ei/mission/command/execute"]["inputs"]["result"] == {
+    "node": "ei/cognition/model/llama",
     "output": "decision",
   }
   layers = {}

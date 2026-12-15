@@ -27,7 +27,7 @@ pub fn is_parts_dispatcher(node: &Value) -> bool {
 pub(crate) fn is_multi_parts_dispatcher(node: &Value) -> bool {
   matches!(
     node["node_type"].as_str(),
-    Some("eos.dispatcher.parts.control_event@v0.2")
+    Some("eos.dispatcher.parts.control_event@v0.2" | "eos.dispatcher.parts.control_remote@v0.2")
   )
 }
 
@@ -654,6 +654,22 @@ fn eos_projection(
     projection["cores"][pieces[0]]["layers"][pieces[1]]["groups"][pieces[2]]["nodes"][pieces[3]] =
       node;
   }
+  let mut vision_sources = std::collections::BTreeMap::new();
+  for (path, node) in saved["nodes"].as_object().into_iter().flatten() {
+    if !path.starts_with("isos/ui/monitor/") || node["node_type"] != "isos.ui.monitor.camera@v0.2" {
+      continue;
+    }
+    if let [source] = source_bindings(&node["inputs"]["frame"]).as_slice()
+      && let (Some(path), Some(port)) = (source["node"].as_str(), source["output"].as_str())
+      && path.starts_with("eos/")
+      && let Some(local) = local_path(path, instance_id)
+    {
+      vision_sources.insert(local, port);
+    }
+  }
+  if !vision_sources.is_empty() {
+    projection["cores"]["eos"]["vision_sources"] = json!(vision_sources);
+  }
   Ok(projection)
 }
 
@@ -1056,6 +1072,22 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
       continue;
     };
     for (input_name, binding) in inputs {
+      let pointer = format!(
+        "/nodes/{}/inputs/{}",
+        pointer_segment(target_path),
+        pointer_segment(input_name)
+      );
+      if binding.get("desired_rate_hz").is_some()
+        || source_bindings(binding)
+          .iter()
+          .any(|source| source.get("frequency_hz").is_some())
+      {
+        return Err(problem(
+          pointer,
+          "port_rate_removed",
+          "Ports use measured runtime rates",
+        ));
+      }
       let mut sources = BTreeSet::new();
       for source_binding in source_bindings(binding) {
         let source_path = source_binding["node"].as_str().ok_or_else(|| {
@@ -1105,8 +1137,15 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             "input repeats the same source port",
           ));
         }
+        let camera_route = definition(source, catalog)
+          .zip(definition(target, catalog))
+          .is_some_and(|(source, target)| {
+            super::edge_admission::direct_camera_route(source, target, &output, &input)
+          });
         for field in ["data_type", "transport", "delivery_mode"] {
-          if output[field] != input[field] || output.get(field).is_none() {
+          if (!camera_route || field == "data_type")
+            && (output[field] != input[field] || output.get(field).is_none())
+          {
             return Err(problem(
               &pointer,
               "edge_contract_mismatch",
@@ -1114,8 +1153,9 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             ));
           }
         }
-        if output.get("contract") != input.get("contract")
-          || (output["delivery_mode"] != "declaration" && output.get("contract").is_none())
+        if !camera_route
+          && (output.get("contract") != input.get("contract")
+            || (output["delivery_mode"] != "declaration" && output.get("contract").is_none()))
         {
           return Err(problem(
             &pointer,
@@ -1148,24 +1188,24 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
           }
           if target_parts[0] == "eos"
             && target_parts[2] == "dispatcher"
-            && (source_parts[0] != "eos" || !matches!(source_parts[2], "interface" | "skill"))
+            && (source_parts[0] != "eos" || source_parts[2] != "skill")
           {
             return Err(problem(
               &pointer,
               "edge_dispatcher_source",
-              "Dispatcher commands require an EOS interface or skill source",
+              "Dispatcher command links require an EOS Skill source",
             ));
           }
         }
         let source_parts: Vec<_> = source_path.split('/').collect();
-        let pool_export = source["node_type"] == "eos.interface.egress.image_snapshot@v0.2"
+        let pool_export = source["node_type"] == "eos.pool.vision.image_snapshot@v0.2"
           || source_parts.first() == Some(&"eos")
             && source_parts.get(2) == Some(&"pool")
             && pool_export_definition(source, catalog).is_some_and(|entry| {
               entry["implementation"]["kind"] == "built_in"
                 || entry["implementation"]["version"] == "1"
             });
-        if source["node_type"] == "eos.interface.egress.status_snapshot@v0.2"
+        if source["node_type"] == "eos.pool.status.status_snapshot@v0.2"
           && target_path.starts_with("ei/")
         {
           // The registered aggregate type itself bounds the whole JSON snapshot to 32 KiB.
@@ -1183,7 +1223,10 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             ));
           }
         }
-        if pool_export && target_path.starts_with("ei/") {
+        if pool_export
+          && source["node_type"] != "eos.pool.status.status_snapshot@v0.2"
+          && target_path.starts_with("ei/")
+        {
           let resource = &source["resources"]["data"];
           if resource["selection"] == "history" {
             return Err(problem(
@@ -1197,7 +1240,7 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             saved["eos_instances"][source_parts[1]]["pools"][pool_id]["max_sample_bytes"].as_u64();
           if !sample_limit.is_some_and(|bytes| {
             bytes > 0
-              && (source["node_type"] == "eos.interface.egress.image_snapshot@v0.2"
+              && (source["node_type"] == "eos.pool.vision.image_snapshot@v0.2"
                 || bytes <= 32 * 1024)
           }) {
             return Err(problem(
@@ -1207,19 +1250,11 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             ));
           }
         }
-        if source["node_type"] == POOL_WRITER
-          && target["node_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
-        {
-          return Err(problem(
-            &pointer,
-            "edge_route_unavailable",
-            "Vision transfer requires a camera or typed pool export; direct writer observation is unavailable",
-          ));
-        }
         let writer_edge = source["node_type"] == POOL_WRITER || target["node_type"] == POOL_WRITER;
         // Static Dispatcher ports still require their declared owner route. Only
         // selected movement ports and the local request input derive routing.
-        let dispatcher_request = is_multi_parts_dispatcher(target) && input_name == "request";
+        let dispatcher_request = target["node_type"] == "eos.dispatcher.parts.control_event@v0.2"
+          && input_name == "request";
         let source_part = is_parts_dispatcher(source)
           && dispatcher_parts(source)
             .iter()
@@ -1231,11 +1266,30 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
         let dynamic = source_part || target_part || dispatcher_request || writer_edge;
         if dispatcher_request {
           let source_parts: Vec<_> = source_path.split('/').collect();
-          if source_parts[0] != "eos" || !matches!(source_parts[2], "interface" | "skill") {
+          if source_parts[0] != "eos" || source_parts[2] != "skill" {
             return Err(problem(
               &pointer,
               "edge_dispatcher_source",
               "Dispatcher requests require an EOS interface or skill source",
+            ));
+          }
+        }
+        if target["node_type"] == "eos.dispatcher.parts.control_remote@v0.2"
+          && input_name == "request"
+        {
+          let snapshots = source_bindings(&source["inputs"]["snapshot"]);
+          if snapshots.len() != 1
+            || snapshots[0]["node"].as_str().is_none_or(|snapshot| {
+              !snapshot
+                .split('/')
+                .take(2)
+                .eq(target_path.split('/').take(2))
+            })
+          {
+            return Err(problem(
+              &pointer,
+              "edge_dispatcher_observation_owner",
+              "direct Dispatcher request and the Execute snapshot must select the same EOS instance",
             ));
           }
         }
@@ -1257,19 +1311,17 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             super::edge_admission::generic_ei_publication(source, target, &output)
           });
         if generic_publication
-          && (source_binding
+          && source_binding
             .get("priority")
             .is_some_and(|priority| priority != 0)
-            || source_binding.get("frequency_hz").is_some()
-            || binding.pointer("/desired_rate_hz/max").is_some())
         {
           return Err(problem(
             &pointer,
             "edge_qos_unavailable",
-            "EI publication FIFO does not support priority or rate caps",
+            "EI publication FIFO does not support priority",
           ));
         }
-        if !dynamic && !route && !generic_publication {
+        if !dynamic && !route && !generic_publication && !camera_route {
           return Err(problem(
             &pointer,
             "edge_route_unavailable",
@@ -1327,8 +1379,16 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             ));
           }
         }
-        let transport = output["transport"].as_str().unwrap_or("");
-        let delivery_mode = output["delivery_mode"].as_str().unwrap_or("");
+        let transport = if camera_route {
+          "unix_socket"
+        } else {
+          output["transport"].as_str().unwrap_or("")
+        };
+        let delivery_mode = if camera_route {
+          input["delivery_mode"].as_str().unwrap_or("")
+        } else {
+          output["delivery_mode"].as_str().unwrap_or("")
+        };
         result.push(Edge {
           reference: EdgeReference {
             output: PortReference::new(
@@ -1362,7 +1422,6 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
           qos_eligible: false,
           routed: true,
           priority: 0,
-          frequency_hz: None,
           data_type: output["data_type"].as_str().unwrap_or("").into(),
           transport: transport.into(),
           delivery_mode: delivery_mode.into(),
@@ -1417,7 +1476,7 @@ mod tests {
       admit_multi_edges(&capped, &fixture["catalog"])
         .unwrap_err()
         .code,
-      "edge_qos_unavailable"
+      "port_rate_removed"
     );
     let mut changed = fixture["catalog"].clone();
     changed["types"][2]["capabilities"] = json!([]);
@@ -1490,18 +1549,18 @@ mod tests {
     let port = json!({"name":"frame","data_type":"image_frame@v0.2","data_class":"image","transport":"in_process","delivery_mode":"event","contract":{"owner":"isos","id":"image_frame@v0.2","version":"1.0"}});
     let mut catalog = json!({"types":[{"id":"eos.hardware.camera.fixture@v0.2","outputs":[port]},{"id":POOL_WRITER}],"data_types":[{"id":"image_frame@v0.2"}]});
     let mut with_vision = saved.clone();
-    with_vision["nodes"]["eos/left/interface/egress/vision"] = json!({"node_type":"eos.interface.egress.standard_vision_flow@v0.2","inputs":{"frame":{"node":writer,"output":"data"}}});
+    with_vision["nodes"]["isos/ui/monitor/vision"] = json!({"node_type":"isos.ui.monitor.camera@v0.2","inputs":{"frame":{"node":writer,"output":"data"}}});
     let mut vision_catalog = catalog.clone();
     let vision_input = vision_catalog["types"][0]["outputs"][0].clone();
     vision_catalog["types"]
       .as_array_mut()
       .unwrap()
-      .push(json!({"id":"eos.interface.egress.standard_vision_flow@v0.2","inputs":[vision_input]}));
+      .push(json!({"id":"isos.ui.monitor.camera@v0.2","inputs":[vision_input]}));
     assert_eq!(
       admit_multi_edges(&with_vision, &vision_catalog)
         .unwrap_err()
         .code,
-      "edge_route_unavailable"
+      "invalid_pool_ingest"
     );
     let edges = admit_multi_edges(&saved, &catalog).unwrap();
     assert_eq!(edges.len(), 1);
@@ -1573,23 +1632,22 @@ mod tests {
       .unwrap()
       .remove("eos/left/pool/vision/export")
       .unwrap();
-    binary["nodes"]["eos/left/interface/egress/agent"] = export;
+    binary["nodes"]["eos/left/pool/vision/agent"] = export;
     binary["nodes"]["ei/cognition/test/reader"]["inputs"]["frame"]["node"] =
-      json!("eos/left/interface/egress/agent");
-    binary["nodes"]["eos/left/interface/egress/agent"]["node_type"] =
-      json!("eos.interface.egress.image_snapshot@v0.2");
-    binary["nodes"]["eos/left/interface/egress/agent"]["resources"]["data"]["selection"] =
+      json!("eos/left/pool/vision/agent");
+    binary["nodes"]["eos/left/pool/vision/agent"]["node_type"] =
+      json!("eos.pool.vision.image_snapshot@v0.2");
+    binary["nodes"]["eos/left/pool/vision/agent"]["resources"]["data"]["selection"] =
       json!("latest");
     binary["nodes"]["ei/cognition/test/reader"]["inputs"]["frame"]["output"] = json!("frame");
     binary["eos_instances"]["left"]["pools"]["frames"]["max_sample_bytes"] = json!(4194304);
     let mut media_catalog = catalog.clone();
-    media_catalog["types"][0]["id"] = json!("eos.interface.egress.image_snapshot@v0.2");
+    media_catalog["types"][0]["id"] = json!("eos.pool.vision.image_snapshot@v0.2");
     media_catalog["types"][0]["outputs"][0]["name"] = json!("frame");
-    media_catalog["port_routes"][0]["source_type"] =
-      json!("eos.interface.egress.image_snapshot@v0.2");
+    media_catalog["port_routes"][0]["source_type"] = json!("eos.pool.vision.image_snapshot@v0.2");
     media_catalog["port_routes"][0]["output"] = json!("frame");
     admit_multi_edges(&binary, &media_catalog).unwrap();
-    binary["nodes"]["eos/left/interface/egress/agent"]["resources"]["data"]["selection"] =
+    binary["nodes"]["eos/left/pool/vision/agent"]["resources"]["data"]["selection"] =
       json!("history");
     assert_eq!(
       admit_multi_edges(&binary, &media_catalog).unwrap_err().code,
@@ -1800,16 +1858,16 @@ mod tests {
   fn dispatcher_request_and_receipt_keep_static_contracts_without_reverse_link() {
     let mut saved = graph();
     let dispatcher = "eos/left/dispatcher/parts/control";
-    let ingress = "eos/left/interface/test/command";
+    let ingress = "eos/left/skill/test/command";
     saved["nodes"]
       .as_object_mut()
       .unwrap()
       .remove("eos/left/skill/demo/joint_position");
-    saved["nodes"][ingress] = json!({"node_type":"eos.interface.test.command@v0.2"});
+    saved["nodes"][ingress] = json!({"node_type":"eos.skill.test.command@v0.2"});
     saved["nodes"][dispatcher]["inputs"] = json!({"request":{"node":ingress,"output":"command"}});
     let request = json!({"name":"request","data_type":"robot_command@v0.2","data_class":"event","transport":"in_process","delivery_mode":"event","contract":{"owner":"eos","id":"robot_command@v0.2","version":"0.2"}});
     let receipt = json!({"name":"receipt","data_type":"command_receipt@v0.2","data_class":"event","transport":"unix_socket","delivery_mode":"event","contract":{"owner":"eos","id":"command_receipt@v0.2","version":"0.2"}});
-    let mut catalog = command_catalog("interface");
+    let mut catalog = command_catalog("skill");
     let mut command = request.clone();
     command["name"] = json!("command");
     catalog["types"][1]["outputs"] = json!([command]);
@@ -1860,7 +1918,75 @@ mod tests {
   }
 
   #[test]
-  fn dispatcher_command_sources_follow_interface_or_skill_chain() {
+  fn direct_dispatcher_edge_requires_the_declared_route_and_snapshot_owner() {
+    let mut saved = graph();
+    let dispatcher = "eos/left/dispatcher/parts/control";
+    let snapshot = "eos/left/pool/status/status";
+    let execute = "ei/mission/command/execute";
+    let direct_type = "eos.dispatcher.parts.control_remote@v0.2";
+    let execute_type = "ei.mission.command.execute@v0.2";
+    let mut catalog = command_catalog("skill");
+    let eos = crate::runtime::process::catalog::catalog_base().unwrap();
+    let selected = |entries: &Value, key: &str, id: &str| {
+      entries
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry[key] == id)
+        .unwrap()
+        .clone()
+    };
+    let direct = selected(&eos["types"], "id", direct_type);
+    let route = selected(&eos["port_routes"], "target_type", direct_type);
+    let status_type = "eos.pool.status.status_snapshot@v0.2";
+    let status = selected(&eos["types"], "id", status_type);
+    let snapshot_route = selected(&eos["port_routes"], "target_type", execute_type);
+    let mut command = direct["inputs"][0].clone();
+    command["name"] = json!("command");
+    let executable = json!({"id":execute_type,"inputs":[status["outputs"][0]],"outputs":[command]});
+    catalog["types"]
+      .as_array_mut()
+      .unwrap()
+      .extend([direct, status, executable]);
+    catalog["port_routes"] = json!([route, snapshot_route]);
+    saved["nodes"]
+      .as_object_mut()
+      .unwrap()
+      .remove("eos/left/skill/demo/joint_position");
+    saved["nodes"][snapshot] = json!({
+      "node_type": status_type,
+      "resources": {"arm": {"pool": "arm_state", "access": "copy"}}
+    });
+    saved["nodes"][execute] =
+      json!({"node_type":execute_type,"inputs":{"snapshot":{"node":snapshot,"output":"snapshot"}}});
+    saved["nodes"][dispatcher]["node_type"] = json!(direct_type);
+    saved["nodes"][dispatcher]["inputs"] = json!({"request":{"node":execute,"output":"command"}});
+    let edges = admit_multi_edges(&saved, &catalog).unwrap();
+    assert!(
+      edges
+        .iter()
+        .any(|edge| edge.source == execute && edge.target == dispatcher)
+    );
+    let mut missing_route = catalog.clone();
+    missing_route["port_routes"]
+      .as_array_mut()
+      .unwrap()
+      .remove(0);
+    assert_eq!(
+      admit_multi_edges(&saved, &missing_route).unwrap_err().code,
+      "edge_route_unavailable"
+    );
+    let other_snapshot = "eos/right/pool/status/status";
+    saved["nodes"][other_snapshot] = saved["nodes"][snapshot].clone();
+    saved["nodes"][execute]["inputs"]["snapshot"]["node"] = json!(other_snapshot);
+    assert_eq!(
+      admit_multi_edges(&saved, &catalog).unwrap_err().code,
+      "edge_dispatcher_observation_owner"
+    );
+  }
+
+  #[test]
+  fn dispatcher_command_sources_require_the_skill_chain() {
     for layer in ["interface", "skill", "perception", "hardware"] {
       let mut saved = graph();
       let path = format!("eos/left/{layer}/test/command");
@@ -1872,7 +1998,7 @@ mod tests {
       saved["nodes"]["eos/left/dispatcher/parts/control"]["inputs"]["arm"] =
         json!({"node":path,"output":"command"});
       let result = admit_multi_edges(&saved, &command_catalog(layer));
-      if matches!(layer, "interface" | "skill") {
+      if layer == "skill" {
         assert_eq!(result.unwrap().len(), 2);
       } else {
         assert_eq!(result.unwrap_err().code, "edge_dispatcher_source");
@@ -1973,19 +2099,19 @@ mod tests {
   #[test]
   fn demo_owner_projection_preserves_selected_bridge_sources() {
     let mut saved = graph();
-    let source = "ei/bridge/output/forwarder";
-    let ingress = "eos/left/interface/ingress/trigger";
-    saved["nodes"][source] = json!({"node_type":"ei.bridge.output.forwarder@v0.2"});
+    let source = "ei/mission/input/trigger";
+    let ingress = "eos/left/skill/demo/trigger";
+    saved["nodes"][source] = json!({"node_type":"ei.mission.input.trigger@v0.2"});
     saved["nodes"][ingress] = json!({
-      "node_type":"eos.interface.ingress.trigger@v0.2",
+      "node_type":"eos.skill.demo.joint_position@v0.2",
       "inputs":{"activation":{"node":source,"output":"activation"}}
     });
     let original = saved.clone();
     let projected = eos_owner_projection(&saved, "left").unwrap();
-    let input = "/cores/eos/layers/interface/groups/ingress/nodes/trigger/inputs/activation/node";
+    let input = "/cores/eos/layers/skill/groups/demo/nodes/trigger/inputs/activation/node";
     assert_eq!(
       projected.pointer(input).unwrap(),
-      "ei/bridge/output/forwarder"
+      "ei/mission/input/trigger"
     );
     assert_eq!(
       eos_graph_projection(&saved, "left")
@@ -2000,8 +2126,8 @@ mod tests {
       eos_graph_projection(&saved, "left").unwrap()["cores"]["eos"]["layers"]["hardware"]
     );
     for wrong in [
-      "ei.bridge.output.context@v0.2",
-      "ei.bridge.output.custom@v0.2",
+      "ei.mission.input.context@v0.2",
+      "ei.mission.input.custom@v0.2",
     ] {
       saved["nodes"][source]["node_type"] = json!(wrong);
       assert_eq!(
@@ -2012,7 +2138,7 @@ mod tests {
         source
       );
     }
-    saved["nodes"][source]["node_type"] = json!("ei.bridge.output.forwarder@v0.2");
+    saved["nodes"][source]["node_type"] = json!("ei.mission.input.trigger@v0.2");
     saved["nodes"][ingress]["inputs"]["activation"]["output"] = json!("snapshot");
     assert_eq!(
       eos_owner_projection(&saved, "left")
@@ -2022,7 +2148,7 @@ mod tests {
       source
     );
     saved["nodes"][ingress]["inputs"]["activation"]["output"] = json!("activation");
-    saved["nodes"][ingress]["node_type"] = json!("eos.interface.ingress.custom@v0.2");
+    saved["nodes"][ingress]["node_type"] = json!("eos.skill.demo.custom@v0.2");
     assert_eq!(
       eos_owner_projection(&saved, "left")
         .unwrap()

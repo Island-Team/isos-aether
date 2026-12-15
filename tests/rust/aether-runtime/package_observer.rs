@@ -106,6 +106,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
   process_type["group"] = json!("mock");
   process_type["lifecycle"] = json!("process");
   process_type["capabilities"] = json!(["process"]);
+  process_type["bridge"] = serde_json::Value::Null;
   process_type["inputs"] = json!([]);
   process_type["outputs"] = json!([]);
   process_type["settings"] = json!([]);
@@ -201,13 +202,11 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
   let revision = "a".repeat(64);
   let process_node = json!({"id":"sim","node_type":"eos.process.mock.service@v0.2","package":package,"label":"Mock service","description":"Mock child","capabilities":["process"],"observation":null,"movement":null});
   let camera_node = json!({"id":"front","node_type":"eos.hardware.camera.device@v0.2","package":package,"label":"Camera","description":"Mock camera","frame_id":"camera","capabilities":["rgb8"],"adapter":{"type":"mock-v1","package":package,"settings":{"socket_path":"${socket}","device_id":"cam-0"}},"health_timing":{"poll_interval_ms":100,"stale_after_ms":500},"observation":{"max_rate_hz":30,"max_payload_bytes":12000000},"movement":null});
-  let transfer_node = json!({"id":"front","node_type":"eos.interface.egress.standard_vision_flow@v0.2","label":"Front vision","description":"Camera transfer",
-    "inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}});
-  let mut graph = json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{"layers":{
-    "process":{"groups":{"mock":{"nodes":{"sim":process_node}}}},
-    "hardware":{"groups":{"camera":{"nodes":{"front":camera_node}}}},
-    "interface":{"groups":{"egress":{"nodes":{"front":transfer_node}}}}
-  }}}});
+  let mut graph = json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{
+    "vision_sources":{"eos/hardware/camera/front":"frame"},
+    "layers":{"process":{"groups":{"mock":{"nodes":{"sim":process_node}}}},
+    "hardware":{"groups":{"camera":{"nodes":{"front":camera_node}}}}}
+  }}});
   let packages = json!([{"id":"vendor/mock","version":"0.2.0","path":store,"payload_root":root}]);
   let registry = NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
   eos_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
@@ -265,7 +264,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     &owner_socket,
     "vision_frame",
     json!({"schema_version":1,"core":"eos","op":"vision_frame","run_id":"run_1",
-      "revision":revision,"transfer_path":"eos/interface/egress/front",
+      "revision":revision,"transfer_path":"eos/hardware/camera/front",
       "source_path":"eos/hardware/camera/front"}),
   );
   assert_eq!(transferred["ok"], true, "{transferred}");
@@ -274,12 +273,12 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     &owner_socket,
     "latest_output",
     json!({"schema_version":1,"core":"eos","op":"latest_output","run_id":"run_1",
-      "revision":revision,"transfer_path":"eos/interface/egress/front",
-      "source_path":"eos/hardware/camera/front","node":"eos/interface/egress/front",
+      "revision":revision,"transfer_path":"eos/hardware/camera/front",
+      "source_path":"eos/hardware/camera/front","node":"eos/hardware/camera/front",
       "port":"frame","after_sequence":0,"wait_ms":0}),
   );
   assert_eq!(pooled["ok"], true, "{pooled}");
-  assert_eq!(pooled["sample"]["node"], "eos/interface/egress/front");
+  assert_eq!(pooled["sample"]["node"], "eos/hardware/camera/front");
   assert_eq!(
     pooled["sample"]["output"]["payload"]["sample"]["frame_id"],
     "camera"
@@ -289,7 +288,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     &owner_socket,
     "vision_frame",
     json!({"schema_version":1,"core":"eos","op":"vision_frame","run_id":"run_1",
-      "revision":revision,"transfer_path":"eos/interface/egress/front",
+      "revision":revision,"transfer_path":"eos/hardware/camera/front",
       "source_path":"eos/hardware/camera/other"}),
   );
   assert_eq!(wrong_source["error"], "vision_route_unavailable");
@@ -313,9 +312,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     native_graph["cores"]["eos"]["layers"]["process"].clone();
   mixed["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"] =
     native_graph["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"].clone();
-  mixed["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["front"] = native_graph
-    ["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["front"]
-    .clone();
+  mixed["cores"]["eos"]["vision_sources"] = native_graph["cores"]["eos"]["vision_sources"].clone();
   mixed["cores"]["eos"]["layers"]["skill"]["groups"]["package"] = json!({"nodes":{
     "frame_pass":{"id":"frame_pass","node_type":"eos.skill.package.frame_pass@v0.2",
       "package":second_package,"label":"Frame pass","description":"Second package node",
@@ -590,10 +587,7 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
       .is_none()
   );
   let mut vision_graph = graph.clone();
-  vision_graph["cores"]["eos"]["layers"]["interface"] = json!({"groups":{"egress":{"nodes":{"front":{
-    "id":"front","node_type":"eos.interface.egress.standard_vision_flow@v0.2","label":"Front vision",
-    "description":"Camera transfer","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}
-  }}}}});
+  vision_graph["cores"]["eos"]["vision_sources"] = json!({"eos/hardware/camera/front":"frame"});
   eos_profile::Profile::from_json_with_registry(&vision_graph.to_string(), &registry).unwrap();
   let missing_frequency = exchange(
     &owner_socket,
@@ -613,7 +607,7 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
   assert!(missing_frequency["diagnostic"]
     .as_str()
     .unwrap()
-    .contains("eos/interface/egress/front"));
+    .contains("eos/hardware/camera/front"));
   vision_graph["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"]
     ["adapter"]["settings"]["frequency_hz"] = json!(20.0);
   let valid_frequency = exchange(

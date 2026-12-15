@@ -1,9 +1,7 @@
 import Scan from 'lucide-react/icons/scan';
 import Layers from 'lucide-react/icons/layers';
 import Upload from 'lucide-react/icons/upload';
-import Check from 'lucide-react/icons/check';
 import RefreshCw from 'lucide-react/icons/refresh-cw';
-import Save from 'lucide-react/icons/save';
 import FolderPlus from 'lucide-react/icons/folder-plus';
 import FilePlus from 'lucide-react/icons/file-plus';
 import Info from 'lucide-react/icons/info';
@@ -22,36 +20,31 @@ import ReactFlow, {
   type Edge,
   type Node,
   type NodeChange,
-  type OnConnectStartParams,
   type ReactFlowInstance,
 } from 'reactflow';
 import {
   GRAPH_VERSION,
   catalogTypeKey,
-  combineNodeTypeCatalogs,
-  catalogSnapshotMatches,
-  getGraphCatalogSnapshot,
+  graphSnapshotMatches,
+  getGraphLibrarySnapshot,
   getNodeTypes,
+  getNodeProfile,
+  applyNodeGraph,
   getGraphPool,
   getGraphPoolEntry,
-  putGraphPoolEntry,
   getGraphLayout,
   putGraphLayout,
-  getNodeOptions,
-  graphCatalogReadOnlyReason,
+  graphLibraryNotice,
   graphPackageSlots,
+  profilesForGraph,
   nodeGraphHasEditableShape,
   nodeGraphReadOnlyReason,
-  validateConnection,
-  validateNodeGraph,
   type DataTypeDefinition,
   type GraphPoolEntry,
   type NodeGraph,
   type NodeGraphDiagnostic,
-  type NodeGraphValidation,
   type NodeTypeCatalog,
   type NodeTypeDefinition,
-  type ValidatedEdge,
   type WebUiGraphLayoutDocument,
 } from '@/services/isos/node-graph';
 import {
@@ -82,8 +75,9 @@ import {
   eosNodeInstance,
   addableTypes,
   nodeIdPattern,
-  admittedConnection,
   connectNodes,
+  DraftConnectionMismatch,
+  draftConnectionIssue,
   connectionPorts,
   disconnectInput,
   graphNodes,
@@ -91,18 +85,28 @@ import {
   nextNodeId,
   nodePath,
   packageGraphDraft,
-  portInput,
   removeNode,
   renameNode,
   updateNode,
 } from './node-graph-edits';
+import { type PoolReadPort } from './GraphPorts';
+import { projectionDirection } from './node-extensions';
 import { GraphPoolExplorer } from './GraphPoolExplorer';
-import { CanvasGrid, GraphVia, planeLabel, projectGraphPlane } from './GraphPlanes';
+import {
+  CanvasGrid,
+  nodePlane,
+  planeLabel,
+  projectGraphPlane,
+  type PassageData,
+} from './GraphPlanes';
+import { portRateEdgeTypes } from './PortRateEdge';
+import { portRateKey, usePortRates } from './port-rates';
 import { interfaceVisual, dataTypeColor, portGroups } from './node-visuals';
 import {
   applyNodeDimensions,
   applyNodeSelection,
   GRAPH_GRID,
+  isPassageId,
   planeIds,
   type GraphPlane,
   type NodePlanes,
@@ -114,7 +118,7 @@ import {
   type NodePositions,
   type NodeSizes,
 } from './graph-canvas-state';
-import { edgeInputDiagnostics, updateEdgeQos, validatedSource } from './edge-editing';
+import { edgeInputDiagnostics, updateEdgeQos } from './edge-editing';
 import {
   requestRunStop,
   deploymentStopEpoch,
@@ -125,32 +129,14 @@ import {
 } from '../deployment/deployment-control';
 import { browserLog } from '@/services/isos/logs';
 import { publishUiMessage } from '@/services/isos/ui-messages';
-import {
-  draftValidationStamp,
-  graphApplyDiagnostics,
-  applyGraphPlan,
-  validationDisplayIsCurrent,
-  validationResponseIsCurrent,
-  type DraftValidationStamp,
-} from './graph-validation';
+import { diagnosticTargetsNode, graphApplyDiagnostics } from './graph-validation';
 import { CatalogBrowser, packageAccent, packagePin } from '../packages/CatalogBrowser';
 import { PackageLibrary } from '../packages/PackageLibrary';
 import { PackageConfigPanel } from '../packages/PackageConfigPanel';
 import { NoticeItems, type WorkbenchNotice } from '../monitor/UiMessages';
 import { ArmMonitorView, useArmMonitor } from '../monitor/ArmMonitor';
 import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/monitor';
-import {
-  catalogErrorIsStable,
-  catalogReloadGraph,
-  catalogReloadIsCurrent,
-  catalogSelectionBlocks,
-  displayNodeOptions,
-  draftAdapterOptions,
-  optionResponseIsCurrent,
-  unavailableSelections,
-  type OptionSnapshot,
-} from './CatalogSelector';
-import { nodeExtensionError } from './node-extensions';
+import { catalogReloadGraph, catalogReloadIsCurrent, draftAdapterOptions } from './CatalogSelector';
 import { CollapsibleFieldset } from '@/components/ui/CollapsibleFieldset';
 import { IsosApiError } from '@/services/isos/transport';
 import './node-graph-manager.scss';
@@ -168,6 +154,8 @@ interface Props {
   lang: Language;
   visible?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
+  launchRef?: React.MutableRefObject<((operation?: 'run' | 'restart') => Promise<void>) | null>;
+  onLaunchAvailability?: (available: boolean) => void;
   onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void;
   onMonitorDiagnostics?: (items: NodeGraphDiagnostic[]) => void;
   onNoticesChange?: (notices: WorkbenchNotice[]) => void;
@@ -183,7 +171,6 @@ const COPY = {
     connect: 'Connect to local IsOS',
     add: 'Add node',
     refresh: 'Refresh',
-    validate: 'Check graph',
     apply: 'Apply graph',
     saved: 'Graph file applied and core configuration generated. Restart to use this revision.',
     valid: 'Graph is valid.',
@@ -217,7 +204,7 @@ const COPY = {
     undo: 'Undo',
     redo: 'Redo',
     disconnect: 'Disconnect line',
-    hint: 'Drag with the left button to select nodes. Drag with the middle button to pan while Graph has keyboard focus. Delete removes selected nodes.',
+    hint: 'Hold Shift and drag on empty canvas to select nodes. Drag with the middle button to pan while Graph has keyboard focus. Delete removes selected nodes.',
     savedRevision: 'Saved',
     activeRevision: 'Active',
   },
@@ -226,7 +213,6 @@ const COPY = {
     connect: '连接本机 IsOS',
     add: '添加节点',
     refresh: '刷新',
-    validate: '检查节点图',
     apply: '应用节点图',
     saved: '图库文件已应用，核心配置已生成。重启后使用此修订。',
     valid: '节点图有效。',
@@ -260,7 +246,7 @@ const COPY = {
     undo: '撤销',
     redo: '重做',
     disconnect: '断开连线',
-    hint: '左键拖动框选节点。图层拥有键盘焦点时，中键拖动可平移。Delete 删除选中节点。',
+    hint: '按住 Shift 在画布空白处拖动可框选节点。图层拥有键盘焦点时，中键拖动可平移。Delete 删除选中节点。',
     savedRevision: '已保存',
     activeRevision: '运行中',
   },
@@ -287,7 +273,9 @@ function HistoryArrow({ redo = false }: { redo?: boolean }): React.ReactElement 
   );
 }
 
-const nodeTypes = { profile: FlowNode, via: GraphVia };
+const POOL_WIRE_DISPLAY_PRIORITY = -10;
+
+const nodeTypes = { profile: FlowNode };
 export function NodeGraphManager({
   monitor,
   settings,
@@ -296,6 +284,8 @@ export function NodeGraphManager({
   lang,
   visible = true,
   onDirtyChange,
+  launchRef,
+  onLaunchAvailability,
   onMonitorGraphChange,
   onMonitorDiagnostics,
   onNoticesChange,
@@ -305,7 +295,11 @@ export function NodeGraphManager({
   onStopOutcome,
 }: Props): React.ReactElement {
   const copy = COPY[lang];
-  const [connectionStart, setConnectionStart] = useState<OnConnectStartParams | null>(null);
+  const [connectionStart, setConnectionStart] = useState<{
+    nodeId: string;
+    portId: string;
+    direction: 'input' | 'output';
+  } | null>(null);
   const [graph, setGraph] = useState<NodeGraph | null>(null);
   const [checkpoint, setCheckpoint] = useState({
     saved: '',
@@ -368,15 +362,11 @@ export function NodeGraphManager({
   const [redoStack, setRedoStack] = useState<NodeGraph[]>([]);
   const [diagnostics, setDiagnostics] = useState<NodeGraphDiagnostic[]>([]);
   const [warnings, setWarnings] = useState<NodeGraphDiagnostic[]>([]);
-  const [validationStamp, setValidationStamp] = useState<
-    (DraftValidationStamp & { passed: boolean; catalogGeneration: number }) | null
-  >(null);
-  const [validatedEdges, setValidatedEdges] = useState<ValidatedEdge[]>([]);
+  const [validationCurrent, setValidationCurrent] = useState(false);
   const clearValidation = useCallback(() => {
     setDiagnostics([]);
     setWarnings([]);
-    setValidationStamp(null);
-    setValidatedEdges([]);
+    setValidationCurrent(false);
   }, []);
   const [edgeInputInvalid, setEdgeInputInvalid] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
@@ -391,18 +381,9 @@ export function NodeGraphManager({
       setDiagnostics(diagnostics);
       setDiagnosticsOpen(true);
     }
-    const recorded =
-      error instanceof IsosApiError &&
-      error.code === 'generated_missing_input' &&
-      !!error.correlationId &&
-      error.correlationId !== 'correlation_unavailable';
+    const recorded = error instanceof IsosApiError && !!error.correlationId;
     publishUiMessage(error instanceof Error ? error.message : String(error), 'error', !recorded);
   };
-  const [optionSnapshot, setOptionSnapshot] = useState<OptionSnapshot | null>(null);
-  const [optionErrorDraft, setOptionErrorDraft] = useState('');
-  const [optionErrorReason, setOptionErrorReason] = useState('');
-  const optionRequest = useRef(0);
-  const optionPendingRequest = useRef<number | null>(null);
   const catalogReloadRequest = useRef(0);
   const readinessRequest = useRef(0);
   const readinessRevision = useRef<string | null>(null);
@@ -415,9 +396,8 @@ export function NodeGraphManager({
   graphForCatalog.current = graph;
   checkpointForCatalog.current = checkpoint;
   noticeForCatalog.current = graphNotice;
-  const [packageGeneration, setPackageGeneration] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [runPending, setRunPending] = useState<'preparing' | 'requesting' | null>(null);
+  const [runPending, setRunPending] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [readiness, setReadiness] = useState<CoreReadiness | null>(null);
   const [readinessCheck, setReadinessCheck] = useState<ReadinessCheck>('checking');
@@ -475,7 +455,6 @@ export function NodeGraphManager({
     lastDeploymentFailure.current = key;
   }, [processStatus?.run_id, processStatus?.state, processStatus?.last_error]);
   const [graphLoadError, setGraphLoadError] = useState('');
-  const [newEmptyDraft, setNewEmptyDraft] = useState(false);
   const [poolEntries, setPoolEntries] = useState<GraphPoolEntry[]>([]);
   const [fallbackNotice, setFallbackNotice] = useState('');
   const poolFileExists = poolEntries.some((entry) => entry.name === poolName);
@@ -488,7 +467,6 @@ export function NodeGraphManager({
   const [customPlanes, setCustomPlanes] = useState<GraphPlane[]>([]);
   const editGeneration = useRef(0);
   const layoutGeneration = useRef(0);
-  const activeGesture = useRef(false);
   const [positions, setPositions] = useState<NodePositions>({});
   const [nodeSizes, setNodeSizes] = useState<NodeSizes>({});
   const [mirrors, setMirrors] = useState<NodeMirrors>({});
@@ -523,73 +501,8 @@ export function NodeGraphManager({
   );
   const currentGraphFormat = graph?.version === GRAPH_VERSION;
   const readOnly = !currentGraphFormat;
-  const layoutOnlySave = Boolean(poolName && !dirty && layoutDirty && currentGraphFormat);
-  const isCheckCurrent = () =>
-    validationStamp?.catalogGeneration === catalogReloadRequest.current &&
-    validationDisplayIsCurrent(validationStamp, draftKey, editGeneration.current);
-  const currentDraft = useRef(draftKey);
-  currentDraft.current = draftKey;
-  const nodeOptions = optionSnapshot?.draft === draftKey ? optionSnapshot.options : null;
-  const unavailableOptionGroups = unavailableSelections(nodeOptions);
-  const optionsNeedRetry =
-    !!draftKey && (optionErrorDraft === draftKey || unavailableOptionGroups.length > 0);
-  const previewOptions =
+  const displayOptions =
     graph && adapterCatalog ? draftAdapterOptions(graph, adapterCatalog) : null;
-  const displayOptions = displayNodeOptions(
-    nodeOptions,
-    optionSnapshot?.options || null,
-    previewOptions,
-  );
-  const optionRefreshing = !!graph && !nodeOptions && optionErrorDraft !== draftKey;
-  useEffect(() => {
-    const requestId = ++optionRequest.current;
-    if (!graph || readOnly || !visible) return;
-    optionPendingRequest.current = requestId;
-    const draft = draftKey;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 35000);
-    const timer = window.setTimeout(() => {
-      void getNodeOptions(graph, controller.signal)
-        .then((options) => {
-          if (
-            optionResponseIsCurrent(requestId, optionRequest.current, draft, currentDraft.current)
-          ) {
-            setOptionSnapshot({ draft, options });
-            setOptionErrorDraft('');
-            setOptionErrorReason('');
-          }
-        })
-        .catch((error: unknown) => {
-          if (
-            !optionResponseIsCurrent(requestId, optionRequest.current, draft, currentDraft.current)
-          )
-            return;
-          if (adapterCatalog)
-            setOptionSnapshot({ draft, options: draftAdapterOptions(graph, adapterCatalog) });
-          setOptionErrorDraft(draft);
-          setOptionErrorReason(error instanceof Error ? error.message : String(error));
-        })
-        .finally(() => {
-          window.clearTimeout(timeout);
-          if (optionPendingRequest.current === requestId) optionPendingRequest.current = null;
-        });
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      window.clearTimeout(timeout);
-      controller.abort();
-      if (optionPendingRequest.current === requestId) optionPendingRequest.current = null;
-      optionRequest.current += 1;
-    };
-  }, [graph, draftKey, readOnly, packageGeneration, adapterCatalog, visible]);
-  useEffect(() => {
-    if (!visible || !optionsNeedRetry) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && optionPendingRequest.current === null)
-        setPackageGeneration((value) => value + 1);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [visible, optionsNeedRetry, draftKey]);
   useEffect(() => {
     onDirtyChange?.(dirty || layoutDirty);
   }, [dirty, layoutDirty, onDirtyChange]);
@@ -600,47 +513,16 @@ export function NodeGraphManager({
     visible && entries.some((entry) => entry.node.node_type === 'eos.hardware.status.pool@v0.2'),
     DEFAULT_MONITOR_REFRESH_HZ,
   );
-  const selectorBlocked =
-    currentGraphFormat &&
-    catalogSelectionBlocks(entries, optionErrorDraft === draftKey ? null : nodeOptions);
-  const stableCatalogError = catalogErrorIsStable(
-    selectorBlocked && optionsNeedRetry,
-    draftKey,
-    optionSnapshot,
-    optionErrorDraft,
-  );
-  const extensionNotice = entries
-    .map((entry) =>
-      entry.definition ? nodeExtensionError(entry.definition, entry.node.settings) : undefined,
-    )
-    .find(Boolean);
-  const unavailableOption = unavailableOptionGroups[0];
-  const unavailableReason = unavailableOption?.options.find(
-    (option) => option.value === unavailableOption.selected,
-  )?.reason;
-  const optionRepairReason =
-    optionErrorDraft === draftKey
-      ? optionErrorReason
-      : unavailableOption
-        ? `${unavailableOption.node_path} · ${unavailableOption.setting} = ${unavailableOption.selected}: ${unavailableReason || (lang === 'cn' ? '所选值不可用。' : 'Selected value is unavailable.')}`
-        : '';
-  const catalogNotice = stableCatalogError
-    ? `${lang === 'cn' ? '当前草稿的目录选项不可用。可继续编辑和保存。正在自动重试。' : 'Catalog options for this draft are unavailable. You can still edit and save the draft. Retrying automatically.'}${optionRepairReason ? ` ${optionRepairReason}` : ''}`
-    : null;
   const startupNotice =
     processStatus?.state === 'stopping'
       ? lang === 'cn'
         ? '正在停止启动…'
         : 'Stopping startup…'
-      : processStatus?.state === 'starting' || runPending === 'requesting'
+      : processStatus?.state === 'starting' || runPending
         ? lang === 'cn'
           ? '正在启动部署'
           : 'Starting deployment'
-        : runPending === 'preparing'
-          ? lang === 'cn'
-            ? '正在准备要启动的图'
-            : 'Preparing the graph for launch'
-          : null;
+        : null;
 
   const notices = useMemo(() => {
     const items: (WorkbenchNotice | null)[] = [
@@ -651,8 +533,6 @@ export function NodeGraphManager({
             logsLabel: lang === 'cn' ? '查看日志' : 'View Logs',
           }
         : null,
-      extensionNotice ? { text: extensionNotice, level: 'warn' } : null,
-      catalogNotice ? { text: catalogNotice, level: 'warn' } : null,
       fallbackNotice ? { text: fallbackNotice, level: 'warn' } : null,
       ...(graphNotice?.split('\n').map((notice) => ({
         text: `${lang === 'cn' ? '节点图提示：' : 'Graph notice: '}${notice}`,
@@ -690,8 +570,6 @@ export function NodeGraphManager({
     return items.filter((notice) => notice !== null);
   }, [
     startupNotice,
-    extensionNotice,
-    catalogNotice,
     fallbackNotice,
     graphNotice,
     viewLost,
@@ -709,12 +587,6 @@ export function NodeGraphManager({
     }
   }, [graphNotice, revision]);
   useEffect(() => {
-    for (const diagnostic of diagnostics)
-      browserLog('error', `${diagnostic.path}: ${diagnostic.message}`, 'graph_validation_error');
-    for (const warning of warnings)
-      browserLog('warn', `${warning.path}: ${warning.message}`, 'graph_validation_warning');
-  }, [diagnostics, warnings]);
-  useEffect(() => {
     if (graph)
       browserLog(
         'debug',
@@ -728,10 +600,6 @@ export function NodeGraphManager({
     let attempts = 0;
     const fitWhenReady = (): void => {
       if (cancelled || initialFitDone.current) return;
-      if (activeGesture.current) {
-        initialFitDone.current = true;
-        return;
-      }
       const canvas = canvasRef.current;
       const measured = flowInstance.getNodes().some((node) => Boolean(node.width && node.height));
       if (!canvas?.clientWidth || !canvas.clientHeight || !measured) {
@@ -780,7 +648,10 @@ export function NodeGraphManager({
     }, 100);
     return () => window.clearTimeout(timer);
   }, [graph, visible, flowInstance, entries.length]);
-  const availableTypes = useMemo(() => addableTypes(types), [types]);
+  const availableTypes = useMemo(
+    () => addableTypes(profilesForGraph(graph, types)),
+    [graph, types],
+  );
   const selectedPackage = installedPackages.find(
     (entry) => installedPackageKey(entry) === selectedPackagePin,
   );
@@ -816,7 +687,51 @@ export function NodeGraphManager({
     if (overviewTimer.current) clearTimeout(overviewTimer.current);
     overviewTimer.current = setTimeout(() => setShowOverview(false), 1800);
   };
-  const chosen = entries.find((entry) => entry.path === inspectedNode);
+  const chosenBrief = entries.find((entry) => entry.path === inspectedNode);
+  const selectedProfile =
+    inspectorTarget === 'node'
+      ? chosenBrief?.definition
+      : inspectorTarget === 'type'
+        ? selectedLibraryType
+        : undefined;
+  const selectedProfileKey =
+    selectedProfile && 'key' in selectedProfile && typeof selectedProfile.key === 'string'
+      ? selectedProfile.key
+      : '';
+  const [profileDetails, setProfileDetails] = useState<Record<string, NodeTypeDefinition>>({});
+  const [profileError, setProfileError] = useState('');
+  const selectedDetails = profileDetails[selectedProfileKey];
+  useEffect(() => {
+    setProfileError('');
+    if (!selectedProfileKey || selectedDetails) return;
+    let active = true;
+    void getNodeProfile(selectedProfileKey)
+      .then((profile) => {
+        if (active) setProfileDetails((current) => ({ ...current, [selectedProfileKey]: profile }));
+      })
+      .catch((error: unknown) => {
+        if (active) setProfileError(error instanceof Error ? error.message : String(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedProfileKey, selectedDetails]);
+  const inspectable = chosenBrief?.definition;
+  const detailPorts = (
+    ports: NodeTypeDefinition['inputs'],
+    details: NodeTypeDefinition['inputs'],
+  ) => ports.map((port) => ({ ...details.find((detail) => detail.name === port.name), ...port }));
+  const chosen =
+    chosenBrief && inspectable && selectedDetails && inspectorTarget === 'node'
+      ? {
+          ...chosenBrief,
+          definition: {
+            ...selectedDetails,
+            inputs: detailPorts(inspectable.inputs, selectedDetails.inputs),
+            outputs: detailPorts(inspectable.outputs, selectedDetails.outputs),
+          },
+        }
+      : chosenBrief;
   const refreshLibraries = (): void => {
     window.dispatchEvent(new Event('isosui:packages-changed'));
   };
@@ -831,25 +746,22 @@ export function NodeGraphManager({
     name: string,
     fileRevision: string,
     fileGraph: NodeGraph,
-    snapshot: Awaited<ReturnType<typeof getGraphCatalogSnapshot>> | null,
-    global = snapshot?.global || null,
+    snapshot: Awaited<ReturnType<typeof getGraphLibrarySnapshot>> | null,
+    library = snapshot?.library || null,
   ): void => {
     const matching =
-      snapshot && catalogSnapshotMatches(snapshot, name, fileRevision) ? snapshot : null;
-    const catalog = combineNodeTypeCatalogs(matching?.selected || null, global);
+      snapshot && graphSnapshotMatches(snapshot, name, fileRevision) ? snapshot : null;
+    const catalog = matching?.library || library;
     const reason =
-      (matching && graphCatalogReadOnlyReason(matching)) ||
-      nodeGraphReadOnlyReason(
-        { revision: fileRevision, graph: fileGraph },
-        matching || global ? catalog.types : null,
-      );
+      (matching && graphLibraryNotice(matching)) ||
+      nodeGraphReadOnlyReason({ revision: fileRevision, graph: fileGraph }, catalog?.types || null);
     setGraphNotice(reason);
     setCatalog(catalog);
   };
   const readPoolCatalog = async () => {
-    const global = getNodeTypes().catch(() => null);
-    const snapshot = await getGraphCatalogSnapshot(global).catch(() => null);
-    return { snapshot, global: snapshot ? snapshot.global : await global };
+    const library = getNodeTypes().catch(() => null);
+    const snapshot = await getGraphLibrarySnapshot(library).catch(() => null);
+    return { snapshot, library: await library };
   };
   const loadPoolGraph = async (
     name: string,
@@ -883,14 +795,13 @@ export function NodeGraphManager({
       openedPoolFile.current = true;
       setGraph(entry.graph);
       recordCheckpoint(entry, entry.name);
-      setNewEmptyDraft(false);
       setGraphLoadError('');
       updatePoolCatalog(entry.name, entry.revision, entry.graph, null);
       openingCatalogRequest.current = requestId;
       void readPoolCatalog()
-        .then(({ snapshot, global }) => {
+        .then(({ snapshot, library }) => {
           if (requestId === catalogReloadRequest.current)
-            updatePoolCatalog(entry.name, entry.revision, entry.graph, snapshot, global);
+            updatePoolCatalog(entry.name, entry.revision, entry.graph, snapshot, library);
         })
         .finally(() => {
           if (openingCatalogRequest.current === requestId) openingCatalogRequest.current = null;
@@ -902,7 +813,6 @@ export function NodeGraphManager({
       setUndoStack([]);
       setRedoStack([]);
       loadLayout(name, layout, destinationPlane);
-      setOptionSnapshot(null);
       setFallbackNotice('');
       localStorage.setItem('isosui-graph-pool-last-name', entry.name);
       setMessage(
@@ -958,59 +868,6 @@ export function NodeGraphManager({
     }
     return name;
   };
-  const writeDraft = async (snapshot: NodeGraph, current: () => boolean) => {
-    const entries = await listSaveTargets();
-    if (!current()) return null;
-    const bound = entries.some((entry) => entry.name === poolName);
-    const name = bound ? poolName : newSaveTarget(entries, poolName, false);
-    if (!name) return null;
-    let entry;
-    try {
-      entry = await putGraphPoolEntry(name, bound ? poolRevision : '', snapshot);
-    } catch (error) {
-      if (!bound || !current()) throw error;
-      const latest = await listSaveTargets();
-      if (!current() || latest.some((entry) => entry.name === name)) throw error;
-      const retry = newSaveTarget(latest, name, true);
-      if (!retry) return null;
-      entry = await putGraphPoolEntry(retry, '', snapshot);
-    }
-    // Record the saved revision even when the subsequent Apply fails or the draft changes.
-    recordCheckpoint(entry, entry.name);
-    localStorage.setItem('isosui-graph-pool-last-name', entry.name);
-    return entry;
-  };
-  const earlierDraftSaved =
-    lang === 'cn'
-      ? '已保存先前版本，新的修改仍未保存。'
-      : 'Earlier draft saved; newer edits remain unsaved.';
-  const savePoolGraph = async (): Promise<void> => {
-    if (!graph || busy || !currentGraphFormat || edgeInputInvalid) return;
-    const generation = editGeneration.current;
-    setBusy(true);
-    try {
-      if (layoutOnlySave) {
-        await saveLayout(poolName, graph);
-        setMessage(lang === 'cn' ? '已保存节点布局。' : 'Saved graph layout.');
-        return;
-      }
-      const entry = await writeDraft(graph, () => generation === editGeneration.current);
-      if (!entry) return;
-      await saveLayout(entry.name, graph);
-      await refreshPool();
-      setMessage(
-        generation !== editGeneration.current
-          ? earlierDraftSaved
-          : lang === 'cn'
-            ? `已保存图库文件“${entry.name}”。`
-            : `Saved graph file “${entry.name}”.`,
-      );
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error), true);
-    } finally {
-      setBusy(false);
-    }
-  };
   const newPackageGraph = async (): Promise<void> => {
     if (busy) return;
     if ((dirty || layoutDirty) && !window.confirm(copy.discard)) return;
@@ -1022,7 +879,6 @@ export function NodeGraphManager({
       openedPoolFile.current = false;
       setGraph(packageGraphDraft());
       setCheckpoint({ saved: '', revision: '', poolName: '', poolRevision: '' });
-      setNewEmptyDraft(true);
       setCatalog(catalog);
       setGraphNotice(null);
       setGraphLoadError('');
@@ -1033,7 +889,6 @@ export function NodeGraphManager({
       setUndoStack([]);
       setRedoStack([]);
       loadLayout();
-      setOptionSnapshot(null);
       setMessage(
         lang === 'cn'
           ? '已载入空白软件包图草稿。添加节点后保存到新的图库文件。'
@@ -1056,9 +911,9 @@ export function NodeGraphManager({
       clearValidation();
       setEdgeInputInvalid(false);
       try {
-        const snapshot = await getGraphCatalogSnapshot();
+        const snapshot = await getGraphLibrarySnapshot();
         const { graph: document } = snapshot;
-        const catalog = combineNodeTypeCatalogs(snapshot.selected, snapshot.global);
+        const catalog = snapshot.library;
         if (catalogRequestId !== catalogReloadRequest.current) return;
         if (
           generation !== editGeneration.current ||
@@ -1086,10 +941,8 @@ export function NodeGraphManager({
         }
         openedPoolFile.current = false;
         setGraph(shaped ? document.graph : null);
-        setNewEmptyDraft(false);
         recordCheckpoint(document, document.pool_name);
         setCatalog(catalog);
-        setOptionSnapshot(null);
         setTypeId('');
         setSelected((current) =>
           shaped
@@ -1100,7 +953,7 @@ export function NodeGraphManager({
         );
         setDiagnostics(document.diagnostics || []);
         setWarnings(document.warnings || []);
-        setGraphNotice(graphCatalogReadOnlyReason(snapshot));
+        setGraphNotice(graphLibraryNotice(snapshot));
         setGraphLoadError('');
         setUndoStack([]);
         setRedoStack([]);
@@ -1207,18 +1060,14 @@ export function NodeGraphManager({
     let pending = 0;
     const reloadCatalog = (): void => {
       pending += 1;
-      setValidatedEdges([]);
       const requestId = ++catalogReloadRequest.current;
-      optionRequest.current += 1;
-      setOptionSnapshot(null);
       setAdapterCatalog(null);
-      setPackageGeneration((value) => value + 1);
       const namedPool = openedPoolFile.current;
       const read = namedPool
         ? readPoolCatalog()
-        : getGraphCatalogSnapshot().then((snapshot) => ({ snapshot, global: snapshot.global }));
+        : getGraphLibrarySnapshot().then((snapshot) => ({ snapshot, library: snapshot.library }));
       void read
-        .then(({ snapshot, global }) => {
+        .then(({ snapshot, library }) => {
           if (!catalogReloadIsCurrent(requestId, catalogReloadRequest.current)) return;
           if (namedPool && graphForCatalog.current) {
             updatePoolCatalog(
@@ -1226,13 +1075,13 @@ export function NodeGraphManager({
               checkpointForCatalog.current.revision,
               graphForCatalog.current,
               snapshot,
-              global,
+              library,
             );
             return;
           }
           if (!snapshot) return;
           const { graph: document } = snapshot;
-          const catalog = combineNodeTypeCatalogs(snapshot.selected, snapshot.global);
+          const catalog = snapshot.library;
           setCatalog(catalog);
           const currentGraph = catalogReloadGraph(
             document.revision,
@@ -1240,7 +1089,7 @@ export function NodeGraphManager({
             graphForCatalog.current,
             document.graph,
           );
-          const savedReason = graphCatalogReadOnlyReason(snapshot);
+          const savedReason = graphLibraryNotice(snapshot);
           if (currentGraph && !savedReason && noticeForCatalog.current) {
             setGraphLoadError('');
             setDiagnostics(document.diagnostics || []);
@@ -1248,7 +1097,10 @@ export function NodeGraphManager({
           setGraphNotice(
             savedReason ||
               (currentGraph
-                ? nodeGraphReadOnlyReason({ ...document, graph: currentGraph }, catalog.types)
+                ? nodeGraphReadOnlyReason(
+                    { ...document, graph: currentGraph },
+                    catalog?.types || null,
+                  )
                 : 'Saved graph revision changed. Reload before saving if the server reports a conflict.'),
           );
         })
@@ -1345,7 +1197,8 @@ export function NodeGraphManager({
     setRedoStack(redoStack.slice(0, -1));
   };
   const assignPlane = (path: string, destination: GraphPlane): boolean => {
-    if ((planes[path] ?? 'main') === destination) return true;
+    if (nodePlane(path, planes) === destination) return true;
+    if (nodePlane(path, {}) === 'pool') return false;
     layoutGeneration.current += 1;
     setPlanes((current) => {
       const next = { ...current };
@@ -1355,14 +1208,14 @@ export function NodeGraphManager({
     });
     return true;
   };
-  const openPlane = (destination: GraphPlane): void => {
+  const openPlane = useCallback((destination: GraphPlane): void => {
     setConnectionStart(null);
     setPlane(destination);
     setSelected([]);
     setSelectedEdge('');
     setEdgeInputInvalid(false);
     setInspectorTarget('none');
-  };
+  }, []);
   const newPlane = (): void => {
     if (!graph) return;
     const name = window
@@ -1384,7 +1237,8 @@ export function NodeGraphManager({
     openPlane(name);
   };
   const add = (): void => {
-    if (!graph || readOnly || !selectedLibraryType) return;
+    if (!graph || readOnly || !selectedLibraryType || projectionDirection(selectedLibraryType))
+      return;
     const definition = selectedLibraryType;
     try {
       const id = newId.trim() || nextNodeId(graph, definition);
@@ -1402,12 +1256,13 @@ export function NodeGraphManager({
   const inspectEdge = (event: React.MouseEvent, edge: Edge): void => {
     event.preventDefault();
     event.stopPropagation();
+    if (edge.data?.poolRead) return;
     setSelectedEdge(edge.id);
     setSelected([]);
     setInspectorTarget('edge');
     setControlTab('graph');
   };
-  const inspectNode = (path: string): void => {
+  const inspectNode = useCallback((path: string): void => {
     setFrontNode(path);
     setSelected([path]);
     setSelectedEdge('');
@@ -1415,40 +1270,71 @@ export function NodeGraphManager({
     setInspectorTarget('node');
     setControlTab('graph');
     setEdgeInputInvalid(false);
-  };
-  const connect = async (connection: Connection): Promise<void> => {
+  }, []);
+  const connect = (connection: Connection): void => {
     if (!graph || readOnly || !connection.source || !connection.target) return;
-    const generation = editGeneration.current;
-    const output = connection.sourceHandle?.replace(/^out:/, '') || '';
-    const input = connection.targetHandle?.replace(/^in:/, '') || '';
+    const fromPassage = canvas.nodes.find((node) => node.id === connection.source)?.data.passage as
+      | PassageData
+      | undefined;
+    const toPassage = canvas.nodes.find((node) => node.id === connection.target)?.data.passage as
+      | PassageData
+      | undefined;
+    const from = fromPassage?.edge.source ?? connection.source;
+    const to = toPassage?.edge.target ?? connection.target;
+    const output =
+      (fromPassage?.edge.sourceHandle ?? connection.sourceHandle)?.replace(/^out:/, '') || '';
+    const input =
+      (toPassage?.edge.targetHandle ?? connection.targetHandle)?.replace(/^in:/, '') || '';
+    const passage = fromPassage ?? toPassage;
     try {
-      const candidate = connectNodes(
-        graph,
-        types,
-        connection.source,
-        output,
-        connection.target,
-        input,
-      );
-      const result = await validateConnection(
-        candidate,
-        connection.source,
-        output,
-        connection.target,
-        input,
-      );
-      if (generation !== editGeneration.current) return;
-      if (!admittedConnection(result, connection.source, output, connection.target, input))
-        throw new Error(
-          result.allowed
-            ? 'No owner-supported route delivers this connection.'
-            : result.diagnostic?.message || 'IsOS rejected this connection.',
-        );
+      if (passage) {
+        if (passage.edge.data?.poolRead) return;
+        const sourcePort = entries
+          .find((entry) => entry.path === from)
+          ?.definition?.outputs.find((port) => port.name === output);
+        const targetPort = entries
+          .find((entry) => entry.path === to)
+          ?.definition?.inputs.find((port) => port.name === input);
+        if (
+          !passage.port.data_type ||
+          sourcePort?.data_type !== passage.port.data_type ||
+          targetPort?.data_type !== passage.port.data_type ||
+          (toPassage && toPassage.port.data_type !== passage.port.data_type)
+        )
+          throw new Error(
+            lang === 'cn'
+              ? '通道端口需要相同的载荷类型。'
+              : 'Passage ports require the same datatype.',
+          );
+        const draft = toPassage
+          ? disconnectInput(
+              graph,
+              to,
+              input,
+              toPassage.edge.source,
+              toPassage.edge.sourceHandle?.replace(/^out:/, ''),
+            )
+          : graph;
+        edit(() => connectNodes(draft, types, from, output, to, input));
+        setMessage('');
+        return;
+      }
+      let candidate;
+      try {
+        candidate = connectNodes(graph, types, from, output, to, input);
+      } catch (error) {
+        if (!(error instanceof DraftConnectionMismatch)) throw error;
+        const prompt =
+          lang === 'cn'
+            ? '在草稿中保留此连线？应用时将验证此连线。'
+            : 'Keep this connection in the draft? Apply will validate it.';
+        if (!window.confirm(`${error.message} ${prompt}`)) return;
+        candidate = connectNodes(graph, types, from, output, to, input, true);
+      }
       edit(() => candidate);
       setMessage('');
     } catch (error) {
-      if (generation === editGeneration.current)
-        setMessage(error instanceof Error ? error.message : String(error), true);
+      setMessage(error instanceof Error ? error.message : String(error), true);
     }
   };
   useEffect(() => {
@@ -1465,12 +1351,18 @@ export function NodeGraphManager({
         target.closest('input, textarea, select, [contenteditable="true"]')
       )
         return;
-      if (event.key.toLowerCase() === 'r' && !event.ctrlKey && !event.metaKey && selected.length) {
+      const selectedNodes = selected.filter((id) => !isPassageId(id));
+      if (
+        event.key.toLowerCase() === 'r' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        selectedNodes.length
+      ) {
         event.preventDefault();
         layoutGeneration.current += 1;
         setMirrors((current) => {
           const next = { ...current };
-          for (const path of selected) next[path] = !next[path];
+          for (const path of selectedNodes) next[path] = !next[path];
           return next;
         });
         return;
@@ -1483,11 +1375,13 @@ export function NodeGraphManager({
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
         event.preventDefault();
         redo();
-      } else if ((event.key === 'Delete' || event.key === 'Backspace') && selected.length) {
+      } else if ((event.key === 'Delete' || event.key === 'Backspace') && selectedNodes.length) {
         event.preventDefault();
-        edit((current) => removeSelectedNodes(current, selected));
+        edit((current) => removeSelectedNodes(current, selectedNodes));
         setPositions((current) =>
-          Object.fromEntries(Object.entries(current).filter(([path]) => !selected.includes(path))),
+          Object.fromEntries(
+            Object.entries(current).filter(([path]) => !selectedNodes.includes(path)),
+          ),
         );
         setSelected([]);
         setInspectorTarget('none');
@@ -1496,119 +1390,36 @@ export function NodeGraphManager({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [graph, undoStack, redoStack, selected, visible, front, readOnly]);
-  const recordValidation = (
-    snapshot: NodeGraph,
-    generation: number,
-    catalogGeneration: number,
-    result: NodeGraphValidation,
-  ): void => {
-    setDiagnostics(result.diagnostics);
-    setWarnings(result.warnings || []);
-    setValidatedEdges(result.valid && Array.isArray(result.edges) ? result.edges : []);
-    setValidationStamp({
-      ...draftValidationStamp(snapshot, generation),
-      passed: result.valid,
-      catalogGeneration,
-    });
-  };
-  const validate = async (): Promise<boolean> => {
-    if (!graph || !currentGraphFormat) return false;
-    setControlTab('graph');
-    const generation = editGeneration.current;
-    const catalogGeneration = catalogReloadRequest.current;
-    setBusy(true);
-    try {
-      const result = await validateNodeGraph(graph);
-      if (!validationResponseIsCurrent(generation, editGeneration.current)) return false;
-      recordValidation(graph, generation, catalogGeneration, result);
-      setMessage(
-        result.valid
-          ? result.warnings?.length
-            ? lang === 'cn'
-              ? `节点图有效，存在 ${result.warnings.length} 条警告。`
-              : `Graph is valid with ${result.warnings.length} warning(s).`
-            : copy.valid
-          : `${result.diagnostics.length} ${copy.diagnostics.toLowerCase()}`,
-        !result.valid,
-      );
-      return result.valid;
-    } catch (error) {
-      if (validationResponseIsCurrent(generation, editGeneration.current)) {
-        setValidationStamp(null);
-        setWarnings([]);
-        setMessage(error instanceof Error ? error.message : String(error), true);
-      }
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
   const applyDraft = async (
     snapshot: NodeGraph,
-    confirmCurrent = () => true,
-  ): Promise<string | null> => {
-    const generation = editGeneration.current;
-    const current = () =>
-      validationResponseIsCurrent(generation, editGeneration.current) && confirmCurrent();
-    const catalogGeneration = catalogReloadRequest.current;
-    const useSaved = !dirty && poolFileExists && !!poolRevision;
-    const checked = isCheckCurrent() && validationStamp?.passed;
-    const result = await applyGraphPlan(
-      useSaved
-        ? { saved: { name: poolName, revision: poolRevision } }
-        : { draft: snapshot, checked, save: () => writeDraft(snapshot, current) },
-      current,
-      (checked) => recordValidation(snapshot, generation, catalogGeneration, checked),
-    );
-    if (result.state === 'stale') return null;
-    if (result.state === 'rejected') {
-      setMessage(
-        result.validation.diagnostics.map((item) => item.message).join('; ') ||
-          (lang === 'cn' ? '图检查失败。' : 'Graph check failed.'),
-        true,
-      );
-      setDiagnosticsOpen(true);
-      return null;
-    }
-    const { document, name } = result;
+    current: () => boolean,
+  ): Promise<string | undefined> => {
+    const entries = await listSaveTargets();
+    if (!current()) return;
+    const bound = entries.some((entry) => entry.name === poolName);
+    const name = bound ? poolName : newSaveTarget(entries, poolName, !!poolRevision);
+    if (!name) return;
+    const document = await applyNodeGraph(name, bound ? poolRevision : '', snapshot);
+    recordCheckpoint(document, name);
+    localStorage.setItem('isosui-graph-pool-last-name', name);
     readinessRevision.current = document.revision;
     void refreshReadiness();
-    const catalogRequest = ++catalogReloadRequest.current;
-    recordCheckpoint(document, name);
-    setNewEmptyDraft(false);
     void refreshPool();
-    if (editGeneration.current === generation) {
-      setGraph(document.graph);
-      setDiagnostics([]);
-      setWarnings(document.warnings || []);
-    }
-    if (!useSaved || layoutDirty) await saveLayout(name, snapshot);
-    void getGraphCatalogSnapshot()
-      .then((selected) => {
-        if (catalogRequest !== catalogReloadRequest.current) return;
-        if (!catalogSnapshotMatches(selected, name, document.revision)) return;
-        const reason = graphCatalogReadOnlyReason(selected);
-        setGraphNotice(reason);
-        const catalog = combineNodeTypeCatalogs(selected.selected, selected.global);
-        setCatalog(catalog);
-      })
-      .catch(() => {
-        if (catalogRequest === catalogReloadRequest.current) {
-          setGraphNotice(
-            lang === 'cn' ? '暂时无法刷新节点目录。' : 'Could not refresh the node catalog.',
-          );
-        }
-      });
-    const newerDraft = editGeneration.current !== generation;
-    setMessage(newerDraft ? earlierDraftSaved : copy.saved);
-    return newerDraft ? null : document.revision;
+    if (!current()) return;
+    setGraph(document.graph);
+    setDiagnostics([]);
+    setWarnings(document.warnings || []);
+    setValidationCurrent(true);
+    await saveLayout(name, snapshot);
+    if (current()) return document.revision;
   };
   const apply = async (): Promise<void> => {
     if (!graph || readOnly || busy || edgeInputInvalid) return;
     const generation = editGeneration.current;
     setBusy(true);
     try {
-      await applyDraft(graph);
+      const applied = await applyDraft(graph, () => generation === editGeneration.current);
+      if (applied) setMessage(copy.saved);
     } catch (error) {
       showApplyError(error, generation);
     } finally {
@@ -1616,59 +1427,52 @@ export function NodeGraphManager({
     }
   };
   const running = hasActiveDeployment(processStatus);
-  const primaryLabel = !running
+  const primaryLabel = running
     ? lang === 'cn'
-      ? '保存并运行'
-      : 'Save and Run'
-    : dirty || layoutDirty
-      ? lang === 'cn'
-        ? '保存并重启'
-        : 'Save and Restart'
-      : lang === 'cn'
-        ? '重启'
-        : 'Restart';
-  const runPrimary = async (): Promise<void> => {
+      ? '重启'
+      : 'Restart'
+    : lang === 'cn'
+      ? '启动'
+      : 'Launch';
+  const launchAvailable = Boolean(graph && !readOnly && !busy && !stopping && !edgeInputInvalid);
+  const runPrimary = async (requested?: 'run' | 'restart'): Promise<void> => {
     if (!graph || readOnly || busy || stopping || edgeInputInvalid) return;
-    if (newEmptyDraft) {
-      await apply();
-      return;
-    }
     setBusy(true);
-    setRunPending('preparing');
+    setRunPending(true);
     onOpenPanel?.('logs');
     const generation = editGeneration.current;
     const stopAtStart = deploymentStopEpoch();
-    const stopUnchanged = () => stopAtStart === deploymentStopEpoch();
-    const canLaunch = (): boolean => {
-      if (generation === editGeneration.current && stopUnchanged()) return true;
-      setMessage(
-        lang === 'cn'
-          ? '运行前节点图或停止状态已更改，请再次检查。'
-          : 'Graph or Stop state changed before run. Check again.',
-        true,
-      );
-      return false;
-    };
+    const current = () =>
+      stopAtStart === deploymentStopEpoch() && generation === editGeneration.current;
     try {
-      const nextRevision = await applyDraft(graph, stopUnchanged);
-      if (!nextRevision || !canLaunch()) return;
+      const appliedRevision = await applyDraft(graph, current);
+      if (!appliedRevision || !current()) return;
       const latestStatus = await getProcessStatus();
-      if (!canLaunch()) return;
-      const operation = hasActiveDeployment(latestStatus) ? 'restart' : 'run';
-      setRunPending('requesting');
-      await runDeployment(operation, nextRevision);
-      if (stopAtStart !== deploymentStopEpoch()) return;
+      if (!current()) return;
+      const operation = requested ?? (hasActiveDeployment(latestStatus) ? 'restart' : 'run');
+      await runDeployment(operation, appliedRevision);
+      if (!current()) return;
       const status = await getProcessStatus();
-      if (stopAtStart !== deploymentStopEpoch()) return;
+      if (!current()) return;
       setProcessStatus(status);
       setMessage(processRunFeedback(status, operation, lang));
     } catch (error) {
-      if (stopAtStart === deploymentStopEpoch()) showApplyError(error, generation);
+      if (current()) showApplyError(error, generation);
     } finally {
-      setRunPending(null);
+      setRunPending(false);
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (!launchRef) return;
+    launchRef.current = runPrimary;
+    return () => {
+      launchRef.current = null;
+    };
+  });
+  useEffect(() => {
+    onLaunchAvailability?.(launchAvailable);
+  }, [launchAvailable, onLaunchAvailability]);
   const stop = async (): Promise<void> => {
     if (stopping) return;
     const before = processStatus;
@@ -1690,7 +1494,6 @@ export function NodeGraphManager({
       setStopping(false);
     }
   };
-  const validationCurrent = !!graph && isCheckCurrent();
   const displayedPositions = useMemo(
     () =>
       preserveNodePositions(
@@ -1714,16 +1517,16 @@ export function NodeGraphManager({
     }
     return outputs;
   }, [entries]);
-  const compatibleHandles = useMemo(() => {
+  const compatiblePorts = useMemo(() => {
     const matches = new Map<string, Set<string>>();
     if (!connectionStart || readOnly) return matches;
-    const { nodeId, handleId, handleType } = connectionStart;
+    const { nodeId, portId, direction } = connectionStart;
     const origin = entries.find((entry) => entry.path === nodeId);
-    if (!origin || !handleId || !handleType) return matches;
-    const originPort = handleId.replace(/^(?:in|out):/, '');
-    const fromOutput = handleType === 'source';
+    if (!origin) return matches;
+    const originPort = portId.replace(/^(?:in|out):/, '');
+    const fromOutput = direction === 'output';
     for (const entry of entries) {
-      if (entry === origin || (planes[entry.path] ?? 'main') !== plane || !entry.definition)
+      if (entry === origin || nodePlane(entry.path, planes) !== plane || !entry.definition)
         continue;
       const groups = portGroups(entry.definition, connectedOutputs.get(entry.path));
       const ports = groups.flatMap((group) =>
@@ -1736,9 +1539,9 @@ export function NodeGraphManager({
         } catch {
           continue;
         }
-        const handles = matches.get(entry.path) ?? new Set<string>();
-        handles.add(`${fromOutput ? 'in' : 'out'}:${port.name}`);
-        matches.set(entry.path, handles);
+        const portsForNode = matches.get(entry.path) ?? new Set<string>();
+        portsForNode.add(`${fromOutput ? 'in' : 'out'}:${port.name}`);
+        matches.set(entry.path, portsForNode);
       }
     }
     return matches;
@@ -1749,6 +1552,66 @@ export function NodeGraphManager({
         ? graphRunForRevision(processStatus, revision, 'interaction')
         : null,
     [dirty, currentGraphFormat, processStatus, revision],
+  );
+  const measurementRun =
+    !dirty && currentGraphFormat ? graphRunForRevision(processStatus, revision, 'monitor') : null;
+  const rates = usePortRates(measurementRun, visible);
+  const singleEosInstance = useMemo(() => {
+    const owners = new Set(
+      entries.filter(({ path }) => path.startsWith('eos/')).map(({ path }) => path.split('/')[1]),
+    );
+    return owners.size === 1 ? owners.values().next().value : undefined;
+  }, [entries]);
+  const poolReads = useMemo(() => {
+    const byPath = new Map(entries.map((entry) => [entry.path, entry]));
+    const reads = new Map<string, PoolReadPort[]>();
+    for (const { path, node } of entries) {
+      const [owner, instance] = path.split('/');
+      const pools = owner === 'eos' ? graph?.eos_instances?.[instance]?.pools : undefined;
+      if (!pools) continue;
+      for (const [resource, binding] of Object.entries(node.resources ?? {})) {
+        const pool = pools[binding.pool];
+        if (
+          !pool ||
+          !byPath
+            .get(pool.source_node)
+            ?.definition?.outputs.some((port) => port.name === pool.source_port)
+        )
+          continue;
+        const nodeReads = reads.get(path) ?? [];
+        nodeReads.push({
+          resource,
+          pool: binding.pool,
+          dataType: pool.type_id,
+          source: pool.source_node,
+          sourcePort: pool.source_port,
+        });
+        reads.set(path, nodeReads);
+      }
+    }
+    return reads;
+  }, [entries, graph]);
+  const poolEdges = useMemo<Edge[]>(
+    () =>
+      Array.from(poolReads).flatMap(([target, reads]) =>
+        reads.map(({ resource, pool, dataType, source, sourcePort }) => ({
+          id: `pool:${target}:${resource}`,
+          source,
+          sourceHandle: `out:${sourcePort}`,
+          target,
+          targetHandle: `pool:${resource}`,
+          label: pool,
+          ariaLabel: `${lang === 'cn' ? '池绑定' : 'Pool binding'} · ${pool} · ${dataType} · ${lang === 'cn' ? '显示优先级' : 'display priority'} ${POOL_WIRE_DISPLAY_PRIORITY}`,
+          type: 'portRate',
+          className: 'node-graph-rate-edge',
+          style: interfaceVisual(undefined, undefined, POOL_WIRE_DISPLAY_PRIORITY)
+            .style as React.CSSProperties,
+          data: { poolRead: true, dataType },
+          selectable: false,
+          deletable: false,
+        })),
+      ),
+    [poolReads, lang],
   );
   const nodes = useMemo<Node<FlowData>[]>(
     () =>
@@ -1761,8 +1624,9 @@ export function NodeGraphManager({
           zIndex: frontNode === entry.path ? 2000 : selected.includes(entry.path) ? 1 : 0,
           data: {
             entry,
-            compatibleHandles: compatibleHandles.get(entry.path),
-            error: diagnostics.some((item) => item.path.includes(entry.path)),
+            poolReads: poolReads.get(entry.path),
+            compatiblePorts: compatiblePorts.get(entry.path),
+            error: diagnostics.some((item) => diagnosticTargetsNode(item, entry.path)),
             mirrored: mirrors[entry.path] ?? false,
             lang,
             dataTypes,
@@ -1775,8 +1639,9 @@ export function NodeGraphManager({
     [
       graph,
       entries,
+      poolReads,
       connectedOutputs,
-      compatibleHandles,
+      compatiblePorts,
       displayedPositions,
       nodeSizes,
       selected,
@@ -1799,59 +1664,114 @@ export function NodeGraphManager({
             const port = entries
               .find((candidate) => candidate.path === source.node)
               ?.definition?.outputs.find((item) => item.name === source.output);
-            const admitted = validationCurrent
-              ? validatedSource(validatedEdges, entry.path, input, source)
-              : undefined;
-            const visual = interfaceVisual(
-              port,
-              admitted ? admitted.frequency_hz : portInput(sources).desired_rate_hz?.max,
-              admitted ? admitted.priority : (source.priority ?? 0),
-            );
+            const readRate = (path: string, direction: 'input' | 'output', name: string) => {
+              const ownerLocalPath = singleEosInstance
+                ? path.replace(`eos/${singleEosInstance}/`, 'eos/')
+                : path;
+              return (
+                rates.get(portRateKey(path, direction, name)) ??
+                rates.get(portRateKey(ownerLocalPath, direction, name))
+              );
+            };
+            const outputRate = readRate(source.node, 'output', source.output);
+            const inputRate = readRate(entry.path, 'input', input);
+            const visual = interfaceVisual(port, outputRate ?? inputRate, source.priority ?? 0);
             const id = `${entry.path}:${input}:${inputIndex}:${source.node}:${source.output}`;
             const label = port?.data_type || source.output;
             const edge = {
               source: source.node,
+              outputPort: source.output,
+              inputPort: input,
+              inputIndex,
+              inputCount: sourceList.length,
               sourceHandle: `out:${source.output}`,
               target: entry.path,
               targetHandle: `in:${input}`,
-              data: { inputIndex, inputCount: sourceList.length, source, admitted, input },
+              data: {
+                source,
+                dataType: port?.data_type,
+                sourcePort: port,
+                outputRate,
+                inputRate,
+              },
             };
-            const destinationType = entry.definition?.inputs.find(
-              (item) => item.name === input,
-            )?.data_type;
-            const mismatch =
-              !!port?.data_type && !!destinationType && port.data_type !== destinationType;
-            const issue = validationCurrent
-              ? edgeInputDiagnostics(
-                  { ...edge, inputIndex, inputCount: edge.data.inputCount },
-                  diagnostics,
-                )[0]
-              : undefined;
-            const reason = mismatch
-              ? lang === 'cn'
-                ? '载荷类型不匹配'
-                : 'Payload type mismatch'
-              : issue?.message || '';
+            const provider = entries.find((candidate) => candidate.path === source.node);
+            let localIssue: string | undefined;
+            if (provider && entry.definition && provider.definition) {
+              try {
+                localIssue = draftConnectionIssue(provider, source.output, entry, input);
+              } catch (error) {
+                localIssue = error instanceof Error ? error.message : String(error);
+              }
+            }
+            const issue = edgeInputDiagnostics(edge, diagnostics)[0];
+            const reason = issue?.message || localIssue || '';
             return {
               id,
               ...edge,
+              type: 'portRate',
               label: reason ? `${label} · ${reason}` : label,
               ariaLabel: `${visual.label}${reason ? ` · ${reason}` : ''}`,
               interactionWidth: 24,
               focusable: true,
               selected: selectedEdge === id,
-              className: `${visual.className}${reason ? ' node-graph-edge--invalid' : ''}`,
+              className: `node-graph-rate-edge${reason ? ' node-graph-edge--invalid' : ''}`,
               style: visual.style as React.CSSProperties,
               animated: false,
             };
           });
         }),
       ),
-    [entries, selectedEdge, diagnostics, validatedEdges, validationCurrent, lang],
+    [entries, selectedEdge, diagnostics, rates, singleEosInstance],
+  );
+  const selectPassage = useCallback((id: string): void => {
+    setSelected([id]);
+    setFrontNode(id);
+    setSelectedEdge('');
+    setInspectorTarget('none');
+    setEdgeInputInvalid(false);
+  }, []);
+  const jumpToPassagePeer = useCallback(
+    (path: string, destination: GraphPlane): void => {
+      const position = displayedPositions[path];
+      if (!position) return;
+      initialFitDone.current = true;
+      openPlane(destination);
+      inspectNode(path);
+      setFront('canvas');
+      const size = nodeSizes[path];
+      void flowInstance?.setCenter(
+        position.x + (size?.width ?? 270) / 2,
+        position.y + (size?.height ?? 90) / 2,
+        { zoom: Math.max(flowInstance.getZoom(), 0.65) },
+      );
+    },
+    [displayedPositions, flowInstance, inspectNode, nodeSizes, openPlane],
   );
   const canvas = useMemo(
-    () => projectGraphPlane(nodes, edges, planes, plane, lang),
-    [nodes, edges, planes, plane, lang],
+    () =>
+      projectGraphPlane(nodes, [...edges, ...poolEdges], planes, plane, lang, {
+        profiles: types,
+        positions,
+        selected,
+        jump: jumpToPassagePeer,
+        select: selectPassage,
+        frontNode,
+      }),
+    [
+      nodes,
+      edges,
+      poolEdges,
+      planes,
+      plane,
+      lang,
+      types,
+      positions,
+      selected,
+      jumpToPassagePeer,
+      selectPassage,
+      frontNode,
+    ],
   );
   const edgeDetail = selectedEdge ? edges.find((edge) => edge.id === selectedEdge) : undefined;
   const visibleInspectorTarget: InspectorTarget =
@@ -1867,21 +1787,18 @@ export function NodeGraphManager({
     if (inspectorTarget !== 'none' && visibleInspectorTarget === 'none') setInspectorTarget('none');
   }, [inspectorTarget, visibleInspectorTarget]);
   const onNodesChange = (changes: NodeChange[]): void => {
-    const nodeChanges = changes.filter(
-      (change) => !('id' in change && change.id.startsWith('via:')),
-    );
-    if (nodeChanges.some((change) => change.type === 'dimensions'))
-      setNodeSizes((current) => applyNodeDimensions(current, nodeChanges));
-    if (nodeChanges.some((change) => change.type === 'select')) {
-      const next = applyNodeSelection(selected, nodeChanges);
+    if (changes.some((change) => change.type === 'dimensions'))
+      setNodeSizes((current) => applyNodeDimensions(current, changes));
+    if (changes.some((change) => change.type === 'select')) {
+      const next = applyNodeSelection(selected, changes);
       setSelected(next);
-      if (next.length > 1) {
+      if (next.filter((id) => !isPassageId(id)).length > 1) {
         setInspectorTarget('multi');
         setControlTab('graph');
         setSelectedEdge('');
       }
     }
-    const moved = nodeChanges.filter(
+    const moved = changes.filter(
       (change): change is Extract<NodeChange, { type: 'position' }> =>
         change.type === 'position' && Boolean(change.position),
     );
@@ -1967,25 +1884,14 @@ export function NodeGraphManager({
           <small>
             {poolName
               ? lang === 'cn'
-                ? `当前编辑：${poolName}${poolFileExists ? '。保存将替换同名文件。' : '。原文件不存在；保存时需要新文件名。'}`
-                : `Editing: ${poolName}${poolFileExists ? '. Save will replace the same file.' : '. The file is missing; Save will ask for a new name.'}`
+                ? `当前编辑：${poolName}${poolFileExists ? '。应用将更新此文件。' : '。应用时需要新文件名。'}`
+                : `Editing: ${poolName}${poolFileExists ? '. Apply will update this file.' : '. Apply will ask for a new name.'}`
               : lang === 'cn'
                 ? '尚未绑定图库文件；保存时需要文件名。'
-                : 'No graph file is bound; Save will ask for a name.'}
+                : 'Apply will ask for a graph name.'}
           </small>
         </div>
       </details>
-      <button
-        type="button"
-        className="icon-only"
-        aria-label={lang === 'cn' ? '保存当前图' : 'Save current graph'}
-        title={lang === 'cn' ? '保存当前图' : 'Save current graph'}
-        disabled={busy || !currentGraphFormat || edgeInputInvalid}
-        onClick={() => void savePoolGraph()}
-      >
-        <Save aria-hidden="true" />
-        <span className="sr-only">{lang === 'cn' ? '保存文件' : 'Save file'}</span>
-      </button>
       <button
         type="button"
         className="icon-only"
@@ -2019,17 +1925,6 @@ export function NodeGraphManager({
       >
         <FolderPlus aria-hidden="true" />
         <span className="sr-only">{lang === 'cn' ? '新建软件包图' : 'New package graph'}</span>
-      </button>
-      <button
-        type="button"
-        className="icon-only"
-        aria-label={copy.validate}
-        title={copy.validate}
-        disabled={busy || !currentGraphFormat}
-        onClick={() => void validate()}
-      >
-        <Check aria-hidden="true" />
-        <span className="sr-only">{copy.validate}</span>
       </button>
     </div>
   );
@@ -2076,15 +1971,11 @@ export function NodeGraphManager({
           type="button"
           className="node-graph-primary-action icon-only"
           onClick={() => void runPrimary()}
-          disabled={readOnly || busy || !graph || edgeInputInvalid}
-          title={
-            lang === 'cn'
-              ? '保存更改（如有）并启动；运行中则重启'
-              : 'Save changes if needed, then start or restart the deployment'
-          }
+          disabled={!launchAvailable}
+          title={primaryLabel}
         >
           <Play aria-hidden="true" />
-          <span className="sr-only">{newEmptyDraft ? copy.apply : primaryLabel}</span>
+          <span className="sr-only">{primaryLabel}</span>
         </button>
         {(toolbarHost || running || busy) && (
           <button
@@ -2263,18 +2154,18 @@ export function NodeGraphManager({
                       <strong>{lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}</strong>
                       <span>
                         {lang === 'cn'
-                          ? '订阅端口内凹，发布端口外凸。服务和动作各用一个连接点。服务由两种形状组成，动作由三种形状组成。'
-                          : 'Sub ports have notches and Pub ports have tabs. Each service or action uses one connection point, with two shapes for a service and three for an action.'}
+                          ? '进程内端口为圆形，外部端口为方形，仅声明端口为菱形。服务和动作各用一个连接点，分别显示两个和三个标记。'
+                          : 'In-process ports are round, external ports are square, and declaration-only ports are diamonds. Services and actions use one connection point with two and three marks, respectively.'}
                       </span>
                       <span>
                         {lang === 'cn'
-                          ? '连线图案表示连线上限：<1 Hz 稀疏点；1–<10 Hz 点线；10–<30 Hz 长划线；≥30 Hz 实线；无限制为长短交替线'
-                          : 'Line pattern shows edge cap: <1 Hz sparse dots; 1–<10 Hz dotted; 10–<30 Hz long dashes; ≥30 Hz solid; unlimited alternating dash'}
+                          ? '实线上的主题色圆点表示实测速率。较快的一端点更密，连线越长圆点越多。'
+                          : 'Theme-colored dots show measured port rates. Dots are denser at the faster end, and longer wires carry more dots.'}
                       </span>
                       <span>
                         {lang === 'cn'
-                          ? '连线颜色表示优先级：红色较高，蓝色较低；具体 nice 值见连线详情'
-                          : 'Line color shows priority: red is higher, blue is lower; inspect the line for its exact nice value'}
+                          ? '连线颜色表示数据传输优先级：红色较高，蓝色较低。'
+                          : 'Wire color shows data priority. Red is higher and blue is lower.'}
                       </span>
                     </div>
                   </section>
@@ -2344,7 +2235,12 @@ export function NodeGraphManager({
                       <button
                         type="button"
                         onClick={add}
-                        disabled={readOnly || !graph || !selectedLibraryType}
+                        disabled={
+                          readOnly ||
+                          !graph ||
+                          !selectedLibraryType ||
+                          Boolean(projectionDirection(selectedLibraryType))
+                        }
                       >
                         {copy.add}
                       </button>
@@ -2423,13 +2319,12 @@ export function NodeGraphManager({
                           entries={entries}
                           dataTypes={dataTypes}
                           diagnostics={diagnostics}
-                          validated={validationCurrent}
                           processStatus={processStatus}
                           lang={lang}
+                          outputRate={edgeDetail.data.outputRate}
+                          inputRate={edgeDetail.data.inputRate}
                           qos={{
                             source: edgeDetail.data.source,
-                            authority: edgeDetail.data.admitted,
-                            current: validationCurrent,
                             readOnly,
                             onInvalidChange: setEdgeInputInvalid,
                             onChange: (change) =>
@@ -2437,8 +2332,8 @@ export function NodeGraphManager({
                                 updateEdgeQos(
                                   current,
                                   edgeDetail.target,
-                                  edgeDetail.data.input,
-                                  edgeDetail.data.inputIndex,
+                                  edgeDetail.inputPort,
+                                  edgeDetail.inputIndex,
                                   change,
                                 ),
                               ),
@@ -2452,9 +2347,9 @@ export function NodeGraphManager({
                               disconnectInput(
                                 current,
                                 edgeDetail.target,
-                                String(edgeDetail.targetHandle).replace(/^in:/, ''),
+                                edgeDetail.inputPort,
                                 edgeDetail.source,
-                                String(edgeDetail.sourceHandle).replace(/^out:/, ''),
+                                edgeDetail.outputPort,
                               ),
                             );
                             setSelectedEdge('');
@@ -2465,68 +2360,74 @@ export function NodeGraphManager({
                         </button>
                       </>
                     ) : controlTab === 'graph' && visibleInspectorTarget === 'node' && chosen ? (
-                      <GraphInspector
-                        key={chosen.path}
-                        graph={graph!}
-                        onGraphChange={edit}
-                        entry={chosen}
-                        entries={entries}
-                        dataTypes={dataTypes}
-                        lang={lang}
-                        options={displayOptions}
-                        optionsCurrent={!!nodeOptions && optionErrorDraft !== draftKey}
-                        optionsFailed={
-                          !optionRefreshing && (!nodeOptions || optionErrorDraft === draftKey)
-                        }
-                        adapterPreviewAvailable={!!previewOptions}
-                        interactionRun={interactionRun}
-                        types={types}
-                        onEditMessage={setMessage}
-                        onChange={(change) =>
-                          edit((current) => updateNode(current, chosen.path, change))
-                        }
-                        onRename={(id) => {
-                          try {
-                            edit((current) => renameNode(current, chosen.path, id));
-                            const newPath = `${chosen.path.slice(0, chosen.path.lastIndexOf('/') + 1)}${id}`;
-                            assignPlane(newPath, planes[chosen.path] ?? 'main');
-                            setSelected([newPath]);
-                            setInspectedNode(newPath);
-                            setMessage('');
-                          } catch {
-                            setMessage(copy.duplicate, true);
+                      selectedProfileKey && !selectedDetails ? (
+                        <p role="status">
+                          {profileError ||
+                            (lang === 'cn' ? '正在读取节点资料…' : 'Loading node profile…')}
+                        </p>
+                      ) : (
+                        <GraphInspector
+                          key={chosen.path}
+                          graph={graph!}
+                          onGraphChange={edit}
+                          entry={chosen}
+                          entries={entries}
+                          dataTypes={dataTypes}
+                          lang={lang}
+                          options={displayOptions}
+                          interactionRun={interactionRun}
+                          types={types}
+                          onEditMessage={setMessage}
+                          onChange={(change) =>
+                            edit((current) => updateNode(current, chosen.path, change))
                           }
-                        }}
-                        onRemove={() => {
-                          edit((current) => removeNode(current, chosen.path));
-                          setPositions((current) =>
-                            Object.fromEntries(
-                              Object.entries(current).filter(([path]) => path !== chosen.path),
-                            ),
-                          );
-                          setSelected([]);
-                          setInspectorTarget('none');
-                        }}
-                        readOnly={readOnly}
-                        liveInfo={
-                          chosen.node.node_type === 'eos.hardware.status.pool@v0.2' && (
-                            <CollapsibleFieldset title={lang === 'cn' ? '实时状态' : 'Live status'}>
-                              <ArmMonitorView
-                                lang={lang}
-                                reading={monitorReading}
-                                expectedRunId={processStatus?.run_id}
-                                expectedRevision={processStatus?.active_revision}
-                                compact
-                              />
-                            </CollapsibleFieldset>
-                          )
-                        }
-                        plane={planes[chosen.path] ?? 'main'}
-                        graphPlanes={graphPlanes}
-                        onMoveToPlane={(destination) => {
-                          if (assignPlane(chosen.path, destination)) openPlane(destination);
-                        }}
-                      />
+                          onRename={(id) => {
+                            try {
+                              edit((current) => renameNode(current, chosen.path, id));
+                              const newPath = `${chosen.path.slice(0, chosen.path.lastIndexOf('/') + 1)}${id}`;
+                              assignPlane(newPath, nodePlane(chosen.path, planes));
+                              setSelected([newPath]);
+                              setInspectedNode(newPath);
+                              setMessage('');
+                            } catch {
+                              setMessage(copy.duplicate, true);
+                            }
+                          }}
+                          onRemove={() => {
+                            edit((current) => removeNode(current, chosen.path));
+                            setPositions((current) =>
+                              Object.fromEntries(
+                                Object.entries(current).filter(([path]) => path !== chosen.path),
+                              ),
+                            );
+                            setSelected([]);
+                            setInspectorTarget('none');
+                          }}
+                          readOnly={readOnly}
+                          liveInfo={
+                            chosen.node.node_type === 'eos.hardware.status.pool@v0.2' && (
+                              <CollapsibleFieldset
+                                title={lang === 'cn' ? '实时状态' : 'Live status'}
+                              >
+                                <ArmMonitorView
+                                  lang={lang}
+                                  reading={monitorReading}
+                                  expectedRunId={processStatus?.run_id}
+                                  expectedRevision={processStatus?.active_revision}
+                                  compact
+                                />
+                              </CollapsibleFieldset>
+                            )
+                          }
+                          plane={nodePlane(chosen.path, planes)}
+                          graphPlanes={
+                            nodePlane(chosen.path, {}) === 'pool' ? ['pool'] : graphPlanes
+                          }
+                          onMoveToPlane={(destination) => {
+                            if (assignPlane(chosen.path, destination)) openPlane(destination);
+                          }}
+                        />
+                      )
                     ) : controlTab === 'graph' &&
                       visibleInspectorTarget === 'multi' &&
                       selected.length > 1 ? (
@@ -2564,7 +2465,11 @@ export function NodeGraphManager({
                         <p>
                           {packagePin(selectedLibraryType) || (lang === 'cn' ? '内置' : 'Built-in')}
                         </p>
-                        <p>{selectedLibraryType.description || '—'}</p>
+                        <p>
+                          {selectedDetails?.description ||
+                            profileError ||
+                            (lang === 'cn' ? '正在读取节点资料…' : 'Loading node profile…')}
+                        </p>
                       </div>
                     ) : visibleInspectorTarget === 'package' || controlTab === 'library' ? null : (
                       <header className="workbench-article__intro">
@@ -2616,11 +2521,7 @@ export function NodeGraphManager({
                           <p>{copy.valid}</p>
                         )
                       ) : (
-                        <p>
-                          {lang === 'cn'
-                            ? '当前草稿尚未检查。'
-                            : 'Current draft has not been checked.'}
-                        </p>
+                        <p>{lang === 'cn' ? '当前草稿尚未检查。' : 'Apply validates the draft.'}</p>
                       )}
                     </details>
                   </section>
@@ -2633,21 +2534,16 @@ export function NodeGraphManager({
                 ref={canvasRef}
                 aria-label={lang === 'cn' ? '图层' : 'Graph layer'}
                 onPointerDownCapture={(event) => {
+                  // A delayed first fit must not move the canvas after interaction begins.
+                  initialFitDone.current = true;
                   if (
                     canvasFocused &&
                     event.button === 0 &&
                     (event.target as HTMLElement).classList.contains('react-flow__pane')
                   )
-                    event.currentTarget.parentElement?.focus();
-                  activeGesture.current = event.button === 0;
+                    event.currentTarget.parentElement?.focus({ preventScroll: true });
                 }}
-                onPointerUpCapture={() => {
-                  activeGesture.current = false;
-                }}
-                onPointerCancelCapture={() => {
-                  activeGesture.current = false;
-                  setConnectionStart(null);
-                }}
+                onPointerCancelCapture={() => setConnectionStart(null)}
                 onMouseMove={revealOverview}
                 onTouchMove={revealOverview}
               >
@@ -2658,6 +2554,7 @@ export function NodeGraphManager({
                     snapToGrid
                     snapGrid={GRAPH_GRID}
                     nodeTypes={nodeTypes}
+                    edgeTypes={portRateEdgeTypes}
                     nodesConnectable={!readOnly}
                     elementsSelectable
                     elevateNodesOnSelect={false}
@@ -2668,20 +2565,28 @@ export function NodeGraphManager({
                     onEdgeClick={inspectEdge}
                     onMove={revealOverview}
                     onNodesChange={onNodesChange}
-                    onConnectStart={(_, start) => setConnectionStart(start)}
+                    onConnectStart={(_, { nodeId, handleId: portId, handleType }) => {
+                      if (nodeId && portId && handleType)
+                        setConnectionStart({
+                          nodeId,
+                          portId,
+                          direction: handleType === 'source' ? 'output' : 'input',
+                        });
+                    }}
                     onConnectEnd={() => setConnectionStart(null)}
                     onConnect={connect}
                     onNodeClick={(_, node) => {
-                      if (node.type !== 'via') inspectNode(node.id);
+                      if (!isPassageId(node.id)) {
+                        inspectNode(node.id);
+                        return;
+                      }
+                      selectPassage(node.id);
                     }}
                     onNodeDragStart={(_, node) => setFrontNode(node.id)}
-                    onSelectionStart={() => {
-                      activeGesture.current = true;
-                    }}
-                    onSelectionEnd={() => {
-                      activeGesture.current = false;
-                    }}
-                    selectionOnDrag
+                    selectionKeyCode="Shift"
+                    selectionOnDrag={false}
+                    autoPanOnNodeDrag={false}
+                    autoPanOnConnect={false}
                     selectionMode={SelectionMode.Partial}
                     panOnDrag={false}
                     deleteKeyCode={null}

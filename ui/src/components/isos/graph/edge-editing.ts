@@ -5,15 +5,14 @@ import {
   type PortDefinition,
   type NodeGraph,
   type NodeSource,
-  type ValidatedEdge,
 } from '@/services/isos/node-graph';
 import { type GraphNode, inputSources, nodeSlot, portInput } from './node-graph-edits';
 
 export interface EdgePorts {
   source: string;
   target: string;
-  sourceHandle?: string | null;
-  targetHandle?: string | null;
+  outputPort?: string | null;
+  inputPort?: string | null;
   inputIndex?: number;
   inputCount?: number;
 }
@@ -32,8 +31,8 @@ export function edgeContracts(
   edge: EdgePorts,
   types: DataTypeDefinition[],
 ): EdgeContracts {
-  const sourceName = edge.sourceHandle?.replace(/^out:/, '') || '';
-  const targetName = edge.targetHandle?.replace(/^in:/, '') || '';
+  const sourceName = edge.outputPort || '';
+  const targetName = edge.inputPort || '';
   const sourcePort = entries
     .find((entry) => entry.path === edge.source)
     ?.definition?.outputs.find((port) => port.name === sourceName);
@@ -59,7 +58,7 @@ export function edgeInputDiagnostics(
   edge: EdgePorts,
   diagnostics: NodeGraphDiagnostic[],
 ): NodeGraphDiagnostic[] {
-  const port = edge.targetHandle?.replace(/^in:/, '');
+  const port = edge.inputPort;
   if (!port) return [];
   const prefixes = nodeInputPointers(edge.target, port);
   return diagnostics.filter(({ path }) => {
@@ -78,22 +77,6 @@ export function edgeInputDiagnostics(
   });
 }
 
-/** Owner edge records can share an input path. Resolve the exact pair of ports. */
-export function validatedSource(
-  edges: ValidatedEdge[],
-  target: string,
-  input: string,
-  source: Pick<NodeSource, 'node' | 'output'>,
-): ValidatedEdge | undefined {
-  return edges.find(
-    (edge) =>
-      edge.target === target &&
-      edge.input === input &&
-      edge.source === source.node &&
-      edge.output === source.output,
-  );
-}
-
 export function edgeSource(
   graph: NodeGraph,
   target: string,
@@ -110,16 +93,9 @@ export function edgeSource(
 export function parsePriority(raw: string): number | null {
   if (!/^-?\d+$/.test(raw.trim())) return null;
   const value = Number(raw.trim());
-  return Number.isInteger(value) && value >= -20 && value <= 19 ? value : null;
+  return Number.isSafeInteger(value) ? value : null;
 }
 
-export function parseFrequency(raw: string): number | null | undefined {
-  if (!raw.trim()) return undefined;
-  const value = Number(raw.trim());
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
-
-/** Copy only the addressed source. Preserve its shape, siblings, and unknown fields. */
 export function updateEdgeQos(
   graph: NodeGraph,
   target: string,

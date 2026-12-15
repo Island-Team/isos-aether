@@ -25,34 +25,18 @@
     },
     "ei": {
       "layers": {
-        "bridge": {
+        "mission": {
           "groups": {
             "input": {
               "nodes": {
                 "trigger": {
                   "id": "trigger",
-                  "node_type": "ei.bridge.input.trigger@v0.2",
+                  "node_type": "ei.mission.input.trigger@v0.2",
                   "label": "EI input",
                   "description": "Receive button activation",
                   "inputs": {
                     "activation": {
                       "node": "isos/ui/button/trigger",
-                      "output": "activation"
-                    }
-                  }
-                }
-              }
-            },
-            "output": {
-              "nodes": {
-                "forwarder": {
-                  "id": "forwarder",
-                  "node_type": "ei.bridge.output.forwarder@v0.2",
-                  "label": "EI cognition",
-                  "description": "Forward admitted activation",
-                  "inputs": {
-                    "activation": {
-                      "node": "ei/bridge/input/trigger",
                       "output": "activation"
                     }
                   }
@@ -65,26 +49,6 @@
     },
     "eos": {
       "layers": {
-        "interface": {
-          "groups": {
-            "ingress": {
-              "nodes": {
-                "trigger": {
-                  "id": "trigger",
-                  "node_type": "eos.interface.ingress.trigger@v0.2",
-                  "label": "EOS ingress",
-                  "description": "Receive EI activation",
-                  "inputs": {
-                    "activation": {
-                      "node": "ei/bridge/output/forwarder",
-                      "output": "activation"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
         "skill": {
           "groups": {
             "demo": {
@@ -96,7 +60,7 @@
                   "description": "Map activation to a standard joint position command",
                   "inputs": {
                     "activation": {
-                      "node": "eos/interface/ingress/trigger",
+                      "node": "ei/mission/input/trigger",
                       "output": "activation"
                     }
                   }

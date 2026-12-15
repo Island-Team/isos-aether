@@ -264,7 +264,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:isos.cli.default-ports]: <start/configuration_cn.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
-[doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
+[doc:nodes.ei.bridge.command]: <specs/node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model_cn.md>
 [doc:nodes.eos]: <architecture_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>

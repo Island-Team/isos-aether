@@ -77,12 +77,10 @@ Graph and deployment commands pass requests to Core and show the result. Workben
 | `isos profile list` | List known profiles. |
 | `isos profile show <name>` | Show one profile’s home and store. |
 | `isos graph new <name> [--template TEMPLATE]` | Create a pool file under a new name. The default is `demo`. Run the command with `--help` for available templates. |
-| `isos graph check <name>` | Validate the saved graph and record its exact revision for this deployment. |
-| `isos apply <name>` | Apply the checked revision. Check again after editing the file. `isos graph apply <name>` is an alias. |
+| `isos build` | Build the profile node library from built-in declarations and verified installed packages. |
+| `isos apply <name>` | Validate and apply the current saved graph. Use `--file <file> --revision <sha256>` to submit and apply a draft in one operation. |
 | `isos config init [--template TEMPLATE] [--output <path>]` | Initialize a graph. The default is `demo`, and existing files are preserved. |
 | `isos config show` | Print the bound graph. |
-| `isos config validate <file>` | Check graph admission and print warnings. |
-| `isos config apply <file> --revision <sha256>` | Apply the saved pool file using its required SHA-256 revision. |
 | `isos demo activate <event-id>` | Submit one activation with a caller-chosen event ID. |
 | `isos demo result <event-id>` | Look up that event’s outcome. |
 | `isos demo monitor` | Read the current mock-arm observation. |

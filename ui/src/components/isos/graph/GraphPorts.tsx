@@ -1,5 +1,5 @@
 import React from 'react';
-import { Handle, Position } from 'reactflow';
+import { Handle as PortAnchor, Position } from 'reactflow';
 import { type Language } from '@/types';
 import {
   type NodeEndpointDefinition,
@@ -8,7 +8,7 @@ import {
   type PortType,
 } from '@/services/isos/node-graph';
 import { type GraphNode } from './node-graph-edits';
-import { dataTypeColor, portGroups, portVisual } from './node-visuals';
+import { carrierShape, dataTypeColor, portGroups, portVisual } from './node-visuals';
 
 const labels = {
   en: {
@@ -66,9 +66,11 @@ export function portLabel(
 /** One drag target. Its lobes are part of the outline and never receive pointer events. */
 function EndpointShape({
   endpoints,
+  input,
   outputs,
 }: {
   endpoints: NodeEndpointDefinition[];
+  input: PortDefinition;
   outputs: PortDefinition[];
 }): React.ReactElement {
   const action = endpoints.find((endpoint) => endpoint.role === 'action');
@@ -77,6 +79,20 @@ function EndpointShape({
   const feedback = outputs.find((port) => port.name === action?.feedback);
   const count = action ? 3 : 2;
   const height = count * 10;
+  const mark = (port: PortDefinition | undefined, y: number, outline: boolean) => {
+    const color = port && port !== input ? dataTypeColor(port.data_type) : 'var(--port)';
+    const style = {
+      fill: outline ? 'none' : color,
+      stroke: outline ? color : 'none',
+      strokeWidth: 2,
+    };
+    const shape = carrierShape((port ?? input).transport);
+    if (shape === 'square') return <rect x="1" y={y - 4} width="8" height="8" {...style} />;
+    if (shape === 'diamond')
+      return <path d={`M5 ${y - 4} L9 ${y} L5 ${y + 4} L1 ${y} Z`} {...style} />;
+    if (port === input) return <path d="M5 1a4 4 0 0 1 0 8" {...style} />;
+    return <circle cx="5" cy={y} r={outline ? 4 : 5} {...style} />;
+  };
   return (
     <svg
       className="graph-port__socket"
@@ -84,41 +100,39 @@ function EndpointShape({
       viewBox={`0 0 10 ${height}`}
       data-lobes={count}
     >
-      <path d="M5 1a4 4 0 0 1 0 8" fill="none" stroke="var(--port)" strokeWidth="2" />
-      <circle
-        cx="5"
-        cy="15"
-        r="5"
-        fill={result ? dataTypeColor(result.data_type) : 'var(--port)'}
-      />
-      {action && (
-        <circle
-          cx="5"
-          cy="25"
-          r={feedback ? 5 : 4}
-          fill={feedback ? dataTypeColor(feedback.data_type) : 'none'}
-          stroke={feedback ? 'none' : 'var(--port)'}
-          strokeWidth="2"
-        />
-      )}
+      {mark(input, 5, true)}
+      {mark(result, 15, false)}
+      {action && mark(feedback, 25, !feedback)}
     </svg>
   );
 }
 
+export interface PoolReadPort {
+  resource: string;
+  pool: string;
+  dataType: string;
+  source: string;
+  sourcePort: string;
+}
+
 interface Props {
   entry: GraphNode;
+  poolReads?: readonly PoolReadPort[];
   mirrored: boolean;
   lang: Language;
   connectedOutputs?: readonly string[];
-  compatibleHandles?: ReadonlySet<string>;
+  compatiblePorts?: ReadonlySet<string>;
+  isConnectable?: boolean;
 }
 
 export function GraphPorts({
   entry,
+  poolReads,
   mirrored,
   lang,
   connectedOutputs,
-  compatibleHandles,
+  compatiblePorts,
+  isConnectable,
 }: Props): React.ReactElement {
   const { definition } = entry;
   const cn = lang === 'cn';
@@ -128,7 +142,7 @@ export function GraphPorts({
         {cn ? '目录定义不可用，无法显示端口' : 'Definition unavailable, ports cannot be shown'}
       </div>
     );
-  if (!definition.inputs.length && !definition.outputs.length)
+  if (!definition.inputs.length && !definition.outputs.length && !poolReads?.length)
     return (
       <div className="node-graph-card__no-ports">
         {cn ? '无图端口' : 'No graph ports'}
@@ -139,6 +153,25 @@ export function GraphPorts({
 
   return (
     <div className="node-graph-card__ports">
+      {poolReads?.map(({ resource, pool, dataType }) => (
+        <div
+          key={resource}
+          className="graph-port"
+          data-carrier-shape="round"
+          style={{ '--port': dataTypeColor(dataType) } as React.CSSProperties}
+        >
+          <PortAnchor
+            type="target"
+            position={mirrored ? Position.Right : Position.Left}
+            id={`pool:${resource}`}
+            className="graph-port-anchor"
+            isConnectable={false}
+          />
+          <span>{cn ? '读取池' : 'Pool read'}</span>
+          <code>{pool}</code>
+          <small>{dataType}</small>
+        </div>
+      ))}
       {portGroups(definition, connectedOutputs).map(({ endpoints, inputs, outputs }) => {
         const group = endpoints
           .map((endpoint) => `${labels[lang][endpoint.role]} ${endpoint.name}`)
@@ -186,28 +219,32 @@ export function GraphPorts({
                       ]
                         .filter(Boolean)
                         .join(' · ');
-                      const handleId = `${input ? 'in' : 'out'}:${port.name}`;
+                      const portId = `${input ? 'in' : 'out'}:${port.name}`;
                       return (
                         <div
                           key={port.name}
                           className={`graph-port ${visual.className}`}
                           style={visual.style as React.CSSProperties}
                           data-shape={input ? 'notch' : 'tab'}
+                          data-carrier-shape={carrierShape(port.transport)}
                           data-endpoint={group ? types[0] : undefined}
                           data-port-types={types.join(' ')}
                         >
-                          <Handle
+                          <PortAnchor
                             type={input ? 'target' : 'source'}
                             position={left ? Position.Left : Position.Right}
-                            id={handleId}
-                            className="graph-port-handle"
-                            data-compatible={compatibleHandles?.has(handleId) || undefined}
+                            id={portId}
+                            isConnectable={isConnectable}
+                            className="graph-port-anchor"
+                            data-compatible={compatiblePorts?.has(portId) || undefined}
                             role="img"
                             aria-label={title}
                             title={title}
                           >
-                            {group && <EndpointShape endpoints={endpoints} outputs={outputs} />}
-                          </Handle>
+                            {group && (
+                              <EndpointShape endpoints={endpoints} input={port} outputs={outputs} />
+                            )}
+                          </PortAnchor>
                           <span>{role}</span>
                           <code>
                             {port.name}

@@ -36,7 +36,8 @@ pub(super) fn output(envelope: &Value) -> Value {
 /// Authoritative graph declaration consumed by the compiled registry.
 pub fn declaration() -> serde_json::Value {
   serde_json::json!({
-  "capabilities": [],
+  "capabilities": ["bridge"],
+  "bridge": {"adapter":"unix_socket","inputs":["activation"],"outputs":[]},
   "core": "eos",
   "description": "Converts activation into a standard six-joint position command",
   "group": "demo",
@@ -50,8 +51,8 @@ pub fn declaration() -> serde_json::Value {
     {
       "cardinality": "one",
       "contract": {
-        "id": "activation-local",
-        "owner": "eos",
+        "id": "activation-to-eos",
+        "owner": "ei",
         "version": "1"
       },
       "data_class": "event",
@@ -60,7 +61,7 @@ pub fn declaration() -> serde_json::Value {
       "description": "button_activation@v0.2 delivery",
       "name": "activation",
       "required": true,
-      "transport": "in_process"
+      "transport": "unix_socket"
     }
   ],
   "kind": "software",
@@ -95,3 +96,13 @@ pub const HOST: crate::runtime::Binding = crate::runtime::Binding {
   command_output: Some("command"),
   dispatcher_part: false,
 };
+
+
+pub fn routes() -> Vec<serde_json::Value> {
+  vec![serde_json::json!({
+    "source_type":"ei.mission.input.trigger@v0.2","output":"activation",
+    "target_type":"eos.skill.demo.joint_position@v0.2","input":"activation",
+    "transport":"unix_socket","delivery_mode":"event","data_type":"button_activation@v0.2",
+    "contract":{"owner":"ei","id":"activation-to-eos","version":"1"}
+  })]
+}

@@ -169,7 +169,7 @@ def test_generated_capability_uses_existing_task_and_bridge_with_adapter_evidenc
 
 
 def test_control_validation_rejects_nonfinite_values_and_encoded_byte_overflow():
-  from ei.node.bridge.command.execute.plan import validate_control
+  from ei.node.mission.command.execute.plan import validate_control
 
   schema = {"type": "object", "properties": {"text": {"type": "string"}}}
   validate_control(schema, {"text": "好"}, max_payload_bytes=14)

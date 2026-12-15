@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { FlatNodeGraph } from '../../../../contract/isos/client/isos.v0.1.9';
+import type { FlatNodeGraph } from '../../../../contract/isos/client/isos.v0.1.10';
 import type { RuntimeStatusListener, RuntimeStatusSnapshot } from '@/services/isos/deployment';
-import { getGraphCatalogSnapshot, subscribeSavedGraph } from '@/services/isos/node-graph';
+import { getGraphLibrarySnapshot, subscribeSavedGraph } from '@/services/isos/node-graph';
 
-const mocks = vi.hoisted(() => ({ graph: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  graph: vi.fn(),
+  subscribe: vi.fn(),
+  unsubscribe: vi.fn(),
+}));
 vi.mock('@/services/isos/api-client', () => ({ request: mocks.graph }));
 vi.mock('@/services/isos/deployment', () => ({
   subscribeRuntimeStatus: mocks.subscribe,
@@ -15,10 +19,17 @@ const wireGraph: FlatNodeGraph = {
   robot: { id: 'r', name: 'R' },
   eos_instances: {},
   nodes: {},
-  requirements: { isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', packages: {} },
+  requirements: {
+    isos_min_inclusive: '0.2.2',
+    isos_max_exclusive: '0.2.3',
+    packages: {},
+  },
 };
 const { nodes: _nodes, ...metadata } = wireGraph;
-const graph = { ...metadata, cores: { isos: { layers: {} }, ei: { layers: {} } } };
+const graph = {
+  ...metadata,
+  cores: { isos: { layers: {} }, ei: { layers: {} } },
+};
 const documentFor = (revision: string) => ({ revision, graph: wireGraph });
 let statusListener: RuntimeStatusListener;
 const statusFor = (revision: string): RuntimeStatusSnapshot => ({
@@ -116,25 +127,25 @@ it('joins a pending catalog snapshot for initial state but reads a newly announc
   const changed = vi.fn();
   const catalog = { types: [] };
   let finish!: (value: unknown) => void;
-  mocks.graph.mockImplementation((path) => {
-    if (path === '/graph?include_catalog=true')
-      return new Promise((resolve) => {
-        finish = resolve;
-      });
-    if (path === '/graph') return Promise.resolve(documentFor('b'));
-    throw new Error(path);
-  });
-  const pending = getGraphCatalogSnapshot(Promise.resolve(catalog));
+  mocks.graph
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValueOnce(documentFor('b'));
+  const pending = getGraphLibrarySnapshot(Promise.resolve(catalog));
   const stop = subscribeSavedGraph(changed);
   try {
-    expect(mocks.graph.mock.calls).toEqual([['/graph?include_catalog=true']]);
+    expect(mocks.graph.mock.calls).toEqual([['/graph']]);
     statusListener(statusFor('b'));
     await flush();
     expect(changed).toHaveBeenLastCalledWith({ revision: 'b', graph });
-    finish({ ...documentFor('a'), selected_catalog: catalog });
+    finish(documentFor('a'));
     await pending;
     expect(changed).toHaveBeenCalledOnce();
-    expect(mocks.graph.mock.calls).toEqual([['/graph?include_catalog=true'], ['/graph']]);
+    expect(mocks.graph.mock.calls).toEqual([['/graph'], ['/graph']]);
   } finally {
     stop();
   }

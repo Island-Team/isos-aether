@@ -53,16 +53,6 @@ fn owner_worker_running(active: Option<&Value>, core: &str) -> bool {
     })
 }
 
-fn admission_issue(graph: &Value, selected_catalog: &anyhow::Result<Value>) -> Option<String> {
-  match selected_catalog {
-    Ok(catalog) => graph_contract::admission_diagnostic(graph, Some(catalog))
-      .map(|diagnostic| format!("saved graph is incompatible: {diagnostic}")),
-    Err(error) => Some(format!(
-      "saved graph is incompatible: catalog unavailable: {error}"
-    )),
-  }
-}
-
 fn generation_action(code: &str) -> &'static str {
   match code {
     "generated_launch_input_mismatch" => {
@@ -146,12 +136,7 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
     .map_or(Value::Null, |raw| raw["version"].clone());
   let graph_revision = saved.as_ref().map(|saved| saved.revision.clone());
   let graph: Value = saved.map_or(Value::Null, |saved| saved.value);
-  // Catalog admission and the two setup identities launch independent owner
-  // adapters. Run them together so a slow adapter does not delay the others.
-  let (selected_catalog, eos_identity, ei_identity) = std::thread::scope(|scope| {
-    let catalog = graph
-      .is_object()
-      .then(|| scope.spawn(|| process::catalog_for_graph(paths, &graph)));
+  let (eos_identity, ei_identity) = std::thread::scope(|scope| {
     let eos = scope.spawn(|| {
       if graph.is_object() {
         core_setup::identity_for_graph(paths, "eos", &graph)
@@ -167,21 +152,12 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
       }
     });
     (
-      catalog.map(|handle| handle.join().expect("catalog worker panicked")),
       eos.join().expect("EOS identity worker panicked"),
       ei.join().expect("EI identity worker panicked"),
     )
   });
-  let graph_admission_issue = if graph.is_object() {
-    admission_issue(
-      &graph,
-      selected_catalog
-        .as_ref()
-        .expect("graph has selected catalog"),
-    )
-  } else {
-    None
-  };
+  let graph_admission_issue = (bytes.is_some() && graph.is_null())
+    .then(|| "Saved graph cannot be read in the current format".to_owned());
   let health_graph = graph["cores"].get("ei").is_some() && graph["cores"].get("eos").is_some();
   let projected = if graph.is_object() && !health_graph {
     process::project_with_packages(paths, &graph.to_string()).ok()
@@ -189,34 +165,23 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
     None
   };
   let mut reader_issues = BTreeMap::new();
-  if graph.is_object() && graph_admission_issue.is_none() && !health_graph {
-    if let (Some(specs), Some(Ok(catalog))) = (&projected, selected_catalog.as_ref()) {
-      for core in ["eos", "ei"] {
-        if let Err(issue) = reader_features::check_core(paths, &graph, specs, catalog, core) {
-          reader_issues.insert(core, issue);
-        }
-      }
-    } else if let Err(issue) = reader_features::check_setup_basics(paths, &graph) {
-      let core = if issue.context["reader"]["core"] == "ei" {
-        "ei"
-      } else {
-        "eos"
-      };
-      reader_issues.insert(core, issue);
-    }
+  if graph.is_object()
+    && graph_admission_issue.is_none()
+    && !health_graph
+    && let Err(issue) = reader_features::check_setup_basics(paths, &graph)
+  {
+    let core = if issue.context["reader"]["core"] == "ei" {
+      "ei"
+    } else {
+      "eos"
+    };
+    reader_issues.insert(core, issue);
   }
   let endpoints = graph
     .is_object()
     .then(|| core_setup::endpoints(paths, name, &graph))
     .transpose();
   let selected_generation_issue = generation_issue(paths, name, &graph, graph_revision.as_deref());
-  let launch_inputs_issue = if selected_generation_issue.0 {
-    core_setup::verify_launch_inputs(paths, name)
-      .err()
-      .map(|error| error.to_string())
-  } else {
-    None
-  };
   let cores: Vec<Value> = ["eos", "ei"]
         .into_iter()
         .map(|core| {
@@ -276,11 +241,6 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
                 },
                 Err(error) => (None, None, false, Some(error.to_string())),
             };
-            let inputs_issue = if graph_configured {
-                launch_inputs_issue.clone()
-            } else {
-                None
-            };
             let endpoint_issue = endpoints.as_ref().err().map(ToString::to_string);
             let selected_issue = reader_issues.get(core);
             let ready = compatible
@@ -289,7 +249,6 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
                 && graph_admission_issue.is_none()
                 && generation_issue.is_none()
                 && selected_issue.is_none()
-                && inputs_issue.is_none()
                 && endpoint_issue.is_none()
                 && !running_changed;
             let reason = if enabled {
@@ -299,7 +258,6 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
                     .or_else(|| selected_issue.map(ToString::to_string))
                     .or_else(|| generation_issue.as_ref().map(|issue| issue.1.clone()))
                     .or(reason)
-                    .or(inputs_issue)
                     .or(endpoint_issue)
                     .or_else(|| {
                         running_changed.then(|| {
@@ -328,7 +286,7 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
             } else if let Some((_, _, action)) = &generation_issue {
                 action.clone()
             } else if !graph_configured {
-                "Save the graph to generate core launch inputs".into()
+                "Apply the graph to generate core launch inputs".into()
             } else if running_changed {
                 "Restart the deployment to use the saved build".into()
             } else if reason.is_some() {
@@ -377,28 +335,6 @@ mod tests {
   fn failed_owner_worker_is_not_running_for_readiness() {
     let active = json!({"processes":[{"id":"eos","state":"failed"}]});
     assert!(!owner_worker_running(Some(&active), "eos"));
-  }
-
-  #[test]
-  fn three_core_wrapper_catalog_is_used_for_readiness_admission() {
-    let graph = json!({"version":"0.2.1","cores":{
-      "isos":{"layers":{}},
-      "ei":{"layers":{"mission":{"groups":{"queue":{"nodes":{
-        "builder":{"id":"builder","node_type":"ei.mission.queue.priority@v0.2"}
-      }}}}}},
-      "eos":{"layers":{}}
-    }});
-    let mut catalog = json!({"types":[]});
-    assert!(
-      admission_issue(&graph, &Ok(catalog.clone()))
-        .unwrap()
-        .contains("builder/node_type")
-    );
-    catalog["types"].as_array_mut().unwrap().push(json!({
-      "id":"ei.mission.queue.priority@v0.2",
-      "core":"ei","layer":"mission","group":"queue"
-    }));
-    assert!(admission_issue(&graph, &Ok(catalog)).is_none());
   }
 
   #[test]
@@ -507,7 +443,7 @@ mod tests {
     let generated = paths.generated("default");
     std::fs::create_dir_all(&generated).unwrap();
     let mut entries = serde_json::Map::new();
-    entries.insert(prior, json!({"kind":"g03"}));
+    entries.insert(prior, json!({"kind":"v2","generation":"b".repeat(64)}));
     std::fs::write(
       generated.join("selection.json"),
       serde_json::to_vec(&json!({"schema_version":2,"entries":entries})).unwrap(),

@@ -32,8 +32,8 @@ isos node action status "$node" scale_later --id g1
 ```sh
 isos node list --owner ei
 isos node list --json
-isos node info ei/bridge/input/debug --json
-isos node echo ei/bridge/input/debug activation --once --timeout 10
+isos node info ei/mission/input/debug --json
+isos node echo ei/mission/input/debug activation --once --timeout 10
 isos echo eos/primary/hardware/mock/arm_observer observation --count 5 --rate 5
 ```
 
@@ -42,7 +42,7 @@ isos echo eos/primary/hardware/mock/arm_observer observation --count 5 --rate 5
 ```sh
 # 读取一个变化样本；--count N 是互斥的替代方式。
 # 有限读取未达到请求的样本数量时失败。
-isos node echo ei/bridge/input/debug activation --once --timeout 10
+isos node echo ei/mission/input/debug activation --once --timeout 10
 # --timeout：整体轮询秒数；默认 30，范围 1–3600。
 # 进行中的归属方请求最多可等待 12 秒 HTTP 超时。
 # --rate：轮询 Hz；默认 5，范围 1–20。
@@ -50,7 +50,7 @@ isos node echo ei/bridge/input/debug activation --once --timeout 10
 
 Ctrl-C 仅分离，不停止部署。归属方失败、Stop 或 run/revision 变化结束读取。
 
-**测试隔离输入。** 将已注册端口加入软件节点的 [debug_inputs][doc:sdk.node.debug-input-admission]，再保存、Apply 和 Run。示例使用 `ei/bridge/input/debug` 处的 `ei.bridge.input.trigger@v0.2`，输出不连接硬件。将以下新事件保存为 `payload.json`：
+**测试隔离输入。** 将已注册端口加入软件节点的 [debug_inputs][doc:sdk.node.debug-input-admission]，再保存、Apply 和 Run。示例使用 `ei/mission/input/debug` 处的 `ei.mission.input.trigger@v0.2`，输出不连接硬件。将以下新事件保存为 `payload.json`：
 
 ```json
 {
@@ -60,8 +60,8 @@ Ctrl-C 仅分离，不停止部署。归属方失败、Stop 或 run/revision 变
 ```
 
 ```sh
-isos node pub ei/bridge/input/debug activation --file payload.json
-cat payload.json | isos pub ei/bridge/input/debug activation --file -
+isos node pub ei/mission/input/debug activation --file payload.json
+cat payload.json | isos pub ei/mission/input/debug activation --file -
 ```
 
 每条命令发送一个消息；这两个示例是不同调用方式。发布不自动重试，成功只表示输入接纳，不表示任务或执行器完成。直接硬件/Dispatcher 发布及未声明调试输入会拒绝。测试后恢复空/省略的调试允许列表，并再次 Apply/Run。

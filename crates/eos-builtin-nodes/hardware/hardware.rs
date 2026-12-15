@@ -1,3 +1,5 @@
+pub mod camera_frame;
+
 include!(concat!(env!("OUT_DIR"), "/hardware_modules.rs"));
 
 use serde_json::{json, Value};

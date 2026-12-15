@@ -240,6 +240,16 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
     ));
   }
   record("info", "text_input_accepted", "EI accepted the text input");
+  if let Some(log) = &node_log {
+    log.count_port(
+      &paths,
+      &deployment,
+      &request.active_revision,
+      "output",
+      "text",
+      None,
+    );
+  }
   reply["event_id"] = json!(request.event_id);
   ok(reply)
 }
@@ -283,7 +293,7 @@ mod tests {
       json!({"node_type":isos_builtin_nodes::ui::text::speak_text::TYPE});
     let context = json!({
       "node_type":"ei.cognition.context.environment@v0.2",
-      "inputs":{"hear_text":{"sources":[{"node":source,"output":"text"}],"desired_rate_hz":{"max":1}}}
+      "inputs":{"hear_text":{"sources":[{"node":source,"output":"text"}]}}
     });
     graph["cores"]["ei"]["layers"]["cognition"]["groups"]["context"]["nodes"]["world"] =
       context.clone();

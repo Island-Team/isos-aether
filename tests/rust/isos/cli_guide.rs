@@ -12,32 +12,17 @@ fn isos(home: &std::path::Path, args: &[&str]) -> std::process::Output {
 }
 
 #[test]
-fn failed_cli_apply_is_the_manager_scope_anchor_but_validate_is_not() {
+fn failed_cli_apply_is_the_manager_scope_anchor() {
   let temp = tempfile::tempdir().unwrap();
   let home = temp.path().join("home");
   let path = temp.path().join("invalid.json");
   std::fs::write(&path, br#"{"version":"2.0.0","cores":{}}"#).unwrap();
   let name = path.to_str().unwrap();
-  assert!(!isos(&home, &["config", "validate", name]).status.success());
-  let before = isos(&home, &["logs", "all", "--current", "--format", "jsonl"]);
-  assert!(before.status.success());
-  let before_lines: Vec<serde_json::Value> = before
-    .stdout
-    .split(|byte| *byte == b'\n')
-    .filter(|line| !line.is_empty())
-    .map(|line| serde_json::from_slice(line).unwrap())
-    .collect();
   assert!(
-    before_lines
-      .iter()
-      .any(|line| line["event_code"] == "command_failed")
+    !isos(&home, &["apply", "invalid", "--file", name, "--revision="])
+      .status
+      .success()
   );
-  assert!(
-    !before_lines
-      .iter()
-      .any(|line| line["event_code"] == "deployment_preflight_failed")
-  );
-  assert!(!isos(&home, &["config", "apply", name]).status.success());
   let after = isos(
     &home,
     &[
@@ -116,7 +101,7 @@ fn status_offers_the_software_demo() {
   assert!(String::from_utf8_lossy(&fresh.stdout).contains("graph new first-run"));
   assert!(isos(home, &["config", "init"]).status.success());
   let saved = isos(home, &["status"]);
-  assert!(String::from_utf8_lossy(&saved.stdout).contains("graph check demo"));
+  assert!(String::from_utf8_lossy(&saved.stdout).contains("apply demo"));
 }
 
 #[test]
@@ -190,24 +175,39 @@ fn doctor_reports_local_readiness_as_json() {
   assert!(report.get("owners").is_none());
   assert_eq!(report["mode"], "product");
   assert_eq!(report["interfaces"]["product_version"], "0.2.2");
-  assert_eq!(report["interfaces"]["target_graph_format"], "0.2.1");
+  assert_eq!(report["interfaces"]["target_graph_format"], "0.2.2");
 }
 
 #[test]
-fn mock_example_validates_through_current_owner_interfaces() {
+fn mock_example_applies_through_current_owner_interfaces() {
   let temp = tempfile::tempdir().unwrap();
   let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
   let binary = std::path::Path::new(env!("CARGO_BIN_EXE_isos"));
   let graph = root.join("tests/fixtures/graph/mock-control.nodes.json");
   let before = std::fs::read(&graph).unwrap();
-  let result = Command::new(binary)
-    .args(["config", "validate", graph.to_str().unwrap()])
-    .env("ISOS_HOME", temp.path())
-    .env("ISOS_AETHER_BIN_DIR", binary.parent().unwrap())
-    .env("ISOS_EI_BIN_DIR", root.join("ei/bin"))
-    .env_remove("ISOS_CONFIG")
-    .output()
-    .unwrap();
+  let run = |args: &[&str]| {
+    Command::new(binary)
+      .args(args)
+      .env("ISOS_HOME", temp.path())
+      .env("ISOS_AETHER_BIN_DIR", binary.parent().unwrap())
+      .env("ISOS_EI_BIN_DIR", root.join("ei/bin"))
+      .env_remove("ISOS_CONFIG")
+      .output()
+      .unwrap()
+  };
+  let build = run(&["build"]);
+  assert!(
+    build.status.success(),
+    "{}",
+    String::from_utf8_lossy(&build.stderr)
+  );
+  let result = run(&[
+    "apply",
+    "mock",
+    "--file",
+    graph.to_str().unwrap(),
+    "--revision=",
+  ]);
   assert!(
     result.status.success(),
     "{}",
@@ -240,7 +240,7 @@ fn init_preserves_the_software_demo_when_creating_the_mujoco_demo() {
     "source"
   );
 
-  let rejected = isos(home, &["config", "validate", mujoco.to_str().unwrap()]);
+  let rejected = isos(home, &["apply", "demo-mujoco"]);
   assert!(!rejected.status.success());
   assert_eq!(std::fs::read(path).unwrap(), bytes);
   assert!(!home.join("data/isos/run/manager.sock").exists());

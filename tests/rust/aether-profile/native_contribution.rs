@@ -182,11 +182,11 @@ fn package_ports_resolve_shared_datatypes_before_node_registration() {
   let datatype = "vendor.shared.sample@v0.2";
   node["id"] = json!("eos.skill.demo.shared_sample@v0.2");
   node["implementation"] = json!({"kind":"native_plugin","abi":"isos_node_v1","library":"node.so"});
-  node["inputs"] = json!([{
+  node["inputs"].as_array_mut().unwrap().push(json!({
     "name":"sample","required":false,"description":"Shared sample","data_type":datatype,
     "transport":"in_process","delivery_mode":"event","data_class":"state",
     "contract":{"owner":"eos","id":datatype,"version":"0.2"}
-  }]);
+  }));
   let library = b"sample-native-bytes";
   std::fs::write(directory.path().join("node.so"), library).unwrap();
   let digest = format!("{:x}", Sha256::digest(library));

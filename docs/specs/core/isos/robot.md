@@ -85,11 +85,11 @@ Stop cancels pending inference and prevents new submissions. Hardware motion mus
 
 Camera nodes own their adjustable render settings: `camera_width` and `camera_height` default to 1280×720, `capture_frequency_hz` defaults to 30, and `jpeg_quality` defaults to 80. Their verified declaration exposes the defaults, types and bounds in the node inspector. The compositor preserves operator values; it never forces a smaller resolution to satisfy transport. The hardware node's `observation.max_payload_bytes`, pool capacities and model byte budgets remain explicit admission limits. Apply and Run after changing camera settings. Render tuning does not change actuator-control semantics or their manifest digest.
 
-The event-based robot graph keeps each available agent camera in its own vision pool. `eos/interface/egress/model_image.resources.data.pool` chooses one agent pool for the model. The composer defaults to the first agent view in stable ID order; `--model-camera DEVICE_ID` selects another while composing. This intentionally sends one selected view per inference for lower latency, as selected by the operator. No spectator camera is substituted for an absent agent view. The UI binds only the independent free spectator camera through Vision flow; agent views are not added as UI monitors by this example. Discovery supplies explicit camera roles rather than guessing from IDs. The example keeps all cameras' declared settings, including operator overrides, and derives pool byte reservations from each source node's admitted payload bound.
+The event-based robot graph keeps each available agent camera in its own vision pool. `eos/pool/vision/model_image.resources.data.pool` chooses one agent pool for the model. The composer defaults to the first agent view in stable ID order; `--model-camera DEVICE_ID` selects another while composing. This intentionally sends one selected view per inference for lower latency, as selected by the operator. No spectator camera is substituted for an absent agent view. The UI binds only the independent free spectator camera; agent views are not added as UI monitors by this example. Discovery supplies explicit camera roles rather than guessing from IDs. The example keeps all cameras' declared settings, including operator overrides, and derives pool byte reservations from each source node's admitted payload bound.
 
 ## Human viewing and later optimization
 
-The [Monitor design][doc:design.isos.ui.webui] owns the fixed canvas and camera interaction. Human viewing is independent from EI model image selection. The independent spectator supplies frames through `eos.interface.egress.standard_vision_flow@v0.2` to `isos.ui.monitor.camera@v0.2`. Owner-confirmed virtual cameras support WASD, Shift, mouse look and Escape through the admitted UI → IsOS → EOS → package control route. The route fences run identity and the single-view lease, coalesces absolute poses and keeps camera motion independent of model sensors, physics and actuators. Q/E, Orbit and wider accessibility controls remain target extensions in the Monitor design.
+The [Monitor design][doc:design.isos.ui.webui] owns the fixed canvas and camera interaction. Human viewing is independent from EI model image selection. The independent spectator supplies frames directly to `isos.ui.monitor.camera@v0.2`. Owner-confirmed virtual cameras support WASD, Shift, mouse look and Escape through the admitted UI → IsOS → EOS → package control route. The route fences run identity and the single-view lease, coalesces absolute poses and keeps camera motion independent of model sensors, physics and actuators. Q/E, Orbit and wider accessibility controls remain target extensions in the Monitor design.
 
 The [node-debug CLI][doc:isos.first-use.debug-graph-nodes] provides list/info, passive latest-output echo and explicitly admitted single-message pub through the owning server/runtime. Availability follows runtime capabilities; hardware and Dispatcher admission remain unchanged.
 
@@ -100,9 +100,9 @@ A pool is not inherently faster than a common node. A cached latest read can avo
 [doc:design.isos.robot:zh]: <../../../../docs_cn/specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <workbench.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>
-[doc:node.ei-bridge.output]: <../../node/ei/bridge/output.md>
+[doc:node.ei-bridge.output]: <../../node/ei/cognition/output.md>
 [doc:node.ei-mission.decision]: <../../node/ei/mission/decision.md>
 [doc:node.isos-ui.text]: <../../node/isos/ui/text.md>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 <!-- doc-links:end -->

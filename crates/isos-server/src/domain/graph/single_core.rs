@@ -46,7 +46,30 @@ pub fn owner_projection(graph: &Value, role: &str) -> Result<Value, Diagnostic> 
         "owner layers must be an object",
       )
     })?;
-  Ok(json!({"version":graph["version"],"robot":graph["robot"],"cores":{(role):{"layers":layers}}}))
+  let mut projection =
+    json!({"version":graph["version"],"robot":graph["robot"],"cores":{(role):{"layers":layers}}});
+  if role == "eos" {
+    let sources: BTreeMap<_, _> = graph
+      .pointer("/cores/isos/layers/ui/groups/monitor/nodes")
+      .and_then(Value::as_object)
+      .into_iter()
+      .flat_map(|nodes| nodes.values())
+      .filter(|node| node["node_type"] == "isos.ui.monitor.camera@v0.2")
+      .filter_map(|node| {
+        let [input]: [&Value; 1] = super::multi_eos::source_bindings(&node["inputs"]["frame"])
+          .try_into()
+          .ok()?;
+        let path = input["node"].as_str()?;
+        path
+          .starts_with("eos/")
+          .then(|| (path, input["output"].as_str().unwrap_or_default()))
+      })
+      .collect();
+    if !sources.is_empty() {
+      projection["cores"]["eos"]["vision_sources"] = json!(sources);
+    }
+  }
+  Ok(projection)
 }
 
 #[cfg(test)]
@@ -56,18 +79,18 @@ mod tests {
   #[test]
   fn demo_owner_projection_preserves_the_authored_activation_source() {
     let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{
-      "ei":{"layers":{"bridge":{"groups":{"output":{"nodes":{"forwarder":{"node_type":"ei.bridge.output.forwarder@v0.2"}}}}}}},
-      "eos":{"layers":{"interface":{"groups":{"ingress":{"nodes":{"trigger":{
-        "node_type":"eos.interface.ingress.trigger@v0.2",
-        "inputs":{"activation":{"node":"ei/bridge/output/forwarder","output":"activation"}}
+      "ei":{"layers":{"mission":{"groups":{"input":{"nodes":{"trigger":{"node_type":"ei.mission.input.trigger@v0.2"}}}}}}},
+      "eos":{"layers":{"skill":{"groups":{"demo":{"nodes":{"trigger":{
+        "node_type":"eos.skill.demo.joint_position@v0.2",
+        "inputs":{"activation":{"node":"ei/mission/input/trigger","output":"activation"}}
       }}}}}}}
     }});
     let original = graph.clone();
     let projected = owner_projection(&graph, "eos").unwrap();
     assert_eq!(
-      projected["cores"]["eos"]["layers"]["interface"]["groups"]["ingress"]["nodes"]["trigger"]["inputs"]
+      projected["cores"]["eos"]["layers"]["skill"]["groups"]["demo"]["nodes"]["trigger"]["inputs"]
         ["activation"]["node"],
-      "ei/bridge/output/forwarder"
+      "ei/mission/input/trigger"
     );
     assert_eq!(graph, original);
   }
@@ -110,11 +133,24 @@ mod tests {
 
   #[test]
   fn owner_projection_preserves_every_node_value_and_connection() {
-    let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{
-      "isos":{"layers":{"ui":{"groups":{"monitor":{"nodes":{"view":{"id":"view","node_type":"isos.ui.monitor.camera@v0.2","settings":{"note":"keep this"},"inputs":{"frame":{"node":"eos/interface/egress/out","output":"frame"}}}}}}}}},
-      "ei":{"layers":{"bridge":{"groups":{"input":{"nodes":{"first":{"id":"first","node_type":"ei.bridge.input.arm_status@v0.2","settings":{"forward_rate_hz":37},"inputs":{"observation":{"node":"eos/interface/egress/arm","output":"observation"}}}}}}}}},
-      "eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"id":"front","node_type":"eos.hardware.camera.device@v0.2","settings":{"width_px":1280,"height_px":720,"fps":60},"adapter":{"settings":{"frequency_hz":60,"device_id":"cam"}},"observation":{"max_rate_hz":60,"max_payload_bytes":12000000}}}}}},"interface":{"groups":{"egress":{"nodes":{"out":{"id":"out","node_type":"eos.interface.egress.standard_vision_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}}
-    }});
+    let mut graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{}});
+    graph["cores"]["isos"]["layers"]["ui"]["groups"]["monitor"]["nodes"]["view"] = json!({
+      "id":"view","node_type":"isos.ui.monitor.camera@v0.2","settings":{"note":"keep this"},
+      "inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}
+    });
+    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["input"]["nodes"]["first"] = json!({
+      "id":"first","node_type":"ei.cognition.input.arm_status@v0.2","settings":{"forward_rate_hz":37},
+      "inputs":{"observation":{"node":"eos/hardware/mock/arm_observer","output":"observation"}}
+    });
+    graph["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"] = json!({
+      "id":"front","node_type":"eos.hardware.camera.device@v0.2","settings":{"width_px":1280,"height_px":720,"fps":60},
+      "adapter":{"settings":{"frequency_hz":60,"device_id":"cam"}},
+      "observation":{"max_rate_hz":60,"max_payload_bytes":12000000}
+    });
+    assert_eq!(
+      owner_projection(&graph, "eos").unwrap()["cores"]["eos"]["vision_sources"],
+      json!({"eos/hardware/camera/front":"frame"})
+    );
     for role in ["ei", "eos"] {
       let projected = owner_projection(&graph, role).unwrap();
       assert_eq!(

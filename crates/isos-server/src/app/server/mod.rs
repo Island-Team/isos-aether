@@ -1,8 +1,13 @@
 //! Loopback configuration API and verified static IsosUI server.
 use crate::{
-  app::config::Paths, runtime::owners::core_setup, domain::graph::graph_contract,
-  domain::graph::graph_apply, runtime::logs::LogStore, domain::graph::node_options,
-  domain::graph::node_sets, domain::packages, runtime::process, runtime::process::readiness,
+  app::config::Paths,
+  runtime::owners::core_setup,
+  domain::graph::graph_contract,
+  domain::graph::graph_apply,
+  runtime::logs::LogStore,
+  domain::graph::node_sets,
+  domain::packages,
+  runtime::process::{self, readiness},
 };
 #[cfg(test)]
 use crate::app::config;
@@ -40,148 +45,6 @@ struct App {
 fn catalog_slots() -> &'static Arc<Semaphore> {
   static SLOTS: OnceLock<Arc<Semaphore>> = OnceLock::new();
   SLOTS.get_or_init(|| Arc::new(Semaphore::new(2)))
-}
-
-#[derive(Debug)]
-struct SharedCatalogError(Arc<anyhow::Error>);
-impl std::fmt::Display for SharedCatalogError {
-  fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-    std::fmt::Display::fmt(&self.0, formatter)
-  }
-}
-impl std::error::Error for SharedCatalogError {
-  fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-    Some(self.0.as_ref().as_ref())
-  }
-}
-type CatalogResult = std::result::Result<Value, Arc<anyhow::Error>>;
-type CatalogFlight = tokio::sync::watch::Sender<Option<CatalogResult>>;
-
-fn catalog_flights() -> &'static std::sync::Mutex<std::collections::HashMap<String, CatalogFlight>>
-{
-  static FLIGHTS: OnceLock<std::sync::Mutex<std::collections::HashMap<String, CatalogFlight>>> =
-    OnceLock::new();
-  FLIGHTS.get_or_init(Default::default)
-}
-
-// Share only unfinished reads; later reads must verify packages and owner state again.
-async fn shared_catalog_read<F>(key: String, work: F) -> Result<Value>
-where
-  F: FnOnce() -> Result<Value> + Send + 'static,
-{
-  let (mut receiver, start) = {
-    let mut flights = catalog_flights()
-      .lock()
-      .map_err(|_| anyhow::anyhow!("catalog flights poisoned"))?;
-    if let Some(sender) = flights.get(&key) {
-      (sender.subscribe(), None)
-    } else {
-      let (sender, receiver) = tokio::sync::watch::channel(None);
-      flights.insert(key.clone(), sender.clone());
-      (receiver, Some(sender))
-    }
-  };
-  if let Some(sender) = start {
-    tokio::spawn(async move {
-      let result = bounded_catalog_read(work).await.map_err(Arc::new);
-      // Remove before publishing: a subsequent request always starts a fresh verification.
-      if let Ok(mut flights) = catalog_flights().lock() {
-        flights.remove(&key);
-      }
-      sender.send_replace(Some(result));
-    });
-  }
-  loop {
-    if let Some(result) = receiver.borrow_and_update().clone() {
-      return result.map_err(|error| anyhow::Error::new(SharedCatalogError(error)));
-    }
-    receiver.changed().await?;
-  }
-}
-
-async fn selected_catalog_read(paths: Paths, deployment: String, graph: Value) -> Result<Value> {
-  let key = serde_json::to_string(&json!([
-    paths.config,
-    paths.data,
-    paths.runtime,
-    deployment,
-    graph
-  ]))?;
-  shared_catalog_read(key, move || {
-    let progress = crate::runtime::logs::progress::Progress::start(
-      &paths,
-      &deployment,
-      "selected_catalog",
-      "Checking graph node catalog",
-      None,
-    );
-    let result = process::catalog_for_graph(&paths, &graph);
-    progress.finish(result.is_ok());
-    result
-  })
-  .await
-}
-
-#[cfg(test)]
-mod catalog_flight_tests {
-  use super::*;
-  use std::sync::atomic::{AtomicUsize, Ordering};
-
-  #[tokio::test]
-  async fn cancelling_the_first_waiter_does_not_cancel_the_shared_read() {
-    let temp = tempfile::tempdir().unwrap();
-    let key = temp.path().to_string_lossy().into_owned();
-    let started = Arc::new(tokio::sync::Notify::new());
-    let signal = started.clone();
-    let (release, wait) = std::sync::mpsc::channel();
-    let first_key = key.clone();
-    let first = tokio::spawn(shared_catalog_read(first_key, move || {
-      signal.notify_one();
-      wait
-        .recv_timeout(std::time::Duration::from_secs(5))
-        .unwrap();
-      Ok(json!({"types":[]}))
-    }));
-    started.notified().await;
-    let follower = shared_catalog_read(key, || panic!("the existing read must be shared"));
-    tokio::pin!(follower);
-    assert!(futures_util::poll!(follower.as_mut()).is_pending());
-    first.abort();
-    assert!(first.await.unwrap_err().is_cancelled());
-    release.send(()).unwrap();
-    assert_eq!(follower.await.unwrap(), json!({"types":[]}));
-  }
-
-  #[tokio::test]
-  async fn identical_reads_share_work_without_retaining_a_stale_result() {
-    let temp = tempfile::tempdir().unwrap();
-    let key = temp.path().to_string_lossy().into_owned();
-    let calls = Arc::new(AtomicUsize::new(0));
-    let read = || {
-      let calls = calls.clone();
-      shared_catalog_read(key.clone(), move || {
-        calls.fetch_add(1, Ordering::SeqCst);
-        std::thread::sleep(std::time::Duration::from_millis(30));
-        Ok(json!({"types":[]}))
-      })
-    };
-    let (one, two) = tokio::join!(read(), read());
-    assert_eq!(one.unwrap(), two.unwrap());
-    assert_eq!(calls.load(Ordering::SeqCst), 1);
-    read().await.unwrap();
-    assert_eq!(calls.load(Ordering::SeqCst), 2);
-    assert!(
-      shared_catalog_read(key.clone(), || anyhow::bail!("owner unavailable"))
-        .await
-        .is_err()
-    );
-    assert_eq!(
-      shared_catalog_read(key, || Ok(json!({"recovered":true})))
-        .await
-        .unwrap(),
-      json!({"recovered":true})
-    );
-  }
 }
 
 async fn bounded_catalog_read<F>(work: F) -> Result<Value>
@@ -234,89 +97,6 @@ fn package_err(error: &anyhow::Error, id: &str, version: &str) -> (StatusCode, J
     json!({"diagnostics":[diagnostic]}),
   )
 }
-fn admission_err(error: &anyhow::Error) -> (StatusCode, Json<Value>) {
-  if let Some(diagnostic) = error
-    .chain()
-    .find_map(|cause| cause.downcast_ref::<crate::runtime::owners::ei_state::Diagnostic>())
-  {
-    return fail(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      diagnostic.code,
-      "EI test environment rejected",
-      json!({"diagnostics":[diagnostic]}),
-    );
-  }
-  if let Some(diagnostic) = error
-    .chain()
-    .find_map(|cause| cause.downcast_ref::<crate::runtime::process::skill_selection::Diagnostic>())
-  {
-    return fail(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      diagnostic.code,
-      "skill selection rejected",
-      json!({"diagnostics":[diagnostic]}),
-    );
-  }
-  if let Some(failure) = error
-    .chain()
-    .find_map(|cause| cause.downcast_ref::<packages::PackageFailure>())
-  {
-    let diagnostic = failure.diagnostic();
-    let code = diagnostic["code"]
-      .as_str()
-      .unwrap_or("package_invalid")
-      .to_owned();
-    return fail(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      code,
-      "package admission rejected",
-      json!({"diagnostics":[diagnostic]}),
-    );
-  }
-  internal_err(StatusCode::UNPROCESSABLE_ENTITY, error)
-}
-fn admission_diagnostic(error: &anyhow::Error) -> Value {
-  if let Some(diagnostic) = error
-    .chain()
-    .find_map(|cause| cause.downcast_ref::<crate::runtime::owners::ei_state::Diagnostic>())
-  {
-    return json!(diagnostic);
-  }
-  if let Some(diagnostic) = error
-    .chain()
-    .find_map(|cause| cause.downcast_ref::<crate::runtime::process::skill_selection::Diagnostic>())
-  {
-    return json!(diagnostic);
-  }
-  error
-    .chain()
-    .find_map(|cause| cause.downcast_ref::<graph_contract::Diagnostic>())
-    .map(|diagnostic| json!(diagnostic))
-    .or_else(|| {
-      error
-        .chain()
-        .find_map(|cause| cause.downcast_ref::<packages::PackageFailure>())
-        .map(packages::PackageFailure::diagnostic)
-    })
-    .unwrap_or_else(
-      || json!({"path":"/","code":"invalid_graph","message":"graph admission rejected"}),
-    )
-}
-fn node_option_err(error: &anyhow::Error) -> (StatusCode, Json<Value>) {
-  if let Some(diagnostic) = error
-    .chain()
-    .find_map(|cause| cause.downcast_ref::<graph_contract::Diagnostic>())
-  {
-    let code = diagnostic.code;
-    return fail(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      code,
-      "graph admission rejected",
-      json!({"diagnostics":[diagnostic]}),
-    );
-  }
-  admission_err(error)
-}
 fn record(app: &App, source: &str, message: &str) {
   if let Ok(logs) = LogStore::new(&app.paths, &app.deployment) {
     let _ = logs.append(source, "info", message);
@@ -325,7 +105,6 @@ fn record(app: &App, source: &str, message: &str) {
 
 fn record_graph_failure(app: &App, result: &ApiResult) {
   let body = match result {
-    Ok(Json(body)) if body["data"]["valid"] == false => body,
     Err((StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED, _)) => return,
     Err((_, Json(body))) => body,
     _ => return,
@@ -344,11 +123,7 @@ fn record_graph_failure(app: &App, result: &ApiResult) {
     let manager_scope = logs
       .manager_scope_id()
       .unwrap_or_else(|| crate::runtime::manager::manager_session_id().to_owned());
-    let diagnostics = if body["ok"] == false {
-      &body["error"]["details"]["diagnostics"]
-    } else {
-      &body["data"]["diagnostics"]
-    };
+    let diagnostics = &body["error"]["details"]["diagnostics"];
     let empty = [Value::Null];
     for diagnostic in diagnostics
       .as_array()
@@ -374,15 +149,20 @@ fn record_graph_failure(app: &App, result: &ApiResult) {
       if let Some(stage) = diagnostic["stage"].as_str().filter(|s| s.len() <= 64) {
         fields.insert("diagnostic_stage".into(), json!(stage));
       }
+      let node_path = diagnostic["path"]
+        .as_str()
+        .and_then(|path| path.strip_prefix("/nodes/"))
+        .and_then(|path| path.split('/').next())
+        .map(|path| path.replace("~1", "/").replace("~0", "~"));
       let _ = logs.append_event_context(
         "isos",
         "error",
         "deployment_preflight_failed",
-        "Deployment preflight failed before launch",
+        "Deployment configuration was rejected",
         crate::runtime::logs::LogContext {
           run_id: Some(&manager_scope),
           correlation_id: correlation.as_deref(),
-          node_path: None,
+          node_path: node_path.as_deref(),
           fields: Value::Object(fields),
         },
       );
@@ -762,117 +542,6 @@ mod tests {
     server.join().unwrap();
   }
 
-  #[tokio::test(flavor = "current_thread")]
-  async fn selected_catalog_queue_is_bounded_and_does_not_block_runtime() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
-    let first = catalog_slots().clone().acquire_owned().await.unwrap();
-    let second = catalog_slots().clone().acquire_owned().await.unwrap();
-    let pending = selected_catalog_read(paths, "default".into(), graph);
-    tokio::pin!(pending);
-    assert!(
-      tokio::time::timeout(Duration::from_millis(25), &mut pending)
-        .await
-        .is_err()
-    );
-    drop(first);
-    drop(second);
-    // The request leaves the bounded queue; owner availability is independent.
-    let _ = tokio::time::timeout(Duration::from_secs(5), pending)
-      .await
-      .unwrap();
-  }
-
-  #[tokio::test(flavor = "current_thread")]
-  async fn global_type_and_node_set_reads_share_bounded_workers() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    paths.prepare().unwrap();
-    let app = Arc::new(App {
-      paths,
-      deployment: "default".into(),
-    });
-    let first = catalog_slots().clone().acquire_owned().await.unwrap();
-    let second = catalog_slots().clone().acquire_owned().await.unwrap();
-    for route in ["node-types", "node-sets"] {
-      let request = Request::builder()
-        .uri(format!("/api/isos/v1/catalog/{route}"))
-        .header(header::HOST, "127.0.0.1:17000")
-        .body(Body::empty())
-        .unwrap();
-      let response = router(app.clone()).oneshot(request);
-      tokio::pin!(response);
-      assert!(
-        tokio::time::timeout(Duration::from_millis(25), &mut response)
-          .await
-          .is_err()
-      );
-    }
-    drop(first);
-    drop(second);
-    for route in ["node-types", "node-sets"] {
-      let request = Request::builder()
-        .uri(format!("/api/isos/v1/catalog/{route}"))
-        .header(header::HOST, "127.0.0.1:17000")
-        .body(Body::empty())
-        .unwrap();
-      let response = router(app.clone()).oneshot(request).await.unwrap();
-      assert_eq!(response.status(), StatusCode::OK);
-    }
-  }
-
-  #[tokio::test]
-  async fn future_graph_selected_catalog_reports_version_path_without_writing() {
-    let temp = tempfile::tempdir().unwrap();
-    let app = Arc::new(App {
-      paths: Paths {
-        config: temp.path().join("config"),
-        data: temp.path().join("data"),
-        runtime: temp.path().join("run"),
-        qualification_projection: None,
-      },
-      deployment: "default".into(),
-    });
-    let bytes =
-      include_bytes!("../../../../../tests/rust/isos/fixtures/graph_compat/future_2_0_0.json");
-    let path = app.paths.node_graph_path("default");
-    config::atomic_write(&path, bytes).unwrap();
-    let request = Request::builder()
-      .uri("/api/isos/v1/catalog/node-types/selected")
-      .header(header::HOST, "127.0.0.1:17000")
-      .body(Body::empty())
-      .unwrap();
-    let response = router(app).oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    let body: Value =
-      serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap();
-    assert_eq!(
-      body["error"]["details"]["graph_revision"],
-      graph_contract::revision(bytes)
-    );
-    assert_eq!(
-      body["error"]["details"]["diagnostics"][0]["path"],
-      "/version"
-    );
-    assert_eq!(
-      body["error"]["details"]["diagnostics"][0]["code"],
-      "unsupported_graph_version"
-    );
-    assert_eq!(fs::read(path).unwrap(), bytes);
-  }
-
   #[test]
   fn graph_failure_event_keeps_structured_path_and_manager_session() {
     let temp = tempfile::tempdir().unwrap();
@@ -885,10 +554,13 @@ mod tests {
       },
       deployment: "default".into(),
     };
-    let result = Ok(Json(json!({"data":{"valid":false,"diagnostics":[
-        {"code":"unsupported_core","path":"/cores/evil","message":"unsupported core evil"},
-        {"code":"invalid_graph","path":"/nodes","message":"invalid nodes"}
-    ]}})));
+    let result = Err((
+      StatusCode::UNPROCESSABLE_ENTITY,
+      Json(json!({"ok":false,"error":{"details":{"diagnostics":[
+          {"code":"unsupported_core","path":"/cores/evil","message":"unsupported core evil"},
+          {"code":"invalid_graph","path":"/nodes","message":"invalid nodes"}
+      ]}}})),
+    ));
     record_graph_failure(&app, &result);
     let lines = LogStore::new(&app.paths, "default")
       .unwrap()
@@ -931,9 +603,12 @@ mod tests {
     );
     record_graph_failure(
       &app,
-      &Ok(Json(json!({"data":{"valid":false,"diagnostics":[
-          {"code":"unsupported_core","path":"/cores/bad\nkey"}
-      ]}}))),
+      &Err((
+        StatusCode::UNPROCESSABLE_ENTITY,
+        Json(json!({"ok":false,"error":{"details":{"diagnostics":[
+            {"code":"unsupported_core","path":"/cores/bad\nkey"}
+        ]}}})),
+      )),
     );
     let lines = LogStore::new(&app.paths, "default")
       .unwrap()
@@ -1047,7 +722,7 @@ mod tests {
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
         serde_json::to_vec(
-          &json!({"schema_version":"0.1.0","pool_name":"demo","revision":"0".repeat(64)}),
+          &json!({"schema_version":"0.1.0","pool_name":"demo","revision":"0".repeat(64),"graph":{}}),
         )
         .unwrap(),
       ))
@@ -1059,7 +734,7 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn three_core_validate_and_apply_require_registered_wrapper_catalog() {
+  async fn apply_requires_registered_node_profiles() {
     let temp = tempfile::tempdir().unwrap();
     let app = Arc::new(App {
       paths: Paths {
@@ -1078,45 +753,14 @@ mod tests {
         .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
         .is_none()
     );
-    graph["cores"]["ei"]["layers"]["bridge"]["groups"]["output"]["nodes"]["forwarder"]["node_type"] =
-      json!("ei.bridge.output.unregistered@v0.2");
+    graph["cores"]["ei"]["layers"]["mission"]["groups"]["input"]["nodes"]["trigger"]["node_type"] =
+      json!("ei.mission.input.unregistered@v0.2");
     let graph = graph_contract::to_flat(&graph).unwrap();
     let path = app.paths.node_graph_path("default");
     let saved = serde_json::to_vec_pretty(&graph).unwrap();
     config::atomic_write(&path, &saved).unwrap();
     config::atomic_write(&app.paths.graph_pool_path("candidate"), &saved).unwrap();
     let revision = graph_contract::revision(&saved);
-    let validate = Request::builder()
-      .method(Method::POST)
-      .uri("/api/isos/v1/graph/validate")
-      .header(header::HOST, "127.0.0.1:17000")
-      .header(header::CONTENT_TYPE, "application/json")
-      .body(Body::from(
-        serde_json::to_vec(&json!({"schema_version":"0.1.0","graph":graph})).unwrap(),
-      ))
-      .unwrap();
-    let response = router(app.clone()).oneshot(validate).await.unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let body: Value =
-      serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap();
-    assert_eq!(body["data"]["valid"], false);
-    assert!(
-      matches!(
-        body["data"]["diagnostics"][0]["code"].as_str(),
-        Some("unsupported_node_type" | "owner_reader_unavailable")
-      ) || (body["data"]["diagnostics"][0]["code"] == "owner_rejected"
-        && body["data"]["diagnostics"][0]["path"] == "/cores/ei"
-        && body["data"]["diagnostics"][0]["message"].as_str().is_some_and(|message| message.contains("unsupported_node_type_version") && message.contains("ei.bridge.output.unregistered@v0.2")))
-        || (body["data"]["diagnostics"][0]["code"] == "owner_rejected"
-        && body["data"]["diagnostics"][0]["path"] == "/eos_instances/primary"
-        && body["data"]["diagnostics"][0]["message"].as_str().is_some_and(|message| {
-          // The unregistered EI intent cannot qualify the built-in ingress
-          // alias, so EOS may reject its exact route before EI validation runs.
-          message.contains("EOS instance rejected its graph projection")
-            && message.contains("unsupported_demo_topology: profile: EOS demo eos/interface/ingress/trigger has invalid input route")
-        })),
-      "{body:#?}"
-    );
     let apply = Request::builder()
       .method(Method::PUT)
       .uri("/api/isos/v1/graph")
@@ -1124,7 +768,7 @@ mod tests {
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
         serde_json::to_vec(
-          &json!({"schema_version":"0.1.0","pool_name":"candidate","revision":revision}),
+          &json!({"schema_version":"0.1.0","pool_name":"candidate","revision":revision,"graph":graph}),
         )
         .unwrap(),
       ))
@@ -1811,7 +1455,7 @@ index_schema = 2
 
   #[tokio::test]
   #[ignore = "requires configured EI and EOS owner binaries"]
-  async fn discovery_includes_builtin_ei_types_with_no_applied_graph_or_packages() {
+  async fn library_lists_builtin_ei_types_with_no_applied_graph_or_packages() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths::from_home(temp.path()).unwrap();
     paths.prepare().unwrap();
@@ -1822,12 +1466,33 @@ index_schema = 2
       "demo-mujoco",
     )
     .unwrap();
+    crate::domain::registry::node_library::build(&paths).unwrap();
+    let catalog =
+      crate::domain::registry::node_library::selected(&paths, std::iter::empty()).unwrap();
+    let routes = catalog["port_routes"].as_array().unwrap();
+    for (source, output, target, input) in [(
+      "ei.mission.command.execute@v0.2",
+      "command",
+      "eos.dispatcher.parts.control_remote@v0.2",
+      "request",
+    )] {
+      assert!(
+        routes.iter().any(|route| {
+          route["source_type"] == source
+            && route["output"] == output
+            && route["target_type"] == target
+            && route["input"] == input
+        }),
+        "missing published route {source}.{output} to {target}.{input}"
+      );
+    }
+
     let app = Arc::new(App {
       paths,
       deployment: "default".into(),
     });
     let request = Request::builder()
-      .uri("/api/isos/v1/catalog/node-types")
+      .uri("/api/isos/v1/library/nodes")
       .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
@@ -1841,7 +1506,7 @@ index_schema = 2
         .unwrap()
         .iter()
         .any(|definition| {
-          definition["id"] == "ei.bridge.command.execute@v0.2" && definition["package"].is_null()
+          definition["id"] == "ei.mission.command.execute@v0.2" && definition["package"].is_null()
         })
     );
   }

@@ -2,13 +2,8 @@ import { ToggleButton } from '@/components/ui/ToggleButton';
 import { ControlInput } from '@/components/ui/ControlInput';
 import React, { useEffect, useState } from 'react';
 import type { Language } from '@/types';
-import type { SettingDefinition, SettingOptionGroup } from '@/services/isos/node-graph';
-import { CatalogSelector } from './CatalogSelector';
-import {
-  stringConstraintError,
-  type StringPresentation,
-  type StringConstraints,
-} from './node-extensions';
+import type { SettingDefinition } from '@/services/isos/node-graph';
+import { type StringPresentation, type StringConstraints } from './node-extensions';
 import { ConfigValues, defaultSchema, ValueEditor } from './NodeLimitsInspector';
 
 export function settingValue(value: unknown, dataType: string): string {
@@ -62,30 +57,11 @@ export function parseSetting(raw: string, dataType: string): unknown {
       throw new Error('Expected an object of strings.');
     return parsed;
   }
-  if (dataType === 'positive_integer' || dataType === 'nonnegative_integer') {
+  const integer = dataType.includes('integer');
+  if (integer || dataType === 'number' || dataType === 'positive_number') {
     const number = Number(raw);
-    if (
-      !raw.trim() ||
-      !Number.isSafeInteger(number) ||
-      (dataType === 'positive_integer' ? number < 1 : number < 0)
-    )
-      throw new Error('Expected a valid integer.');
-    return number;
-  }
-  if (dataType === 'positive_number') {
-    const number = Number(raw);
-    if (!raw.trim() || !Number.isFinite(number) || number <= 0)
-      throw new Error('Expected a positive number.');
-    return number;
-  }
-  if (dataType === 'number' || dataType === 'integer') {
-    const number = Number(raw);
-    if (
-      !raw.trim() ||
-      !Number.isFinite(number) ||
-      (dataType === 'integer' && !Number.isSafeInteger(number))
-    )
-      throw new Error(`Expected a valid ${dataType}.`);
+    if (!raw.trim() || !Number.isFinite(number) || (integer && !Number.isSafeInteger(number)))
+      throw new Error(integer ? 'Expected an integer.' : 'Expected a finite number.');
     return number;
   }
   return raw;
@@ -101,9 +77,6 @@ interface SettingEditorProps {
   onChange: (value: unknown) => void;
   presentation?: StringPresentation;
   constraints?: StringConstraints;
-  optionGroup?: SettingOptionGroup;
-  optionsCurrent?: boolean;
-  pin?: { id: string; version: string };
   lang?: Language;
 }
 
@@ -113,9 +86,6 @@ export function SettingEditor({
   onChange,
   presentation,
   constraints,
-  optionGroup,
-  optionsCurrent,
-  pin,
   lang = 'en',
 }: SettingEditorProps): React.ReactElement {
   const {
@@ -131,7 +101,6 @@ export function SettingEditor({
     items_schema: itemsSchema,
     choices,
     default: defaultValue,
-    selector,
   } = field;
   const cn = lang === 'cn';
   const collection = ['string_table', 'array', 'object_array', 'object'].includes(dataType);
@@ -163,25 +132,6 @@ export function SettingEditor({
     }
     try {
       const parsed = parseSetting(draft, dataType);
-      const constraintError = stringConstraintError(parsed, constraints);
-      if (constraintError) throw new Error(constraintError);
-      if (
-        typeof parsed === 'number' &&
-        ((min !== undefined && parsed < min) || (max !== undefined && parsed > max))
-      ) {
-        throw new Error(`Expected ${min ?? '−∞'}…${max ?? '+∞'}.`);
-      }
-      if (
-        Array.isArray(parsed) &&
-        ((minItems !== undefined && parsed.length < minItems) ||
-          (maxItems !== undefined && parsed.length > maxItems))
-      ) {
-        throw new Error(
-          lang === 'cn'
-            ? `条目数应为 ${minItems ?? 0}…${maxItems ?? '+∞'}。`
-            : `Expected ${minItems ?? 0}…${maxItems ?? '+∞'} items.`,
-        );
-      }
       onChange(parsed);
       setError('');
     } catch (issue) {
@@ -189,7 +139,7 @@ export function SettingEditor({
     }
   };
 
-  const invalid = error || stringConstraintError(value, constraints);
+  const invalid = error;
   const multiline =
     dataType === 'string_array' || (dataType === 'string' && presentation?.widget === 'multiline');
   const decimal = dataType === 'positive_number' || dataType === 'number';
@@ -214,54 +164,6 @@ export function SettingEditor({
     (defaultValue !== undefined ||
       dataType === 'boolean' ||
       (dataType === 'string' && (presentation || constraints)));
-  const browserInput = selector?.provider === 'ui';
-  if ((optionGroup && !browserInput) || selector) {
-    const defaultNote =
-      defaultValue === undefined || structured
-        ? undefined
-        : `${cn ? '默认值' : 'Default'} ${settingValue(defaultValue, dataType)}`;
-    if (optionGroup && !browserInput)
-      return (
-        <CatalogSelector
-          disabled={!optionsCurrent}
-          group={optionGroup}
-          pin={pin}
-          help={[defaultNote, description].filter(Boolean).join(' · ')}
-          label={name}
-          value={String(effective ?? '')}
-          lang={lang}
-          onChange={(next) => {
-            if (next || !required) onChange(next || undefined);
-          }}
-        />
-      );
-    return (
-      <div className="node-graph-catalog-selector">
-        {effective !== null && typeof effective === 'object' ? (
-          <>
-            <strong>{name}</strong>
-            <ConfigValues value={effective} />
-          </>
-        ) : (
-          <label>
-            {name}
-            <input disabled value={String(effective ?? '')} />
-          </label>
-        )}
-        {defaultNote && <small>{defaultNote}</small>}
-        {description && <small>{description}</small>}
-        <p role={browserInput ? 'alert' : 'status'} className="node-graph-error">
-          {browserInput
-            ? cn
-              ? '当前图不支持浏览器输入选择器。'
-              : 'Browser input selectors are unsupported by the current graph.'
-            : cn
-              ? '此节点的可用选项尚未就绪。请检查拥有方服务，然后刷新选项。'
-              : 'Options for this node are unavailable. Check the owner service, then refresh options.'}
-        </p>
-      </div>
-    );
-  }
   if (collection) {
     const schema =
       dataType === 'string_table'
@@ -338,8 +240,6 @@ export function SettingEditor({
               {...input}
               type={dataType?.includes('integer') || decimal ? 'number' : 'text'}
               step={decimal ? 'any' : undefined}
-              min={min}
-              max={max}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.currentTarget.blur();
               }}

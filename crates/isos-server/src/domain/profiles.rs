@@ -348,25 +348,36 @@ pub fn ensure_selected(paths: &Paths, id: &str, version: &str) -> Result<()> {
 }
 
 /// A UUID profile catalogs only the exact slots selected by Sync.
-pub(crate) fn selected_uuid_sidecars(paths: &Paths) -> Result<Option<Vec<PathBuf>>> {
+pub(crate) fn selected_uuid_packages(
+  paths: &Paths,
+) -> Result<Option<Vec<packages::VerifiedPackage>>> {
   let Some(ProfileSelections::Uuid(selected)) = load_selections(paths)? else {
     return Ok(None);
   };
-  let mut sidecars = Vec::new();
+  let mut packages = Vec::new();
   for (id, pin) in selected.packages {
     let package = packages::identity_store::verify(paths, &pin.uuid, &pin.version)?;
     ensure!(
       package.release.id == id && UuidSelection::new(&package)? == pin,
       "UUID profile selection changed for {id}"
     );
-    sidecars.extend(package.sidecar);
+    packages.push(package);
   }
-  Ok(Some(sidecars))
+  Ok(Some(packages))
 }
 /// Check profile and deployment conflicts against an already resolved closure.
 pub(crate) fn check_graph_pins(
   paths: &Paths,
   selected: &[(packages::PackagePin, packages::VerifiedPackage)],
+) -> Result<()> {
+  check_graph_pins_except(paths, selected, None)
+}
+
+/// Allow Apply to replace its own stopped generation while retaining live and other deployment checks.
+pub(crate) fn check_graph_pins_except(
+  paths: &Paths,
+  selected: &[(packages::PackagePin, packages::VerifiedPackage)],
+  replacement: Option<&str>,
 ) -> Result<()> {
   if let Some(profile) = load_selections(paths)? {
     for (pin, package) in selected {
@@ -392,6 +403,9 @@ pub(crate) fn check_graph_pins(
           .file_name()
           .and_then(|v| v.to_str())
           .context("invalid deployment directory")?;
+        if replacement == Some(deployment) {
+          continue;
+        }
         let bytes = fs::read(paths.node_graph_path(deployment))?;
         let revision = crate::domain::graph::graph_contract::revision(&bytes);
         let selection: serde_json::Value = serde_json::from_slice(&fs::read(selection)?)?;

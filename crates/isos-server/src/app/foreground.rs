@@ -634,9 +634,7 @@ pub(crate) fn serve_foreground(
             "IsOS deployment did not start",
           );
           if no_ui {
-            eprintln!(
-              "Graph did not start: {error}. Check configuration with `isos config validate` and Apply again."
-            );
+            eprintln!("Graph did not start: {error}. Inspect the diagnostics, then Apply again.");
           } else {
             eprintln!("Graph did not start: {error}. Use the workbench to finish setup.");
           }
@@ -751,7 +749,7 @@ pub(crate) fn start_detached(paths: &config::Paths, name: &str) -> Result<()> {
   let status_cmd = crate::app::cli::invocation(name, &["status"])?;
   let logs_cmd = crate::app::cli::invocation(name, &["logs", "--current"])?;
   let graph = crate::domain::graph::graph_contract::read(&paths.node_graph_path(name))
-    .context("no readable saved graph; check and apply a graph before starting")?;
+    .context("no readable saved graph; Apply a graph before starting")?;
   ensure_server_mode(paths, name, true)?;
   let status = manager_call(paths, name, "deployment_status")?;
   let state = status["state"]

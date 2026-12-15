@@ -38,5 +38,5 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.runtime.runtime:en]: <../../../../docs/specs/core/ei/supervision.md>
 [doc:design.isos.robot]: <../isos/robot_cn.md>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/mission/command_cn.md>
 <!-- doc-links:end -->

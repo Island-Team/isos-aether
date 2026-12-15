@@ -48,6 +48,9 @@
 # level = "info" # trace, debug, info, warn, error
 # detail = "standard" # minimal: status only; standard: sampled flow; verbose: per-event detail
 # flow_interval_ms = 1000 # per-stream summary interval; 100..60000 ms
+# port_rate_initial_seconds = 1 # initial measurement and log window
+# port_rate_max_seconds = 30 # maximum measurement and log window
+# port_rate_half_life_seconds = 15 # seconds to halve the excess logging frequency
 # replace = true # fresh logs in data/log/; false: data/log/<launch-time>/ + latest symlink
 # keep_launches = 20 # archived launches retained; 1..1000
 # max_total_bytes = 1073741824 # archive retention budget; active launch is never pruned

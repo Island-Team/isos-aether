@@ -29,6 +29,15 @@
           "source_port": "data",
           "type_id": "image_frame@v0.2"
         },
+        "spectator_0": {
+          "capacity_bytes": 8388608,
+          "kind": "vision",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4194304,
+          "source_node": "eos/primary/pool/ingest/spectator_0",
+          "source_port": "data",
+          "type_id": "image_frame@v0.2"
+        },
         "state_0": {
           "capacity_bytes": 16384,
           "kind": "status",
@@ -69,57 +78,6 @@
     }
   },
   "nodes": {
-    "ei/bridge/command/execute": {
-      "inputs": {
-        "result": {
-          "node": "ei/bridge/command/parse",
-          "output": "decision"
-        },
-        "snapshot": {
-          "node": "eos/primary/interface/egress/status",
-          "output": "snapshot"
-        }
-      },
-      "label": "Execute verified plan",
-      "node_type": "ei.bridge.command.execute@v0.2",
-      "settings": {
-        "task_verify_effects": true
-      }
-    },
-    "ei/bridge/command/parse": {
-      "inputs": {
-        "result": {
-          "node": "ei/cognition/model/llama",
-          "output": "result"
-        }
-      },
-      "label": "Parse model result",
-      "node_type": "ei.bridge.command.parse@v0.2"
-    },
-    "ei/bridge/output/model_monitor": {
-      "inputs": {
-        "info": {
-          "node": "ei/cognition/model/llama",
-          "output": "info"
-        },
-        "result": {
-          "node": "ei/bridge/command/parse",
-          "output": "result"
-        }
-      },
-      "label": "Inference monitor transfer",
-      "node_type": "ei.bridge.output.model_monitor@v0.2"
-    },
-    "ei/bridge/output/speak": {
-      "inputs": {
-        "result": {
-          "node": "ei/bridge/command/parse",
-          "output": "result"
-        }
-      },
-      "label": "Speak",
-      "node_type": "ei.bridge.output.speak@v0.2"
-    },
     "ei/cognition/context/environment": {
       "inputs": {
         "hear_text": {
@@ -141,11 +99,11 @@
     "ei/cognition/context/observations": {
       "inputs": {
         "image": {
-          "node": "eos/primary/interface/egress/model_image",
+          "node": "eos/primary/pool/vision/model_image",
           "output": "frame"
         },
         "snapshot": {
-          "node": "eos/primary/interface/egress/status",
+          "node": "eos/primary/pool/status/status",
           "output": "snapshot"
         }
       },
@@ -176,6 +134,33 @@
         "port": 18011
       }
     },
+    "ei/cognition/output/speak": {
+      "inputs": {
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
+        }
+      },
+      "label": "Speak",
+      "node_type": "ei.cognition.output.speak@v0.2"
+    },
+    "ei/mission/command/execute": {
+      "inputs": {
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "decision"
+        },
+        "snapshot": {
+          "node": "eos/primary/pool/status/status",
+          "output": "snapshot"
+        }
+      },
+      "label": "Execute verified plan",
+      "node_type": "ei.mission.command.execute@v0.2",
+      "settings": {
+        "task_verify_effects": true
+      }
+    },
     "ei/mission/decision/history": {
       "inputs": {
         "state": {
@@ -196,16 +181,30 @@
       "label": "Record model reply",
       "node_type": "ei.mission.decision.system2@v0.2"
     },
+    "ei/system/transfer/model_monitor": {
+      "inputs": {
+        "info": {
+          "node": "ei/cognition/model/llama",
+          "output": "info"
+        },
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
+        }
+      },
+      "label": "Inference monitor transfer",
+      "node_type": "ei.system.transfer.model_monitor@v0.2"
+    },
     "eos/primary/dispatcher/parts/control": {
       "description": "",
       "inputs": {
         "request": {
-          "node": "eos/primary/interface/ingress/command",
+          "node": "ei/mission/command/execute",
           "output": "command"
         }
       },
       "label": "Discovered robot body Dispatcher",
-      "node_type": "eos.dispatcher.parts.control_event@v0.2",
+      "node_type": "eos.dispatcher.parts.control_remote@v0.2",
       "settings": {
         "parts": [
           {
@@ -432,12 +431,6 @@
         "poll_interval_ms": 100,
         "stale_after_ms": 500
       },
-      "inputs": {
-        "control": {
-          "node": "eos/primary/interface/ingress/free_camera",
-          "output": "control"
-        }
-      },
       "label": "free",
       "node_type": "eos.hardware.camera.device@v0.2",
       "observation": {
@@ -454,6 +447,40 @@
         "camera_width": 1280,
         "capture_frequency_hz": 30,
         "jpeg_quality": 80
+      }
+    },
+    "eos/primary/hardware/camera/spectator_0_control": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "camera_control"
+      ],
+      "frame_id": "free",
+      "hardware_id": "camera-3",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "control": {
+          "node": "isos/ui/monitor/camera_0",
+          "output": "control"
+        }
+      },
+      "label": "Free camera control",
+      "node_type": "eos.hardware.camera.control@v0.2",
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
       }
     },
     "eos/primary/hardware/gripper/right-gripper": {
@@ -610,37 +637,99 @@
       },
       "references": []
     },
-    "eos/primary/interface/egress/camera_0": {
-      "description": "",
+    "eos/primary/pool/ingest/agent_image_0": {
+      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
       "inputs": {
-        "frame": {
+        "data": {
+          "node": "eos/primary/hardware/camera/agentview-left",
+          "output": "frame"
+        }
+      },
+      "label": "Ingest agent_image_0",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/agent_image_1": {
+      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/camera/agentview-right",
+          "output": "frame"
+        }
+      },
+      "label": "Ingest agent_image_1",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/agent_image_2": {
+      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/camera/eye-in-hand",
+          "output": "frame"
+        }
+      },
+      "label": "Ingest agent_image_2",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/spectator_0": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
           "node": "eos/primary/hardware/camera/free",
           "output": "frame"
         }
       },
-      "label": "Camera transfer",
-      "node_type": "eos.interface.egress.standard_vision_flow@v0.2"
+      "label": "Ingest spectator_0",
+      "node_type": "eos.pool.ingest.writer@v0.2"
     },
-    "eos/primary/interface/egress/model_image": {
-      "description": "",
-      "inputs": {},
-      "label": "model_image",
-      "node_type": "eos.interface.egress.image_snapshot@v0.2",
-      "resources": {
+    "eos/primary/pool/ingest/state_0": {
+      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
+      "inputs": {
         "data": {
-          "access": "copy",
-          "max_age_ms": 5000,
-          "max_borrowed_bytes": 4194304,
-          "max_copy_bytes": 16777216,
-          "pool": "agent_image_0"
+          "node": "eos/primary/hardware/manipulator/right-arm",
+          "output": "observation"
         }
-      }
+      },
+      "label": "Ingest state_0",
+      "node_type": "eos.pool.ingest.writer@v0.2"
     },
-    "eos/primary/interface/egress/status": {
+    "eos/primary/pool/ingest/state_1": {
+      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/gripper/right-gripper",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_1",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_2": {
+      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/base/mobile-base",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_2",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_3": {
+      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/torso/torso",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_3",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/status/status": {
       "description": "",
       "inputs": {},
       "label": "Available robot snapshot",
-      "node_type": "eos.interface.egress.status_snapshot@v0.2",
+      "node_type": "eos.pool.status.status_snapshot@v0.2",
       "resources": {
         "arm_0": {
           "access": "copy",
@@ -966,119 +1055,42 @@
         }
       }
     },
-    "eos/primary/interface/ingress/command": {
-      "inputs": {
-        "command": {
-          "node": "ei/bridge/command/execute",
-          "output": "command"
+    "eos/primary/pool/vision/model_image": {
+      "description": "",
+      "inputs": {},
+      "label": "model_image",
+      "node_type": "eos.pool.vision.image_snapshot@v0.2",
+      "resources": {
+        "data": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4194304,
+          "max_copy_bytes": 16777216,
+          "pool": "agent_image_0"
         }
-      },
-      "label": "Dispatcher command ingress",
-      "node_type": "eos.interface.ingress.command_event@v0.2",
-      "settings": {
-        "dispatcher": "eos/dispatcher/parts/control"
       }
     },
-    "eos/primary/interface/ingress/free_camera": {
-      "inputs": {
-        "control": {
-          "node": "isos/ui/control/free_camera",
-          "output": "control"
-        }
-      },
-      "label": "Free camera control transfer",
-      "node_type": "eos.interface.ingress.camera_control@v0.2"
-    },
-    "eos/primary/pool/ingest/agent_image_0": {
-      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
-      "inputs": {
+    "eos/primary/pool/vision/spectator_0": {
+      "label": "Free camera Vision output",
+      "node_type": "eos.pool.vision.image_snapshot@v0.2",
+      "resources": {
         "data": {
-          "node": "eos/primary/hardware/camera/agentview-left",
-          "output": "frame"
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4194304,
+          "max_copy_bytes": 16777216,
+          "pool": "spectator_0"
         }
-      },
-      "label": "Ingest agent_image_0",
-      "node_type": "eos.pool.ingest.writer@v0.2"
-    },
-    "eos/primary/pool/ingest/agent_image_1": {
-      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
-      "inputs": {
-        "data": {
-          "node": "eos/primary/hardware/camera/agentview-right",
-          "output": "frame"
-        }
-      },
-      "label": "Ingest agent_image_1",
-      "node_type": "eos.pool.ingest.writer@v0.2"
-    },
-    "eos/primary/pool/ingest/agent_image_2": {
-      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
-      "inputs": {
-        "data": {
-          "node": "eos/primary/hardware/camera/eye-in-hand",
-          "output": "frame"
-        }
-      },
-      "label": "Ingest agent_image_2",
-      "node_type": "eos.pool.ingest.writer@v0.2"
-    },
-    "eos/primary/pool/ingest/state_0": {
-      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
-      "inputs": {
-        "data": {
-          "node": "eos/primary/hardware/manipulator/right-arm",
-          "output": "observation"
-        }
-      },
-      "label": "Ingest state_0",
-      "node_type": "eos.pool.ingest.writer@v0.2"
-    },
-    "eos/primary/pool/ingest/state_1": {
-      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
-      "inputs": {
-        "data": {
-          "node": "eos/primary/hardware/gripper/right-gripper",
-          "output": "observation"
-        }
-      },
-      "label": "Ingest state_1",
-      "node_type": "eos.pool.ingest.writer@v0.2"
-    },
-    "eos/primary/pool/ingest/state_2": {
-      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
-      "inputs": {
-        "data": {
-          "node": "eos/primary/hardware/base/mobile-base",
-          "output": "observation"
-        }
-      },
-      "label": "Ingest state_2",
-      "node_type": "eos.pool.ingest.writer@v0.2"
-    },
-    "eos/primary/pool/ingest/state_3": {
-      "description": "Preserve the producer payload, publication origin, and source time through pool ingest",
-      "inputs": {
-        "data": {
-          "node": "eos/primary/hardware/torso/torso",
-          "output": "observation"
-        }
-      },
-      "label": "Ingest state_3",
-      "node_type": "eos.pool.ingest.writer@v0.2"
-    },
-    "isos/ui/control/free_camera": {
-      "inputs": {},
-      "label": "Free camera control",
-      "node_type": "isos.ui.control.camera@v0.2"
+      }
     },
     "isos/ui/model/monitor": {
       "inputs": {
         "info": {
-          "node": "ei/bridge/output/model_monitor",
+          "node": "ei/system/transfer/model_monitor",
           "output": "info"
         },
         "result": {
-          "node": "ei/bridge/output/model_monitor",
+          "node": "ei/system/transfer/model_monitor",
           "output": "result"
         }
       },
@@ -1089,7 +1101,7 @@
       "description": "",
       "inputs": {
         "frame": {
-          "node": "eos/primary/interface/egress/camera_0",
+          "node": "eos/primary/pool/vision/spectator_0",
           "output": "frame"
         }
       },
@@ -1099,7 +1111,7 @@
     "isos/ui/text/hear_text": {
       "inputs": {
         "text": {
-          "node": "ei/bridge/output/speak",
+          "node": "ei/cognition/output/speak",
           "output": "speak_text"
         }
       },
@@ -1119,7 +1131,6 @@
     }
   },
   "robot": {
-    "id": "default",
     "hardware": {
       "arm-0": {
         "device_id": "robocasa/arm/right-arm",
@@ -1194,6 +1205,7 @@
         "service_instance": "robocasa"
       }
     },
+    "id": "default",
     "name": "Model controlled simulated robot"
   },
   "version": "0.2.2"

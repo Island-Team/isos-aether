@@ -122,6 +122,13 @@ pub struct ProcessSettings {
   #[serde(default)]
   pub env_from: BTreeMap<String, String>,
   #[serde(default)]
+  #[cfg_attr(
+    not(test),
+    expect(
+      dead_code,
+      reason = "Graph setup accepts the declared skill inventory; Launch resolves it from the verified generation"
+    )
+  )]
   pub skill_executables: Vec<crate::runtime::process::skill_selection::Entry>,
   #[serde(default)]
   pub ready_tcp: Option<String>,
@@ -751,7 +758,7 @@ pub fn validate_value_with_profile(paths: &Paths, graph: &Value, profile: &Path)
 }
 
 pub(crate) mod catalog;
-pub use catalog::{catalog_at, catalog_for_graph, catalog_for_option_graph};
+pub use catalog::{catalog_for_graph, catalog_for_option_graph};
 
 fn validate_with_program(paths: &Paths, path: &Path, program: &Path) -> Result<()> {
   let mut command = Command::new(program);

@@ -90,3 +90,151 @@ impl NodeLog {
     }
   }
 }
+
+type PortRunKey = (PathBuf, String, String);
+type PortRuns = BTreeMap<PortRunKey, PortRun>;
+
+struct PortRun {
+  rates: island_foundation::port_rate::PortRates,
+  last_observation: BTreeMap<(String, &'static str, &'static str), PortObservation>,
+}
+
+pub(crate) enum PortObservation {
+  Sequence(u64),
+  Snapshot(String),
+}
+
+impl PortObservation {
+  fn already_seen(&self, previous: &Self) -> bool {
+    match (self, previous) {
+      (Self::Sequence(current), Self::Sequence(old)) => current <= old,
+      (Self::Snapshot(current), Self::Snapshot(old)) => current == old,
+      _ => false,
+    }
+  }
+}
+
+fn port_runs() -> &'static Mutex<PortRuns> {
+  static RUNS: OnceLock<Mutex<PortRuns>> = OnceLock::new();
+  RUNS.get_or_init(Mutex::default)
+}
+
+impl NodeLog {
+  pub(crate) fn count_port(
+    &self,
+    paths: &Paths,
+    deployment: &str,
+    revision: &str,
+    direction: &'static str,
+    port: &'static str,
+    observation: Option<PortObservation>,
+  ) {
+    let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+      return;
+    };
+    let key = (
+      self.store.root().to_owned(),
+      self.run_id.clone(),
+      revision.to_owned(),
+    );
+    let Ok(mut runs) = port_runs().lock() else {
+      return;
+    };
+    if !runs.contains_key(&key) {
+      let Ok(policy) = island_foundation::port_rate::Policy::from_env() else {
+        return;
+      };
+      runs.insert(
+        key.clone(),
+        PortRun {
+          rates: island_foundation::port_rate::PortRates::new(policy, Instant::now()),
+          last_observation: BTreeMap::new(),
+        },
+      );
+      runtime.spawn(sample_ports(
+        key.clone(),
+        self.store.clone(),
+        paths.clone(),
+        deployment.to_owned(),
+      ));
+    }
+    let state = runs.get_mut(&key).expect("port run registered");
+    if let Some(observation) = observation {
+      let key = (self.node_pointer.clone(), direction, port);
+      if state
+        .last_observation
+        .get(&key)
+        .is_some_and(|last| observation.already_seen(last))
+      {
+        return;
+      }
+      state.last_observation.insert(key, observation);
+    }
+    state.rates.count(&self.node_pointer, direction, port);
+  }
+}
+
+async fn sample_ports(key: PortRunKey, store: LogStore, paths: Paths, deployment: String) {
+  loop {
+    let deadline = {
+      let Ok(runs) = port_runs().lock() else {
+        break;
+      };
+      let Some(state) = runs.get(&key) else {
+        break;
+      };
+      state.rates.deadline()
+    };
+    tokio::time::sleep_until(deadline.into()).await;
+    let (key, store, paths, deployment) = (
+      key.clone(),
+      store.clone(),
+      paths.clone(),
+      deployment.clone(),
+    );
+    let active = tokio::task::spawn_blocking(move || {
+      let (_, run_id, revision) = &key;
+      if !crate::runtime::manager::owner_deployment::data_admitted(
+        &paths,
+        &deployment,
+        run_id,
+        revision,
+      )
+      .unwrap_or(false)
+      {
+        if let Ok(mut runs) = port_runs().lock() {
+          runs.remove(&key);
+        }
+        return false;
+      }
+      let mut samples = Vec::new();
+      if let Ok(mut runs) = port_runs().lock()
+        && let Some(state) = runs.get_mut(&key)
+      {
+        state.rates.flush(Instant::now(), |sample| {
+          samples.push((
+            sample.node.to_owned(),
+            json!({
+              "port":sample.port, "direction":sample.direction, "count":sample.count,
+              "window_seconds":sample.window_seconds, "rate_hz":sample.rate_hz,
+              "stability":sample.stability, "revision":revision, "log_kind":"measurement",
+            }),
+          ));
+        });
+      }
+      for (node_pointer, fields) in samples {
+        let log = NodeLog {
+          store: store.clone(),
+          run_id: run_id.clone(),
+          node_pointer,
+        };
+        log.record("info", "port_rate_sample", "Measured port rate", fields);
+      }
+      true
+    })
+    .await;
+    if !matches!(active, Ok(true)) {
+      break;
+    }
+  }
+}

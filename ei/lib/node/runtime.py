@@ -373,6 +373,8 @@ class Runtime:
     self._feedback_callback.active = self.compiled.inputs[name].feedback
     try:
       self._call(self._handlers[name], payload)
+      if self.context.record_input is not None:
+        self.context.record_input(name)
     finally:
       self._feedback_callback.active = previous
 

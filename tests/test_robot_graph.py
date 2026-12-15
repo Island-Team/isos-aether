@@ -66,6 +66,15 @@ def fragment() -> dict:
                 "jpeg_quality": 65,
                 "capture_frequency_hz": 12,
             },
+            "package": {"id": "island/mujoco-sim", "version": "0.2.8"},
+            "adapter": {
+                "type": "mujoco-v2",
+                "package": {"id": "island/mujoco-sim", "version": "0.2.8"},
+                "settings": {
+                    "service_instance": "robocasa",
+                    "device_id": f"camera/{name}",
+                },
+            },
             "observation": {"max_payload_bytes": 1024 * 1024},
         }
         result["members"].append(
@@ -77,6 +86,12 @@ def fragment() -> dict:
                 "view_role": role,
             }
         )
+    capture = result["nodes"]["eos/primary/hardware/camera/free"]
+    result["nodes"]["eos/primary/hardware/camera/spectator_0_control"] = {
+        "node_type": "eos.hardware.camera.control@v0.2",
+        "package": copy.deepcopy(capture["package"]),
+        "adapter": copy.deepcopy(capture["adapter"]),
+    }
     return result
 
 
@@ -107,7 +122,7 @@ class RobotGraphTest(unittest.TestCase):
         self.assertNotIn("eos/primary/", json.dumps(nodes))
         self.assertEqual(
             nodes["isos/ui/text/hear_text"]["inputs"]["text"]["node"],
-            "ei/bridge/output/speak",
+            "ei/cognition/output/speak",
         )
         self.assertEqual(
             nodes["ei/mission/decision/system2"]["inputs"]["result"]["output"], "result"
@@ -126,7 +141,6 @@ class RobotGraphTest(unittest.TestCase):
 
         context = "ei/cognition/context/environment"
         model = "ei/cognition/model/llama"
-        parser = "ei/bridge/command/parse"
         mission = "ei/mission/decision/system2"
         self.assertEqual(
             set(demo[context]["inputs"]), {"snapshot", "image", "hear_text"}
@@ -150,15 +164,19 @@ class RobotGraphTest(unittest.TestCase):
                     if {"node": model, "output": "result"}
                     in n.get("inputs", {}).values()
                 },
-                {mission, parser},
+                {
+                    mission,
+                    "ei/cognition/output/speak",
+                    "ei/system/transfer/model_monitor",
+                },
             )
             self.assertEqual(dependencies["ei/mission/decision/history"], {mission})
-            self.assertEqual(dependencies["ei/bridge/output/speak"], {parser})
+            self.assertEqual(dependencies["ei/cognition/output/speak"], {model})
             self.assertEqual(
-                dependencies["eos/primary/interface/ingress/command"],
-                {"ei/bridge/command/execute"},
+                nodes["eos/primary/dispatcher/parts/control"]["inputs"]["request"],
+                {"node": "ei/mission/command/execute", "output": "command"},
             )
-        snapshot = demo["eos/primary/interface/egress/status"]
+        snapshot = demo["eos/primary/pool/status/status"]
         members = snapshot["resources"]
         self.assertEqual(
             set(snapshot["settings"]["warmup"]["required_members"]), set(members)
@@ -244,23 +262,21 @@ class RobotGraphTest(unittest.TestCase):
         control["motion"] = {"kind": "torso_relative"}
         self.assertNotIn("motion", motion_capabilities(source)["controls"][0])
 
-    def test_model_monitor_receives_result_from_parse_and_info_from_llama(self):
+    def test_model_monitor_receives_result_and_info_from_llama(self):
         graph = compose(fragment(), system2_model="test")
         nodes = graph["nodes"]
-        transfer = nodes["ei/bridge/output/model_monitor"]
+        transfer = nodes["ei/system/transfer/model_monitor"]
         self.assertEqual(set(transfer["inputs"]), {"result", "info"})
         for port in ("result", "info"):
             link = transfer["inputs"][port]
             self.assertEqual(link["output"], port)
             self.assertEqual(
                 link["node"],
-                "ei/cognition/model/llama"
-                if port == "info"
-                else "ei/bridge/command/parse",
+                "ei/cognition/model/llama",
             )
             self.assertEqual(
                 nodes["isos/ui/model/monitor"]["inputs"][port],
-                {"node": "ei/bridge/output/model_monitor", "output": port},
+                {"node": "ei/system/transfer/model_monitor", "output": port},
             )
 
     def test_routes_only_free_view_to_ui_and_retains_each_agent_vision_pool(self):
@@ -269,7 +285,9 @@ class RobotGraphTest(unittest.TestCase):
         graph = compose(source, system2_model="test", model_camera="camera/right")
         pools = graph["eos_instances"]["primary"]["pools"]
         images = {
-            name: pool for name, pool in pools.items() if pool["kind"] == "vision"
+            name: pool
+            for name, pool in pools.items()
+            if name.startswith("agent_image_")
         }
         self.assertEqual(
             {
@@ -280,19 +298,23 @@ class RobotGraphTest(unittest.TestCase):
             },
             {"left", "right"},
         )
-        image = graph["nodes"]["eos/primary/interface/egress/model_image"]
+        image = graph["nodes"]["eos/primary/pool/vision/model_image"]
         selected = pools[image["resources"]["data"]["pool"]]
         writer = graph["nodes"][selected["source_node"]]
         self.assertTrue(writer["inputs"]["data"]["node"].endswith("/right"))
-        flows = [
-            node
-            for node in graph["nodes"].values()
-            if node["node_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
-        ]
-        self.assertIn("eos/primary/interface/egress/camera_0", graph["nodes"])
-        self.assertIn("isos/ui/monitor/camera_0", graph["nodes"])
-        self.assertEqual(len(flows), 1)
-        self.assertTrue(flows[0]["inputs"]["frame"]["node"].endswith("/free"))
+        monitor = graph["nodes"]["isos/ui/monitor/camera_0"]
+        view = graph["nodes"][monitor["inputs"]["frame"]["node"]]
+        self.assertEqual(view["node_type"], "eos.pool.vision.image_snapshot@v0.2")
+        self.assertEqual(monitor["inputs"]["frame"]["output"], "frame")
+        free_pool = pools[view["resources"]["data"]["pool"]]
+        self.assertEqual(
+            free_pool["source_node"], "eos/primary/pool/ingest/spectator_0"
+        )
+        self.assertEqual(
+            graph["nodes"][free_pool["source_node"]]["inputs"]["data"],
+            {"node": "eos/primary/hardware/camera/free", "output": "frame"},
+        )
+        self.assertFalse(any("/interface/" in path for path in graph["nodes"]))
         self.assertEqual(
             len(
                 [
@@ -305,32 +327,20 @@ class RobotGraphTest(unittest.TestCase):
         )
         self.assertEqual(source, before)
 
-    def test_committed_demo_selects_standard_vision_flow(self):
+    def test_committed_demo_connects_monitor_to_pooled_vision(self):
         nodes = json.loads(
             (
                 Path(__file__).resolve().parents[1]
                 / "config/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
-        transfer = "eos/primary/interface/egress/camera_0"
         monitor = nodes["isos/ui/monitor/camera_0"]
-        self.assertEqual(
-            nodes[transfer]["node_type"], "eos.interface.egress.standard_vision_flow@v0.2"
-        )
         self.assertEqual(monitor["node_type"], "isos.ui.monitor.camera@v0.2")
         self.assertEqual(
-            monitor["inputs"]["frame"], {"node": transfer, "output": "frame"}
+            monitor["inputs"]["frame"],
+            {"node": "eos/primary/pool/vision/spectator_0", "output": "frame"},
         )
-        self.assertFalse(
-            any(
-                node["node_type"]
-                in {
-                    "eos.interface.egress.vision_flow@v0.2",
-                    "isos.ui.vision.monitor@v0.2",
-                }
-                for node in nodes.values()
-            )
-        )
+        self.assertFalse(any("/interface/" in path for path in nodes))
 
     def test_free_camera_control_has_explicit_source_carrier_and_camera_edges(self):
         generated = compose(fragment(), system2_model="test")["nodes"]
@@ -340,35 +350,34 @@ class RobotGraphTest(unittest.TestCase):
                 / "config/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
-        for nodes, source, ingress in (
-            (
-                generated,
-                "isos/ui/control/camera_0",
-                "eos/primary/interface/ingress/camera_0",
-            ),
-            (
-                demo,
-                "isos/ui/control/free_camera",
-                "eos/primary/interface/ingress/free_camera",
-            ),
-        ):
-            self.assertEqual(nodes[source]["node_type"], "isos.ui.control.camera@v0.2")
+        for nodes in (generated, demo):
+            control = nodes["eos/primary/hardware/camera/spectator_0_control"]
+            self.assertEqual(control["node_type"], "eos.hardware.camera.control@v0.2")
             self.assertEqual(
-                nodes[ingress]["node_type"], "eos.interface.ingress.camera_control@v0.2"
+                control["inputs"]["control"],
+                {"node": "isos/ui/monitor/camera_0", "output": "control"},
             )
-            self.assertEqual(
-                nodes[ingress]["inputs"]["control"],
-                {"node": source, "output": "control"},
-            )
-            self.assertEqual(
-                nodes["eos/primary/hardware/camera/free"]["inputs"]["control"],
-                {"node": ingress, "output": "control"},
-            )
+            capture = nodes["eos/primary/hardware/camera/free"]
+            self.assertEqual(control["adapter"], capture["adapter"])
+            self.assertNotIn("control", capture.get("inputs", {}))
+            self.assertFalse(any(path.startswith("isos/ui/control/") for path in nodes))
         for name in ("left", "right"):
             self.assertNotIn(
                 "control",
                 generated[f"eos/primary/hardware/camera/{name}"].get("inputs", {}),
             )
+
+    def test_older_camera_package_can_connect_only_the_frame_port(self):
+        source = fragment()
+        del source["nodes"]["eos/primary/hardware/camera/spectator_0_control"]
+        for node in source["nodes"].values():
+            if "package" in node:
+                node["package"]["version"] = "0.2.7"
+                node["adapter"]["package"]["version"] = "0.2.7"
+        graph = compose(source, system2_model="test")
+        nodes = graph["nodes"]
+        self.assertIn("frame", nodes["isos/ui/monitor/camera_0"]["inputs"])
+        self.assertNotIn("eos/primary/hardware/camera/spectator_0_control", nodes)
 
     def test_each_pool_uses_existing_exact_type_ingest_without_changing_limits(self):
         graph = compose(fragment(), system2_model="test")
@@ -391,7 +400,7 @@ class RobotGraphTest(unittest.TestCase):
         source = fragment()
         graph = compose(source, system2_model="test")
         for path, node in source["nodes"].items():
-            if "/camera/" in path:
+            if node["node_type"] == "eos.hardware.camera.device@v0.2":
                 self.assertEqual(graph["nodes"][path]["settings"], node["settings"])
         pool = graph["eos_instances"]["primary"]["pools"]["agent_image_0"]
         self.assertEqual(pool["max_sample_bytes"], 1024 * 1024)
@@ -420,22 +429,18 @@ class RobotGraphTest(unittest.TestCase):
         nodes = graph["nodes"]
         context = "ei/cognition/context/environment"
         llama = "ei/cognition/model/llama"
-        bridge = "ei/bridge/command/execute"
-        ingress = "eos/primary/interface/ingress/command"
+        bridge = "ei/mission/command/execute"
         dispatcher = "eos/primary/dispatcher/parts/control"
         self.assertEqual(
             nodes[llama]["inputs"]["request"], {"node": context, "output": "request"}
         )
         self.assertEqual(
             nodes[bridge]["inputs"]["result"],
-            {"node": "ei/bridge/command/parse", "output": "decision"},
-        )
-        self.assertEqual(
-            nodes[ingress]["inputs"]["command"], {"node": bridge, "output": "command"}
+            {"node": llama, "output": "decision"},
         )
         self.assertEqual(
             nodes[dispatcher]["inputs"]["request"],
-            {"node": ingress, "output": "command"},
+            {"node": bridge, "output": "command"},
         )
         self.assertEqual(
             nodes[context]["inputs"]["snapshot"],

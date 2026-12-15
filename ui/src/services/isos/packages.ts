@@ -16,7 +16,7 @@ import type {
   PackageConfigDocument,
   PackageConfigValidation,
   LinkPreview,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 export type {
   PackageConfigDocument,
   PackageConfigValidation,
@@ -24,7 +24,7 @@ export type {
   PackageConfigField,
   PackageConfigSection,
   PackageConfigDescriptor,
-} from '../../../../contract/isos/client/isos.v0.1.9';
+} from '../../../../contract/isos/client/isos.v0.1.10';
 
 export function isUuidInstalledPackage(entry: InstalledPackage): entry is UuidInstalledPackage {
   return entry.schema_version === 3 || entry.schema_version === 4;

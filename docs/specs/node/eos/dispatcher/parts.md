@@ -4,7 +4,7 @@
 
 [中文][doc:node.eos-dispatcher.parts:zh] | [System architecture][doc:system.overview] > Dispatcher part nodes
 
-**Node declarations** [`part`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/part.rs), [`control_event`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_event.rs)
+**Node declarations** [`part`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/part.rs), [`control_event`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_event.rs), [`control_remote`](../../../../../crates/eos-builtin-nodes/dispatcher/parts/control_remote.rs)
 
 Dispatcher admits commands for bound robot hardware. Select a `part` instance to check commands for one hardware input, or a `control_event` instance for named parts of the same robot.
 
@@ -56,6 +56,12 @@ The command ingress publishes the canonical `robot_command@v0.2` envelope to thi
 **System 2 receipt reads.** Execute calls the private `POST /v1/observe` with the active Run ID, revision and owner-local Dispatcher path. The owner returns the latest retained `receipt` for that Dispatcher. Execute checks the Dispatcher identity and matches the command’s `event_id`. An older command’s receipt cannot settle a new request. The owner preserves the last receipt across producer loss and clears it when the Run is torn down.
 
 The `request` input is optional: API-only and existing typed-part graphs need not connect it. Graph `inputs` can omit the hardware-specific part inputs when commands use `request`. Existing typed part inputs remain supported for qualified direct producers. Each hardware input still binds its exact Dispatcher output. Part names `request` and `receipt` are reserved and cannot be selected in `parts`; duplicate part names or hardware claims reject validation.
+
+## `eos.dispatcher.parts.control_remote@v0.2`
+
+Connect EI Execute’s `command` output directly to the optional `request` input on the same EOS instance that supplies Execute’s snapshot. This variant uses the same `parts`, receipt and scoped Stop contracts as `control_event`. The `request` input uses the run- and revision-fenced Foundation Unix data session. `settings.max_command_bytes` bounds the serialized command envelope from 256 to 32768 bytes and defaults to 32768. The owner admits only the declared source and port, and Dispatcher checks the exact target and part before submitting to its admission mechanism.
+
+**Verification.** Run `cargo test -p eos-owner direct_sdk_request_preserves_dispatcher_target_stop_and_byte_bound` for target matching, the byte limit and post-Stop rejection. Run `cargo test -p eos-owner execute_reads_dispatcher_outcome_without_a_reverse_link` for receipt correlation and stale Run or revision rejection across both ingress paths.
 
 <a id="port-interface"></a>
 

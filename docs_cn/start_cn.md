@@ -10,7 +10,7 @@
 
 **构建。** 日常使用请[安装已验证的发行包][doc:isos.production]，开发时可[从源码构建][doc:isos.development]。
 
-**应用和启动。** 对[随附的图执行 Check 和 Apply][doc:isos.first-deployment]，再启动已应用的修订。
+**应用和启动。** [应用随附的图][doc:isos.first-deployment]，再启动已应用的修订。
 
 **运行。** 按同一操作指南查看运行状态并确认 Stop。
 
@@ -80,17 +80,17 @@ isos --version
 
 组合组件选项可选择多个组件。所有组件均构建成功后，脚本才将源码目录标记为可用于本地开发。运行 `./install_dev.sh --help` 查看选项。
 
-使用 `ISOS_PROFILE=NAME ./install_dev.sh --packages` 重新构建指定配置档案中的源码包。使用前请显式登记源码目录，并在替换包文件前完成 Stop。重新构建后，请再次 Check 和 Apply 已保存的图。 [源码包安装][doc:packages]
+使用 `ISOS_PROFILE=NAME ./install_dev.sh --packages` 重新构建指定配置档案中的源码包。使用前请显式登记源码目录，并在替换包文件前完成 Stop。重新构建后，运行 `isos build`，再应用已保存的图。 [源码包安装][doc:packages]
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="运行软件演示"></a>
 
 ## Apply 并启动软件演示
 
-构建提供所需程序和随附的 `demo` 图。检查已保存的图，应用该修订后再启动。在源码目录中，将命令中的 `isos` 换成 `./isos`。
+安装提供程序和随附的 `demo` 图。`isos build` 登记节点配置。Apply 检查并准备图，再由 Launch 启动该修订。在源码目录中，将命令中的 `isos` 换成 `./isos`。
 
 ```sh
-# 检查保存的修订，Check 和 Apply 均成功后才启动。
-isos graph check demo &&
+# 构建节点库，应用并启动图。
+isos build &&
   isos apply demo &&
   isos launch
 
@@ -99,7 +99,7 @@ isos status
 isos deployment stop
 ```
 
-在工作台中打开已保存的 `demo` 图，执行 Check，再选择 Apply，最后选择 Run 启动。CLI 和工作台共用管理器操作。启动确认就绪后，在 Monitor 中查看运行状态，使用 Stop 结束部署。
+在工作台中打开 `demo` 并选择 Launch。工作台会先通过 Apply 保存并验证当前草稿，然后启动部署。CLI 和工作台共用管理器操作。启动确认就绪后，在 Monitor 中查看运行状态，使用 Stop 结束部署。
 
 用 `run_id` 中的[部署 ID][doc:design.isos.runtime.deployment-id]标识运行，用图修订标识保存的准确图。如果绑定文件缺失，启动会查找与记录修订唯一匹配的文件。若无唯一匹配项，请在工作台选择一张图。
 
@@ -124,8 +124,8 @@ IsOS 使用随附默认值启动。各文件的用途与覆盖选择器见[配�
 Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。安装 IsOS 后，随附的演示可使用默认设置运行。
 
 1. 启动管理器并等待就绪，然后打开 `/en/isos` 或 `/cn/isos`，在 Home 检查配置及归属方就绪状态。
-2. 在控制层侧栏打开图库文件，通过节点库添加节点。选中节点后，先查看信息，再在下方编辑设置，再执行检查并保存。未保存修改仍是草稿。使用主平面、记忆平面和池平面组织较大的图。[画布平面][doc:design.isos.ui.webui]说明过孔如何显示跨平面连线。精确包与服务设置见[软件包配置][doc:packages.configure-and-compose]。
-3. Apply 已保存的图并 Run。
+2. 在控制层侧栏打开图库文件，通过节点库添加节点。选中节点后，先查看信息，再在下方编辑设置，修改在 Apply 前保持为草稿。使用主平面、记忆平面和池平面组织较大的图。[画布平面][doc:design.isos.ui.webui]说明过孔如何显示跨平面连线。精确包与服务设置见[软件包配置][doc:packages.configure-and-compose]。
+3. 选择 Launch。若 Apply 报错，修复标记的字段后再次选择 Launch。
 4. 打开 [Monitor](#监控运行) 检查运行结果，然后 Stop。
 
 <a id="doc-start-gui-monitor"></a>
@@ -142,7 +142,7 @@ Run 后打开 Monitor，查看当前部署的日志。如果图提供相机或�
 
 通过命令行准备已保存的图、管理部署，并在终端查看状态和日志。
 
-**运行图。** 先对保存的修订执行 Check 和 Apply，再启动及停止部署。 [运行已保存的图](#运行已保存的图)
+**运行图。** 先应用图，再启动及停止部署。 [运行已保存的图](#运行已保存的图)
 
 **命令。** 查找管理器、图和软件包的命令选项。 [命令参考][doc:isos.cli]
 
@@ -170,7 +170,6 @@ isos deployment --help
 
 # 在选定主目录准备已保存的图。
 isos graph new first-run
-isos graph check first-run
 isos apply first-run
 
 # 启动已应用的修订，等待就绪后返回命令行。

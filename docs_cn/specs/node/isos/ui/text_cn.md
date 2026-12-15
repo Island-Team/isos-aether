@@ -19,7 +19,7 @@ Monitor 根据所选图自动发现文本节点。只连一个方向时显示仅
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.text-input]: <../../../../api/server/isos_cn.md#doc-interfaces-server-isos-text-input>
-[doc:node.ei-bridge.output]: <../../ei/bridge/output_cn.md>
+[doc:node.ei-bridge.output]: <../../ei/cognition/output_cn.md>
 [doc:node.isos-ui]: <../ui_cn.md>
 [doc:node.isos-ui.text:en]: <../../../../../docs/specs/node/isos/ui/text.md>
 [doc:nodes.ei.cognition.context]: <../../ei/cognition/context_cn.md>

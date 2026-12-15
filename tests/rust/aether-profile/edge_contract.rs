@@ -56,7 +56,7 @@ fn general_pose_and_normalized_command_reject_invalid_values() {
 #[test]
 fn demo_catalog_ports_have_live_contracts() {
   let registry = NodeTypeRegistry::builtin();
-  let ingress = registry.get("eos.interface.ingress.trigger@v0.2").unwrap();
+  let ingress = registry.get("eos.skill.demo.joint_position@v0.2").unwrap();
   assert_eq!(ingress.inputs[0].transport, Some(PortTransport::UnixSocket));
   assert_eq!(ingress.inputs[0].contract.as_ref().unwrap().owner, "ei");
   let skill = registry.get("eos.skill.demo.joint_position@v0.2").unwrap();

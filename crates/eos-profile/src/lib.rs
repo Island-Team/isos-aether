@@ -86,6 +86,8 @@ pub struct CoreProfile {
   pub pool_budget_bytes: u64,
   #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
   pub pools: BTreeMap<String, pool::PoolDefinition>,
+  #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+  pub vision_sources: BTreeMap<String, String>,
   pub layers: BTreeMap<String, LayerProfile>,
 }
 
@@ -189,8 +191,6 @@ pub struct PortSource {
   pub output: String,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub priority: Option<i64>,
-  #[serde(default, skip_serializing_if = "Option::is_none")]
-  pub frequency_hz: Option<f64>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -205,35 +205,9 @@ pub enum PortSources {
 #[serde(deny_unknown_fields)]
 pub struct PortInput {
   pub sources: Box<PortSources>,
-  #[serde(default, skip_serializing_if = "Option::is_none")]
-  pub desired_rate_hz: Option<DesiredRate>,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DesiredRate {
-  #[serde(default, skip_serializing_if = "Option::is_none")]
-  pub min: Option<f64>,
-  #[serde(default, skip_serializing_if = "Option::is_none")]
-  pub max: Option<f64>,
-}
-
-impl DesiredRate {
-  fn valid(&self) -> bool {
-    self.min.is_none_or(|r| r.is_finite() && r > 0.0)
-      && self.max.is_none_or(|r| r.is_finite() && r > 0.0)
-      && self.min.zip(self.max).is_none_or(|(min, max)| min <= max)
-  }
 }
 
 impl PortSources {
-  pub fn desired_rate_hz(&self) -> Option<&DesiredRate> {
-    match self {
-      Self::Configured(input) => input.desired_rate_hz.as_ref(),
-      _ => None,
-    }
-  }
-
   pub fn is_many(&self) -> bool {
     match self {
       Self::Configured(input) => input.sources.is_many(),
@@ -559,7 +533,7 @@ impl Profile {
     let all: Vec<_> = self.all_nodes().collect();
     if all.len() != ids.len() {
       return Err(ProfileError(
-        "EOS status-pool demo requires exactly six nodes".into(),
+        "EOS status-pool demo requires exactly five nodes".into(),
       ));
     }
     let stages = ids
@@ -578,9 +552,11 @@ impl Profile {
         Ok(node)
       })
       .collect::<Result<Vec<_>, _>>()?;
-    let arm = stages[3];
-    let parts = stages[2].dispatcher_parts();
-    let part_port = eos_builtin_nodes::skill::demo::dispatcher_port(&stages[2].node_type);
+    let [skill, dispatcher, arm, observer, pool] = stages.as_slice() else {
+      return Err(ProfileError("EOS demo stage count is invalid".into()));
+    };
+    let parts = dispatcher.dispatcher_parts();
+    let part_port = eos_builtin_nodes::skill::demo::dispatcher_port(&dispatcher.node_type);
     if parts.len() != 1
       || parts[0]["hardware_node"].as_str() != Some(arm.path())
       || parts[0]["hardware_input"].as_str() != Some("command")
@@ -591,12 +567,11 @@ impl Profile {
       ));
     }
     let expected = [
-      ("activation", "ei/bridge/output/", "activation"),
-      ("activation", stages[0].path(), "activation"),
-      (part_port, stages[1].path(), "command"),
-      ("command", stages[2].path(), part_port),
+      ("activation", "ei/mission/input/", "activation"),
+      (part_port, skill.path(), "command"),
+      ("command", dispatcher.path(), part_port),
     ];
-    for (stage, (input, source, output)) in stages.iter().take(4).zip(expected) {
+    for (stage, (input, source, output)) in stages.iter().take(expected.len()).zip(expected) {
       let Some(binding) = stage.inputs.get(input).and_then(PortSources::one) else {
         if !stage.inputs.is_empty() {
           return Err(ProfileError(format!(
@@ -619,17 +594,17 @@ impl Profile {
         )));
       }
     }
-    if !stages[4].inputs.is_empty() || !stages[5].inputs.is_empty() {
+    if !observer.inputs.is_empty() || !pool.inputs.is_empty() {
       return Err(ProfileError(
         "EOS status source and pool must have no graph input".into(),
       ));
     }
-    if stages[5]
+    if pool
       .settings
       .get("source_node")
       .and_then(toml::Value::as_str)
-      != Some(stages[4].path())
-      || stages[5]
+      != Some(observer.path())
+      || pool
         .settings
         .get("source_port")
         .and_then(toml::Value::as_str)
@@ -681,8 +656,8 @@ impl Profile {
     else {
       return false;
     };
-    let part_port = eos_builtin_nodes::skill::demo::dispatcher_port(&stages[2].node_type);
-    if stages[2]
+    let part_port = eos_builtin_nodes::skill::demo::dispatcher_port(&stages[1].node_type);
+    if stages[1]
       .settings
       .get("input_mode")
       .and_then(toml::Value::as_str)
@@ -690,8 +665,8 @@ impl Profile {
     {
       return false;
     }
-    let inputs = ["activation", "activation", part_port, "command"];
-    let outputs = ["activation", "activation", "command", part_port];
+    let inputs = ["activation", part_port, "command"];
+    let outputs = ["activation", "command", part_port];
     stages.iter().enumerate().all(|(index, stage)| {
       stage
         .inputs
@@ -699,7 +674,7 @@ impl Profile {
         .and_then(PortSources::one)
         .is_some_and(|binding| {
           let source_matches = if index == 0 {
-            binding.node.starts_with("ei/bridge/output/")
+            binding.node.starts_with("ei/mission/input/")
           } else {
             binding.node == stages[index - 1].path()
           };
@@ -1029,7 +1004,41 @@ impl Profile {
                 )));
               }
             }
-            if node.observation.is_none() && !matches!(kind, NodeKind::Torso | NodeKind::Gimbal) {
+            let dedicated_camera_control = node.node_type == camera_control::CONTROL_TYPE;
+            if dedicated_camera_control {
+              let service = node
+                .adapter
+                .settings
+                .get("service_instance")
+                .and_then(toml::Value::as_str);
+              let device = node
+                .adapter
+                .settings
+                .get("device_id")
+                .and_then(toml::Value::as_str);
+              if kind != NodeKind::Camera
+                || node.observation.is_some()
+                || node.movement.is_some()
+                || !matches!(
+                  (service, device),
+                  (Some("robocasa"), Some("robocasa/camera/free"))
+                    | (Some("native"), Some("cam-0"))
+                )
+                || node
+                  .adapter
+                  .package
+                  .as_ref()
+                  .is_none_or(|pin| pin.id != "island/mujoco-sim")
+              {
+                return Err(ProfileError(format!(
+                  "camera control {key} requires a verified MuJoCo free camera service without observation or movement settings"
+                )));
+              }
+            }
+            if node.observation.is_none()
+              && !dedicated_camera_control
+              && !matches!(kind, NodeKind::Torso | NodeKind::Gimbal)
+            {
               return Err(ProfileError(format!(
                 "node {key} requires observation settings"
               )));
@@ -1046,6 +1055,7 @@ impl Profile {
             }
             let allowed_capabilities: &[&str] = match kind {
               NodeKind::Software => unreachable!(),
+              NodeKind::Camera if dedicated_camera_control => &["camera_control"],
               NodeKind::Camera => &["rgb8", "jpeg", "aligned_depth_u16"],
               NodeKind::Base => &[
                 "body_velocity",
@@ -1070,6 +1080,7 @@ impl Profile {
                 .iter()
                 .all(|c| allowed_capabilities.contains(&c.as_str()))
               || (kind == NodeKind::Camera
+                && !dedicated_camera_control
                 && !capabilities.contains(&"rgb8".to_string())
                 && !capabilities.contains(&"jpeg".to_string()))
             {
@@ -1247,14 +1258,9 @@ impl Profile {
       let definition = registry.get(&node.node_type).expect("validated node type");
       for (input_name, sources) in &node.inputs {
         if let PortSources::Configured(configured) = sources {
-          if matches!(*configured.sources, PortSources::Configured(_))
-            || configured
-              .desired_rate_hz
-              .as_ref()
-              .is_some_and(|rate| !rate.valid())
-          {
+          if matches!(*configured.sources, PortSources::Configured(_)) {
             return Err(ProfileError(format!(
-              "node {} input {input_name} has invalid desired rate or nested input configuration",
+              "node {} input {input_name} has nested input configuration",
               node.path()
             )));
           }
@@ -1329,21 +1335,10 @@ impl Profile {
               node.path()
             )));
           }
-          if node.node_type == "eos.interface.egress.standard_vision_flow@v0.2"
-            && (input_name != "frame"
-              || !((source_node.kind == NodeKind::Camera && source.output == "frame")
-                || (pool::is_export(&source_node.node_type, registry)
-                  && source.output == "data"
-                  && output.data_type.id() == "image_frame@v0.2")))
-          {
-            return Err(ProfileError(format!(
-              "Camera transfer {} must read a camera frame output",
-              node.path()
-            )));
-          }
         }
       }
     }
+    camera_flow::validate_sources(self, registry)?;
     camera_control::bindings(self, registry)?;
     pool::validate(self, registry)?;
     for node in self
@@ -1501,6 +1496,11 @@ pub(crate) fn external_bridge_input(
   input_name: &str,
   source_node: &str,
 ) -> bool {
+  if definition.kind == NodeKind::Camera && input_name == "control" {
+    return node.node_type == camera_control::CONTROL_TYPE
+      && camera_control::canonical(input)
+      && camera_control::valid_ui_source(source_node);
+  }
   node.path().starts_with("eos/")
     && !source_node.starts_with("eos/")
     && source_node != node.path()

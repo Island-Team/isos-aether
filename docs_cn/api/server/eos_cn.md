@@ -250,7 +250,6 @@ EOS 在终止 EOS 自有子进程前关闭执行器准入并取得 Stop 证明�
 
 IsOS 在 Apply 前探测选定的 EOS 可执行文件。`aether-profile --capabilities` 报告源码包版本 `0.2.2`、所有者投影图格式 `0.2.1` 及节点类型版本 `0.2`。当前四节点演示控制链使用：
 
-- `eos.interface.ingress.trigger@v0.2`
 - `eos.skill.demo.joint_position@v0.2`
 - `eos.dispatcher.parts.control_event@v0.2`（多部件控制；原模拟机械臂专用增量 Dispatcher 已不再注册）
 - `eos.hardware.mock.arm@v0.2`
@@ -369,7 +368,7 @@ EI 通过私有 Unix socket 调用 EOS 所有者的 `POST /v1/activate`。所有
 
 激活载荷由[按钮节点][doc:nodes.isos.ui.input]定义。演示技能根据当前关节状态计算小幅目标，并在 `command` 输出上发送[标准关节位置命令][doc:types.hardware.jointpositioncommandv02]。起始单部件节点 direct 模式下的 `command` 输入与输出、模拟机械臂的 `command` 输入以及软件包机械臂使用相同的 `joint_position_command@v0.2` 契约。控制载荷包含关节名和绝对位置，不包含 `joint_deltas_rad`。模拟适配器检查六关节顺序与图中位置限值，最大不超过 3.14 rad。采样、命令身份去重与 Stop 准入独立于按钮来源。
 
-起始节点为 `eos.interface.ingress.trigger@v0.2`、`eos.skill.demo.joint_position@v0.2`、`eos.dispatcher.parts.part@v0.2` 与 `eos.hardware.mock.arm@v0.2`。端口、字段和示例由各[节点契约][doc:nodes.eos.dispatcher]定义。本 API 页仅定义 owner 交换；直接标准命令使用 `/v1/command`，按钮只提供演示入口。
+起始节点为 `eos.skill.demo.joint_position@v0.2`、`eos.dispatcher.parts.part@v0.2` 与 `eos.hardware.mock.arm@v0.2`。端口、字段和示例由各[节点契约][doc:nodes.eos.dispatcher]定义。本 API 页仅定义 owner 交换；直接标准命令使用 `/v1/command`，按钮只提供演示入口。
 
 <a id="arm_control_cn--路由"></a>
 **路由：**
@@ -556,7 +555,7 @@ socket 每连接处理一条有界的逐行 JSON 请求并返回一条响应。�
 
 ## 相机画面订阅
 
-EOS 所有者只对活动运行、修订和精确的传输到相机路线准入 `vision_subscribe`，并返回该运行的工作进程套接字、独立的 64 位十六进制准入令牌及所选来源端口已准入的编码 `max_payload_bytes`。IsOS 在该套接字上发送 `{op:"vision_subscribe",run_id,revision,node,vision_token}`。原生工作进程对每次新采集推送 `[u32 大端 JSON 头部长度][JSON 头部][u32 大端 JPEG 长度][JPEG 字节]`。头部包含运行、修订、来源路径、输出序列、样本、尺寸和 `encoding:"jpeg"`。头部上限为 4096 字节；工作进程 JPEG 上限遵循获准编码图像上限及无符号 32 位数据包封装。IsOS 浏览器转发从受栅栏保护的所有者凭据派生相同有限 JPEG 上限；工作进程最多允许四个订阅者，部分写入超过 150 ms 时断开慢速订阅者。Stop 关闭工作进程及订阅；推送画面时控制套接字仍可用。
+EOS 所有者只对活动运行、修订和准确的直连生产者路线准入 `vision_subscribe`，并返回该运行的工作进程套接字、独立的 64 位十六进制准入令牌及所选来源端口已准入的编码 `max_payload_bytes`。IsOS 在该套接字上发送 `{op:"vision_subscribe",run_id,revision,node,vision_token}`。原生工作进程对每次新采集推送 `[u32 大端 JSON 头部长度][JSON 头部][u32 大端帧长度][帧字节]`。头部包含运行、修订、来源路径、输出序列、样本、尺寸和生产者的 `encoding`（`jpeg` 或 `rgb8`）。EOS 转发原始编码字节，拒绝尺寸与声明表示不匹配的帧。RGB8 必须正好包含宽 × 高 × 3 个字节。头部上限为 4096 字节。工作进程的帧上限遵循获准编码图像上限及无符号 32 位数据包封装。IsOS 浏览器转发从受栅栏保护的所有者凭据派生相同的有限帧上限；工作进程最多允许四个订阅者，部分写入超过 150 ms 时断开慢速订阅者。Stop 关闭工作进程及订阅；推送画面时控制套接字仍可用。
 
 ## 归属方节点调试
 

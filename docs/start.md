@@ -80,17 +80,17 @@ By default, `install_dev.sh` builds the Rust workspace and the Web and TUI, prep
 
 Combine component options to select several components. A successful all-component build marks the checkout ready for local development. Run `./install_dev.sh --help` to list the options.
 
-Use `ISOS_PROFILE=NAME ./install_dev.sh --packages` to rebuild packages for a named profile. Register a checkout explicitly before using this workflow and complete Stop before replacing package bytes. After rebuilding, Check and Apply the saved graph again. [Package source installation][doc:packages]
+Use `ISOS_PROFILE=NAME ./install_dev.sh --packages` to rebuild packages for a named profile. Register a checkout explicitly before using this workflow and complete Stop before replacing package bytes. After rebuilding, run `isos build` and Apply the saved graph again. [Package source installation][doc:packages]
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="run-the-software-demo"></a>
 
 ## Apply and launch the software demo
 
-Build supplies the programs and the bundled `demo` graph. Check the saved graph, Apply that revision, and Launch it. Use `./isos` in place of `isos` when running from the source checkout.
+Installation supplies the programs and the bundled `demo` graph. Build registers the node profiles. Apply validates and prepares the graph, then Launch starts the applied revision. Use `./isos` in place of `isos` when running from the source checkout.
 
 ```sh
-# Check the saved revision, then Apply and launch only if both steps succeed.
-isos graph check demo &&
+# Build the node library, then Apply and launch the graph.
+isos build &&
   isos apply demo &&
   isos launch
 
@@ -99,7 +99,7 @@ isos status
 isos deployment stop
 ```
 
-In Workbench, open the saved `demo` graph, run Check, select Apply, then select Run to Launch. CLI and Workbench use the same manager operations. Once Launch confirms readiness, use Monitor to inspect the runtime and Stop to end it.
+In Workbench, open `demo` and select Launch. Workbench saves and validates the open draft through Apply before launching. CLI and Workbench use the same manager operations. Once Launch confirms readiness, use Monitor to inspect the runtime and Stop to end it.
 
 Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to identify the run and the graph revision to identify the exact saved graph. When a bound file goes missing, startup looks for a unique file with the recorded revision. If there is no unique match, select a graph in the workbench.
 
@@ -124,8 +124,8 @@ Use Home’s **Discover packages** to install another signed release and select 
 The Workbench is the browser client for preparing, running and observing an IsOS deployment. The bundled demo works with the default settings after you install IsOS.
 
 1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then inspect setup and owner readiness in Home.
-2. In the Control sidebar, open a graph-pool file and use Node library to add nodes. Select a node to review its information, then edit its settings below. Then Check and save. Unsaved changes remain a draft. Use Main, Memory, and Pool to organize larger graphs. [Canvas planes][doc:design.isos.ui.webui] explains how vias display cross-plane connections. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
-3. Apply the saved graph and Run.
+2. In the Control sidebar, open a graph-pool file and use Node library to add nodes. Select a node to review its information, then edit its settings below. Changes remain a draft until Apply. Use Main, Memory, and Pool to organize larger graphs. [Canvas planes][doc:design.isos.ui.webui] explains how vias display cross-plane connections. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
+3. Select Launch. If Apply reports errors, correct the highlighted fields and select Launch again.
 4. Inspect the run in [Monitor](#monitor-a-run), then Stop.
 
 <a id="doc-start-gui-monitor"></a>
@@ -170,7 +170,6 @@ isos deployment --help
 
 # Prepare a saved graph in the selected home.
 isos graph new first-run
-isos graph check first-run
 isos apply first-run
 
 # Start the applied revision and return to the shell after readiness.
@@ -182,7 +181,7 @@ isos deployment stop
 
 Graph names resolve inside the selected home’s graph pool. Creation refuses an existing name and shows the existing path.
 
-A successful Check records the full saved-file digest for that home, deployment and graph. With the local HTTP API running, `isos apply` sends the checked graph name and revision to the same local API as Workbench Apply. Without the local HTTP API, the CLI invokes the same Apply operation locally. A missing check, edited file or rejected dependency blocks Apply.
+Apply validates the graph and package configuration, records the exact library and input identities, and prepares the deployment. With the local HTTP API running, the CLI uses the same Apply endpoint as Workbench. Otherwise, it runs the same operation locally. A conflicting saved revision or rejected input leaves the previous Apply available.
 
 `isos launch` starts the manager if needed and sends the same revision-fenced Run request as Workbench. It reports the run ID and owner readiness. Use `isos status` to inspect an active run.
 

@@ -1,48 +1,64 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ValidatedEdge } from '@/services/isos/node-graph';
+import { afterEach, expect, it, vi } from 'vitest';
 import { EdgeQosInspector } from '@/components/isos/graph/EdgeInspector';
 
-const admitted: ValidatedEdge = { path: '/inputs/frame', source: 'a', target: 'b', input: 'frame', route_class: 'eos_local', fixed: false, routed: true, qos_eligible: true, priority: 0, data_type: 'camera_frame', transport: 'in_process' };
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
-afterEach(async () => { if (root) await act(async () => root.unmount()); host?.remove(); });
+afterEach(async () => {
+  if (root) await act(async () => root.unmount());
+  host?.remove();
+  vi.unstubAllGlobals();
+});
 
-async function render(authority?: ValidatedEdge) {
-  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+async function render(readOnly = false) {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
   const change = vi.fn<(change: { priority?: number }) => void>();
   const invalid = vi.fn<(invalid: boolean) => void>();
-  await act(async () => root.render(<EdgeQosInspector source={{ node: 'a', output: 'frame' }} authority={authority} current readOnly={false} lang="en" producerHint={30} onChange={change} onInvalidChange={invalid} />));
+  await act(async () =>
+    root.render(
+      <EdgeQosInspector
+        source={{ node: 'a', output: 'frame' }}
+        readOnly={readOnly}
+        lang="en"
+        onChange={change}
+        onInvalidChange={invalid}
+      />,
+    ),
+  );
   return { change, invalid };
 }
 
-describe('edge QoS inspector', () => {
-  it('shows omitted optional values and disables fixed or unrouted edges', async () => {
-    await render({ ...admitted, routed: false, qos_eligible: false, route_class: 'design_only' });
-    expect(host.textContent).toContain('Design only');
-    expect(host.querySelector('fieldset')?.disabled).toBe(true);
-    expect(host.textContent).toContain('Producer expected rate (hint): 30 Hz');
+async function edit(value: string) {
+  const input = host.querySelector('input')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  it('commits a keyboard edit and blocks malformed input before save', async () => {
-    const { change, invalid } = await render(admitted);
-    const input = host.querySelector('input')!;
-    await act(async () => { const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!; setter.call(input, '-21'); input.dispatchEvent(new Event('input', { bubbles: true })); });
-    await act(async () => { input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); });
-    expect(change).not.toHaveBeenCalled();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('-20 to 19');
-    expect(invalid).toHaveBeenLastCalledWith(true);
-  });
-  it('requires a fresh owner check after a committed draft change', async () => {
-    const { change, invalid } = await render(admitted);
-    const priority = host.querySelector('input')!;
-    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(priority, '5'); priority.dispatchEvent(new Event('input', { bubbles: true })); });
-    await act(async () => priority.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
-    expect(change).toHaveBeenCalledWith({ priority: 5 });
-    await act(async () => root.render(<EdgeQosInspector source={{ node: 'a', output: 'frame', priority: 5 }} current={false} readOnly={false} lang="en" onChange={change} onInvalidChange={invalid} />));
-    expect(host.querySelector('fieldset')?.disabled).toBe(true);
-    expect(host.textContent).toContain('Check graph to see IsOS route status');
-  });
+  await act(async () => input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+}
+
+it('authors edge priority without an admission request and leaves range checks to Apply', async () => {
+  const { change, invalid } = await render();
+  expect(host.textContent).toContain('Apply checks whether the edge supports priority.');
+  await edit('-21');
+  expect(change).toHaveBeenCalledWith({ priority: -21 });
+  expect(invalid).toHaveBeenLastCalledWith(false);
+});
+
+it('keeps malformed number syntax out of the graph', async () => {
+  const { change, invalid } = await render();
+  await edit('1.5');
+  expect(change).not.toHaveBeenCalled();
+  expect(invalid).toHaveBeenLastCalledWith(true);
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('Enter an integer');
+});
+
+it('disables changes in a read-only graph', async () => {
+  await render(true);
+  expect(host.querySelector('fieldset')?.disabled).toBe(true);
 });

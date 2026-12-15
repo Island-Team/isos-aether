@@ -20,8 +20,7 @@ fn node(id: &str, node_type: &str, input: Option<(&str, &str, &str)>) -> Value {
 }
 fn graph() -> Value {
   json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{"layers":{
-    "interface":{"groups":{"ingress":{"nodes":{"trigger":node("trigger","eos.interface.ingress.trigger@v0.2",Some(("activation","ei/bridge/output/forwarder","activation")))}}}},
-    "skill":{"groups":{"demo":{"nodes":{"joint_position":node("joint_position","eos.skill.demo.joint_position@v0.2",Some(("activation","eos/interface/ingress/trigger","activation")))}}}},
+    "skill":{"groups":{"demo":{"nodes":{"joint_position":node("joint_position","eos.skill.demo.joint_position@v0.2",Some(("activation","ei/mission/input/trigger","activation")))}}}},
     "dispatcher":{"groups":{"parts":{"nodes":{"control":{
       "id":"control","node_type":"eos.dispatcher.parts.control_event@v0.2","label":"Control",
       "settings":{"parts":[{"port":"arm","hardware_node":"eos/hardware/mock/arm","hardware_input":"command"}]},
@@ -83,12 +82,12 @@ fn parts_dispatcher_derives_exact_hardware_port() {
   assert!(Profile::from_json_with_registry(&value.to_string(), &registry).is_err());
 }
 #[test]
-fn demo_projection_has_six_typed_nodes_and_three_local_edges() {
+fn demo_projection_has_five_typed_nodes_and_two_local_edges() {
   let registry = NodeTypeRegistry::builtin();
   let profile = Profile::from_json_with_registry(&graph().to_string(), &registry).unwrap();
-  assert_eq!(profile.all_nodes().count(), 6);
+  assert_eq!(profile.all_nodes().count(), 5);
   assert_eq!(profile.hardware_nodes().count(), 0); // EOS projection owns its own hardware layer.
-  assert_eq!(profile.eos_edge_contract(&registry).unwrap().len(), 3);
+  assert_eq!(profile.eos_edge_contract(&registry).unwrap().len(), 2);
 }
 #[test]
 fn node_description_may_be_empty_or_omitted() {
@@ -132,6 +131,7 @@ fn stale_types_and_wrong_placement_are_rejected() {
     vec![
       "eos.dataset.export.manifest@v0.2",
       "eos.dispatcher.parts.control_event@v0.2",
+      "eos.dispatcher.parts.control_remote@v0.2",
       "eos.dispatcher.parts.part@v0.2",
       "eos.evidence.episode.recorder@v0.2",
       "eos.hardware.mock.arm@v0.2",
@@ -145,18 +145,14 @@ fn stale_types_and_wrong_placement_are_rejected() {
       "eos.inference.vision.humans@v0.2",
       "eos.inference.vision.objects@v0.2",
       "eos.inference.vision.pose@v0.2",
-      "eos.interface.egress.standard_vision_flow@v0.2",
-      "eos.interface.egress.image_snapshot@v0.2",
-      "eos.interface.egress.status_snapshot@v0.2",
-      "eos.interface.ingress.camera_control@v0.2",
-      "eos.interface.ingress.command_event@v0.2",
-      "eos.interface.ingress.trigger@v0.2",
       "eos.perception.physical.features@v0.2",
       "eos.pool.ingest.writer@v0.2",
       "eos.pool.point_cloud.export@v0.2",
       "eos.pool.status.export@v0.2",
       "eos.pool.status.joint_export@v0.2",
+      "eos.pool.status.status_snapshot@v0.2",
       "eos.pool.vision.export@v0.2",
+      "eos.pool.vision.image_snapshot@v0.2",
       "eos.safety.device.estop@v0.2",
       "eos.safety.device.guard@v0.2",
       "eos.skill.demo.joint_position@v0.2"
@@ -300,14 +296,6 @@ fn package_adapter_family_requires_its_exact_pin() {
       .frequency_hz,
     Some(30.0)
   );
-  assert_eq!(
-    registry
-      .get("eos.interface.egress.standard_vision_flow@v0.2")
-      .unwrap()
-      .outputs[0]
-      .frequency_hz,
-    None
-  );
   let graph = json!({
     "version":"0.2.1","robot":{"id":"robot","name":"Robot"},
     "cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{
@@ -326,29 +314,13 @@ fn package_adapter_family_requires_its_exact_pin() {
   let mut valid = graph.clone();
   valid["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"]["adapter"]
     ["package"] = json!({"id":"vendor/driver","version":"1.0.0"});
-  valid["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["vision"] = json!({"id":"vision","node_type":"eos.interface.egress.standard_vision_flow@v0.2",
-      "label":"Vision","description":"Camera transfer","observation":null,"movement":null,
-      "inputs":{"frame":{"sources":{"node":"eos/hardware/camera/front","output":"frame"},
-        "desired_rate_hz":{"max":24.0}}}});
+  valid["cores"]["eos"]["vision_sources"] = json!({"eos/hardware/camera/front":"frame"});
   let profile = Profile::from_json_with_registry(&valid.to_string(), &registry).unwrap();
   assert_eq!(
-    registry
-      .get("eos.interface.egress.standard_vision_flow@v0.2")
-      .unwrap()
-      .inputs[0]
-      .data_class,
-    Some(eos_profile::DataClass::Image)
+    profile.cores["eos"].vision_sources["eos/hardware/camera/front"],
+    "frame"
   );
-  assert!(registry.catalog_port_routes().iter().any(|route| {
-    route["source_type"] == "eos.hardware.camera.device@v0.2"
-      && route["target_type"] == "eos.interface.egress.standard_vision_flow@v0.2"
-  }));
-  let route = profile.eos_edge_contract(&registry).unwrap();
-  assert_eq!(route.len(), 1);
-  assert_eq!(route[0].class, eos_profile::EosEdgeClass::EosLocal);
-  assert_eq!(route[0].frequency_hz, Some(24.0));
-  valid["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["vision"]["inputs"]
-    ["frame"]["sources"]["frequency_hz"] = json!(10.0);
+  valid["cores"]["eos"]["vision_sources"]["eos/hardware/camera/front"] = json!("color");
   assert!(Profile::from_json_with_registry(&valid.to_string(), &registry).is_err());
   let error = Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap_err();
   assert!(error
@@ -406,7 +378,7 @@ fn hardware_command_cannot_bypass_dispatcher() {
 }
 
 #[test]
-fn dispatcher_accepts_interface_and_skill_commands_but_rejects_other_layers() {
+fn dispatcher_accepts_local_skill_commands_and_rejects_other_layers() {
   for layer in ["interface", "skill", "perception"] {
     let mut registry = NodeTypeRegistry::builtin();
     let mut source = registry
@@ -417,6 +389,10 @@ fn dispatcher_accepts_interface_and_skill_commands_but_rejects_other_layers() {
     source.layer = layer.into();
     source.group = "test".into();
     source.inputs.clear();
+    source.bridge = None;
+    source
+      .capabilities
+      .retain(|capability| capability != "bridge");
     registry.register(source.clone()).unwrap();
     let mut value = graph();
     let path = format!("eos/{layer}/test/command");
@@ -425,11 +401,11 @@ fn dispatcher_accepts_interface_and_skill_commands_but_rejects_other_layers() {
     value["cores"]["eos"]["layers"]["dispatcher"]["groups"]["parts"]["nodes"]["control"]
       ["inputs"]["arm"] = json!({"node":path,"output":"command"});
     let result = Profile::from_json_with_registry(&value.to_string(), &registry);
-    if layer == "perception" {
+    if layer != "skill" {
       assert!(result
         .unwrap_err()
         .to_string()
-        .contains("Dispatcher commands require an EOS interface or skill source"));
+        .contains("Dispatcher commands require an EOS skill source"));
     } else {
       result.unwrap();
     }
@@ -585,25 +561,14 @@ fn independent_part_has_typed_delta_ingress_and_exact_hardware_output() {
 }
 
 #[test]
-fn camera_transfer_has_one_canonical_type_and_carrier() {
+fn mock_camera_does_not_claim_a_live_publication_port() {
   let registry = NodeTypeRegistry::builtin();
-  let transfer = registry
-    .get("eos.interface.egress.standard_vision_flow@v0.2")
+  let camera = registry.get("eos.hardware.mock.camera@v0.2").unwrap();
+  let frame = camera
+    .outputs
+    .iter()
+    .find(|port| port.name == "frame")
     .unwrap();
-  assert_eq!(transfer.outputs[0].name, "frame");
-  assert_eq!(
-    serde_json::to_value(&transfer.outputs[0].data_type).unwrap(),
-    json!("image_frame@v0.2")
-  );
-  assert_eq!(
-    transfer.outputs[0].contract.as_ref().unwrap().id,
-    "camera-flow-to-isos"
-  );
-  assert_eq!(
-    serde_json::to_value(transfer.outputs[0].transport).unwrap(),
-    json!("unix_socket")
-  );
-  assert!(registry
-    .get("eos.interface.egress.vision_flow@v0.2")
-    .is_none());
+  assert_eq!(frame.data_type.id(), "image_frame@v0.2");
+  assert_eq!(frame.transport, Some(eos_profile::PortTransport::None));
 }

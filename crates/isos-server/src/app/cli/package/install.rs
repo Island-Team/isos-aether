@@ -302,26 +302,24 @@ pub(super) fn sync_graph_packages(
   let graph = process::normalize_saved_source(&source)?;
   prepare_graph_packages(paths, &graph, approvals, approval, true)?;
   println!("Prepared graph packages for {}", file.display());
-  if let Ok(file) = file.canonicalize()
-    && let Some(path) = file.to_str()
-  {
+  if let Ok(file) = file.canonicalize() {
     let pool = paths.config.join("graph-pool").canonicalize().ok();
     let name = file
       .file_name()
       .and_then(|name| name.to_str())
       .and_then(|name| name.strip_suffix(".nodes.json"));
-    let args = match name {
-      Some(name)
-        if pool.as_deref() == file.parent() && process::validate_deployment_name(name).is_ok() =>
-      {
-        ["graph", "check", name]
-      }
-      _ => ["config", "validate", path],
-    };
     eprintln!(
-      "Check the graph: {}",
-      crate::app::cli::invocation(deployment, &args)?
+      "Build the node library: {}",
+      crate::app::cli::invocation(deployment, &["build"])?
     );
+    if let Some(name) = name.filter(|name| {
+      pool.as_deref() == file.parent() && process::validate_deployment_name(name).is_ok()
+    }) {
+      eprintln!(
+        "Apply the graph: {}",
+        crate::app::cli::invocation(deployment, &["apply", name])?
+      );
+    }
   }
   Ok(())
 }

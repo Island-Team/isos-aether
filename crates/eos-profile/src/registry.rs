@@ -155,9 +155,10 @@ pub struct Port {
   pub cardinality: PortCardinality,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub description: Option<String>,
-  #[serde(default, skip_serializing_if = "Option::is_none")]
+  // Accepted when reading previously verified package declarations.
+  #[serde(default, skip_serializing)]
   pub frequency_hz: Option<f64>,
-  #[serde(default, skip_serializing_if = "Option::is_none")]
+  #[serde(default, skip_serializing)]
   pub max_rate_hz: Option<f64>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub transport: Option<PortTransport>,
@@ -792,18 +793,6 @@ impl NodeTypeRegistry {
         }
       }
     }
-    for camera in self
-      .all()
-      .filter(|node| node.core == "eos" && node.kind == NodeKind::Camera)
-    {
-      if let Some(port) = camera
-        .inputs
-        .iter()
-        .find(|p| p.name == "control" && p.data_type.id() == "camera_control@v0.1")
-      {
-        routes.push(serde_json::json!({"source_type":"eos.interface.ingress.camera_control@v0.2","output":"control","target_type":camera.id,"input":"control","data_type":port.data_type,"transport":port.transport,"delivery_mode":port.delivery_mode,"contract":port.contract}));
-      }
-    }
     for camera in self.all().filter(|node| {
       node.core == "eos"
         && node.kind == NodeKind::Camera
@@ -815,10 +804,6 @@ impl NodeTypeRegistry {
             && port.data_class == Some(DataClass::Image)
         })
     }) {
-      routes.push(serde_json::json!({"source_type":camera.id,"output":"frame",
-        "target_type":"eos.interface.egress.standard_vision_flow@v0.2","input":"frame",
-        "transport":"in_process","delivery_mode":"event","data_type":"image_frame@v0.2",
-        "contract":{"owner":"eos","id":"image_frame@v0.2","version":"0.2"}}));
       for definition in
         eos_builtin_nodes::inference::definitions().filter(|definition| definition.frame)
       {
@@ -2057,7 +2042,7 @@ mod sync_routes_tests {
   use super::*;
   fn software(registry: &NodeTypeRegistry, name: &str) -> NodeType {
     let mut node = registry
-      .get("eos.interface.ingress.trigger@v0.2")
+      .get("eos.skill.demo.joint_position@v0.2")
       .unwrap()
       .clone();
     node.id = format!("eos.software.example.{name}@v0.2");
@@ -2065,6 +2050,11 @@ mod sync_routes_tests {
     node.group = "example".into();
     node.capabilities = vec!["eos_sdk_sync_v1".into()];
     node.bridge = None;
+    node.outputs = registry
+      .get("eos.pool.vision.export@v0.2")
+      .expect("built-in Vision pool export")
+      .outputs
+      .clone();
     node.inputs = node.outputs.clone();
     node.inputs[0].port_type = Some("sub".into());
     node.inputs[0].name = "reading".into();

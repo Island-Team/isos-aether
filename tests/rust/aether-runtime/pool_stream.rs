@@ -183,6 +183,7 @@ const isos_node_api_v1*isos_node_v1(void){return &api;}
     ("group", json!("mock")),
     ("lifecycle", json!("process")),
     ("capabilities", json!(["process"])),
+    ("bridge", serde_json::Value::Null),
     ("inputs", json!([])),
     ("outputs", json!([])),
     ("settings", json!([])),

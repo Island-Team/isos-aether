@@ -80,12 +80,10 @@ Apply 要求图池文件当前字节的精确修订。
 | `isos profile list` | 列出已有 profile。 |
 | `isos profile show <name>` | 显示指定 profile 的主目录与存储位置。 |
 | `isos graph new <name> [--template TEMPLATE]` | 在图池中以新名称创建文件。默认模板为 `demo`，可用模板见 `--help`。 |
-| `isos graph check <name>` | 验证已保存的图并为本部署记录其确切修订。 |
-| `isos apply <name>` | 应用通过检查的修订。编辑文件后需重新检查。`isos graph apply <name>` 是此命令的别名。 |
+| `isos build` | 从内置声明和已验证的软件包构建当前配置的节点库。 |
+| `isos apply <name>` | 检查并应用当前保存的图。使用 `--file <file> --revision <sha256>` 原子提交并应用草稿。 |
 | `isos config init [--template TEMPLATE] [--output <path>]` | 初始化图；默认 demo，保留现有文件。 |
 | `isos config show` | 输出已绑定的图。 |
-| `isos config validate <file>` | 检查图准入条件并输出警告。 |
-| `isos config apply <file> --revision <sha256>` | 用必需的 SHA-256 修订值应用池内已保存的图文件。 |
 | `isos demo activate <event-id>` | 用调用者指定的事件 ID 提交一次激活。 |
 | `isos demo result <event-id>` | 查询该事件的结果。 |
 | `isos demo monitor` | 读取当前模拟机械臂观测。 |

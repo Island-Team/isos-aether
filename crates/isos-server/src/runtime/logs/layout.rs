@@ -210,8 +210,9 @@ pub(super) fn replace_runtime(
     let Some((stem, suffix)) = name.to_str().and_then(|name| name.split_once('.')) else {
       continue;
     };
+    let producer = stem.strip_prefix("port-rate-").unwrap_or(stem);
     if !log_file(&name.to_string_lossy())
-      || !(matches!(stem, "isos" | "ei" | "eos") || stem.starts_with("eos-"))
+      || !(matches!(producer, "isos" | "ei" | "eos") || producer.starts_with("eos-"))
     {
       continue;
     }

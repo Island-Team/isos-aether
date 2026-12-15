@@ -106,6 +106,8 @@ function App(): React.ReactElement {
     return () => systemTheme.removeEventListener('change', onChange);
   }, [preferences]);
   const [graphDirty, setGraphDirty] = useState(false);
+  const [graphLaunchAvailable, setGraphLaunchAvailable] = useState(false);
+  const graphLaunch = React.useRef<((operation?: 'run' | 'restart') => Promise<void>) | null>(null);
   const [graphNotices, setGraphNotices] = useState<WorkbenchNotice[]>([]);
   const [homeNotices, setHomeNotices] = useState<WorkbenchNotice[]>([]);
   const [monitorDiagnostics, setMonitorDiagnostics] = useState<NodeGraphDiagnostic[]>([]);
@@ -271,7 +273,6 @@ function App(): React.ReactElement {
           stop: '停止部署',
           stale: '保存修订与运行中修订不同',
           unknownRun: '运行身份未知',
-          draft: '有未应用的节点图修改',
         }
       : {
           graph: 'Graph',
@@ -280,7 +281,6 @@ function App(): React.ReactElement {
           stop: 'Stop deployment',
           stale: 'Saved and active revisions differ',
           unknownRun: 'Run identity unknown',
-          draft: 'Unapplied graph edits',
         };
   const showLogs = (): void => {
     setMonitorWindows((current) => ({ ...current, logs: true }));
@@ -297,7 +297,6 @@ function App(): React.ReactElement {
       ? { text: labels.stale, level: 'warn' }
       : null,
     status?.run_id_state === 'unavailable' ? { text: labels.unknownRun, level: 'warn' } : null,
-    graphDirty ? { text: labels.draft, level: 'warn' } : null,
     stopFeedback ? { text: stopFeedback, level: stopAlert ? 'error' : 'info' } : null,
     ...(page === 'home' ? homeNotices : graphNotices).filter(
       (notice) => !connectionError || !notice.text.includes(connectionError),
@@ -393,6 +392,8 @@ function App(): React.ReactElement {
                 onStopIntent={onStopIntent}
                 onStopOutcome={onStopOutcome}
                 graphDirty={graphDirty}
+                onLaunch={(operation) => graphLaunch.current?.(operation)}
+                launchAvailable={graphLaunchAvailable}
                 onNoticesChange={setHomeNotices}
               />
             </Suspense>
@@ -444,6 +445,8 @@ function App(): React.ReactElement {
                     />
                   }
                   onDirtyChange={setGraphDirty}
+                  launchRef={graphLaunch}
+                  onLaunchAvailability={setGraphLaunchAvailable}
                   onMonitorGraphChange={setEditorGraph}
                   onMonitorDiagnostics={setMonitorDiagnostics}
                   onNoticesChange={setGraphNotices}

@@ -19,7 +19,7 @@ Submit 1–16,384 characters, including at least one non-whitespace character. T
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.text-input]: <../../../../api/server/isos.md#doc-interfaces-server-isos-text-input>
-[doc:node.ei-bridge.output]: <../../ei/bridge/output.md>
+[doc:node.ei-bridge.output]: <../../ei/cognition/output.md>
 [doc:node.isos-ui]: <../ui.md>
 [doc:node.isos-ui.text:zh]: <../../../../../docs_cn/specs/node/isos/ui/text_cn.md>
 [doc:nodes.ei.cognition.context]: <../../ei/cognition/context.md>

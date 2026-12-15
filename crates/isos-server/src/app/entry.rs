@@ -85,11 +85,20 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     None => CommandLine::Web,
   };
   match command {
+    CommandLine::Build => {
+      let generation = crate::domain::registry::node_library::build(&paths)?;
+      println!("Built node library {generation}");
+    }
     CommandLine::Graph { command } => crate::app::cli::graph::run(&paths, &name, command)?,
-    CommandLine::Apply { name: graph } => crate::app::cli::graph::run(
+    CommandLine::Apply {
+      name: graph,
+      file,
+      revision,
+    } => crate::app::cli::graph::apply(
       &paths,
       &name,
-      crate::app::cli::graph::GraphCommand::Apply { name: graph },
+      &graph,
+      file.as_deref().zip(revision.as_deref()),
     )?,
     CommandLine::Launch => crate::app::foreground::start_detached(&paths, &name)?,
     CommandLine::Node { command } => crate::app::cli::node::run(&paths, &name, command)?,

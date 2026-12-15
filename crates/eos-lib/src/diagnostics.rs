@@ -169,13 +169,14 @@ pub fn append_record(dir: &Path, record: &serde_json::Value) -> io::Result<()> {
   }
   fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
   let settings = settings()?;
-  island_foundation::logging::append_record(
-    dir,
-    &settings.stem,
-    record,
-    settings.rotation,
-    &settings.policy,
-  )
+  let rate_stem;
+  let stem = if record["event_code"] == "port_rate_sample" {
+    rate_stem = format!("port-rate-{}", settings.stem);
+    &rate_stem
+  } else {
+    &settings.stem
+  };
+  island_foundation::logging::append_record(dir, stem, record, settings.rotation, &settings.policy)
 }
 
 pub fn report(
