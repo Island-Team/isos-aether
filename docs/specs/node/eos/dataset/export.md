@@ -1,24 +1,26 @@
-<a id="doc-nodes-eos-dataset"></a>
+# Export
 
-# Dataset manifest exporter
+[中文][doc:node.eos-dataset.export:zh] | [System architecture][doc:system.overview] | [`manifest`](../../../../../crates/eos-builtin-nodes/dataset/export/manifest.rs)
 
-[中文][doc:node.eos-dataset.export:zh] | [System architecture][doc:system.overview] > Dataset manifest exporter
+The built-in Rust node `eos.dataset.export.manifest@v0.2` writes a local dataset manifest from owner-authorized episode references.
 
-**Node declarations** [`manifest`](../../../../../crates/eos-builtin-nodes/dataset/export/manifest.rs)
+## Ports
 
-Build manifests from authorized episode references.
+<a id="doc-nodes-eos-dataset"></a><a id="direct-only-manifest-export"></a>
 
-These nodes execute on demand through the Rust library and declare no periodic rate. Graph setup rejects these types with `isolated_node_graph_runtime_unavailable`. [Direct-call carrier, timing and Stop][doc:sdk.eos.library.isolated-eos-node-library]
+The caller exchanges values through the Rust library. Catalog ports use `none` / `declaration`.
 
-The node has no settings. The caller supplies the storage root, run identity and authorized episode IDs. Input `request` carries `manifest_request@v0.2` and output `manifest` carries `dataset_manifest_reference@v0.2`.
+**`request`**, input, required for the call, declaration-only, `manifest_request@v0.2`\
+Select episodes and record the split and label policy IDs.
 
-<a id="direct-only-manifest-export"></a>
+**`manifest`**, output, direct reply, declaration-only, `dataset_manifest_reference@v0.2`\
+Return the run, manifest ID, episode count and digest of the persisted bytes.
 
-For `eos.dataset.export.manifest@v0.2`, `manifest_request@v0.2` requires `run_id`, one or more episode references with `episode_id`, `record_count`, and `sha256`, plus `split_policy_id` and `label_policy_id`. The exporter checks owner authorization, record run and schema, changed bytes and count, then writes a deterministic `train` or `test` split. `dataset_manifest_reference@v0.2` returns run, manifest ID, episode count, and SHA-256. Identical input yields identical bytes and reference. Policy IDs record label provenance; no labels are created and no data are uploaded.
+## Types
 
-## Payload schemas and valid examples
+The linked contract owns JSON v1 encoding. Examples show values in protobuf text notation.
 
-### `manifest_request@v0.2`
+**`request`**, `manifest_request@v0.2`, [Registered payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
 
 | Field | Type / validation | Unit | Purpose | Absence / compatibility |
 | --- | --- | --- | --- | --- |
@@ -29,20 +31,18 @@ For `eos.dataset.export.manifest@v0.2`, `manifest_request@v0.2` requires `run_id
 | `episodes[].sha256` | 64 lowercase hex characters | — | Expected episode digest | required per item; no default |
 | `split_policy_id, label_policy_id` | nonempty string ≤64 | — | Split and label provenance policy IDs | required; no default |
 
-`run_id`: nonempty string ≤128; `episodes`: 1–128 unique objects, each with nonempty `episode_id` ≤128, nonnegative `record_count`, and 64-character lowercase hexadecimal `sha256`; `split_policy_id`, `label_policy_id`: nonempty strings ≤64.
-
-A valid JSON payload:
-
-```json
-{
-  "run_id": "run-001",
-  "episodes": [{"episode_id": "episode-001", "record_count": 1, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],
-  "split_policy_id": "default",
-  "label_policy_id": "unlabelled"
+```textproto
+run_id: "run-001"
+episodes {
+  episode_id: "episode-001"
+  record_count: 1
+  sha256: "acb41937facb649e780f9b134bbb5811c02b44b2ed4fe9fb7f956654c6197b00"
 }
+split_policy_id: "default"
+label_policy_id: "unlabelled"
 ```
 
-### `dataset_manifest_reference@v0.2`
+**`manifest`**, `dataset_manifest_reference@v0.2`, [Registered payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
 
 | Field | Type / validation | Unit | Purpose | Absence / compatibility |
 | --- | --- | --- | --- | --- |
@@ -50,18 +50,26 @@ A valid JSON payload:
 | `episode_count` | integer ≥1 | episodes | Included episode count | required; no default |
 | `sha256` | 64 lowercase hex characters | — | Written manifest digest | required; no default |
 
-`run_id`, `manifest_id`: nonempty strings ≤128; `episode_count`: positive integer; `sha256`: 64 lowercase hexadecimal characters.
-
-A valid JSON payload:
-
-```json
-{
-  "run_id": "run-001",
-  "manifest_id": "manifest-001",
-  "episode_count": 1,
-  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-}
+```textproto
+run_id: "run-001"
+manifest_id: "manifest_024ba00c78dd9dd81dd8d0d3"
+episode_count: 1
+sha256: "024ba00c78dd9dd81dd8d0d3859caa393b197d6cca8c229be313c99e03bb9ed6"
 ```
+
+## Limits and safety
+
+The exporter runs on demand. Graph setup rejects it with `isolated_node_graph_runtime_unavailable`. Local Stop closes inputs. The last successful reference remains readable.
+
+**`request`**. The run must match. Episode IDs must be unique and authorized, and each source file is bounded to 16,777,216 bytes. Missing files, malformed records, foreign runs, and mismatched digests or counts reject the request.
+
+**`manifest`**. The split is deterministic (`train` or `test`). Identical input yields the same sorted manifest bytes and reference. Store and write errors return an error without a new reference. The policy IDs record provenance. The exporter creates no labels and uploads no data.
+
+There are no graph settings. The caller supplies the storage root, run identity and authorized episode IDs.
+
+## Links and verification
+
+Check the declaration and the [manifest implementation](../../../../../crates/eos-builtin-nodes/dataset/export/manifest/runtime.rs). [Rust direct-call library][doc:sdk.eos.library.isolated-eos-node-library]
 
 <!-- doc-links:start -->
 [doc:node.eos-dataset.export:zh]: <../../../../../docs_cn/specs/node/eos/dataset/export_cn.md>

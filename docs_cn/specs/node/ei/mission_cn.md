@@ -1,33 +1,35 @@
 <a id="ei-mission-节点"></a>
 
-# 按优先级选择待处理任务
+# EI Mission
 
-[English][doc:nodes.ei.mission:en] | [系统架构][doc:system.overview] > 按优先级选择待处理任务
+[English][doc:nodes.ei.mission:en] | [系统架构][doc:system.overview] > EI Mission
 
-Mission 记录当前 Run 的模型结果。本地优先级队列选择下一个待处理任务；规划器需要模型软件包连线通过验证后才能在图中选择。
+EI Mission 记录操作员目标并执行与该目标对应的一份计划。Mission 是更通用的容器，当前运行中保留为空对象。
 
-Core 中的 `MissionSession` 工作会话模型目前仍是内部实现。下方已实现的队列继续只负责优先级选择，规划器仍不可用。本次变更不为 Mission 生命周期、目标代际、Plan 历史或 Turn 历史增加图节点、路由或端口；这些值仍由 Core 拥有，尚未接入本节点边界。
+| 层级 | 当前职责 |
+| --- | --- |
+| Mission | 为未来的通用任务组织保留。 |
+| 计划 | 绑定一个目标，包含一组顺序执行的步骤。 |
+| 步骤 | 在同一 Dispatcher 内接纳一个或多个动作。前一步骤确认结果后，才进入下一步。 |
+| 动作 | 调用一个经准入的机器人部件控制项。同一步骤中任意两个动作的硬件部件目标集合不得相交。 |
 
-Working Todo、Attention 和会话 Working Memory 同样只在 Core 内实现。通过 SDK 直接记忆节点召回或保存 `memory_reference@v0.2`，与 `MissionSession.working_memory` 是不同层次；当前没有新的图路由把 Todo 或 Attention 连接到规划器或 Bridge。
+## 节点如何协作
 
-任务调度、规划与记忆的内部设计见[任务调度与生命周期][doc:design.ei.mission.missions]、[决策设计][doc:design.ei.mission.decision]和[记忆设计][doc:design.ei.mission.memory]。记忆节点的直接调用接口见 [EI SDK][doc:sdk.ei.library.direct-call-memory]。
+模型以 `robot_task/3` 输出完整计划。Execute 使用 Environment 保留的目标和冻结快照，校验计划后将完整的步骤批次发给 EOS Dispatcher。Dispatcher 将步骤分发到选定硬件，Execute 读取回执，默认根据新鲜观测验证整个步骤的效果。[命令][doc:nodes.ei.bridge.command]、[Dispatcher 部件][doc:nodes.eos.dispatcher]
 
-## 本节节点
+Environment 向下一次请求提供当前计划、当前步骤及简要目标历史。System 2 与 History 保留已完成的模型回复。操作员按钮通过独立的 Trigger 和 EOS 演示技能链路执行。[上下文][doc:nodes.ei.cognition.context]、[决策][doc:node.ei-mission.decision]、[输入][doc:node.ei-bridge.input]、[演示技能][doc:nodes.eos.skill]
 
-**[Mission 队列节点][doc:node.ei-mission.queue]。** 按优先级选择待处理任务。
-
-**[Mission 决策节点][doc:node.ei-mission.decision]。** 记录已完成的回复，查看近期历史和提议的命令。
-
-**[直接调用记忆][doc:node.ei-mission.memory]**。
+优先队列为规划器选择待处理任务。内置规划器仍需验证模型包接线。Remember 和 Recall 通过直接调用运行。[队列][doc:node.ei-mission.queue]、[记忆][doc:node.ei-mission.memory]
 
 <!-- doc-links:start -->
-[doc:design.ei.mission.decision]: <../../core/ei/decision_cn.md>
-[doc:design.ei.mission.memory]: <../../core/ei/memory_cn.md>
-[doc:design.ei.mission.missions]: <../../core/ei/mission-queue_cn.md>
+[doc:node.ei-bridge.input]: <mission/input_cn.md>
 [doc:node.ei-mission.decision]: <mission/decision_cn.md>
 [doc:node.ei-mission.memory]: <mission/memory_cn.md>
 [doc:node.ei-mission.queue]: <mission/queue_cn.md>
+[doc:nodes.ei.bridge.command]: <mission/command_cn.md>
+[doc:nodes.ei.cognition.context]: <cognition/context_cn.md>
 [doc:nodes.ei.mission:en]: <../../../../docs/specs/node/ei/mission.md>
-[doc:sdk.ei.library.direct-call-memory]: <mission/memory_cn.md#doc-sdk-ei-library-direct-call-memory>
+[doc:nodes.eos.dispatcher]: <../eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
+[doc:nodes.eos.skill]: <../eos/skill/demo_cn.md#doc-nodes-eos-skill>
 [doc:system.overview]: <../../../architecture_cn.md>
 <!-- doc-links:end -->

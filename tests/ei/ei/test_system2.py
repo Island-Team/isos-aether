@@ -5,12 +5,13 @@ import time
 from pathlib import Path
 
 import pytest
+
 from ei.lib.node import Reject
-from ei.node.mission.command.robot_identity import motion_id
 from ei.node.cognition.context.environment import Environment
 from ei.node.cognition.context.observations import Observations
 from ei.node.cognition.model.compact import parse, render
 from ei.node.cognition.model.llama import LlamaInference
+from ei.node.mission.command.robot_identity import motion_id
 from ei.node.mission.decision.system2 import System2
 from tests.ei.ei import system2_fixtures
 from tests.ei.ei.system2_fixtures import decision, goal, runtime, snapshot, wait_until
@@ -103,33 +104,79 @@ def test_context_does_not_republish_identical_or_expired_samples():
     environment.stop()
 
 
-def test_environment_freezes_only_human_goals_with_history_and_execution():
+def test_environment_freezes_human_goals_and_renders_current_mission_context():
+  from ei.node.system2_store import System2Store
+
   events = []
   evidence = []
-
-  class Store:
-    def history(self):
-      return goal(json.dumps({"history": [{"user": "previous"}]}))
-
-    def execution(self):
-      return {"state": "completed"}
-
-    def remember(self, request_id, intent, sample):
-      evidence.append((request_id, intent, sample))
+  store = System2Store("status", "run", "a" * 64)
+  prior = "prior-goal"
+  assert store.remember(prior, goal("previous") | {"message_id": prior}, snapshot())
+  store.release(prior)
+  store.put_history(
+    {"text": json.dumps({"history": [{"request_id": prior, "message": "How far?"}]})}
+  )
+  current_plan = {"id": prior, "step_count": 2}
+  current_step = {
+    "id": "first",
+    "index": 1,
+    "actions": [{"action_id": "action-1", "control_id": "lift", "part_port": "body"}],
+  }
+  store.put_execution(
+    {
+      "request_id": prior,
+      "state": "executing",
+      "plan": current_plan,
+      "step": current_step,
+      "action_history": [{"internal": "omit from model context"}],
+    }
+  )
 
   def publish(event):
     if event["port"] == "request":
-      assert evidence[-1][0] == event["payload"]["request_id"]
+      key = event["payload"]["request_id"]
+      record = store.take(key)
+      assert record is not None
+      evidence.append((key, *record))
     events.append(event)
 
   ctx = runtime(Environment, publish)
-  ctx.node._store = Store()
+  ctx.node._store = store
   try:
     ctx.input({"port": "snapshot", "payload": snapshot()})
     assert events[0]["port"] == "observation" and not evidence
-    assert (
-      events[0]["payload"]["messages"][0]["content"] == ctx.context.environment.observe
+    messages = events[0]["payload"]["messages"]
+    assert messages[0]["content"] == ctx.context.environment.observe
+    assert parse(messages[3]["content"]) == {
+      "mission": {},
+      "current_plan": current_plan,
+      "current_step": current_step,
+      "execution": {"request_id": prior, "state": "executing"},
+      "goal_history": [
+        {
+          "goal_id": prior,
+          "goal": "previous",
+          "status": "executing",
+          "reply": "How far?",
+        }
+      ],
+    }
+
+    # A step update alone can refresh read-only context for the same snapshot.
+    store.put_execution(
+      {
+        "request_id": prior,
+        "state": "verifying",
+        "plan": current_plan,
+        "step": current_step,
+      }
     )
+    ctx.input({"port": "snapshot", "payload": snapshot()})
+    assert len(events) == 2 and not evidence
+    assert parse(events[-1]["payload"]["messages"][3]["content"])["execution"][
+      "state"
+    ] == ("verifying")
+
     for text in ("first", "second"):
       ctx.input({"port": "hear_text", "payload": text})
     for index in (1, 2):
@@ -140,13 +187,55 @@ def test_environment_freezes_only_human_goals_with_history_and_execution():
       messages = events[-1]["payload"]["messages"]
       assert messages[0]["content"] == ctx.context.environment.verified
       assert parse(messages[2]["content"])["goal"] == intent
-      assert parse(messages[3]["content"]) == {
-        "history": [{"user": "previous"}],
-        "execution": {"state": "completed"},
-      }
+      prior_goals = parse(messages[3]["content"])["goal_history"]
+      assert len(prior_goals) == index
+      assert all(entry["goal_id"] != key for entry in prior_goals)
+      store.release(key)
     assert [entry[1]["text"] for entry in evidence] == ["first", "second"]
   finally:
     ctx.stop()
+
+
+def test_mission_context_preserves_current_step_and_bounds_goal_history():
+  from ei.node.system2_store import System2Store
+
+  store = System2Store("status", "run", "a" * 64)
+  assert store.remember("running", goal(), snapshot())
+  store.put_execution(
+    {
+      "request_id": "running",
+      "state": "executing",
+      "plan": {"id": "running", "step_count": 1},
+      "step": {"id": "only", "index": 1, "actions": []},
+    }
+  )
+  store.release("running")
+  for index in range(20):
+    key = f"rejected-{index}"
+    assert store.remember(key, goal("x" * 513), snapshot())
+    store.put_execution({"request_id": key, "state": "rejected"})
+    store.release(key)
+
+  current = store.mission_context()
+  assert current["current_plan"]["id"] == "running"
+  assert current["current_step"]["id"] == "only"
+  assert [entry["goal_id"] for entry in current["goal_history"]] == [
+    f"rejected-{index}" for index in range(4, 20)
+  ]
+  assert all(
+    len(entry["goal"]) == 512 and entry["status"] == "rejected"
+    for entry in current["goal_history"]
+  )
+  current["current_step"]["id"] = "modified"
+  assert store.mission_context()["current_step"]["id"] == "only"
+  store.close()
+  assert store.mission_context() == {
+    "mission": {},
+    "current_plan": None,
+    "current_step": None,
+    "execution": None,
+    "goal_history": [],
+  }
 
 
 def test_busy_goal_retries_fresh_evidence_and_withdraws_on_rejected_publication():
@@ -164,7 +253,7 @@ def test_busy_goal_retries_fresh_evidence_and_withdraws_on_rejected_publication(
 
   ctx = runtime(Environment, publish)
   store = Mock()
-  store.execution.return_value = store.history.return_value = None
+  store.mission_context.return_value = {"mission": {}, "goal_history": []}
   store.remember.side_effect = [False, True, True]
   ctx.node._store = store
   try:
@@ -194,7 +283,6 @@ def test_busy_goal_retries_fresh_evidence_and_withdraws_on_rejected_publication(
 def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
 
   from ei.core.system.owner_service import _Handler, _OwnerServer
-  from ei.node.cognition.output.speak import owner_snapshot
   from ei.node.cognition.context.environment import text_input
 
   port, state, _, _ = model
@@ -208,7 +296,6 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
     path for path, n in nodes.items() if model_result in n.get("inputs", {}).values()
   } == {
     "ei/mission/decision/system2",
-    "ei/cognition/output/speak",
     "ei/system/transfer/model_monitor",
   }
   assert nodes["ei/mission/decision/system2"]["inputs"] == {"result": model_result}
@@ -233,13 +320,20 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
   graph = {"version": "0.2.1", "cores": {"ei": {"layers": layers}}}
   turns = []
   commands = []
+  speech = []
 
   def submit(path, message):
     assert path == "mock"
-    assert message["node"] == "eos/dispatcher/parts/lift"
-    assert message["port"] == "request"
-    assert message["source_node"] == "ei/mission/command/execute"
-    commands.append(message["payload"])
+    if message["node"] == "eos/hardware/speech/speak":
+      assert message["port"] == "text"
+      assert message["source_node"] == "ei/cognition/model/llama"
+      assert message["source_port"] == "speech"
+      speech.append(message["payload"])
+    else:
+      assert message["node"] == "eos/dispatcher/parts/lift"
+      assert message["port"] == "step"
+      assert message["source_node"] == "ei/mission/command/execute"
+      commands.append(message["payload"])
     return 200, {"ok": True, "run_id": "run", "revision": revision}
 
   def reply(data):
@@ -260,13 +354,23 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
     if payload["node"] == "eos/dispatcher/parts/lift":
       assert commands
       output = {
-        "port": "receipt",
+        "port": "step_receipt",
         "payload": {
-          "event_id": commands[0]["event_id"],
+          "protocol": "robot_step_receipt/1",
+          "step_id": commands[0]["step_id"],
           "ok": True,
           "outcome": "completed",
           "dispatcher": payload["node"],
           "error": None,
+          "actions": [
+            {
+              "event_id": commands[0]["actions"][0]["event_id"],
+              "dispatcher": payload["node"],
+              "ok": True,
+              "outcome": "completed",
+              "error": None,
+            }
+          ],
         },
       }
     else:
@@ -308,10 +412,16 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
         cross_edges=[
           {
             "source": "ei/mission/command/execute",
-            "output": "command",
+            "output": "step",
             "target": "eos/primary/dispatcher/parts/lift",
-            "input": "request",
-          }
+            "input": "step",
+          },
+          {
+            "source": "ei/cognition/model/llama",
+            "output": "speech",
+            "target": "eos/primary/hardware/speech/speak",
+            "input": "text",
+          },
         ],
       )
 
@@ -327,57 +437,55 @@ def test_demo_owner_chat_with_pool_and_clarification(tmp_path, model):
           owner,
         )
 
-      def chat():
-        status, data = owner_snapshot(
-          {**request, "op": "text-monitor", "node": "ei/cognition/output/speak"},
-          owner,
-        )
-        assert status == 200
-        return [v["text"] for v in data["messages"]]
-
       assert send(1, "lift")[0] == 200
       assert send(1, "lift")[0] == 200
       assert send(1, "other")[0] == 422
-      wait_until(lambda: chat() == ["How far?"], 5)
       wait_until(lambda: len(owner.node_outputs[mission]) == 1)
       assert send(2, "10 cm")[0] == 200
-      wait_until(lambda: len(chat()) == 2, 5)
-      assert chat() == ["How far?", "Raise the lift"]
+      wait_until(lambda: len(owner.node_outputs[mission]) == 2, 5)
       assert len(turns) == 2
       assert not owner.node_outputs["ei/mission/command/execute"]
       assert "lift" in str(state["requests"][-1]["messages"])
       assert "How far?" in str(state["requests"][-1]["messages"])
       wait_until(lambda: len(owner.node_outputs[mission]) == 2)
       summary = json.loads(owner.node_outputs[mission][-1]["payload"]["text"])
-      assert [h["message"] for h in summary["history"]] == chat()
-      assert [
-        v["payload"]
-        for v in owner.node_outputs["ei/cognition/output/speak"]
-        if v["port"] == "speak_text"
-      ] == chat()
+      assert [h["message"] for h in summary["history"]] == [
+        "How far?",
+        "Raise the lift",
+      ]
       assert send(3, "raise the lift 10 cm")[0] == 200
       wait_until(lambda: len(commands) == 1, 5)
-      assert commands[0]["event_id"] == motion_id(turns[2]["request_id"], 0)
+      assert commands[0]["actions"][0]["event_id"] == motion_id(
+        turns[2]["request_id"], 0
+      )
       store = owner.custom_nodes["ei/cognition/context/environment"].node._store
-      wait_until(store.execution, 5)
+      wait_until(
+        lambda: store.execution() and store.execution()["state"] == "task_completed",
+        5,
+      )
       assert store.execution()["effect_verified"] is True
       assert send(4, "what happened?")[0] == 200
       wait_until(lambda: len(turns) == 4, 5)
       assert "effect_verified=true" in str(state["requests"][-1]["messages"])
       assert len(commands) == 1
+      wait_until(lambda: len(speech) == 4, 5)
+      assert [message["message_id"] for message in speech] == [
+        turn["request_id"] for turn in turns
+      ]
+      assert [message["text"] for message in speech[:2]] == [
+        "How far?",
+        "Raise the lift",
+      ]
     finally:
       owner.fence_sdk_emissions(("run", revision))
       assert not owner.stop_nodes()
 
 
-def test_same_result_records_plan_and_speaks_only_its_message():
-  from ei.node.cognition.output.speak import Speak
-
-  messages, states = [], []
-  speaker = runtime(Speak, messages.append)
+def test_same_result_records_plan_and_forwards_decision():
   from ei.node.cognition.model.parse import Parse
   from ei.node.mission.decision.history import History
 
+  states = []
   history = runtime(History, states.append)
   mission = runtime(System2, history.input)
   proposals = []
@@ -385,8 +493,6 @@ def test_same_result_records_plan_and_speaks_only_its_message():
   def deliver(value):
     if value["port"] == "decision":
       proposals.append(value["payload"])
-    else:
-      speaker.input(value)
 
   parser = runtime(Parse, deliver)
   value = {
@@ -405,16 +511,11 @@ def test_same_result_records_plan_and_speaks_only_its_message():
     (state,) = states
     record = json.loads(state["payload"]["text"])
     assert state["port"] == "state"
-    assert record["current_commands"] == decision("turn-1", "s0")["actions"]
+    assert record["current_commands"] == decision("turn-1", "s0")["steps"][0]["actions"]
     assert record["history"] == [{"request_id": "turn-1", "message": "Raise the lift"}]
-    assert [m["payload"] for m in messages if m["port"] == "speak_text"] == [
-      "Raise the lift"
-    ]
     assert proposals and all(item == value for item in proposals)
-    assert messages == [{"port": "speak_text", "payload": "Raise the lift"}]
   finally:
     parser.stop()
-    speaker.stop()
     mission.stop()
     history.stop()
 
@@ -427,16 +528,21 @@ def test_chain_evidence_and_history_are_isolated_and_cleared_on_stop():
   assert first.remember("a", request, snapshot())
   assert not first.remember("b", request, snapshot())
   first.release("a")
-  first.put_history({"text": json.dumps({"history": [{"request_id": "a"}]})})
-  first.put_execution({"state": "checked"})
-  assert second.take("a") is None and second.history() is None
-  assert json.loads(first.history()["text"])["history"][0]["user"] == "move"
+  first.put_history(
+    {"text": json.dumps({"history": [{"request_id": "a", "message": "How far?"}]})}
+  )
+  first.put_execution({"request_id": "a", "state": "checked"})
+  assert second.take("a") is None and second.mission_context()["goal_history"] == []
+  assert first.mission_context()["goal_history"] == [
+    {"goal_id": "a", "goal": "move", "reply": "How far?", "status": "checked"}
+  ]
   assert first.take("a") == (request, snapshot())
   assert first.take("a") is None
   assert first.remember("b", request, snapshot())
   first.close()
   first.put_execution({"state": "late"})
-  assert first.take("b") is first.history() is first.execution() is None
+  assert first.take("b") is first.execution() is None
+  assert first.mission_context()["goal_history"] == []
   assert not first.remember("c", request, snapshot())
   with pytest.raises(Reject):
     second.remember("observe-test", request, snapshot())

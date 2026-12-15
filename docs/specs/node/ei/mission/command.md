@@ -1,89 +1,136 @@
+# Command
+
+[中文][doc:nodes.ei.bridge.command:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] | [`execute`](../../../../../ei/node/mission/command/execute/__init__.py), [`translator`](../../../../../ei/node/mission/command/translator/__init__.py)
+
+The built-in Execute node admits one plan for a goal and sends its steps to EOS Dispatcher in order. The standalone Translator converts a matched strict inference result into one primitive proposal.
+
 <a id="bridge-command-translation"></a>
 
-# Translate model answers and submit robot commands
+## Ports
 
-[中文][doc:nodes.ei.bridge.command:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > Translate model answers and submit robot commands
+Translator ports use in-process events. Execute receives its status snapshot and submits steps through run-fenced Unix socket events. Execute reads matching receipts through EOS without a reverse graph edge.
 
-**Node declarations** [`parse`](../../../../../ei/node/cognition/model/parse.py), [`execute`](../../../../../ei/node/mission/command/execute/__init__.py), [`translator`](../../../../../ei/node/mission/command/translator/__init__.py)
+**`result`** on `execute`, input, required connection, `model_result@v0.2`\
+Receives a complete plan from the model or Parse.
 
-Parse separates speech from executable plans. Execute checks each plan and submits commands to EOS. The standalone translator maps a matched inference result to a primitive proposal.
+**`snapshot`** on `execute`, input, required connection, `robot_snapshot@v0.1`\
+Reads the same status snapshot source as Environment’s observation path.
 
-## ei.cognition.model.parse@v0.2
+**`request`** on `translator`, input, required connection, `model_request@v0.2`\
+Arms the request identity and starts a monotonic deadline.
 
-Parse receives results from one model and forwards events for the current Run and revision unchanged to Speak and the model monitor. Only a completed plan for an explicit request goes to Execute on `decision`. Observations, clarifications, empty plans and malformed replies cannot issue commands. Parse retains no state. Stop closes publication.
+**`result`** on `translator`, input, required connection, `model_result@v0.2`\
+Receives the semantic-action result matching the armed request.
 
-**Decision format.** The [prompt](../../../../../config/prompt.md) specifies the compact `robot_task/2` record. The [decision parser](../../../../../ei/node/cognition/model/decision.py) requires matching `request_id` and `snapshot_id` for execution. A reply contains an observation (1–2,048 characters), a message (1–1,024 characters) and a kind. Only `plan` contains 1–16 actions. Each action names a control, its typed payload and up to eight measured checks. A check selects a member and a JSON pointer and compares a value using `equals`, `near`, `at_least` or `at_most`. The remaining kinds `clarify`, `unsupported` and `done` carry no actions.
+**`step`** on `execute`, output, required connection, `robot_step@v0.1`\
+Submits one step of disjoint hardware actions to the admitted Dispatcher.
 
-<!-- ei-node:ei.cognition.model.parse@v0.2:ports:start -->
+**`proposal`** on `translator`, output, optional connection, `primitive_proposal@v0.2`\
+Emits one validated primitive proposal for downstream admission.
 
-| Direction | Port | Data type | Class | Carrier / delivery | Cardinality / required |
-| --- | --- | --- | --- | --- | --- |
-| Input | `result` | `model_result@v0.2` | event | `in_process` / `event` | one / true |
-| Output | `result` | `model_result@v0.2` | event | `in_process` / `event` | many / false |
-| Output | `decision` | `model_result@v0.2` | event | `in_process` / `event` | many / false |
+## Types
 
-<!-- ei-node:ei.cognition.model.parse@v0.2:ports:end -->
+The linked contracts own JSON serialization. The examples use protobuf text notation for the corresponding fields.
 
-<!-- ei-node:ei.cognition.model.parse@v0.2:settings:start -->
+**`result`** on `execute`, `model_result@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
 
-| Setting | Type / unit | Default | Required | Limits |
-| --- | --- | --- | --- | --- |
-| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+```textproto
+request_id: "request-1"
+run_id: "run-1"
+revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+status: "completed"
+model: "local-model"
+text: "protocol=\"robot_task/3\"\nrequest_id=\"request-1\"\nsnapshot_id=\"snapshot-1\"\nkind=\"plan\"\nobservation=\"At rest.\"\nmessage=\"Maintain position.\"\nsteps=[{actions=[{control_id=\"lift\",payload={lift=0.0,lease_ms=50}}]}]"
+finish_reason: "stop"
+```
 
-<!-- ei-node:ei.cognition.model.parse@v0.2:settings:end -->
+**`snapshot`** on `execute`, `robot_snapshot@v0.1`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
 
-## ei.mission.command.execute@v0.2
+```textproto
+snapshot_id: "snapshot-1"
+run_id: "run-1"
+revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+robot_id: "robot"
+members: []
+diagnostics: []
+capabilities {
 
-Execute accepts a full plan from the model’s `decision` output or from Parse in existing graphs. It uses the owner’s `system2_state_v1` store to take the original user goal and frozen [Environment][doc:nodes.ei.cognition.context] snapshot once per request. It checks the Run, revision, request and snapshot identities. Idle observations and displayed text cannot issue commands. Execute rejects new plans while busy.
+}
+```
 
-Connect `snapshot` to the same EOS status snapshot source as the observation pool. Connect `command` to the `request` port of one `eos.dispatcher.parts.control_remote@v0.2` on that EOS instance. Existing graphs can use the command ingress path. The snapshot controls must identify a single local Dispatcher. Execute checks controls, payloads, leases and prerequisites across the entire plan, then reads fresh observations before each action. It reads the Dispatcher receipt through EOS `/v1/observe` and accepts only the matching event ID. No reverse receipt edge is needed.
+**`request`** on `translator`, `model_request@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
 
-With `task_verify_effects` enabled by default, each successful receipt must be followed by changed measurements satisfying the action’s checks. Device-declared checks take precedence over model predicates. Disabling verification allows one action and records acceptance with an unverified effect. Later context can read the latest execution event from the Run store. A failed or uncertain submission or an unverified required effect blocks further commands for this Run. Commands are never replayed. Stop cancels waits and fences publication. EOS owns physical Stop confirmation.
+```textproto
+request_id: "request-1"
+messages {
+  role: "user"
+  content: "Observe the workspace."
+}
+```
 
-<!-- ei-node:ei.mission.command.execute@v0.2:ports:start -->
+**`result`** on `translator`, `model_result@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
 
-| Direction | Port | Data type | Class | Carrier / delivery | Cardinality / required |
-| --- | --- | --- | --- | --- | --- |
-| Input | `result` | `model_result@v0.2` | event | `in_process` / `event` | one / true |
-| Input | `snapshot` | `robot_snapshot@v0.1` | observation | `unix_socket` / `event` | one / true |
-| Output | `command` | `robot_command@v0.2` | event | `unix_socket` / `event` | many / false |
+```textproto
+request_id: "request-1"
+run_id: "run-1"
+revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+status: "completed"
+model: "local-model"
+text: "{\"action_id\":\"action-1\",\"request_id\":\"request-1\",\"context_id\":\"request-1\",\"target\":\"arm\",\"primitive\":\"observe\",\"version\":\"1\",\"arguments\":{}}"
+finish_reason: "stop"
+```
 
-<!-- ei-node:ei.mission.command.execute@v0.2:ports:end -->
+**`step`** on `execute`, EOS `robot_step@v0.1`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
 
-<!-- ei-node:ei.mission.command.execute@v0.2:settings:start -->
+```textproto
+protocol: "robot_step/1"
+step_id: "step-1"
+dispatcher: "eos/dispatcher/parts/lift"
+actions {
+  op: "command"
+  event_id: "action-1"
+  dispatcher: "eos/dispatcher/parts/lift"
+  part_port: "command"
+  node: "eos/hardware/torso/lift"
+  port: "command"
+  payload {
+    lift: 0.0
+    lease_ms: 50
+  }
+}
+```
 
-| Setting | Type / unit | Default | Required | Limits |
-| --- | --- | --- | --- | --- |
-| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-| `task_verify_effects` | boolean | `true` | false | — |
-| `task_verification_seconds` | number | `5` | false | 0.1..60 |
-| `observation_timeout_seconds` | number | `5` | false | 0.1..60 |
-| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
-| `max_lease_ms` | integer | `1000` | false | 1..60000 |
-| `retained_commands` | integer | `4096` | false | 1..4096 |
-| `stop_timeout_seconds` | number | `3` | false | 0.1..30 |
-| `feedback_timeout_seconds` | number | `90` | false | 0.1..600 |
-| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+**`proposal`** on `translator`, `primitive_proposal@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
 
-<!-- ei-node:ei.mission.command.execute@v0.2:settings:end -->
+```textproto
+backend: "mock"
+device: "arm"
+primitive: "observe"
+version: "1"
+target_id: "arm"
+arguments {
 
-## ei.mission.command.translator@v0.2
+}
+expires_at: "2026-12-15T09:00:01+08:00"
+```
+
+## Limits and safety
+
+Local Stop closes admission and fences further publication. Execute cancels pending waits. EOS owns physical Stop confirmation.
+
+### ei.mission.command.execute@v0.2
+
+Execute accepts a completed `robot_task/3` plan. It takes the original goal and frozen snapshot from `system2_state_v1` once and checks the run, revision, request and snapshot identities. It rejects a new plan while another plan is active.
+
+Bind `snapshot` to the same EOS status snapshot as Environment’s Observations, and connect `step` to `eos.dispatcher.parts.control_remote@v0.2.step` on that EOS instance. Execute validates the entire plan, payloads and leases before sending any step. It checks fresh observations before each step. Each batch addresses one Dispatcher, and no two actions in a step may use the same hardware node or Dispatcher part output.
+
+Execute reads `step_receipt` through EOS `/v1/observe`, correlates the step and action identities and records the current plan and step as execution progresses. With `task_verify_effects` enabled by default, all action checks must pass on one fresh observation snapshot before advancing. Receipt-only mode accepts a single step per goal. Failure, cancellation or an uncertain outcome stops the plan. Execute never replays actions. EOS owns physical Stop confirmation.
+
+### ei.mission.command.translator@v0.2
 
 This implemented EI-owned software node translates strict model output into one explicitly configured primitive proposal. It belongs at `ei/mission/command/<id>`. It performs no network I/O, capability discovery, planning or actuator submission. EOS Dispatcher admission remains mandatory for movement; there is currently no executable built-in translator-to-gateway route.
 
 The declaration is [`translator/__init__.py`](../../../../../ei/node/mission/command/translator/__init__.py) and includes the node settings. `translator/runtime.py` owns deterministic translation.
-
-### Ports, carrier and availability
-
-<!-- ei-node:ei.mission.command.translator@v0.2:ports:start -->
-
-| Direction | Port | Data type | Class | Carrier / delivery | Cardinality / required |
-| --- | --- | --- | --- | --- | --- |
-| Input | `request` | `model_request@v0.2` | event | `in_process` / `event` | many / true |
-| Input | `result` | `model_result@v0.2` | event | `in_process` / `event` | many / true |
-| Output | `proposal` | `primitive_proposal@v0.2` | event | `in_process` / `event` | many / false |
-
-<!-- ei-node:ei.mission.command.translator@v0.2:ports:end -->
 
 ```mermaid
 flowchart LR
@@ -95,25 +142,6 @@ flowchart LR
 The [context compiler][doc:nodes.ei.cognition.context] fans its request out to the translator and [model inference][doc:nodes.ei.cognition.model]. Inference sends its result to the translator.
 
 The translator's `request` input arms one current inference request and starts a local monotonic deadline. A `running` snapshot emits nothing, including during request fanout before arming. Other results require the armed request, current run and applied revision. Explicit inputs drive publication; there is no timer or fixed output rate. Readiness means local admission is open.
-
-### Settings
-
-<!-- ei-node:ei.mission.command.translator@v0.2:settings:start -->
-
-| Setting | Type / unit | Default | Required | Limits |
-| --- | --- | --- | --- | --- |
-| `target` | string | — | true | — |
-| `primitive` | string | — | true | — |
-| `version` | string | — | true | — |
-| `backend` | string | — | true | — |
-| `device` | string | — | true | — |
-| `argument_schema` | object | — | true | — |
-| `deadline_ms` | integer | `60000` | false | 1..300000 |
-| `proposal_ttl_ms` | integer | `1000` | false | 1..30000 |
-| `max_requests` | integer | `256` | false | 1..4096 |
-| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
-
-<!-- ei-node:ei.mission.command.translator@v0.2:settings:end -->
 
 All binding fields are required. `target`, `primitive` and `version` must exactly match the semantic action. `backend` and `device` come only from the operator's configuration. Identity strings accept the shared ASCII identifier form, up to 128 characters; `version` is a nonempty string up to 32 characters. Unknown settings reject.
 
@@ -135,7 +163,52 @@ The proposal uses the existing `primitive_proposal@v0.2` shape: configured backe
 
 Stop closes admission and clears the active request under the node lock. It performs no blocking I/O. Inputs after Stop reject and readiness becomes false. Previously emitted proposals require downstream lifecycle handling; this local Stop does not constitute physical EOS Stop.
 
+### Settings
+
+**`ei.mission.command.execute@v0.2`**
+
+<!-- ei-node:ei.mission.command.execute@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `task_verify_effects` | boolean | `true` | false | — |
+| `task_verification_seconds` | number | `5` | false | 0.1..60 |
+| `observation_timeout_seconds` | number | `5` | false | 0.1..60 |
+| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
+| `max_lease_ms` | integer | `1000` | false | 1..60000 |
+| `retained_commands` | integer | `4096` | false | 1..4096 |
+| `stop_timeout_seconds` | number | `3` | false | 0.1..30 |
+| `feedback_timeout_seconds` | number | `90` | false | 0.1..600 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+
+<!-- ei-node:ei.mission.command.execute@v0.2:settings:end -->
+
+**`ei.mission.command.translator@v0.2`**
+
+<!-- ei-node:ei.mission.command.translator@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `target` | string | — | true | — |
+| `primitive` | string | — | true | — |
+| `version` | string | — | true | — |
+| `backend` | string | — | true | — |
+| `device` | string | — | true | — |
+| `argument_schema` | object | — | true | — |
+| `deadline_ms` | integer | `60000` | false | 1..300000 |
+| `proposal_ttl_ms` | integer | `1000` | false | 1..30000 |
+| `max_requests` | integer | `256` | false | 1..4096 |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.mission.command.translator@v0.2:settings:end -->
+
+## Links and verification
+
+Verify ingress and receipt handling against the [EOS server contract][doc:interfaces.server.eos]. The [Model reference][doc:nodes.ei.cognition.model] owns Parse and the decision format.
+
 <!-- doc-links:start -->
+[doc:interfaces.server.eos]: <../../../../api/server/eos.md>
 [doc:nodes.ei.bridge]: <../composition.md>
 [doc:nodes.ei.bridge.command:zh]: <../../../../../docs_cn/specs/node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context.md>

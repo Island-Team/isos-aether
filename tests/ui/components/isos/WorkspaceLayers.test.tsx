@@ -101,3 +101,54 @@ it('routes a background Monitor grip drag without activating a foreground contro
     vi.unstubAllGlobals();
   }
 });
+
+it('routes a right-button box drag on the background pane and preserves stationary clicks', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const drag = { move: vi.fn(), finish: vi.fn(), cancel: vi.fn() };
+  const start = vi.fn(() => drag);
+  const click = vi.fn();
+  const pointer = (type: string, x: number, y: number, buttons: number): MouseEvent => {
+    const event = new MouseEvent(type, { button: 2, buttons, clientX: x, clientY: y, bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    return event;
+  };
+
+  try {
+    await act(async () => root.render(<WorkspaceLayers lang="en" front="details" back="canvas"
+      onSwap={() => undefined} onBackgroundDragStart={start}
+      modules={{
+        canvas: <div className="react-flow__pane" onClick={click} />,
+        details: <div id="front-controls" />,
+      }}
+    />));
+    const foreground = host.querySelector('#front-controls')!;
+    const pane = host.querySelector('.react-flow__pane')!;
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => pane });
+    await act(async () => {
+      foreground.dispatchEvent(pointer('pointerdown', 5, 15, 2));
+      foreground.dispatchEvent(pointer('pointermove', 35, 45, 2));
+      foreground.dispatchEvent(pointer('pointerup', 50, 60, 0));
+      foreground.dispatchEvent(pointer('contextmenu', 50, 60, 0));
+    });
+    expect(start).toHaveBeenCalledWith(pane, 5, 15);
+    expect(drag.move).toHaveBeenCalledExactlyOnceWith(35, 45);
+    expect(drag.finish).toHaveBeenCalledExactlyOnceWith(50, 60);
+    expect(click).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(pane.closest('[data-layer="back"]'));
+
+    await act(async () => {
+      foreground.dispatchEvent(pointer('pointerdown', 5, 15, 2));
+      foreground.dispatchEvent(pointer('pointerup', 5, 15, 0));
+    });
+    expect(drag.finish).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    Reflect.deleteProperty(document, 'elementFromPoint');
+    vi.unstubAllGlobals();
+  }
+});

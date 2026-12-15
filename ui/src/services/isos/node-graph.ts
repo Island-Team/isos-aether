@@ -461,6 +461,19 @@ export async function getGraphPoolEntry(name: string): Promise<GraphPoolEntryDoc
   );
   return fromWireDocument(entry);
 }
+export async function putGraphPoolEntry(
+  name: string,
+  revision: string,
+  graph: NodeGraph,
+): Promise<GraphPoolEntryDocument> {
+  return fromWireDocument(
+    await request<GraphWireDocument<GraphPoolEntryDocument>>(
+      `/graph-pool/${encodeURIComponent(name)}`,
+      'PUT',
+      { schema_version: '0.1.0', revision, graph: toWireGraph(graph) },
+    ),
+  );
+}
 export interface GraphLibrarySnapshot {
   graph: NodeGraphDocument;
   library: NodeTypeCatalog | null;

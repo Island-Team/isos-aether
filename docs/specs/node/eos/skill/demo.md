@@ -1,42 +1,57 @@
-<a id="doc-nodes-eos-skill"></a><a id="eos-demo-skill"></a>
+# Demo
 
-# Demo skill nodes
+[中文][doc:node.eos-skill.demo:zh] | [System architecture][doc:system.overview] | [`joint_position`](../../../../../crates/eos-builtin-nodes/skill/demo/joint_position.rs)
 
-[中文][doc:node.eos-skill.demo:zh] | [System architecture][doc:system.overview] > Demo skill nodes
+The built-in native node `eos.skill.demo.joint_position@v0.2` builds a six-joint position target for the bundled mock arm from each admitted activation.
 
-**Node declarations** [`joint_position`](../../../../../crates/eos-builtin-nodes/skill/demo/joint_position.rs)
+## Ports
 
-The demo skill produces one mock-arm target for each activation. It reads the current six-joint snapshot, adds its fixed offsets, and sends the absolute joint target to Dispatcher for admission.
+<a id="doc-nodes-eos-skill"></a><a id="eos-demo-skill"></a><a id="skill_demo"></a><a id="skill_demo--skilldemo-group"></a><a id="skilldemo-group"></a><a id="skill_demo--joint-position"></a><a id="joint-position"></a><a id="skill_demo--eosskilldemojointpositionv02"></a><a id="eosskilldemojoint_positionv02"></a><a id="skill_demo--node-behavior-1"></a><a id="node-behavior"></a><a id="settings-and-timing"></a><a id="activation-and-target-example"></a><a id="skill_demo--owner-and-lifecycle-1"></a><a id="owner-and-lifecycle"></a>
 
-<a id="skill_demo"></a><a id="skill_demo--skilldemo-group"></a><a id="skilldemo-group"></a><a id="skill_demo--joint-position"></a><a id="joint-position"></a><a id="skill_demo--eosskilldemojointpositionv02"></a><a id="eosskilldemojoint_positionv02"></a>
+Activation arrives over the declared EI `unix_socket` event route. The EOS host supplies the current hardware snapshot in `context.joint_state`, and the skill emits one `in_process` command event for that activation.
 
-## eos.skill.demo.joint_position@v0.2
+**`activation`**, input, required connection, `button_activation@v0.2`\
+Receives the admitted EI trigger event.
 
-<a id="skill_demo--node-behavior-1"></a><a id="node-behavior"></a>
-**Node behavior:** Converts activation and current joint state into a standard absolute joint-position target.
+**`command`**, output, required connection, `joint_position_command@v0.2`\
+Sends an absolute joint target to Dispatcher for admission.
 
-**Input:** `activation`: `button_activation@v0.2`, in process.
+## Types
 
-**Output:** `command`: `joint_position_command@v0.2`, in process.
+The linked contract owns JSON v1 encoding. Examples show values in protobuf text notation.
 
-<a id="settings-and-timing"></a>
-**Settings and timing:** This node declares no graph settings and no periodic frequency. Both ports use `in_process`; activation is event data and the absolute target is command data. One admitted activation prepares one target using the current snapshot; no periodic movement or default target is generated. Joint names, current state and configured limits come from the admitted hardware context.
+**`activation`**, `button_activation@v0.2`, Shared [activation contract][doc:types.button-activation]
 
-<a id="activation-and-target-example"></a>
-**Activation and target:** Activation input follows the [activation event contract][doc:types.button-activation].
+```textproto
+event_id: "event-001"
+kind: "activate"
+```
 
-The host reads the current joint snapshot from the hardware status source into the skill invocation context (`context.joint_state`); it is not an additional activation field or control port. The demo adds `[0.05, -0.04, 0.03, -0.02, 0.01, -0.01]` radians to that six-joint snapshot and emits an absolute target. A zero snapshot produces the [standard command example][doc:types.hardware.jointpositioncommandv02]. Missing or invalid state rejects preparation before Dispatcher admission.
+**`command`**, `joint_position_command@v0.2`, Shared [joint-position contract][doc:types.hardware.jointpositioncommandv02]
 
-<a id="skill_demo--owner-and-lifecycle-1"></a><a id="owner-and-lifecycle"></a>
-**Owner and lifecycle:** Emits `joint_names` and absolute `position_rad` using the shared manipulator contract; Dispatcher owns admission before movement.
+```textproto
+joint_names: ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
+position_rad: [0.05, -0.04, 0.03, -0.02, 0.01, -0.01]
+```
 
-The [arm control route][doc:interfaces.server.eos.eos-demo-arm-activation] defines how EOS admits the activation. The [manipulator types][doc:types.hardware] define the command fields and validation.
+## Limits and safety
+
+EOS admits activation and Dispatcher admits movement. Confirmed deployment Stop closes command admission and reaps the mock worker.
+
+**`activation`**. The payload must carry `kind: "activate"` and a valid event ID. Missing or invalid hardware state rejects preparation. Stale identities and duplicate event IDs are checked by the owner route.
+
+**`command`**. The target adds `[0.05, -0.04, 0.03, -0.02, 0.01, -0.01]` rad to the six-joint snapshot. The example uses a zero snapshot. Dispatcher and the selected adapter check joint order, health and position limits before movement.
+
+The skill has no settings or periodic frequency. Its implementation uses native ABI `isos_node_v1`.
+
+## Links and verification
+
+Check the node declaration for the offsets and [EOS demo activation][doc:interfaces.server.eos.eos-demo-arm-activation] for route admission and result handling.
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:node.eos-skill.demo:zh]: <../../../../../docs_cn/specs/node/eos/skill/demo_cn.md>
 [doc:system.overview]: <../../../../architecture.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
-[doc:types.hardware]: <../../../../api/type/hardware.md>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>
 <!-- doc-links:end -->

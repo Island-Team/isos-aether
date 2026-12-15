@@ -1,24 +1,29 @@
-<a id="doc-nodes-eos-evidence"></a>
+# Episode
 
-# Episode recorder
+[中文][doc:node.eos-evidence.episode:zh] | [System architecture][doc:system.overview] | [`recorder`](../../../../../crates/eos-builtin-nodes/evidence/episode/recorder.rs)
 
-[中文][doc:node.eos-evidence.episode:zh] | [System architecture][doc:system.overview] > Episode recorder
+The built-in Rust node `eos.evidence.episode.recorder@v0.2` appends bounded run metadata to an owner-supplied local store.
 
-**Node declarations** [`recorder`](../../../../../crates/eos-builtin-nodes/evidence/episode/recorder.rs)
+## Ports
 
-Record bounded run metadata in an owner-supplied local store.
+<a id="doc-nodes-eos-evidence"></a><a id="direct-only-episode-recorder"></a>
 
-These nodes execute on demand through the Rust library and declare no periodic rate. Graph setup rejects these types with `isolated_node_graph_runtime_unavailable`. [Direct-call carrier, timing and Stop][doc:sdk.eos.library.isolated-eos-node-library]
+The caller exchanges values through the Rust library. Catalog ports use `none` / `declaration`.
 
-The node has no settings. The caller supplies the storage root, run and episode identities, and a byte budget of 128–16,777,216 bytes. Input `record` carries `evidence_record@v0.2`. Overflow emits `gap` (`gap_record@v0.2`), and successful Stop returns `episode` (`episode_reference@v0.2`).
+**`record`**, input, required for the call, declaration-only, `evidence_record@v0.2`\
+Append one metadata record to the run’s episode.
 
-<a id="direct-only-episode-recorder"></a>
+**`gap`**, output, direct reply, declaration-only, `gap_record@v0.2`\
+Report the accumulated lost count on overflow.
 
-For `eos.evidence.episode.recorder@v0.2`, `evidence_record@v0.2` requires `run_id`, `record_id`, `source_time_ns`, `kind` (`sample`, `command`, `event`, `intervention`), and `source_ref`; it carries metadata only. Duplicate IDs and foreign runs reject. After confirmed flush, `episode_reference@v0.2` returns the run, episode ID, record count, and SHA-256 of append-only JSONL bytes. `gap_record@v0.2` reports run, episode, positive lost count, and `byte_budget` or `write_failure`. A write failure increases the lost count, degrades health and returns an error.
+**`episode`**, output, direct reply, declaration-only, `episode_reference@v0.2`\
+Return the flushed episode reference from Stop.
 
-## Payload schemas and valid examples
+## Types
 
-### `evidence_record@v0.2`
+The linked contract owns JSON v1 encoding. Examples show values in protobuf text notation.
+
+**`record`**, `evidence_record@v0.2`, [Registered payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
 
 | Field | Type / validation | Unit | Purpose | Absence / compatibility |
 | --- | --- | --- | --- | --- |
@@ -26,42 +31,15 @@ For `eos.evidence.episode.recorder@v0.2`, `evidence_record@v0.2` requires `run_i
 | `source_time_ns` | integer ≥0 | ns | Source timestamp | required; no default |
 | `kind` | `sample`, `command`, `event`, or `intervention` | — | Record class | required; no default |
 
-`run_id`, `record_id`, `source_ref`: nonempty strings ≤128; `source_time_ns`: nonnegative integer nanoseconds; `kind`: `sample`, `command`, `event`, or `intervention`.
-
-A valid JSON payload:
-
-```json
-{
-  "run_id": "run-001",
-  "record_id": "record-001",
-  "source_time_ns": 1000000000,
-  "kind": "sample",
-  "source_ref": "sample-001"
-}
+```textproto
+run_id: "run-001"
+record_id: "record-001"
+source_time_ns: 1000000000
+kind: "sample"
+source_ref: "sample-001"
 ```
 
-### `episode_reference@v0.2`
-
-| Field | Type / validation | Unit | Purpose | Absence / compatibility |
-| --- | --- | --- | --- | --- |
-| `run_id, episode_id` | nonempty string ≤128 | — | Run and flushed episode identities | required; no default |
-| `record_count` | integer ≥0 | records | Flushed record count | required; no default |
-| `sha256` | 64 lowercase hex characters | — | Digest of append-only JSONL bytes | required; no default |
-
-`run_id`, `episode_id`: nonempty strings ≤128; `record_count`: nonnegative integer; `sha256`: 64 lowercase hexadecimal characters.
-
-A valid JSON payload:
-
-```json
-{
-  "run_id": "run-001",
-  "episode_id": "episode-001",
-  "record_count": 1,
-  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-}
-```
-
-### `gap_record@v0.2`
+**`gap`**, `gap_record@v0.2`, [Registered payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
 
 | Field | Type / validation | Unit | Purpose | Absence / compatibility |
 | --- | --- | --- | --- | --- |
@@ -69,18 +47,43 @@ A valid JSON payload:
 | `lost_count` | integer ≥1 | records | Number of lost records | required; no default |
 | `reason` | `byte_budget` or `write_failure` | — | Gap cause | required; no default |
 
-`run_id`, `episode_id`: nonempty strings ≤128; `lost_count`: positive integer; `reason`: `byte_budget` or `write_failure`.
-
-A valid JSON payload:
-
-```json
-{
-  "run_id": "run-001",
-  "episode_id": "episode-001",
-  "lost_count": 1,
-  "reason": "byte_budget"
-}
+```textproto
+run_id: "run-001"
+episode_id: "episode-001"
+lost_count: 1
+reason: "byte_budget"
 ```
+
+**`episode`**, `episode_reference@v0.2`, [Registered payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+| Field | Type / validation | Unit | Purpose | Absence / compatibility |
+| --- | --- | --- | --- | --- |
+| `run_id, episode_id` | nonempty string ≤128 | — | Run and flushed episode identities | required; no default |
+| `record_count` | integer ≥0 | records | Flushed record count | required; no default |
+| `sha256` | 64 lowercase hex characters | — | Digest of append-only JSONL bytes | required; no default |
+
+```textproto
+run_id: "run-001"
+episode_id: "episode-001"
+record_count: 1
+sha256: "acb41937facb649e780f9b134bbb5811c02b44b2ed4fe9fb7f956654c6197b00"
+```
+
+## Limits and safety
+
+The recorder runs on demand. Graph setup rejects it with `isolated_node_graph_runtime_unavailable`. Successful local Stop confirms a flush, seals input and returns the digest of the append-only JSONL bytes.
+
+**`record`**. Invalid or duplicate record IDs, invalid source references and foreign runs reject. A failed write increases the lost count, degrades health and returns an error.
+
+**`gap`**. A record that would exceed the byte budget produces a `byte_budget` gap. The type also admits `write_failure`. A write failure in this runtime returns an error.
+
+**`episode`**. A flush or digest failure returns an error. A successful reference reports the count of written records.
+
+There are no graph settings. The caller supplies the storage root, run identity, episode ID and byte budget of 128–16,777,216 bytes.
+
+## Links and verification
+
+Check the declaration and the [recorder implementation](../../../../../crates/eos-builtin-nodes/evidence/episode/recorder/runtime.rs). [Rust direct-call library][doc:sdk.eos.library.isolated-eos-node-library]
 
 <!-- doc-links:start -->
 [doc:node.eos-evidence.episode:zh]: <../../../../../docs_cn/specs/node/eos/evidence/episode_cn.md>

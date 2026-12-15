@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 import threading
 from collections import deque
 from typing import Any, cast
@@ -137,15 +136,6 @@ class Environment(Node[EnvironmentSettings]):
   def on_image(self, value: dict[str, Any]) -> None:
     self._frame = value
 
-  def _history(self) -> str:
-    history: dict[str, Any] = {"history": [], "current_commands": []}
-    if hasattr(self, "_store"):
-      if message := self._store.history():
-        history = json.loads(message["text"])
-      if execution := self._store.execution():
-        history["execution"] = execution
-    return render(history)
-
   def on_snapshot(self, snapshot: dict[str, Any]) -> None:
     image, self._frame = self._frame, None
     if (
@@ -153,7 +143,14 @@ class Environment(Node[EnvironmentSettings]):
       or snapshot["revision"] != self.context.revision
     ):
       raise Reject("environment run identity mismatch")
-    identity = (snapshot["snapshot_id"], image and image["sample"])
+    store = getattr(self, "_store", None)
+    mission = (
+      store.mission_context()
+      if store is not None
+      else {"mission": {}, "goal_history": []}
+    )
+    history = render(mission)
+    identity = (snapshot["snapshot_id"], image and image["sample"], history)
     if not self._goals and identity == self._seen:
       return
     goal = self._goals[0] if self._goals else {}
@@ -172,7 +169,7 @@ class Environment(Node[EnvironmentSettings]):
       messages = self._prompt.messages(
         capabilities=render(capabilities),
         goal=render({"goal": goal}),
-        history=self._history(),
+        history=history,
         observations=observations,
         observing=not goal,
       )
@@ -191,8 +188,7 @@ class Environment(Node[EnvironmentSettings]):
         "messages": messages,
         "image_ref": ref,
       }
-      store = getattr(self, "_store", None) if goal else None
-      if store is not None and store.remember(key, goal, snapshot) is False:
+      if goal and store is not None and store.remember(key, goal, snapshot) is False:
         return
       try:
         if image:
@@ -200,7 +196,7 @@ class Environment(Node[EnvironmentSettings]):
         output = self.request if goal else self.observation
         output.publish(payload)
       except Exception:
-        if store is not None:
+        if goal and store is not None:
           store.withdraw(key)
         raise
       if goal:

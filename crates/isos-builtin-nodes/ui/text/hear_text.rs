@@ -37,7 +37,7 @@ pub fn compiled() -> Result<CompiledNode> {
 
 pub fn routes() -> Vec<Value> {
   vec![super::route(
-    "ei.cognition.output.speak@v0.2",
+    "eos.hardware.speech.speak@v0.2",
     "speak_text",
     TYPE,
     "text",

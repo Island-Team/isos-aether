@@ -29,8 +29,8 @@ message Port {
 
   Protocol contract = 8;
   optional string description = 9;
-  optional double frequency_hz = 10;
-  optional double max_rate_hz = 11;
+  reserved 10, 11;
+  reserved "frequency_hz", "max_rate_hz";
   optional string port_type = 12;
   repeated string port_types = 13;
 }

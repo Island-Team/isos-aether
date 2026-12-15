@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.robot_step.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "step_id", "dispatcher", "actions"],
+  "properties": {
+    "protocol": {"const": "robot_step/1"},
+    "step_id": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9._-]+$"},
+    "dispatcher": {"type": "string", "pattern": "^eos/dispatcher/parts/[A-Za-z0-9_-]+$", "maxLength": 256},
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "allOf": [
+          {"$ref": "robot_command.v0.2.schema.json"},
+          {
+            "properties": {
+              "op": {"const": "command"},
+              "event_id": {"maxLength": 64, "pattern": "^[A-Za-z0-9._-]+$"}
+            }
+          }
+        ]
+      }
+    }
+  }
+}

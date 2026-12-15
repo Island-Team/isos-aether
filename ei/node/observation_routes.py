@@ -122,11 +122,11 @@ def receipt_reader(
     status, reply = post(
       path,
       "/v1/observe",
-      {**envelope("observe"), "node": receipt_source},
+      {**envelope("observe"), "node": receipt_source, "port": "step_receipt"},
       timeout=timeout,
     )
     if reply.get("error") == "observer_not_declared":
-      return None  # No command has settled at this authored ingress yet.
+      return None  # No step has settled at this Dispatcher yet.
     if (
       status != 200
       or reply.get("run_id") != run_id
@@ -137,7 +137,7 @@ def receipt_reader(
       sample = output.get("output", {})
       if (
         output.get("node") == receipt_source
-        and sample.get("port") == "receipt"
+        and sample.get("port") == "step_receipt"
         and isinstance(sample.get("payload"), dict)
       ):
         return sample["payload"]

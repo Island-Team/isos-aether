@@ -328,6 +328,17 @@ pub fn prepare(paths: &Paths, name: &str, proposal: &Proposal) -> Result<Prepare
       verified_packages,
     )
     .map_err(|error| package_or_owner_diagnostic(&error, "/nodes"))?;
+    // Owner validation handles EI and EOS. IsOS must also check disconnected
+    // nodes because edge admission only resolves the types used by edges.
+    for (path, node) in saved["nodes"].as_object().into_iter().flatten() {
+      if path.starts_with("isos/") && graph_contract::type_for_node(&catalog, node).is_none() {
+        return Err(diagnostic(
+          format!("/nodes/{}/node_type", graph_contract::pointer_segment(path)),
+          "unsupported_node_type",
+          "IsOS node type has no exact catalog entry",
+        ));
+      }
+    }
     std::thread::scope(|scope| -> Result<(), Diagnostic> {
       let eos = scope.spawn(|| {
         for (id, _) in proposal.graph["eos_instances"]

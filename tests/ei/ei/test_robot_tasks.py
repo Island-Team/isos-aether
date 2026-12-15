@@ -23,7 +23,7 @@ def test_strict_task_answer_rejects_stale_identity_extra_keys_and_mixed_clarific
   assert parse_decision(render(value), "r", "s").kind == "plan"
   for changed in (
     {**value, "request_id": "old"},
-    {**value, "protocol": "robot_task/1"},
+    {**value, "protocol": "robot_task/2"},
     {**value, "extra": True},
     {**value, "kind": "clarify"},
     {**value, "kind": "wait", "actions": [], "wait_seconds": 1},

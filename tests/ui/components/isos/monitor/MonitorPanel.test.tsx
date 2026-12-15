@@ -14,6 +14,18 @@ it('restores and resets the per-robot panel dimensions and position', async () =
   document.body.append(container);
   const root = createRoot(container);
   let canvasWidth = 800;
+  let notifyResize: (() => void) | undefined;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(notify: () => void) {
+        notifyResize = notify;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const nextFrame = vi.spyOn(window, 'requestAnimationFrame');
   Object.defineProperty(container, 'clientWidth', { get: () => canvasWidth });
   Object.defineProperty(container, 'clientHeight', { value: 600 });
   const storageKey = monitorStorageKey('robot');
@@ -53,7 +65,13 @@ it('restores and resets the per-robot panel dimensions and position', async () =
     expect(panel().style.left).toBe('60px');
     expect(panel().style.height).toBe('320px');
     canvasWidth = 350;
-    await act(async () => window.dispatchEvent(new Event('resize')));
+    await act(async () => {
+      notifyResize?.();
+      notifyResize?.();
+    });
+    expect(nextFrame).toHaveBeenCalledTimes(1);
+    expect(panel().style.width).toBe('480px');
+    await act(async () => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())));
     expect(panel().style.width).toBe('350px');
     expect(panel().style.left).toBe('0px');
     canvasWidth = 800;
@@ -68,6 +86,7 @@ it('restores and resets the per-robot panel dimensions and position', async () =
     await act(async () => root.unmount());
     localStorage.removeItem(key);
     container.remove();
+    nextFrame.mockRestore();
     vi.unstubAllGlobals();
   }
 });

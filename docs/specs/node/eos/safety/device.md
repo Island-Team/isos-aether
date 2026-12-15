@@ -1,92 +1,97 @@
+# Device safety
+
+[中文][doc:node.eos-safety.device:zh] | [System architecture][doc:system.overview] | [guard](../../../../../crates/eos-builtin-nodes/safety/device/guard.rs), [estop](../../../../../crates/eos-builtin-nodes/safety/device/estop.rs), [direct](../../../../../crates/eos-builtin-nodes/direct.rs)
+
+The Rust direct-call library provides `eos.safety.device.guard@v0.2` to check measured joint state and `eos.safety.device.estop@v0.2` to delegate Stop to an injected service.
+
 <a id="doc-nodes-eos-safety"></a>
 
-# Device guard and emergency Stop
+## Ports
 
-[中文][doc:node.eos-safety.device:zh] | [System architecture][doc:system.overview] > Device guard and emergency Stop
+The ports are static graph declarations. Callers submit values and receive typed results through on-demand direct calls.
 
-**Node declarations** [`guard`](../../../../../crates/eos-builtin-nodes/safety/device/guard.rs), [`estop`](../../../../../crates/eos-builtin-nodes/safety/device/estop.rs)
+**`state`**, input, no graph connection, `joint_state@v0.2`\
+Submits measured joints to the guard.
 
-Check measured joint state and delegate Stop to an injected service.
+**`stop`**, input, no graph connection, `stop_request@v0.2`\
+Requests Stop for the active run through estop.
 
-These nodes execute on demand through the Rust library and declare no periodic rate. Graph setup rejects these types with `isolated_node_graph_runtime_unavailable`. [Direct-call carrier, timing and Stop][doc:sdk.eos.library.isolated-eos-node-library]
+**`status`**, output, declaration-only, `device_status@v0.2`\
+Returns the guard's evaluation of the sample.
 
-The guard requires string `frame_id` and maps `state` (`joint_state@v0.2`) to `status` (`device_status@v0.2`). The emergency Stop node has no settings and maps `stop` (`stop_request@v0.2`) to `latch` (`stop_latch@v0.2`).
+**`latch`**, output, declaration-only, `stop_latch@v0.2`\
+Returns the latch result backed by the Stop service proof.
 
-The guard accepts samples whose frame matches `frame_id` and whose `monotonic` source timestamp strictly advances. The guard and emergency Stop reject timestamps in the future or more than one second old. Emergency Stop also requires the request to match the active run. After the first successful latch, the node rejects further requests. [Direct-call validation](../../../../../crates/eos-builtin-nodes/direct.rs)
+## Types
+
+The examples use illustrative protobuf text notation. Each registered datatype defines its JSON v1 encoding. The EOS payloads require every shown field, accept finite numbers and reject unknown fields.
+
+**`state`**, [`joint_state@v0.2`][doc:types.hardware.jointstatev02].
+
+```textproto
+sample {
+  source_time_ns: 1000000000
+  clock: "monotonic"
+  sequence: 7
+  frame_id: "arm_base"
+}
+joint_names: ["shoulder", "elbow"]
+position_rad: [0.1, -0.2]
+velocity_rad_s: [0.0, 0.0]
+```
+
+**`stop`**, [stop_request@v0.2](../../../../../contract/foundation/schemas/node/stop_request.v0.2.schema.json).
+
+```textproto
+run_id: "run-001"
+reason: "operator_stop"
+source_time_ns: 1000000000
+```
+
+**`status`**, [device_status@v0.2](../../../../../contract/foundation/schemas/node/device_status.v0.2.schema.json).
+
+```textproto
+run_id: "run-001"
+source_time_ns: 1000000000
+frame_id: "arm_base"
+source_sequence: 7
+state: "inhibited"
+reason: "joint_limit"
+```
+
+**`latch`**, [stop_latch@v0.2](../../../../../contract/foundation/schemas/node/stop_latch.v0.2.schema.json).
+
+```textproto
+run_id: "run-001"
+latched: true
+proof_ref: "stop-proof-001"
+```
+
+Identities and the Stop request reason are nonempty strings of at most 128 characters. `source_time_ns` and `source_sequence` are nonnegative integers, and time is in ns. The status contract accepts `ready`, `degraded` and `inhibited` and requires `reason` as a string of at most 64 characters or explicit JSON null.
 
 <a id="direct-only-device-safety"></a>
 
-`eos.safety.device.guard@v0.2` requires `frame_id` and input `joint_state@v0.2`; absolute joint position above 3.14 rad yields `inhibited`, otherwise `ready`. `device_status@v0.2` requires `run_id`, `source_time_ns`, `frame_id`, `source_sequence`, `state` (`ready`, `degraded`, or `inhibited`), and nullable `reason`. For `eos.safety.device.estop@v0.2`, `stop_request@v0.2` requires `run_id`, `reason`, and `source_time_ns`; `stop_latch@v0.2` returns `run_id`, `latched:true`, and a bounded `proof_ref` from the Stop service. The production owner must inject the run-bound Stop service. A service error gives no proof; local Stop cannot clear the latch.
+## Limits and safety
 
-## Payload schemas and valid examples
+Graph setup rejects these nodes with `isolated_node_graph_runtime_unavailable`. The nodes have no periodic rate. Local Stop closes input. Confirmed run Stop requires a proof from the injected run-bound service.
 
-The [registry schemas](../../../../../contract/foundation/schemas/node/payloads.json) require all listed fields and reject additional fields. Numeric values must be finite.
+**`state`**. The frame must match `frame_id`, the `monotonic` source timestamp must advance, and joint vectors must have matching lengths. Future samples and samples older than one second are rejected.
 
-### `device_status@v0.2`
+**`stop`**. The request must match the active run and be neither future-dated nor more than one second old. The first successful latch closes further requests.
 
-| Field | Type / validation | Unit | Purpose | Absence / compatibility |
-| --- | --- | --- | --- | --- |
-| `run_id, frame_id` | nonempty string ≤128 | — | Run and observation frame | required; no default |
-| `source_time_ns` | integer ≥0 | ns | Source sample time | required; no default |
-| `source_sequence` | integer ≥0 | samples | Source sequence | required; no default |
-| `state` | `ready`, `degraded`, or `inhibited` | — | Device admission state | required; no default |
-| `reason` | string ≤64 or null | — | Reason for non-ready state | required; explicit null allowed |
+**`status`**. An absolute position above 3.14 rad yields `inhibited`. Other valid samples yield `ready`.
 
-`run_id`, `frame_id`: nonempty strings ≤128; `source_time_ns`, `source_sequence`: nonnegative integers; `state`: `ready`, `degraded`, or `inhibited`; `reason`: string ≤64 or null.
+**`latch`**. A service error or invalid proof yields no result. Local Stop leaves the latch in place.
 
-A valid JSON payload:
+The guard requires a string `frame_id` setting. Estop has no settings.
 
-```json
-{
-  "run_id": "run-001",
-  "source_time_ns": 1000000000,
-  "frame_id": "arm_base",
-  "source_sequence": 7,
-  "state": "inhibited",
-  "reason": "joint_limit"
-}
-```
+## Links and verification
 
-### `stop_request@v0.2`
-
-| Field | Type / validation | Unit | Purpose | Absence / compatibility |
-| --- | --- | --- | --- | --- |
-| `run_id, reason` | nonempty string ≤128 | — | Run fence and stop cause | required; no default |
-| `source_time_ns` | integer ≥0 | ns | Request source time | required; no default |
-
-`run_id`, `reason`: nonempty strings ≤128; `source_time_ns`: nonnegative integer nanoseconds.
-
-A valid JSON payload:
-
-```json
-{
-  "run_id": "run-001",
-  "reason": "operator_stop",
-  "source_time_ns": 1000000000
-}
-```
-
-### `stop_latch@v0.2`
-
-| Field | Type / validation | Unit | Purpose | Absence / compatibility |
-| --- | --- | --- | --- | --- |
-| `run_id, proof_ref` | nonempty string ≤128 | — | Run fence and Stop proof identity | required; no default |
-| `latched` | true | — | Proof of latched Stop | required; no default |
-
-`run_id`, `proof_ref`: nonempty strings ≤128; `latched`: constant `true`.
-
-A valid JSON payload:
-
-```json
-{
-  "run_id": "run-001",
-  "latched": true,
-  "proof_ref": "stop-proof-001"
-}
-```
+Verify direct calls, time validation and Stop in the library contract. [EOS direct-call library][doc:sdk.eos.library.isolated-eos-node-library]
 
 <!-- doc-links:start -->
 [doc:node.eos-safety.device:zh]: <../../../../../docs_cn/specs/node/eos/safety/device_cn.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
 [doc:system.overview]: <../../../../architecture.md>
+[doc:types.hardware.jointstatev02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

@@ -1894,7 +1894,17 @@ impl NativeGraph {
         "output":{"port":port,"payload":read.value["payload"]}}),
       );
     }
-    self.pools.latest(node, port, Duration::from_secs(60)).ok()
+    let max_age = if self
+      .output_types
+      .get(&(node.into(), port.into()))
+      .map(String::as_str)
+      == Some(eos_builtin_nodes::hardware::speech::speak::HISTORY_TYPE)
+    {
+      Duration::MAX
+    } else {
+      Duration::from_secs(60)
+    };
+    self.pools.latest(node, port, max_age).ok()
   }
   fn latest_after(&self, node: &str, port: &str, after: u64) -> Option<Value> {
     let mut sample = self.latest_output(node, port)?;
@@ -5607,6 +5617,41 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
     assert!(edge.admit(start + Duration::from_millis(200)));
     assert!(!edge.admit(start + Duration::from_millis(201)));
     assert!(edge.admit(start + Duration::from_secs(1)));
+  }
+  #[test]
+  fn eos_speech_graph_retains_run_scoped_text() {
+    use eos_builtin_nodes::hardware::speech::speak::{HISTORY_PORT, HISTORY_TYPE, TYPE_ID};
+
+    let speaker = "eos/hardware/speech/voice";
+    let revision = "a".repeat(64);
+    let config = json!({"run_id":"run_1","revision":revision,
+      "nodes":[{"path":speaker,"builtin":"sdk","node":{
+        "node_type":TYPE_ID,"settings":{"retained_messages":2}
+      }}],
+      "edges":[],"data_types":[],
+      "output_types":[
+        {"node":speaker,"port":"speak_text","data_type":"string@v0.1"},
+        {"node":speaker,"port":HISTORY_PORT,"data_type":HISTORY_TYPE}
+      ]
+    });
+    let mut graph = NativeGraph::open(&config).unwrap();
+    assert!(graph.latest_output(speaker, HISTORY_PORT).is_none());
+    let request = json!({"node":speaker,"port":"text","payload":{
+      "message_id":"goal-1","source_id":"ei/cognition/model/llama",
+      "source_time":"2026-12-15T00:00:00Z","sequence":0,"text":"Ready."
+    }});
+    let outputs = graph.input(&request, "run_1", &revision).unwrap();
+    assert!(outputs
+      .iter()
+      .any(|output| output["output"]["port"] == "speak_text"
+        && output["output"]["payload"] == "Ready."));
+    let snapshot = graph.latest_output(speaker, HISTORY_PORT).unwrap();
+    assert_eq!(
+      snapshot["output"]["payload"]["messages"][0]["text"],
+      "Ready."
+    );
+    assert!(graph.stop());
+    assert!(graph.latest_output(speaker, HISTORY_PORT).is_none());
   }
   #[test]
   fn direct_sdk_request_preserves_dispatcher_target_stop_and_byte_bound() {

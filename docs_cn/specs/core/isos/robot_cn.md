@@ -21,23 +21,21 @@ flowchart LR
     Environment -->|请求或观测及图像| Llama
     Llama -->|result| System2[System 2]
     System2 -->|state| History
-    Llama -->|result| Parse
-    Parse -->|result| Speak
+    Llama -->|speech| Speak[EOS 对话输出]
     Speak -->|speak_text| Listener[UI hear_text]
-    Parse -->|result| Monitor[模型监控]
-    Llama -->|info| Monitor
-    Parse -->|decision| Execute
+    Llama -->|result 和 info| Transfer[模型转接]
+    Transfer --> Monitor[模型监控]
+    Llama -->|decision| Execute
     Status -->|snapshot| Execute
-    Execute -->|command| Ingress[EOS 入口]
-    Ingress --> Dispatcher
+    Execute -->|step| Dispatcher
     Dispatcher --> Actuators[机器人控制]
     Free[自由相机] --> View[EOS 视觉接口]
     View --> UI[视觉画布]
 ```
 
-接入节点结束采集链，状态与图像池是读取链的起点。[Observations 和 Environment][doc:nodes.ei.cognition.context] 分别负责池访问与提示词组装。监控将两个[文本节点][doc:node.isos-ui.text]组合成对话面板。[Mission][doc:node.ei-mission.decision] 记录模型回复和提议的命令。Parse 把结果转给 [Speak 和模型监控][doc:node.ei-bridge.output]，把计划交给 [Execute][doc:nodes.ei.bridge.command]。
+接入节点结束采集链，状态与图像池是读取链的起点。[Observations 和 Environment][doc:nodes.ei.cognition.context] 分别负责池访问与提示词组装。监控将两个[文本节点][doc:node.isos-ui.text]组合成对话面板。[Mission][doc:node.ei-mission.decision] 记录模型回复和提议的命令。Llama 将结果与配套信息发送给[模型转接节点][doc:node.ei-system.transfer]，将文本发送给 [EOS Speak][doc:node.ei-bridge.output]，并将结构化目标计划发送给 [Execute][doc:nodes.ei.bridge.command]。
 
-图将 `ingress.command` 连接到 `Dispatcher.request`。Execute 经 EOS owner 读取同一 Dispatcher 的回执。命令封套保留命令身份和所选控制直至准入，各硬件输入只接收对应的类型化动作载荷。
+图将 `Execute.step` 连接到 `Dispatcher.step`。Execute 通过同一 EOS 所有者读取关联的 `step_receipt`。Dispatcher 核验整步，并持久预留所有互不相交的动作后提交。每个执行器仅经选定的 Dispatcher 部件接收对应的类型化载荷。模型上下文展示当前计划、步骤及最近接纳的目标。[Mission][doc:nodes.ei.mission]
 
 每个硬件状态源及智能体相机都经过现有 `eos.pool.ingest.writer@v0.2` 显式节点。其 `data` 输入派生生产者描述符，目标池绑定相同类型的 `data` 输出。该输出标识向资源发布，不要求额外下游转发进程。写入保留源时间、接收年龄及精确载荷。组合、新鲜度、预算与 Stop 栅栏继续使用现有池机制；机器人业务逻辑不进入 Core。
 
@@ -100,9 +98,11 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 [doc:design.isos.robot:en]: <../../../../docs/specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <workbench_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
-[doc:node.ei-bridge.output]: <../../node/ei/cognition/output_cn.md>
+[doc:node.ei-bridge.output]: <../../node/eos/hardware/speech_cn.md>
 [doc:node.ei-mission.decision]: <../../node/ei/mission/decision_cn.md>
+[doc:node.ei-system.transfer]: <../../node/ei/system/transfer_cn.md>
 [doc:node.isos-ui.text]: <../../node/isos/ui/text_cn.md>
 [doc:nodes.ei.bridge.command]: <../../node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
+[doc:nodes.ei.mission]: <../../node/ei/mission_cn.md>
 <!-- doc-links:end -->

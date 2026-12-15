@@ -30,6 +30,7 @@ import {
   getNodeTypes,
   getNodeProfile,
   applyNodeGraph,
+  putGraphPoolEntry,
   getGraphPool,
   getGraphPoolEntry,
   getGraphLayout,
@@ -172,6 +173,7 @@ const COPY = {
     add: 'Add node',
     refresh: 'Refresh',
     apply: 'Apply graph',
+    savedBeforeApply: 'Graph draft saved.',
     saved: 'Graph file applied and core configuration generated. Restart to use this revision.',
     valid: 'Graph is valid.',
     dirty: 'Unsaved changes',
@@ -204,7 +206,7 @@ const COPY = {
     undo: 'Undo',
     redo: 'Redo',
     disconnect: 'Disconnect line',
-    hint: 'Hold Shift and drag on empty canvas to select nodes. Drag with the middle button to pan while Graph has keyboard focus. Delete removes selected nodes.',
+    hint: 'Box-select nodes from empty canvas with the left button in front or the right button behind Control. Drag with the middle button to pan while Graph has keyboard focus. Delete removes selected nodes.',
     savedRevision: 'Saved',
     activeRevision: 'Active',
   },
@@ -214,6 +216,7 @@ const COPY = {
     add: '添加节点',
     refresh: '刷新',
     apply: '应用节点图',
+    savedBeforeApply: '图草稿已保存。',
     saved: '图库文件已应用，核心配置已生成。重启后使用此修订。',
     valid: '节点图有效。',
     dirty: '未保存更改',
@@ -246,7 +249,7 @@ const COPY = {
     undo: '撤销',
     redo: '重做',
     disconnect: '断开连线',
-    hint: '按住 Shift 在画布空白处拖动可框选节点。图层拥有键盘焦点时，中键拖动可平移。Delete 删除选中节点。',
+    hint: '从画布空白处拖动可框选节点。图层在前景时用左键，在控制层后方时用右键。图层拥有键盘焦点时，中键拖动可平移。Delete 删除选中节点。',
     savedRevision: '已保存',
     activeRevision: '运行中',
   },
@@ -345,6 +348,9 @@ export function NodeGraphManager({
   const [showOverview, setShowOverview] = useState(false);
   const [flowInstance, setFlowInstance] = useState<ReactFlowInstance | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const [backgroundSelection, setBackgroundSelection] = useState<React.CSSProperties | null>(
+    null,
+  );
   const graphPicker = useRef<HTMLDetailsElement>(null);
   const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
   const back = front === 'canvas' ? 'details' : 'canvas';
@@ -1399,19 +1405,27 @@ export function NodeGraphManager({
     const bound = entries.some((entry) => entry.name === poolName);
     const name = bound ? poolName : newSaveTarget(entries, poolName, !!poolRevision);
     if (!name) return;
-    const document = await applyNodeGraph(name, bound ? poolRevision : '', snapshot);
-    recordCheckpoint(document, name);
+    const savedDraft = await putGraphPoolEntry(name, bound ? poolRevision : '', snapshot);
+    if (!current()) return;
+    recordCheckpoint(savedDraft, name);
     localStorage.setItem('isosui-graph-pool-last-name', name);
+    setGraph(savedDraft.graph);
+    clearValidation();
+    setMessage(copy.savedBeforeApply);
+    void refreshPool();
+    await saveLayout(name, savedDraft.graph);
+    if (!current()) return;
+
+    const document = await applyNodeGraph(name, savedDraft.revision, savedDraft.graph);
+    if (!current()) return;
+    recordCheckpoint(document, name);
     readinessRevision.current = document.revision;
     void refreshReadiness();
     void refreshPool();
-    if (!current()) return;
     setGraph(document.graph);
-    setDiagnostics([]);
     setWarnings(document.warnings || []);
     setValidationCurrent(true);
-    await saveLayout(name, snapshot);
-    if (current()) return document.revision;
+    return document.revision;
   };
   const apply = async (): Promise<void> => {
     if (!graph || readOnly || busy || edgeInputInvalid) return;
@@ -1838,6 +1852,60 @@ export function NodeGraphManager({
       });
     };
   };
+  const startBackgroundSelection = (target: Element, startX: number, startY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !flowInstance || !canvas.contains(target) || !target.matches('.react-flow__pane'))
+      return undefined;
+    initialFitDone.current = true;
+    const bounds = canvas.getBoundingClientRect();
+    const rectangle = (x: number, y: number) => ({
+      left: Math.min(startX, x),
+      top: Math.min(startY, y),
+      width: Math.abs(x - startX),
+      height: Math.abs(y - startY),
+    });
+    return {
+      move: (x: number, y: number) => {
+        const rect = rectangle(x, y);
+        setBackgroundSelection({
+          ...rect,
+          left: rect.left - bounds.left,
+          top: rect.top - bounds.top,
+        });
+      },
+      finish: (x: number, y: number) => {
+        setBackgroundSelection(null);
+        const rect = rectangle(x, y);
+        const origin = flowInstance.flowToScreenPosition({ x: 0, y: 0 });
+        const zoom = flowInstance.getZoom();
+        const paths = flowInstance
+          .getIntersectingNodes(
+            {
+              x: (rect.left - origin.x) / zoom,
+              y: (rect.top - origin.y) / zoom,
+              width: rect.width / zoom,
+              height: rect.height / zoom,
+            },
+            true,
+          )
+          .filter((node) => node.selectable !== false && !node.hidden)
+          .map((node) => node.id);
+        setSelected(paths);
+        setSelectedEdge('');
+        setEdgeInputInvalid(false);
+        const actual = paths.filter((path) => !isPassageId(path));
+        if (actual.length === 1) {
+          setInspectedNode(actual[0]);
+          setInspectorTarget('node');
+          setControlTab('graph');
+        } else {
+          setInspectorTarget(actual.length > 1 ? 'multi' : 'none');
+          if (actual.length > 1) setControlTab('graph');
+        }
+      },
+      cancel: () => setBackgroundSelection(null),
+    };
+  };
   const workspaceControls = (
     <button
       type="button"
@@ -2057,6 +2125,7 @@ export function NodeGraphManager({
           back={back}
           onSwap={swapLayers}
           onMiddlePanStart={startMiddlePan}
+          onBackgroundDragStart={startBackgroundSelection}
           modules={{
             details: (
               <div
@@ -2583,8 +2652,8 @@ export function NodeGraphManager({
                       selectPassage(node.id);
                     }}
                     onNodeDragStart={(_, node) => setFrontNode(node.id)}
-                    selectionKeyCode="Shift"
-                    selectionOnDrag={false}
+                    selectionKeyCode={null}
+                    selectionOnDrag={canvasFocused}
                     autoPanOnNodeDrag={false}
                     autoPanOnConnect={false}
                     selectionMode={SelectionMode.Partial}
@@ -2616,6 +2685,13 @@ export function NodeGraphManager({
                       {copy.connect}
                     </button>
                   </div>
+                )}
+                {backgroundSelection && (
+                  <div
+                    className="node-graph-background-selection"
+                    style={backgroundSelection}
+                    aria-hidden="true"
+                  />
                 )}
                 {graph && !canvas.nodes.length && (
                   <p className="node-graph-empty">{copy.noNodes}</p>

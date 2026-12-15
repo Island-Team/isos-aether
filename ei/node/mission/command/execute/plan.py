@@ -5,14 +5,12 @@ from __future__ import annotations
 import copy
 import threading
 import time
-from collections.abc import Callable
 from typing import Any
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError as ControlSchemaError
 from jsonschema.exceptions import ValidationError as SchemaError
 
-from ei.node.mission.command.dispatch_contract import receipt_identity
 from ei.node.cognition.model.compact import canonical
 from ei.node.cognition.model.decision import (
   TaskAction,
@@ -22,6 +20,7 @@ from ei.node.cognition.model.decision import (
   evidence_value,
   same_measurements,
 )
+from ei.node.mission.command.dispatch_contract import receipt_identity
 
 
 def validate_control(
@@ -118,10 +117,10 @@ def _wait_result(host: Any, key: str, stopped: threading.Event) -> dict[str, Any
   while True:
     _check_running(host, stopped)
     receipt = host._read_receipt()
-    if receipt and receipt_identity(receipt) == key:
+    if receipt and receipt["step_id"] == key:
       return receipt
     if time.monotonic() >= deadline:
-      raise TimeoutError("task command result timed out; no replay")
+      raise TimeoutError("task step result timed out; no replay")
     host._cancel.wait(host.settings.poll_interval_seconds)
 
 
@@ -129,8 +128,6 @@ def preflight_plan(
   snapshot: dict[str, Any], actions: list[TaskAction], verify_effects: bool
 ) -> dict[str, Any]:
   """Check every action before any command leaves Bridge."""
-  if not verify_effects and len(actions) != 1:
-    raise ValueError("command mode requires one action per model turn")
   controls = {c["id"]: c for c in snapshot["capabilities"]["controls"]}
   for action in actions:
     if action.control_id not in controls:
@@ -175,85 +172,83 @@ def verify_current(
     raise ValueError("task decision prerequisites changed during inference")
 
 
-def execute_action(
+def execute_step(
   host: Any,
-  action: TaskAction,
+  actions: list[TaskAction],
   snapshot: dict[str, Any],
-  key: str,
+  batch: dict[str, Any],
   stopped: threading.Event,
-  submit: Callable[[dict[str, Any], str, dict[str, Any]], None],
-) -> dict[str, Any]:
+) -> None:
+  """Release one group, correlate its complete receipt and verify one fresh snapshot."""
   _check_running(host, stopped)
-  control = next(
-    c for c in snapshot["capabilities"]["controls"] if c["id"] == action.control_id
-  )
-  available = {m["id"] for m in snapshot["members"]}
-  if not all(p in available for p in control.get("prerequisites", [])):
-    raise ValueError("task action prerequisites unavailable")
-  validate_control(
-    control["schema"],
-    action.payload,
-    max_payload_bytes=control.get("max_payload_bytes"),
-  )
-  with host._guard:
-    _check_running(host, stopped)
-    host._state.update(
-      state="executing",
-      current_action=action.control_id,
-      command_outcome="awaiting_receipt",
-    )
+  host._state.update(state="executing", command_outcome="awaiting_receipt")
+  host._publish_state()
   try:
     _check_running(host, stopped)
-    submit(control, key, action.payload)
-    result = _wait_result(host, key, stopped)
+    host.step.publish(batch)
+    result = _wait_result(host, batch["step_id"], stopped)
   except (OSError, ValueError, TypeError, KeyError, IndexError, SchemaError):
     # A lost receipt or cancellation cannot prove non-delivery or physical Stop.
-    with host._guard:
-      host._state["command_outcome"] = "unknown"
+    host._state["command_outcome"] = "unknown"
     raise
-  if result.get("ok") is not True or result.get("outcome") != "completed":
-    with host._guard:
-      host._state["command_outcome"] = (
-        "rejected" if result.get("outcome") == "rejected" else "unknown"
-      )
-    raise ValueError("task command failed, rejected or uncertain; no replay")
-  with host._guard:
-    host._state["command_outcome"] = "accepted"
+  receipts = {receipt_identity(receipt): receipt for receipt in result["actions"]}
+  expected = {command["event_id"] for command in batch["actions"]}
+  if len(receipts) == len(result["actions"]):
+    for action in host._state["step"]["actions"]:
+      receipt = receipts.get(action["action_id"])
+      if receipt and receipt["dispatcher"] == batch["dispatcher"]:
+        action["outcome"] = receipt["outcome"]
+  if (
+    result["ok"] is not True
+    or result["outcome"] != "completed"
+    or len(result["actions"]) != len(expected)
+    or set(receipts) != expected
+    or any(
+      receipt["ok"] is not True
+      or receipt["outcome"] != "completed"
+      or receipt["dispatcher"] != batch["dispatcher"]
+      for receipt in receipts.values()
+    )
+  ):
+    host._state["command_outcome"] = (
+      "rejected" if result["outcome"] == "rejected" else "unknown"
+    )
+    raise ValueError("task step failed, rejected or uncertain; no replay")
+
+  host._state["command_outcome"] = "accepted"
+  history: list[dict[str, Any]] = [
+    {
+      "action_id": command["event_id"],
+      "control_id": action.control_id,
+      "receipt_id": command["event_id"],
+      "effect_verified": False,
+      "command_outcome": "accepted",
+    }
+    for action, command in zip(actions, batch["actions"], strict=True)
+  ]
+  host._state.setdefault("action_history", []).extend(history)
   if not host.settings.task_verify_effects:
-    with host._guard:
-      host._state.setdefault("action_history", []).append(
-        {
-          "action_id": key,
-          "control_id": action.control_id,
-          "receipt_id": receipt_identity(result),
-          "effect_verified": False,
-          "command_outcome": "accepted",
-        }
-      )
-    return snapshot
+    return
+
   deadline = time.monotonic() + host.settings.task_verification_seconds
-  with host._guard:
-    host._state.update(state="verifying")
+  host._state["state"] = "verifying"
+  host._publish_state()
   previous = snapshot["snapshot_id"]
   while True:
     fresh = host._fresh_snapshot(previous, stopped, deadline=deadline)
-    if changed_evidence(snapshot, fresh, action.checks) and checks_match(
-      fresh, action.checks
+    if all(
+      changed_evidence(snapshot, fresh, action.checks)
+      and checks_match(fresh, action.checks)
+      for action in actions
     ):
-      with host._guard:
-        host._state["last_verification"] = {
-          "action_id": key,
-          "control_id": action.control_id,
-          "receipt_id": receipt_identity(result),
-          "snapshot_id": fresh["snapshot_id"],
-          "checks": [c.model_dump() for c in action.checks],
-          "effect_verified": True,
-        }
-        host._state.setdefault("action_history", []).append(
-          copy.deepcopy(host._state["last_verification"])
+      for entry, action in zip(history, actions, strict=True):
+        entry.update(
+          snapshot_id=fresh["snapshot_id"],
+          checks=[check.model_dump() for check in action.checks],
+          effect_verified=True,
         )
-      return fresh
+      return
     if time.monotonic() >= deadline:
-      raise TimeoutError("task effect was not verified; no replay")
+      raise TimeoutError("task step effects were not verified; no replay")
     previous = fresh["snapshot_id"]
     host._cancel.wait(host.settings.poll_interval_seconds)

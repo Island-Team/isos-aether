@@ -21,7 +21,7 @@ const status: ProcessStatus = {
 };
 const sender = 'isos/ui/text/outgoing';
 const receiver = 'isos/ui/text/incoming';
-const speaker = 'ei/bridge/output/voice';
+const speaker = 'eos/primary/hardware/speech/voice';
 const send = {
   id: 'outgoing',
   node_type: 'isos.ui.text.speak_text@v0.2',
@@ -37,7 +37,7 @@ const hear = {
 };
 const voice = {
   id: 'voice',
-  node_type: 'ei.cognition.output.speak@v0.2',
+  node_type: 'eos.hardware.speech.speak@v0.2',
   label: '',
   description: '',
 };
@@ -55,12 +55,8 @@ function graph(sending = true, receiving = true): NodeGraph {
     robot: { id: 'r', name: 'R' },
     cores: {
       isos: { layers: { ui: { groups: { text: { nodes } } } } },
-      ei: {
-        layers: {
-          cognition: { groups: { context: { nodes: { scene: context } } } },
-          bridge: { groups: { output: { nodes: { voice } } } },
-        },
-      },
+      ei: { layers: { cognition: { groups: { context: { nodes: { scene: context } } } } } },
+      'eos/primary': { layers: { hardware: { groups: { speech: { nodes: { voice } } } } } },
     },
   } as NodeGraph;
 }

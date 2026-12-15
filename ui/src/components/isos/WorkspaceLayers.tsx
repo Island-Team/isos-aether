@@ -109,6 +109,12 @@ function extendTextSelection(anchor: TextAnchor, x: number, y: number): boolean 
 
 export type WorkspaceModule = 'canvas' | 'details';
 
+interface BackgroundDrag {
+  move: (x: number, y: number) => void;
+  finish: (x: number, y: number) => void;
+  cancel: () => void;
+}
+
 interface Props {
   lang: Language;
   front: WorkspaceModule;
@@ -117,6 +123,7 @@ interface Props {
   onSwap: () => void;
   enabled?: boolean;
   onMiddlePanStart?: (target: Element) => ((dx: number, dy: number) => void) | undefined;
+  onBackgroundDragStart?: (target: Element, x: number, y: number) => BackgroundDrag | undefined;
 }
 
 const editable =
@@ -131,6 +138,7 @@ export function WorkspaceLayers({
   onSwap,
   enabled = true,
   onMiddlePanStart,
+  onBackgroundDragStart,
 }: Props): React.ReactElement {
   const stage = useRef<HTMLDivElement>(null);
   const previousFront = useRef(front);
@@ -142,6 +150,7 @@ export function WorkspaceLayers({
     y: number;
     anchor: TextAnchor | null;
     grip: Element | null;
+    drag: BackgroundDrag | undefined;
     dragged: boolean;
     released: boolean;
     menuSeen: boolean;
@@ -164,6 +173,7 @@ export function WorkspaceLayers({
     const gesture = rightGesture.current;
     if (gesture?.grip && gesture.dragged && !gesture.released)
       monitorDrag(gesture.grip, 'cancel', gesture.id, gesture.x, gesture.y);
+    if (!gesture?.released) gesture?.drag?.cancel();
     rightGesture.current = null;
   };
 
@@ -358,13 +368,17 @@ export function WorkspaceLayers({
         y: event.clientY,
         anchor: null as TextAnchor | null,
         grip: null as Element | null,
+        drag: undefined as BackgroundDrag | undefined,
         dragged: false,
         released: false,
         menuSeen: false,
       };
       withBackgroundTarget(event, (target, layer) => {
         gesture.grip = target.closest('.monitor-panel__drag, .monitor-panel__resize');
-        if (!gesture.grip) gesture.anchor = textAnchor(target, layer, gesture.x, gesture.y);
+        if (!gesture.grip) {
+          gesture.drag = onBackgroundDragStart?.(target, gesture.x, gesture.y);
+          if (!gesture.drag) gesture.anchor = textAnchor(target, layer, gesture.x, gesture.y);
+        }
       });
       rightGesture.current = gesture;
       event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -400,6 +414,11 @@ export function WorkspaceLayers({
       return;
     const started = !gesture.dragged;
     gesture.dragged = true;
+    if (gesture.drag) {
+      if (started) withBackground((background) => background.focus({ preventScroll: true }));
+      if (!released) gesture.drag.move(event.clientX, event.clientY);
+      return;
+    }
     if (gesture.grip) {
       if (started) {
         withBackground((background) => background.focus({ preventScroll: true }));
@@ -512,6 +531,7 @@ export function WorkspaceLayers({
         movePointer(event, true);
         gesture.released = true;
         if (!gesture.dragged) clickBackground(event);
+        else if (gesture.drag) gesture.drag.finish(event.clientX, event.clientY);
         else if (gesture.grip)
           monitorDrag(gesture.grip, 'end', gesture.id, event.clientX, event.clientY);
         if (gesture.menuSeen) rightGesture.current = null;

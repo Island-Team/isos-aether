@@ -1,58 +1,98 @@
-# Direct-call memory
+# Memory
 
-[中文][doc:node.ei-mission.memory:zh] | [Mission nodes][doc:nodes.ei.mission] > Direct-call memory
+[中文][doc:node.ei-mission.memory:zh] | [Mission nodes][doc:nodes.ei.mission] | [`remember`](../../../../../ei/node/mission/memory/remember.py), [`recall`](../../../../../ei/node/mission/memory/recall.py)
 
-**Node declarations** [`remember`](../../../../../ei/node/mission/memory/remember.py), [`recall`](../../../../../ei/node/mission/memory/recall.py)
+The built-in `ei.mission.memory.remember@v0.2` and `ei.mission.memory.recall@v0.2` write and query typed references in an injected, bounded EI cognition store.
 
-The memory nodes write and query typed record references in an injected cognitive store.
+<a id="direct-memory"></a><a id="direct-call-memory"></a><a id="doc-sdk-ei-library-direct-call-memory"></a><a id="memory-memory-reference-payload-and-behavior"></a><a id="memory-reference-payload-and-behavior"></a><a id="memory-memoryreferencev02-schema"></a><a id="memory_referencev02-schema"></a><a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
 
-<a id="direct-memory"></a><a id="direct-call-memory"></a><a id="doc-sdk-ei-library-direct-call-memory"></a>
+## Ports
 
-| Node type | Input port | Output type | Availability |
-| --- | --- | --- | --- |
-| `ei.mission.memory.remember@v0.2` | `record`: `memory_reference@v0.2` | `memory_reference@v0.2` | Bounded injected cognitive store. |
-| `ei.mission.memory.recall@v0.2` | `query`: `memory_reference@v0.2` | `memory_reference@v0.2` | Bounded injected cognitive store. |
+Use in-process direct invocation. Call the appropriate input, then read the latest `output`. Graph validation rejects both nodes with `isolated_node_only`.
 
-Both nodes are direct-call only; graph validation rejects them with `isolated_node_only`. They do not issue actuator commands.
+**`record`** on `remember`, input, direct-call argument, `memory_reference@v0.2`\
+Stores a unique memory reference.
 
-<a id="memory-memory-reference-payload-and-behavior"></a><a id="memory-reference-payload-and-behavior"></a>
+**`query`** on `recall`, input, direct-call argument, `memory_reference@v0.2`\
+Looks up a record by ID and policy scope.
 
-## Memory reference payload and behavior
+**`output`** on `remember`, output, direct read, `memory_reference@v0.2`\
+Returns the accepted reference.
 
-`memory_reference@v0.2` uses the shared attribution fields plus `record_id` and `policy_id` (each 1–128 characters) and lowercase SHA-256 `digest`. A query must match the stored policy ID. The store remains EI cognition state, separate from EOS physical datasets. `max_records` defaults to 32 (1–256). `max_input_age_ms` defaults to 5000 (1–60000); `frame_id` constrains the input frame. Unknown settings, wrong types, stale or future source times, and payloads over 65,536 bytes reject. `read` returns the last typed output without invoking work; `health` includes generation and source time; `stop` closes input and confirms local quiescence.
+**`output`** on `recall`, output, direct read, `memory_reference@v0.2`\
+Returns the stored reference.
 
-<a id="memory-memoryreferencev02-schema"></a><a id="memory_referencev02-schema"></a>
+## Types
 
-### `memory_reference@v0.2` schema
+The linked contracts own JSON serialization. The examples use protobuf text notation for the corresponding fields.
 
-| Field | JSON type / unit | Purpose | Absence / validation |
-| --- | --- | --- | --- |
-| `record_id` | string / — | Record identity. | Required; 1–128 characters. |
-| `policy_id` | string / — | Policy scope for recall. | Required; 1–128 characters; must match stored record for a query. |
-| `digest` | string / — | Declared content SHA-256. | Required; exactly 64 lowercase hexadecimal characters. |
+**`record`** on `remember`, `memory_reference@v0.2`. [EI direct payload definitions](../../../../../ei/node/node.py)
 
-At the [fixture](../../../../../tests/ei/ei/test_isolated.py) time `2026-01-01T00:00:00+00:00`, both `record` and matching `query` use:
-
-```json
-{
-  "source_id": "fixture-camera",
-  "source_time": "2026-01-01T00:00:00+00:00",
-  "sequence": 4,
-  "frame_id": "base_link",
-  "record_id": "m1",
-  "policy_id": "public",
-  "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-}
+```textproto
+source_id: "fixture-camera"
+source_time: "2026-01-01T00:00:00+00:00"
+sequence: 4
+frame_id: "base_link"
+record_id: "m1"
+policy_id: "public"
+digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 ```
 
-<a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
-Invocation and timing follow the [common direct-call rules][doc:node.ei-cognition.policy].
+**`query`** on `recall`, `memory_reference@v0.2`. [EI direct payload definitions](../../../../../ei/node/node.py)
 
-## Registered settings
+```textproto
+source_id: "fixture-camera"
+source_time: "2026-01-01T00:00:00+00:00"
+sequence: 4
+frame_id: "base_link"
+record_id: "m1"
+policy_id: "public"
+digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+```
 
-The tables come from the registered declarations. Every type uses the output port name `output`. The inherited `execution` object describes graph scheduling. The direct host rejects that key. The direct host validates `deadline_ms`, `max_output_bytes` and `max_rate_hz`; enforcement of those limits belongs to the policy handlers.
+**`output`** on `remember`, `memory_reference@v0.2`. [EI direct payload definitions](../../../../../ei/node/node.py)
 
-### `ei.mission.memory.remember@v0.2`
+```textproto
+source_id: "fixture-camera"
+source_time: "2026-01-01T00:00:00+00:00"
+sequence: 4
+frame_id: "base_link"
+record_id: "m1"
+policy_id: "public"
+digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+```
+
+**`output`** on `recall`, `memory_reference@v0.2`. [EI direct payload definitions](../../../../../ei/node/node.py)
+
+```textproto
+source_id: "fixture-camera"
+source_time: "2026-01-01T00:00:00+00:00"
+sequence: 4
+frame_id: "base_link"
+record_id: "m1"
+policy_id: "public"
+digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+```
+
+Every reference requires the shared attribution fields. `record_id` and `policy_id` are 1–128 characters each. `digest` is exactly 64 lowercase hexadecimal characters. Examples use the fixture clock. Update source time and expiry as applicable before a live call.
+
+## Limits and safety
+
+Stop closes input and confirms local quiescence. The direct host rejects wrong types, unknown settings, stale or future input and values exceeding 65,536 encoded bytes.
+
+**`record`**. Duplicate IDs or an exhausted store reject the write.
+
+**`query`**. A missing record or mismatched policy ID rejects the query.
+
+**`output` on `remember`**. Read returns the last accepted reference without writing another record.
+
+**`output` on `recall`**. Read returns the last accepted reference without repeating the query.
+
+The direct host validates deadline, output budget, and call-rate settings. The `execution` field describes graph scheduling and the direct host rejects it.
+
+### Settings
+
+**`ei.mission.memory.remember@v0.2`**
 
 <!-- ei-node:ei.mission.memory.remember@v0.2:settings:start -->
 
@@ -68,7 +108,7 @@ The tables come from the registered declarations. Every type uses the output por
 
 <!-- ei-node:ei.mission.memory.remember@v0.2:settings:end -->
 
-### `ei.mission.memory.recall@v0.2`
+**`ei.mission.memory.recall@v0.2`**
 
 <!-- ei-node:ei.mission.memory.recall@v0.2:settings:start -->
 
@@ -83,6 +123,10 @@ The tables come from the registered declarations. Every type uses the output por
 | `max_records` | integer | `32` | false | 1..256 |
 
 <!-- ei-node:ei.mission.memory.recall@v0.2:settings:end -->
+
+## Links and verification
+
+Check the fixture inputs, output and Stop behavior in the [isolated node tests](../../../../../tests/ei/ei/test_isolated.py). [Direct-call rules][doc:node.ei-cognition.policy]
 
 <!-- doc-links:start -->
 [doc:node.ei-cognition.policy]: <../cognition/policy.md>

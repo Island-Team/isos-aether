@@ -182,6 +182,7 @@ vi.mock('@/services/isos/node-graph', async (importOriginal) => ({
   putGraphLayout: mocks.putLayout,
   getGraphPool: mocks.pool,
   getGraphPoolEntry: mocks.poolEntry,
+  putGraphPoolEntry: mocks.putPool,
   getNodeSets: mocks.sets,
   applyNodeGraph: mocks.apply,
 }));
@@ -288,9 +289,9 @@ beforeEach(() => {
     targets: [],
   });
   mocks.putPool.mockImplementation(
-    async (name: string, _revision: string, savedGraph: typeof graph) => ({
+    async (name: string, revision: string, savedGraph: typeof graph) => ({
       name,
-      revision: 'a'.repeat(64),
+      revision: revision || 'a'.repeat(64),
       graph: savedGraph,
     }),
   );
@@ -975,7 +976,7 @@ it('saves a newly created empty plane without changing the graph', async () => {
       custom_planes: ['survey'],
     }),
   );
-  expect(mocks.putPool).not.toHaveBeenCalled();
+  expect(mocks.putPool).toHaveBeenCalledOnce();
   await act(async () => root.unmount());
 });
 
@@ -1633,11 +1634,11 @@ it('loads the disk demo and saves position changes against the layout revision',
   await openGraphPlane(container, 'demo');
   const pane = container.querySelector<HTMLElement>('.react-flow__pane')!;
   expect(pane.dataset).toMatchObject({
-    selectionOnDrag: 'false',
-    selectionKey: 'Shift',
+    selectionOnDrag: 'true',
     nodeAutopan: 'false',
     wireAutopan: 'false',
   });
+  expect(pane.dataset.selectionKey).toBeUndefined();
   for (const path of [
     'ei/cognition/context/environment',
     'ei/cognition/model/llama',
@@ -1700,7 +1701,7 @@ it('loads the disk demo and saves position changes against the layout revision',
       .find((button) => button.textContent === 'Apply graph')!
       .click(),
   );
-  expect(mocks.putPool).not.toHaveBeenCalled();
+  expect(mocks.putPool).toHaveBeenCalledOnce();
   expect(mocks.putLayout).toHaveBeenCalledWith(
     'demo',
     'layout-disk',
@@ -1772,7 +1773,8 @@ it('creates a blank package draft even when the disk demo is conflicted', async 
     true,
   );
   expect(Object.keys(demoGraph.eos_instances.primary.pools)).toHaveLength(8);
-  expect(mocks.apply).toHaveBeenCalledExactlyOnceWith('new-graph', '', saved);
+  expect(mocks.putPool).toHaveBeenCalledExactlyOnceWith('new-graph', '', saved);
+  expect(mocks.apply).toHaveBeenCalledExactlyOnceWith('new-graph', 'a'.repeat(64), saved);
   expect(mocks.control).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
@@ -2000,7 +2002,9 @@ it('opens and saves a named layout while the package catalog is pending or unava
       mirrors: { [path]: true },
     }),
   );
-  expect(mocks.putPool).not.toHaveBeenCalled();
+  expect(mocks.putPool).toHaveBeenCalledOnce();
+  const savedRevision = 'b'.repeat(64);
+  mocks.putPool.mockResolvedValueOnce({ name: 'demo', revision: savedRevision, graph: draft });
   mocks.apply.mockRejectedValueOnce(
     new IsosApiError('graph Apply rejected', 422, 'package_missing_file', undefined, {
       diagnostics: [
@@ -2015,9 +2019,12 @@ it('opens and saves a named layout while the package catalog is pending or unava
   await act(async () => button('Apply graph').click());
   expect(container.textContent).toContain('Install the required package before Apply.');
   expect(button(`Select ${path}`).dataset.error).toBe('true');
-  expect(mocks.putPool).not.toHaveBeenCalled();
+  expect(mocks.putPool).toHaveBeenCalledTimes(2);
   expect(mocks.validate).not.toHaveBeenCalled();
-  expect(mocks.apply).toHaveBeenCalledWith('demo', revision, draft);
+  expect(mocks.apply).toHaveBeenLastCalledWith('demo', savedRevision, draft);
+  expect(container.textContent).toContain(`Saved: ${savedRevision.slice(0, 8)}`);
+  await act(async () => button('Apply graph').click());
+  expect(mocks.putPool).toHaveBeenLastCalledWith('demo', savedRevision, draft);
   expect(mocks.control).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });

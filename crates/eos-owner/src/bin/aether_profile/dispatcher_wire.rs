@@ -1,5 +1,5 @@
 //! Versioned SDK command admission and translation to the durable Dispatcher protocol.
-use eos_builtin_nodes::contracts::COMMAND_TYPE;
+use eos_builtin_nodes::contracts::{COMMAND_TYPE, STEP_TYPE};
 use eos_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -35,10 +35,13 @@ pub(super) fn validate_sdk_dispatcher_batch(
     {
       return Err("sdk_dispatcher_grant_mismatch");
     }
-    if registry
-      .validate_data_payload(COMMAND_TYPE, &emitted["dispatcher_intent"])
-      .is_err()
-    {
+    let intent = &emitted["dispatcher_intent"];
+    let datatype = if intent["protocol"] == "robot_step/1" {
+      STEP_TYPE
+    } else {
+      COMMAND_TYPE
+    };
+    if registry.validate_data_payload(datatype, intent).is_err() {
       return Err("invalid_command_payload");
     }
   }

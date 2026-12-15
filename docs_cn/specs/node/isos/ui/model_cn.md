@@ -1,24 +1,70 @@
-# 模型监控节点
+# 模型
 
-[English][doc:node.isos-ui.model:en] | [IsOS UI 节点][doc:node.isos-ui] > 模型监控节点
-
-**节点声明** [`monitor`](../../../../../crates/isos-builtin-nodes/ui/model/monitor.rs)
+[English][doc:node.isos-ui.model:en] | [IsOS UI 节点][doc:node.isos-ui] | [Monitor 实现](../../../../../crates/isos-builtin-nodes/ui/model/monitor.rs)
 
 <a id="isos-模型监视器"></a>
 
-只读节点 `isos.ui.model.monitor@v0.2` 在 `isos/ui/model/<id>` 显示保留的模型输出。必选的 `result` 和 `info` 输入以 Unix 套接字事件承载 `model_result@v0.2`。将两个输入连接到同一个 `ei.system.transfer.model_monitor@v0.2` 转发节点的对应输出。转发节点从同一个 `ei.cognition.model.infer@v0.2` 或 `ei.cognition.model.llama@v0.2` 实例接收对应输出。监控节点仅授予读取权限。 该节点无设置，按事件更新，无周期采样。
+只读 Workbench 节点 `isos.ui.model.monitor@v0.2` 在 `isos/ui/model/<id>` 显示保留的 EI 推理结果和指标。
 
-在 `demo-mujoco` 中，llama 节点将 `info` 直接发送到转发节点，`result` 则通过 [Speak][doc:node.ei-bridge.output] 发送。Speak 原样转发完整结果，并单独发布对话文本。没有对话的图可以将模型的两个输出直接连接到转发节点。
+## 端口
 
-result 包含推理快照和生成文本。info 包含相同的请求与运行标识，以及可用的状态、模型、完成原因、令牌统计、耗时毫秒、错误码和 HTTP 状态，不包含生成文本。缺失指标保持缺失；耗时采用 EI 单调时钟。通过请求 ID、运行 ID 和 revision 关联两部分。
+将两个输入连接到同一个 [`ei.system.transfer.model_monitor@v0.2`][doc:node.ei-system.transfer] 实例的对应输出。转发节点从同一个 `ei.cognition.model.infer@v0.2` 或 `ei.cognition.model.llama@v0.2` 实例接收两个值。两个监控输入均通过 `unix_socket` 投递事件，分别使用路由协议 `ei/model-result-to-isos/1` 和 `ei/model-info-to-isos/1`。Workbench 读取当前运行保留的数据。
 
-此节点不声明设置。两个输入分别受已注册的 `model_result@v0.2` 载荷限制。
+**`result`**，输入，必需连接，`model_result@v0.2`\
+显示推理快照及可用的生成文本。
 
-活动运行的投影与读取准入见[IsOS 服务端契约][doc:interfaces.server.isos]。Stop 封锁后续读取与发布。
+**`info`**，输入，必需连接，`model_result@v0.2`\
+显示状态和可用指标，其中不含生成文本。
+
+## 类型
+
+通过请求 ID、运行 ID 和修订关联两个值。EI 用单调时钟测量耗时，单位为毫秒。缺失的指标保持省略。示例以 protobuf 文本记法展示字段。共享数据类型定义 JSON v1 编码。[模型推理值][doc:types.cognition]
+
+**`result`**，EI 类型 `model_result@v0.2`
+
+```textproto
+request_id: "request-1"
+run_id: "run-1"
+revision: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+status: "completed"
+model: "local-model"
+text: "Ready."
+finish_reason: "stop"
+```
+
+**`info`**，EI 类型 `model_result@v0.2`
+
+```textproto
+request_id: "request-1"
+run_id: "run-1"
+revision: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+status: "completed"
+model: "local-model"
+finish_reason: "stop"
+elapsed_ms: 42
+```
+
+## 限制与安全
+
+部署 Stop 确认后，该次运行的后续读取与发布被阻断。服务端负责活动运行的读取准入。
+
+**`result`**。投递需要已注册的结果路由。独立编码的快照须满足数据类型字节上限。
+
+**`info`**。投递需要已注册的信息路由，并独立受同一数据类型字节上限约束。
+
+节点无设置，按事件更新。
+
+## 链接与验证
+
+对照实现中的端口契约和服务端的活动运行投影及读取准入。[IsOS 服务端契约][doc:interfaces.server.isos]
+
+在 `demo-mujoco` 中，llama 节点的两个输出均直连转发节点，`speech` 还连接 EOS Speak 以发布对话文本。[Speak][doc:node.ei-bridge.output]
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>
-[doc:node.ei-bridge.output]: <../../ei/cognition/output_cn.md>
+[doc:node.ei-bridge.output]: <../../eos/hardware/speech_cn.md>
+[doc:node.ei-system.transfer]: <../../ei/system/transfer_cn.md>
 [doc:node.isos-ui]: <../ui_cn.md>
 [doc:node.isos-ui.model:en]: <../../../../../docs/specs/node/isos/ui/model.md>
+[doc:types.cognition]: <../../../../api/type/cognition_cn.md>
 <!-- doc-links:end -->

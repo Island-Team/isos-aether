@@ -261,9 +261,9 @@ def compose(
     ):
         raise ValueError("discovered Dispatcher must exist in the hardware fragment")
     dispatcher_node["node_type"] = "eos.dispatcher.parts.control_remote@v0.2"
-    dispatcher_node.setdefault("inputs", {})["request"] = {
+    dispatcher_node.setdefault("inputs", {})["step"] = {
         "node": bridge,
-        "output": "command",
+        "output": "step",
     }
     # Retain every agent view as its own pool. The image snapshot's resource
     # selects one; operators can rebind it without changing camera settings.
@@ -316,6 +316,9 @@ def compose(
     for path, node in software.items():
         if path.startswith(("ei/", "isos/ui/text/", "isos/ui/model/")):
             nodes[path] = node
+    speech = prefix + "/hardware/speech/speak"
+    nodes[speech] = software["eos/primary/hardware/speech/speak"]
+    nodes["isos/ui/text/hear_text"]["inputs"]["text"]["node"] = speech
     nodes[observations]["inputs"]["snapshot"]["node"] = snapshot
     nodes[observations]["inputs"]["image"]["node"] = image
     nodes[bridge]["inputs"]["snapshot"]["node"] = snapshot

@@ -118,7 +118,7 @@ EI 接受共享单来源、来源数组以及 `sources` 包装形式。多来源
 
 ### 对话操作
 
-`POST /v1/text-monitor` 使用 `{schema_version:1,core:"ei",op:"text-monitor",run_id,revision,node}`，按当前会话读取 [EI 对话桥][doc:node.ei-bridge.output]。成功响应为 `{ok:true,run_id,revision,node,messages}`。运行或修订过期时返回 409，节点不可用时返回 422。
+由所选 EOS 所有者向 IsOS 提供[已完成的对话回复][doc:node.ei-bridge.output]。
 
 **对话输入。** `POST /v1/text-input` 使用 `{schema_version:1,core:"ei",op:"text-input",run_id,revision,node,port:"hear_text",source_id,event_id,payload}`。`node` 指向 [Environment][doc:nodes.ei.cognition.context] 实例，`source_id` 标识图中连接的 IsOS 发送节点。`payload` 为原始 JSON 字符串。回复追问时使用同一接口并更换 `event_id`，无需启动会话。
 
@@ -134,7 +134,7 @@ EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debuggi
 [doc:interfaces.server.ei:en]: <../../../docs/api/server/ei.md>
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:node.ei-bridge.output]: <../../specs/node/ei/cognition/output_cn.md>
+[doc:node.ei-bridge.output]: <../../specs/node/eos/hardware/speech_cn.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>

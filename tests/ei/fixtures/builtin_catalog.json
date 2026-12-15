@@ -795,7 +795,9 @@
           "lifecycle_adapter": "ei-owner-stage"
         },
         "capabilities": [
-          "publication_router_v1"
+          "publication_router_v1",
+          "owner_bridge_output_v1:speech",
+          "bridge"
         ],
         "settings_fields": [
           {
@@ -1062,6 +1064,22 @@
             }
           },
           {
+            "name": "speech",
+            "port_type": "pub",
+            "description": "Source-attributed bounded text with observation ordering.",
+            "data_type": "text_message@v0.1",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "shared",
+              "id": "speech-text",
+              "version": "1"
+            }
+          },
+          {
             "name": "result",
             "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
@@ -1109,7 +1127,14 @@
               "version": "1"
             }
           }
-        ]
+        ],
+        "bridge": {
+          "adapter": "unix_socket",
+          "inputs": [],
+          "outputs": [
+            "speech"
+          ]
+        }
       },
       "graph_inputs": [
         "cancel",
@@ -1119,7 +1144,7 @@
         "text"
       ],
       "graph_error": null,
-      "bridge": false
+      "bridge": true
     },
     "ei.cognition.model.infer@v0.2": {
       "catalog": {
@@ -1370,6 +1395,8 @@
         },
         "capabilities": [
           "publication_router_v1",
+          "owner_bridge_output_v1:speech",
+          "bridge",
           "owner_dependency_v1:system2_state_v1"
         ],
         "settings_fields": [
@@ -1631,6 +1658,22 @@
             }
           },
           {
+            "name": "speech",
+            "port_type": "pub",
+            "description": "Source-attributed bounded text with observation ordering.",
+            "data_type": "text_message@v0.1",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "shared",
+              "id": "speech-text",
+              "version": "1"
+            }
+          },
+          {
             "name": "result",
             "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
@@ -1678,7 +1721,14 @@
               "version": "1"
             }
           }
-        ]
+        ],
+        "bridge": {
+          "adapter": "unix_socket",
+          "inputs": [],
+          "outputs": [
+            "speech"
+          ]
+        }
       },
       "graph_inputs": [
         "cancel",
@@ -1688,7 +1738,7 @@
         "text"
       ],
       "graph_error": null,
-      "bridge": false
+      "bridge": true
     },
     "ei.cognition.model.openai@v0.2": {
       "catalog": {
@@ -1706,7 +1756,9 @@
           "lifecycle_adapter": "ei-owner-stage"
         },
         "capabilities": [
-          "publication_router_v1"
+          "publication_router_v1",
+          "owner_bridge_output_v1:speech",
+          "bridge"
         ],
         "settings_fields": [
           {
@@ -1984,6 +2036,22 @@
             }
           },
           {
+            "name": "speech",
+            "port_type": "pub",
+            "description": "Source-attributed bounded text with observation ordering.",
+            "data_type": "text_message@v0.1",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "shared",
+              "id": "speech-text",
+              "version": "1"
+            }
+          },
+          {
             "name": "result",
             "port_type": "pub",
             "description": "Run-fenced inference result snapshot.",
@@ -2031,7 +2099,14 @@
               "version": "1"
             }
           }
-        ]
+        ],
+        "bridge": {
+          "adapter": "unix_socket",
+          "inputs": [],
+          "outputs": [
+            "speech"
+          ]
+        }
       },
       "graph_inputs": [
         "cancel",
@@ -2041,7 +2116,7 @@
         "text"
       ],
       "graph_error": null,
-      "bridge": false
+      "bridge": true
     },
     "ei.cognition.model.parse@v0.2": {
       "catalog": {
@@ -2289,99 +2364,6 @@
       ],
       "graph_error": null,
       "bridge": false
-    },
-    "ei.cognition.output.speak@v0.2": {
-      "catalog": {
-        "id": "ei.cognition.output.speak@v0.2",
-        "core": "ei",
-        "layer": "cognition",
-        "group": "output",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
-        "kind": "software",
-        "lifecycle": "internal",
-        "implementation": {
-          "kind": "external",
-          "interface": "ei.owner.stage.v1",
-          "version": "1",
-          "lifecycle_adapter": "ei-owner-stage"
-        },
-        "capabilities": [
-          "publication_router_v1",
-          "bridge"
-        ],
-        "settings_fields": [
-          {
-            "name": "retained_messages",
-            "data_type": "integer",
-            "required": false,
-            "default": 16,
-            "min": 1,
-            "max": 32
-          },
-          {
-            "name": "execution",
-            "data_type": "object",
-            "required": false,
-            "default": {
-              "queue_capacity": 64,
-              "queue_bytes": 4194304,
-              "publish_timeout_s": 5.0,
-              "task_limit": null,
-              "stop_timeout_s": null,
-              "inputs": {}
-            }
-          }
-        ],
-        "service_inputs": {},
-        "inputs": [
-          {
-            "name": "result",
-            "port_type": "sub",
-            "description": "Run-fenced inference result snapshot.",
-            "data_type": "model_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "one",
-            "required": true,
-            "contract": {
-              "owner": "ei",
-              "id": "result-local",
-              "version": "1"
-            }
-          }
-        ],
-        "outputs": [
-          {
-            "name": "speak_text",
-            "port_type": "pub",
-            "description": "A bounded Unicode string encoded as a JSON scalar.",
-            "data_type": "string@v0.1",
-            "transport": "unix_socket",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "string",
-              "version": "0.1"
-            }
-          }
-        ],
-        "bridge": {
-          "adapter": "unix_socket",
-          "inputs": [],
-          "outputs": [
-            "speak_text"
-          ]
-        }
-      },
-      "graph_inputs": [
-        "result"
-      ],
-      "graph_error": null,
-      "bridge": true
     },
     "ei.cognition.policy.system1_native@v0.2": {
       "catalog": {
@@ -2895,7 +2877,7 @@
         },
         "capabilities": [
           "publication_router_v1",
-          "owner_bridge_output_v1:command",
+          "owner_bridge_output_v1:step",
           "bridge",
           "owner_dependency_v1:system2_state_v1"
         ],
@@ -3021,10 +3003,10 @@
         ],
         "outputs": [
           {
-            "name": "command",
+            "name": "step",
             "port_type": "pub",
-            "description": "Fenced SDK Dispatcher admission robot command",
-            "data_type": "robot_command@v0.2",
+            "description": "One fenced Dispatcher step of disjoint hardware actions",
+            "data_type": "robot_step@v0.1",
             "transport": "unix_socket",
             "delivery_mode": "event",
             "data_class": "event",
@@ -3032,8 +3014,8 @@
             "required": false,
             "contract": {
               "owner": "eos",
-              "id": "robot_command@v0.2",
-              "version": "0.2"
+              "id": "robot_step@v0.1",
+              "version": "0.1"
             }
           }
         ],
@@ -3043,7 +3025,7 @@
             "snapshot"
           ],
           "outputs": [
-            "command"
+            "step"
           ]
         }
       },
@@ -4135,17 +4117,45 @@
       }
     },
     {
-      "source_type": "ei.cognition.output.speak@v0.2",
-      "output": "speak_text",
-      "target_type": "isos.ui.text.hear_text@v0.2",
+      "source_type": "ei.cognition.model.anthropic@v0.2",
+      "output": "speech",
+      "target_type": "eos.hardware.speech.speak@v0.2",
       "input": "text",
       "transport": "unix_socket",
       "delivery_mode": "event",
-      "data_type": "string@v0.1",
+      "data_type": "text_message@v0.1",
       "contract": {
         "owner": "shared",
-        "id": "string",
-        "version": "0.1"
+        "id": "speech-text",
+        "version": "1"
+      }
+    },
+    {
+      "source_type": "ei.cognition.model.llama@v0.2",
+      "output": "speech",
+      "target_type": "eos.hardware.speech.speak@v0.2",
+      "input": "text",
+      "transport": "unix_socket",
+      "delivery_mode": "event",
+      "data_type": "text_message@v0.1",
+      "contract": {
+        "owner": "shared",
+        "id": "speech-text",
+        "version": "1"
+      }
+    },
+    {
+      "source_type": "ei.cognition.model.openai@v0.2",
+      "output": "speech",
+      "target_type": "eos.hardware.speech.speak@v0.2",
+      "input": "text",
+      "transport": "unix_socket",
+      "delivery_mode": "event",
+      "data_type": "text_message@v0.1",
+      "contract": {
+        "owner": "shared",
+        "id": "speech-text",
+        "version": "1"
       }
     },
     {
@@ -4164,16 +4174,16 @@
     },
     {
       "source_type": "ei.mission.command.execute@v0.2",
-      "output": "command",
+      "output": "step",
       "target_type": "eos.dispatcher.parts.control_remote@v0.2",
-      "input": "request",
+      "input": "step",
       "transport": "unix_socket",
       "delivery_mode": "event",
-      "data_type": "robot_command@v0.2",
+      "data_type": "robot_step@v0.1",
       "contract": {
         "owner": "eos",
-        "id": "robot_command@v0.2",
-        "version": "0.2"
+        "id": "robot_step@v0.1",
+        "version": "0.1"
       }
     },
     {
@@ -4302,8 +4312,8 @@
     "prediction@v0.2": "1ec7102b97e90194828283eb245239b23aae2854f7ce56519302cfc6920c8655",
     "primitive_proposal@v0.2": "c9ce443ad3d445d73dabe6aeefab1c37214e76eee0db1717e63bea267dd57e26",
     "resource_bundle@v0.2": "70eb21445dc2c87d099c78ae1c3f67d35797b3296e350dd2881091c2a12a2296",
-    "robot_command@v0.2": "94169d03af3153cc41f18d1497961a084c1ef6af3d5eb53421b55c9f3ad332fe",
     "robot_snapshot@v0.1": "43f8b822f13a907b567c7f3c4561e0c1702d066ac58c92b978bb0537af697b2e",
+    "robot_step@v0.1": "6475008363b699c21813e639138168aac6bf1b76ead23d47b6da5b514ef3e8b8",
     "selected_mission@v0.2": "a94d697cd789e9d033d39b4d2cb66b463f06f71e10b89cab7b303b18e4aede97",
     "semantic_action@v0.1": "cb821996ce606adebf944b95c66af871c0e8ecf3792955be7bd91b3e53df2c26",
     "string@v0.1": "bf61eae46c707005b27ca30d5813ae54408f7314c9bbdc4c11f04499fa451050",

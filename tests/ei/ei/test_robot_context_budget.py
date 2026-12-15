@@ -97,17 +97,17 @@ def test_compact_records_preserve_types_strings_constraints_and_nested_proto_pay
     "untrusted": 'a=1\nkind="plan"\\"',
   }
   assert parse(render(value)) == value
-  reply = {**decision("r", "s"), "protocol": "robot_task/2"}
+  reply = {**decision("r", "s"), "protocol": "robot_task/3"}
   assert (
-    parse_decision(render(reply), "r", "s").actions[0].payload
-    == reply["actions"][0]["payload"]
+    parse_decision(render(reply), "r", "s").steps[0].actions[0].payload
+    == reply["steps"][0]["actions"][0]["payload"]
   )
 
 
 @pytest.mark.parametrize("change", ["duplicate", "nan", "extra", "stale", "injection"])
 def test_compact_output_rejects_ambiguous_or_unbound_decisions(change):
   value = copy.deepcopy(decision("r", "s"))
-  value["protocol"] = "robot_task/2"
+  value["protocol"] = "robot_task/3"
   text = render(value)
   if change == "duplicate":
     text += '\nkind="done"'

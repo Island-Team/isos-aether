@@ -16,7 +16,7 @@ pub fn declaration() -> Value {
 
 pub fn routes() -> Vec<Value> {
   vec![serde_json::json!({
-    "source_type":"ei.mission.command.execute@v0.2","output":"command",
-    "target_type":TYPE_ID,"input":"request"
+    "source_type":"ei.mission.command.execute@v0.2","output":"step",
+    "target_type":TYPE_ID,"input":"step"
   })]
 }

@@ -1,4 +1,4 @@
-"""Per-Environment Run state for the System 2 chain, scoped by authored inputs."""
+"""Run-local Mission context and request evidence scoped to an Environment."""
 
 import copy
 import json
@@ -21,8 +21,7 @@ class System2Store:
     self._closed = False
     self._busy: str | None = None
     self._pending: OrderedDict[str, tuple[Record, Record]] = OrderedDict()
-    self._user: OrderedDict[str, str] = OrderedDict()
-    self._history: Record | None = None
+    self._goals: OrderedDict[str, Record] = OrderedDict()
     self._execution: Record | None = None
 
   def remember(self, request_id: str, goal: Record, snapshot: Record) -> bool:
@@ -36,15 +35,19 @@ class System2Store:
     with self._lock:
       if self._closed or self._busy is not None:
         return False
-      if request_id in self._user:
+      if request_id in self._goals:
         raise Reject("duplicate System 2 request")
       self._busy = request_id
       self._pending[request_id] = copy.deepcopy((goal, snapshot))
-      self._user[request_id] = goal["text"][:512]
+      self._goals[request_id] = {
+        "goal_id": request_id,
+        "goal": goal["text"][:512],
+        "status": "submitted",
+      }
       if len(self._pending) > 2:
         self._pending.popitem(last=False)
-      if len(self._user) > 16:
-        self._user.popitem(last=False)
+      if len(self._goals) > 16:
+        self._goals.popitem(last=False)
 
       return True
 
@@ -53,12 +56,15 @@ class System2Store:
       if self._busy == request_id:
         self._busy = None
         self._pending.pop(request_id, None)
-        self._user.pop(request_id, None)
+        self._goals.pop(request_id, None)
 
   def release(self, request_id: str) -> None:
     with self._lock:
       if self._busy == request_id:
         self._busy = None
+        goal = self._goals.get(request_id)
+        if goal is not None and goal["status"] == "submitted":
+          goal["status"] = "model_settled"
 
   def take(self, request_id: str) -> tuple[Record, Record] | None:
     with self._lock:
@@ -68,30 +74,58 @@ class System2Store:
     with self._lock:
       if self._closed:
         return
-      # Match the model's history with the user's actual words for clarification.
-      state = json.loads(value["text"])
-      for item in state["history"]:
-        text = self._user.get(item["request_id"])
-        if text is not None:
-          item["user"] = text
-      self._history = {**value, "text": json.dumps(state, ensure_ascii=False)}
-
-  def history(self) -> Record | None:
-    with self._lock:
-      return copy.deepcopy(self._history)
+      for item in json.loads(value["text"])["history"]:
+        goal = self._goals.get(item["request_id"])
+        if goal is not None and isinstance(reply := item.get("message"), str):
+          goal["reply"] = reply[:512]
 
   def put_execution(self, event: Record) -> None:
     with self._lock:
-      if not self._closed:
-        self._execution = copy.deepcopy(event)
+      if self._closed:
+        return
+      goal = self._goals.get(event.get("request_id", ""))
+      if goal is not None and "state" in event:
+        goal["status"] = event["state"]
+      if (
+        event.get("state") == "rejected"
+        and self._execution is not None
+        and event.get("request_id") != self._execution.get("request_id")
+      ):
+        return
+      self._execution = copy.deepcopy(event)
+
+  def mission_context(self) -> Record:
+    """Read one coherent, bounded prompt projection without releasing evidence."""
+    with self._lock:
+      event = self._execution or {}
+      execution = {
+        key: event[key]
+        for key in (
+          "request_id",
+          "state",
+          "command_outcome",
+          "effect_verified",
+          "error",
+        )
+        if key in event
+      }
+      return copy.deepcopy(
+        {
+          "mission": {},
+          "current_plan": event.get("plan"),
+          "current_step": event.get("step"),
+          "execution": execution or None,
+          "goal_history": list(self._goals.values()),
+        }
+      )
 
   def close(self) -> None:
     with self._lock:
       self._closed = True
       self._busy = None
       self._pending.clear()
-      self._user.clear()
-      self._history = self._execution = None
+      self._goals.clear()
+      self._execution = None
 
   def execution(self) -> Record | None:
     with self._lock:

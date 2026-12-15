@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.robot_step_receipt.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "step_id", "dispatcher", "ok", "outcome", "error", "actions"],
+  "properties": {
+    "protocol": {"const": "robot_step_receipt/1"},
+    "step_id": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9._-]+$"},
+    "dispatcher": {"type": "string", "pattern": "^eos/dispatcher/parts/[A-Za-z0-9_-]+$", "maxLength": 256},
+    "ok": {"type": "boolean"},
+    "outcome": {"enum": ["completed", "rejected", "outcome_unknown"]},
+    "error": {"type": ["string", "null"], "maxLength": 4096},
+    "actions": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {"$ref": "command_receipt.v0.2.schema.json"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"outcome": {"const": "completed"}}},
+      "then": {"properties": {"ok": {"const": true}, "error": {"type": "null"}, "actions": {"minItems": 1}}},
+      "else": {"properties": {"ok": {"const": false}}}
+    }
+  ]
+}

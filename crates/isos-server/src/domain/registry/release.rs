@@ -887,18 +887,6 @@ impl Release {
           .into_iter()
           .flat_map(|key| node_type[key].as_array().into_iter().flatten())
         {
-          ensure!(
-            port.get("expected_rate_hz").is_none(),
-            "{id}: expected_rate_hz was replaced by frequency_hz; migrate the package declaration"
-          );
-          if let Some(rate) = port.get("frequency_hz") {
-            ensure!(
-              rate
-                .as_f64()
-                .is_some_and(|value| value.is_finite() && value > 0.0),
-              "{id}: frequency_hz must be positive"
-            );
-          }
           if let Some(transport) = port.get("transport").and_then(Value::as_str) {
             ensure!(
               matches!(transport, "none" | "in_process" | "unix_socket"),

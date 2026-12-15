@@ -88,7 +88,7 @@ fn dispatcher_workers_have_independent_journals_and_failure_fences() {
 }
 
 #[test]
-fn one_dispatcher_routes_mock_and_native_parts_through_one_journal() {
+fn one_step_releases_mock_and_native_parts_through_one_journal() {
   let dir = tempfile::tempdir().unwrap();
   let mock_socket = dir.path().join("mock.sock");
   let native_socket = dir.path().join("native.sock");
@@ -97,12 +97,15 @@ fn one_dispatcher_routes_mock_and_native_parts_through_one_journal() {
   let native = "eos/hardware/base/drive";
   let mock_listener = UnixListener::bind(&mock_socket).unwrap();
   let native_listener = UnixListener::bind(&native_socket).unwrap();
+  let arrivals = std::sync::Arc::new(std::sync::Barrier::new(2));
   let serve_once = |listener: UnixListener| {
+    let arrivals = arrivals.clone();
     std::thread::spawn(move || {
       let (mut stream, _) = listener.accept().unwrap();
       let mut bytes = Vec::new();
       stream.read_to_end(&mut bytes).unwrap();
       let body: Value = serde_json::from_slice(&bytes).unwrap();
+      arrivals.wait();
       let reply = json!({"ok":true,"outputs":[{"node":body["node"],
         "output":{"port":"command_result","payload":{"accepted":true}}}]});
       stream.write_all(reply.to_string().as_bytes()).unwrap();
@@ -125,19 +128,17 @@ fn one_dispatcher_routes_mock_and_native_parts_through_one_journal() {
       {"node":mock,"port":"command","part_port":"arm"},
       {"node":native,"port":"command","part_port":"base"}]});
   assert_eq!(exchange(&mut child, &mut output, init)["ok"], true);
-  for (node, port, part, id) in [
-    (mock, "command", "arm", "mock_1"),
-    (native, "command", "base", "native_1"),
-  ] {
-    let result = exchange(
-      &mut child,
-      &mut output,
-      json!({"op":"submit",
-      "command_id":id,"node":node,"port":port,"part_port":part,
-      "raw_payload":{"value":1},"body":{"op":"command","node":node,"port":port}}),
-    );
-    assert_eq!(result["outcome"], "completed", "{result}");
-  }
+  let actions = [(mock, "arm", "mock_1"), (native, "base", "native_1")].map(|(node, part, id)| {
+    json!({"command_id":id,"node":node,"port":"command","part_port":part,
+      "raw_payload":{"value":1},"body":{"op":"command","node":node,"port":"command"}})
+  });
+  let result = exchange(
+    &mut child,
+    &mut output,
+    json!({"op":"submit_step","step_id":"first","actions":actions}),
+  );
+  assert_eq!(result["outcome"], "completed", "{result}");
+  assert_eq!(result["actions"].as_array().unwrap().len(), 2);
   assert_eq!(mock_request.join().unwrap(), mock);
   assert_eq!(native_request.join().unwrap(), native);
   let records = std::fs::read_to_string(&journal).unwrap();

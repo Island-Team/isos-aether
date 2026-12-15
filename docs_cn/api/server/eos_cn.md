@@ -561,6 +561,10 @@ EOS 所有者只对活动运行、修订和准确的直连生产者路线准入 
 
 EOS 使用共享归属方调试契约，`core` 为 `eos`。IsOS 将 EOS 五段节点路径转换为四段归属方本地路径。
 
+## 对话监控
+
+`POST /v1/text-monitor` 接受当前 `run_id`、`revision` 和 [EOS Speak][doc:node.ei-bridge.output] 的所有者本地 `node` 路径，同时须提供 `schema_version:1`、`core:"eos"` 和 `op:"text-monitor"`。响应包含运行、修订、本地节点路径和有序 `messages`。运行过期或节点不可用时，所有者不返回回复记录。可用但尚未发布回复的节点返回 `messages:[]`。
+
 <!-- doc-links:start -->
 [doc:design.eos]: <../../specs/core/eos_cn.md>
 [doc:design.eos.pools]: <../../specs/core/eos/pools_cn.md>
@@ -573,6 +577,7 @@ EOS 使用共享归属方调试契约，`core` 为 `eos`。IsOS 将 EOS 五段�
 [doc:interfaces.server.isos.bound-package-process-handoff:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <isos_cn.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
+[doc:node.ei-bridge.output]: <../../specs/node/eos/hardware/speech_cn.md>
 [doc:nodes.eos]: <../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware]: <../../specs/node/eos/hardware_cn.md>

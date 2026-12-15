@@ -20,7 +20,7 @@ The built-in catalog retains exact demo `port_routes` for legacy and cross-core 
 
 EOS executable software endpoints may advertise `eos_sdk_sync_v1`. The EOS catalog generates exact compatible local event routes between supported internal software implementations using native v1 or a compiled SDK factory. Payload identity, protocol contract, carrier and data class must all match. This capability does not grant hardware/Dispatcher command delivery or cross-owner bridging, and does not claim a FIFO graph host. Other EOS carriers retain their current route and resource requirements. See [EOS node authoring][doc:sdk.eos].
 
-An input binding accepts a source object, a source array, or either form under `sources`. Ports use measured runtime rates. For source scheduling, configure the node’s declared settings, such as `settings.capture_frequency_hz` for a native Vision source. A node type without that setting uses `node.adapter.settings.frequency_hz` within `(0, 1000]` Hz.
+An input binding accepts a source object, a source array, or either form under `sources`. Port rates are observations of the active run. Workbench can show the publication and delivery rates separately on the output and input ends of an edge when it has measurements. Rate declarations are unnecessary for graph admission and startup. For source scheduling, configure the node’s declared settings, such as `settings.capture_frequency_hz` for a native Vision source. A node type without that setting uses `node.adapter.settings.frequency_hz` within `(0, 1000]` Hz.
 
 <a id="doc-sdk-node-publication-multiplicity"></a>
 

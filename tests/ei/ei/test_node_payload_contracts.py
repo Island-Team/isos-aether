@@ -111,7 +111,7 @@ def test_ei_consumers_use_exact_canonical_payload_descriptors() -> None:
     descriptor("arm_monitor_state@v0.2"),
     descriptor("image_frame@v0.2"),
     descriptor("robot_snapshot@v0.1"),
-    descriptor("robot_command@v0.2"),
+    descriptor("robot_step@v0.1"),
   ]
   # Generated node declarations can discover shared types in a different order.
   # Their identities and complete canonical descriptors must remain exact.

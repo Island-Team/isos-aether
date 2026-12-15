@@ -1197,9 +1197,9 @@ zh = "docs_cn/specs/node/ei/cognition/monitor_cn.md"
 parent = "nodes.ei.bridge"
 
 [pages."node.ei-bridge.output"]
-en = "docs/specs/node/ei/cognition/output.md"
-zh = "docs_cn/specs/node/ei/cognition/output_cn.md"
-parent = "nodes.ei.bridge"
+en = "docs/specs/node/eos/hardware/speech.md"
+zh = "docs_cn/specs/node/eos/hardware/speech_cn.md"
+parent = "nodes.eos.hardware"
 
 [pages."node.ei-mission.queue"]
 en = "docs/specs/node/ei/mission/queue.md"
@@ -1450,3 +1450,33 @@ anchor = "doc-node-eos-pool-point-cloud"
 [topics."node.eos-inference.language"]
 page = "nodes.eos.inference"
 anchor = "doc-node-eos-inference-language"
+
+[pages."node.eos-pool.vision-group"]
+en = "docs/specs/node/eos/pool/vision.md"
+zh = "docs_cn/specs/node/eos/pool/vision_cn.md"
+parent = "nodes.eos.pool"
+
+[pages."node.eos-pool.status-group"]
+en = "docs/specs/node/eos/pool/status.md"
+zh = "docs_cn/specs/node/eos/pool/status_cn.md"
+parent = "nodes.eos.pool"
+
+[pages."node.eos-pool.point-cloud-group"]
+en = "docs/specs/node/eos/pool/point_cloud.md"
+zh = "docs_cn/specs/node/eos/pool/point_cloud_cn.md"
+parent = "nodes.eos.pool"
+
+[pages."node.isos-system.transfer"]
+en = "docs/specs/node/isos/system/transfer.md"
+zh = "docs_cn/specs/node/isos/system/transfer_cn.md"
+parent = "design.isos.ui.webui"
+
+[pages."node.ei-cognition.input"]
+en = "docs/specs/node/ei/cognition/input.md"
+zh = "docs_cn/specs/node/ei/cognition/input_cn.md"
+parent = "node.ei-cognition"
+
+[pages."node.ei-system.transfer"]
+en = "docs/specs/node/ei/system/transfer.md"
+zh = "docs_cn/specs/node/ei/system/transfer_cn.md"
+parent = "nodes.ei.bridge"

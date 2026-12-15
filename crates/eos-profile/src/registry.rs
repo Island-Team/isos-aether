@@ -156,10 +156,10 @@ pub struct Port {
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub description: Option<String>,
   // Accepted when reading previously verified package declarations.
-  #[serde(default, skip_serializing)]
-  pub frequency_hz: Option<f64>,
-  #[serde(default, skip_serializing)]
-  pub max_rate_hz: Option<f64>,
+  #[serde(default, rename = "frequency_hz", skip_serializing)]
+  _legacy_frequency: serde::de::IgnoredAny,
+  #[serde(default, rename = "max_rate_hz", skip_serializing)]
+  _legacy_max_rate: serde::de::IgnoredAny,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub transport: Option<PortTransport>,
   #[serde(default)]
@@ -1492,8 +1492,6 @@ impl NodeTypeRegistry {
         .any(|p| {
           !valid_segment(&p.name)
             || p.description.as_ref().is_some_and(|d| d.trim().is_empty())
-            || p.frequency_hz.is_some_and(|r| !r.is_finite() || r <= 0.0)
-            || p.max_rate_hz.is_some_and(|r| !r.is_finite() || r <= 0.0)
             || !self.data_types.get(p.data_type.id()).is_some()
             || p.description.is_none()
             || p.transport.is_none()
@@ -2128,13 +2126,16 @@ mod positive_number_tests {
       "core":"eos","layer":"hardware","group":"camera","kind":"camera","lifecycle":"adapter",
       "capabilities":["jpeg","rgb8"],"inputs":[],"outputs":[{
         "name":"frame","data_type":"image_frame@v0.2","required":false,
-        "description":"MuJoCo frame image","frequency_hz":30.0,"transport":"in_process",
+        "description":"MuJoCo frame image","frequency_hz":0.0,"max_rate_hz":-1.0,"transport":"in_process",
         "delivery_mode":"event","data_class":"image",
         "contract":{"owner":"eos","id":"image_frame@v0.2","version":"0.2"}}],
       "settings":[setting],"implementation":{"kind":"native_plugin","abi":"isos_node_v2","library":"lib/libmujoco-eos-node.so"}
     })).unwrap();
     let mut registry = NodeTypeRegistry::builtin();
     registry.register(definition.clone()).unwrap();
+    let port = serde_json::to_value(&definition.outputs[0]).unwrap();
+    assert!(port.get("frequency_hz").is_none());
+    assert!(port.get("max_rate_hz").is_none());
     let encoded = serde_json::to_value(&definition.settings[0]).unwrap();
     assert!(encoded["min"].is_f64());
     assert!(encoded["max"].is_f64());

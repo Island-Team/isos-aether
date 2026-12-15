@@ -194,4 +194,6 @@ def completed_reply(
     decision = parse_decision(text, value["request_id"], parsed["snapshot_id"])
   except (ValueError, KeyError, TypeError):
     return None
-  return decision.message, [a.model_dump() for a in decision.actions]
+  return decision.message, [
+    a.model_dump() for step in decision.steps for a in step.actions
+  ]

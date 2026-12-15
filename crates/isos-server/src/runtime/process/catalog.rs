@@ -821,6 +821,7 @@ mod ei_stage_catalog_tests {
       "eos.skill.demo.joint_position@v0.2",
       "eos.hardware.mock.arm@v0.2",
       "eos.hardware.mock.arm_observer@v0.2",
+      "eos.hardware.speech.speak@v0.2",
       "eos.hardware.status.pool@v0.2",
       "eos.pool.vision.export@v0.2",
       "eos.pool.status.export@v0.2",

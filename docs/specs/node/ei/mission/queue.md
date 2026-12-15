@@ -1,31 +1,74 @@
-# Mission queue nodes
+# Queue
 
-[中文][doc:node.ei-mission.queue:zh] | [Select pending missions by priority][doc:nodes.ei.mission] > Mission queue nodes
+[中文][doc:node.ei-mission.queue:zh] | [EI Mission][doc:nodes.ei.mission] | [`priority`](../../../../../ei/node/mission/queue/priority.py)
 
-**Node declarations** [`priority`](../../../../../ei/node/mission/queue/priority.py)
-
-EI uses the Mission queue to select pending work. The priority node implements that selection for a local graph.
+The built-in `ei.mission.queue.priority@v0.2` selects pending missions by priority, using insertion order to break ties. The demo leaves its optional connections unwired at `ei/mission/queue/pending`.
 
 <a id="mission_queue"></a><a id="mission_queue--cognition--missions"></a><a id="mission--queue"></a><a id="mission_queue--queue"></a><a id="queue"></a><a id="mission_queue--eimissionqueuepriorityv02"></a><a id="eimissionqueuepriorityv02"></a>
 
-## ei.mission.queue.priority@v0.2
+## Ports
 
-The queue selects explicit pending work by priority, preserving insertion order for equal priorities. The demo includes this implemented queue at `ei/mission/queue/pending`, with optional ports unconnected. It remains idle until explicit input; it does not orchestrate the context/inference branch.
+The queue stays idle until it accepts an intent. Its ports use in-process events. The planner route remains subject to planner availability.
 
-**Ports:**
+**`intent`**, input, owner-injected, `mission_intent@v0.2`\
+Adds a pending mission to the local queue.
 
-| Direction | Port | Data type | Carrier / delivery | Connection constraint |
-| --- | --- | --- | --- | --- |
-| Input | `intent` | `mission_intent@v0.2` | `in_process` / `event` | optional; `one` |
-| Input | `result` | `operation_result@v0.2` | `in_process` / `event` | optional; `one` |
-| Output | `selected` | `selected_mission@v0.2` | `in_process` / `event` | optional; `one` |
-| Output | `lifecycle` | `mission_lifecycle@v0.2` | `in_process` / `event` | optional; `one` |
+**`result`**, input, optional connection, `operation_result@v0.2`\
+Reports a terminal result for a pending mission.
 
-Brief schema: `selected_mission@v0.2` currently requires only a JSON object, `json_v1` / `application/json`, at most 65,536 bytes.
+**`selected`**, output, optional connection, `selected_mission@v0.2`\
+Publishes the selected mission after admission or reselection.
 
-Stop clears its local queue and closes input. Direct-call inputs and validation belong to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
+**`lifecycle`**, output, optional connection, `mission_lifecycle@v0.2`\
+Publishes the accepted terminal operation result.
 
-## Configuration reference
+## Types
+
+The linked contracts own JSON serialization. The examples use protobuf text notation for the corresponding fields.
+
+**`intent`**, `mission_intent@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+mission_id: "mission-1"
+text: "Observe the workspace."
+priority: 0
+```
+
+**`result`**, `operation_result@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+mission_id: "mission-1"
+state: "completed"
+```
+
+**`selected`**, `selected_mission@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+mission_id: "mission-1"
+text: "Observe the workspace."
+priority: 0
+```
+
+**`lifecycle`**, `mission_lifecycle@v0.2`. [payload catalog](../../../../../contract/foundation/schemas/node/payloads.json)
+
+```textproto
+mission_id: "mission-1"
+state: "completed"
+```
+
+## Limits and safety
+
+Stop clears pending missions and the current selection, and closes input.
+
+**`intent`**. The queue holds up to eight missions. It rejects duplicate IDs, IDs outside 1–128 characters, text outside 1–4,096 characters, and non-integer priorities or priorities outside −100 to 100. Priority defaults to 0.
+
+**`result`**. The mission must be pending. Accepted terminal states are `completed`, `failed`, and `cancelled`.
+
+**`selected`**. An empty queue produces no selection.
+
+**`lifecycle`**. A rejected result produces no lifecycle event.
+
+### Settings
 
 **`ei.mission.queue.priority@v0.2`**
 
@@ -36,6 +79,10 @@ Stop clears its local queue and closes input. Direct-call inputs and validation 
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.mission.queue.priority@v0.2:settings:end -->
+
+## Links and verification
+
+Check owner call admission and validation against the [EI direct-call SDK][doc:sdk.ei.worker.direct-stage-calls].
 
 <!-- doc-links:start -->
 [doc:node.ei-mission.queue:zh]: <../../../../../docs_cn/specs/node/ei/mission/queue_cn.md>

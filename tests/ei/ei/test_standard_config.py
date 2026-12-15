@@ -29,7 +29,7 @@ def test_clean_configuration_root_uses_self_contained_factory_defaults(tmp_path)
   assert config.mode == "live"
   assert config.gateway.host == "127.0.0.1"
   assert config.gateway.grpc_port == 17002
-  assert config.prompts.version == "4"
+  assert config.prompts.version == "5"
   assert config.logging.level == "INFO"
   assert config.logging.detail == "standard"
   assert config.decision.controller.model == "gemma4-fast"
