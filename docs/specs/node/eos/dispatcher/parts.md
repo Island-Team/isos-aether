@@ -153,7 +153,7 @@ A Dispatcher owns its admission child and durable journal. Hardware workers can 
 
 **`step_receipt`**. Read the latest step outcome for the current run using `port: "step_receipt"`. Partial or uncertain release inhibits further motion until Stop recovery.
 
-**Multi-part settings.** Required `parts` contains 1–256 bindings, each with only the required strings `port`, `hardware_node` and `hardware_input`. Part names `request`, `receipt`, `step` and `step_receipt` are reserved and duplicate names are rejected. There is no default part list. Only the remote variant uses `max_command_bytes`, from 256 to 32,768 bytes with a default of 32,768 bytes. A single-part mode change alters the input contract, so update incompatible edges before Apply.
+**Multi-part settings.** Required `parts` contains 1–256 bindings, each with only the required strings `port`, `hardware_node` and `hardware_input`. Part names `request`, `receipt`, `step` and `step_receipt` are reserved and duplicate names are rejected. There is no default part list. Only the remote variant uses `max_command_bytes`, from 256 to 32,768 bytes with a default of 32,768 bytes. Use a lower value to impose a tighter limit than the registered command and step datatypes. A single-part mode change alters the input contract, so update incompatible edges before Apply.
 
 ## Links and verification
 

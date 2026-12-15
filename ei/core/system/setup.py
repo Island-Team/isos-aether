@@ -677,29 +677,24 @@ def _toml_string(value: str) -> str:
 def _render(values: ManagedValues) -> dict[str, Any]:
   gateway = values.gateway
   server = values.server
-  server_content = (
+  content = (
     "# Managed by IsOS; other EI settings layer from factory configuration.\n"
+    'default = "isos"\n\n'
     "[server]\n"
     f"host = {_toml_string(server.host)}\n"
     f"port = {server.port}\n"
     f"status_frequency_hz = {server.status_frequency_hz}\n"
   )
-  gateway_content = "[modes.isos.gateway]\n"
+  content += "\n[modes.isos.gateway]\n"
   if gateway.transport == "uds":
-    gateway_content += f'transport = "uds"\npath = {_toml_string(gateway.path or "")}\n'
+    content += f'transport = "uds"\npath = {_toml_string(gateway.path or "")}\n'
   else:
-    gateway_content += (
+    content += (
       'transport = "tcp"\n'
       f"host = {_toml_string(gateway.host or '')}\n"
       f"grpc_port = {gateway.grpc_port}\n"
     )
-  return {
-    "files": [
-      {"path": "ei/ei.toml", "content": server_content},
-      {"path": "ei/modes.toml", "content": 'default = "isos"\n'},
-      {"path": "ei/profiles/isos.toml", "content": gateway_content},
-    ]
-  }
+  return {"files": [{"path": "ei/ei.toml", "content": content}]}
 
 
 def _profile() -> dict[str, Any]:

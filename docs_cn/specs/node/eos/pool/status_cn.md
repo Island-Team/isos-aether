@@ -77,7 +77,7 @@ capabilities {}
 
 `settings.capabilities` 是有界对象，描述已准入机器人控制、物理单位、坐标系、正方向及 Dispatcher 绑定。它只提供上下文，命令仍由 EOS Dispatcher 准入。应从所选已验证硬件/控制器契约填充，不能根据字段名猜测方向。`settings.min_members` 为非负整数，默认 1，不得超过资源数。缺失、不可用或过期成员被省略，并附逐成员诊断；其余成员仍可使用。零允许仅诊断快照。成员保留完整类型化源载荷与源时钟、游标、来源标识和接收年龄；接收年龄不能证明测量年龄。
 
-**生成能力绑定：** 可以设置 `settings.capability_bindings`，替代手写 `settings.capabilities`。它是逻辑控制 ID（1–128 个 UTF-8 字节，最多 32 项）到绑定的映射；省略时保留既有能力对象。每项必须提供选择同一 owner 现有 Dispatcher part 的 `dispatcher`、`part_port` 字符串，可选 `prerequisites`（默认空，最多 16 个不同资源名）；未知键拒绝。不要填写 `node`、`schema`、端点或权限，由 EOS 解析准确目标及注册的 [Proto 命令描述符][doc:sdk.eos.hardware.protobuf-commands]。不能与非空手写 `capabilities` 对象同时使用。解析后的能力描述上限为 16384 字节，同时受完整快照上限约束。
+**生成能力绑定：** 可以设置 `settings.capability_bindings`，替代手写 `settings.capabilities`。它是逻辑控制 ID（1–128 个 UTF-8 字节，最多 32 项）到绑定的映射；省略时保留既有能力对象。每项必须提供选择同一 owner 现有 Dispatcher part 的 `dispatcher`、`part_port` 字符串，可选 `prerequisites`（默认空，填写不同的已准入资源名）；未知键拒绝。不要填写 `node`、`schema`、端点或权限，由 EOS 解析准确目标及注册的 [Proto 命令描述符][doc:sdk.eos.hardware.protobuf-commands]。不能与非空手写 `capabilities` 对象同时使用。解析后的能力描述上限为 16384 字节，同时受完整快照上限约束。
 
 ```json
 {
@@ -93,7 +93,7 @@ capabilities {}
 
 生成视图包含 `format:"protobuf_capabilities/1"`、固定的 `controls` 和实时 `availability`。每个可用性条目包含 `control_id`、`state`（`eligible` 或 `unavailable`）、`reason_code`（null 或 `observation_unavailable`）和 `missing_members`。eligible 只表示所选前置观测已由池准入，不授予 Dispatcher 准入，也不表示 Stop 已确认。前置观测缺失或过期时，保留能力说明并给出不可用原因。可用性参与快照身份，描述符和绑定身份则保持到重新 Apply 为止。
 
-`settings.warmup` 可设置 `required_members`（已准入资源 ID 数组）与 `timeout_ms`（0–60000，默认 0）。截止前所需成员未齐时，以 `pool_snapshot_warming_up` 抑制局部快照；所有者不会阻塞控制通道等待传感器。截止后按 `min_members` 导出可用成员。资源 `max_age_ms` 独立设置新鲜度。快速配置使用零预热、直接读取最新缓存；需要同步的应用应在预热时要求相关成员，并检查源时钟和仿真步标识。快照是有界最新值向量，不能证明来自同一个原子仿真步。
+`settings.warmup` 可设置 `required_members`（已准入资源 ID 数组，重复 ID 视为同一成员）与 `timeout_ms`（非负整数，默认 0）。截止前所需成员未齐时，以 `pool_snapshot_warming_up` 抑制局部快照；所有者不会阻塞控制通道等待传感器。截止后按 `min_members` 导出可用成员。资源 `max_age_ms` 独立设置新鲜度。快速配置使用零预热、直接读取最新缓存；需要同步的应用应在预热时要求相关成员，并检查源时钟和仿真步标识。快照是有界最新值向量，不能证明来自同一个原子仿真步。
 
 ## 机器人配置档
 

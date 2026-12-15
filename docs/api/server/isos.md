@@ -1065,7 +1065,7 @@ A service definition does not provide a package-specific parser or bypass the ge
 
 ## POST /api/isos/v1/nodes/text
 
-Send operator text through the [UI publisher][doc:node.isos-ui.text]. The [client type](../../../contract/isos/client/text-input.v0.1.ts) identifies the active Run, applied revision and sender. IsOS requires exactly one authored connection from the sender’s `text` output to [Environment][doc:nodes.ei.cognition.context] on `hear_text`. EI receives the original string with source and event IDs in the delivery envelope. Reuse the same event ID and identical text for retries.
+Send operator text through the [UI publisher][doc:node.isos-ui.text]. The [client type](../../../contract/isos/client/text-input.v0.1.ts) identifies the active Run, applied revision and sender. IsOS requires exactly one authored connection from the sender’s `text` output to [Environment][doc:nodes.ei.cognition.context] on `hear_text`. EI receives the original string with source and event IDs in the delivery envelope. Reuse the same event ID and identical text for retries. EI Environment recognizes retries by that ID and rejects reuse with changed text.
 
 Acceptance confirms delivery to EI. Model completion, speech and execution are separate events. A stale Run or revision returns 409. EI rejection returns 422 with `text_input_rejected`.
 

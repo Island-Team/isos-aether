@@ -137,6 +137,7 @@ fn stale_types_and_wrong_placement_are_rejected() {
       "eos.hardware.mock.arm@v0.2",
       "eos.hardware.mock.arm_observer@v0.2",
       "eos.hardware.mock.camera@v0.2",
+      "eos.hardware.speech.speak@v0.2",
       "eos.hardware.status.pool@v0.2",
       "eos.inference.audio.asr@v0.2",
       "eos.inference.audio.tts@v0.2",
@@ -150,6 +151,7 @@ fn stale_types_and_wrong_placement_are_rejected() {
       "eos.pool.point_cloud.export@v0.2",
       "eos.pool.status.export@v0.2",
       "eos.pool.status.joint_export@v0.2",
+      "eos.pool.status.robot_profile@v0.2",
       "eos.pool.status.status_snapshot@v0.2",
       "eos.pool.vision.export@v0.2",
       "eos.pool.vision.image_snapshot@v0.2",
@@ -288,14 +290,11 @@ fn package_adapter_family_requires_its_exact_pin() {
   }))
   .unwrap();
   registry.register_contribution(contribution).unwrap();
-  assert_eq!(
-    registry
-      .get("eos.hardware.camera.device@v0.2")
-      .unwrap()
-      .outputs[0]
-      .frequency_hz,
-    Some(30.0)
-  );
+  let camera = registry.get("eos.hardware.camera.device@v0.2").unwrap();
+  assert!(serde_json::to_value(&camera.outputs[0])
+    .unwrap()
+    .get("frequency_hz")
+    .is_none());
   let graph = json!({
     "version":"0.2.1","robot":{"id":"robot","name":"Robot"},
     "cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{

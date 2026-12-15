@@ -146,7 +146,7 @@ describe('robot-bound dispatcher editing', () => {
     ]);
   });
 
-  it('retains static request and receipt ports and the carrier edge when editing hardware bindings', () => {
+  it('retains static remote ports and the Mission step edge when editing hardware bindings', () => {
     const request = {
       name: 'request',
       data_type: 'robot_command@v0.2',
@@ -163,10 +163,23 @@ describe('robot-bound dispatcher editing', () => {
       contract: { owner: 'eos', id: 'command_receipt@v0.2', version: '0.2' },
       required: false,
     };
+    const step = {
+      ...request,
+      name: 'step',
+      data_type: 'robot_step@v0.1',
+      contract: { owner: 'eos', id: 'robot_step@v0.1', version: '0.1' },
+    };
+    const stepReceipt = {
+      ...receipt,
+      name: 'step_receipt',
+      data_type: 'robot_step_receipt@v0.1',
+      contract: { owner: 'eos', id: 'robot_step_receipt@v0.1', version: '0.1' },
+    };
     const control = {
       ...partDispatcher,
-      inputs: [request],
-      outputs: [receipt],
+      id: 'eos.dispatcher.parts.control_remote@v0.2',
+      inputs: [request, step],
+      outputs: [receipt, stepReceipt],
     };
     const execute = {
       ...producer,
@@ -174,7 +187,7 @@ describe('robot-bound dispatcher editing', () => {
       core: 'ei',
       layer: 'mission',
       group: 'command',
-      outputs: [{ ...request, name: 'command' }],
+      outputs: [step],
     };
     const types = [control, execute, hardware];
     const dispatcherPath = nodePath(control, 'control', 'a');
@@ -201,9 +214,13 @@ describe('robot-bound dispatcher editing', () => {
     const definition = graphNodes(draft, types).find(
       (entry) => entry.path === dispatcherPath,
     )!.definition!;
-    expect(definition.inputs.map((port) => port.name)).toEqual(['request', 'left_arm']);
-    expect(definition.outputs.map((port) => port.name)).toEqual(['receipt', 'left_arm']);
-    draft = connectNodes(draft, types, executePath, 'command', dispatcherPath, 'request');
+    expect(definition.inputs.map((port) => port.name)).toEqual(['request', 'step', 'left_arm']);
+    expect(definition.outputs.map((port) => port.name)).toEqual([
+      'receipt',
+      'step_receipt',
+      'left_arm',
+    ]);
+    draft = connectNodes(draft, types, executePath, 'step', dispatcherPath, 'step');
     const renamed = setDispatcherParts(
       draft,
       dispatcherPath,
@@ -211,10 +228,9 @@ describe('robot-bound dispatcher editing', () => {
       types,
     );
     expect(
-      graphNodes(renamed, types).find((entry) => entry.path === dispatcherPath)?.node.inputs
-        ?.request,
-    ).toEqual({ node: executePath, output: 'command' });
-    for (const port of ['request', 'receipt'])
+      graphNodes(renamed, types).find((entry) => entry.path === dispatcherPath)?.node.inputs?.step,
+    ).toEqual({ node: executePath, output: 'step' });
+    for (const port of ['request', 'receipt', 'step', 'step_receipt'])
       expect(() =>
         setDispatcherParts(
           draft,
@@ -225,16 +241,16 @@ describe('robot-bound dispatcher editing', () => {
       ).toThrow('reserved');
     const wrong = {
       ...execute,
-      outputs: [{ ...request, name: 'command', data_type: 'text_message@v0.1' }],
+      outputs: [{ ...step, data_type: 'text_message@v0.1' }],
     };
     expect(() =>
       connectNodes(
-        disconnectInput(draft, dispatcherPath, 'request'),
+        disconnectInput(draft, dispatcherPath, 'step'),
         [control, wrong, hardware],
         executePath,
-        'command',
+        'step',
         dispatcherPath,
-        'request',
+        'step',
       ),
     ).toThrow('same data type');
   });

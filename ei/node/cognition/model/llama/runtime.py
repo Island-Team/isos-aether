@@ -13,6 +13,7 @@ from ei.lib.node import (
   Reject,
   compile_node,
   input_sources,
+  shared_payload,
 )
 from ei.node.cognition.model.infer.client import OpenAIClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
@@ -101,26 +102,41 @@ class GraphRuntime(Node[GraphSettings]):
         return
       if self._closed and payload["status"] != "cancelled":
         return
+      speech = None
+      if payload["status"] == "completed" and payload.get("finish_reason") == "stop":
+        answer = {
+          **self._pending,
+          "source_id": self._node_path(),
+          "text": payload["text"],
+        }
+        if payload["text"] and not self._observing:
+          speech = {
+            "message_id": payload["request_id"],
+            "source_id": answer["source_id"],
+            "source_time": utc_timestamp(),
+            "sequence": 0,
+            "text": payload["text"],
+          }
+        codec = shared_payload("text_message@v0.1")
+        try:
+          codec.validate(answer)
+          if speech is not None:
+            codec.validate(speech)
+        except (TypeError, ValueError):
+          payload = {
+            key: value
+            for key, value in payload.items()
+            if key in {"request_id", "run_id", "revision", "model", "elapsed_ms"}
+          }
+          payload.update(status="failed", error_code="response_too_large")
+          speech = None
       changed = self._last != payload
       self._last = payload
     if changed:
       self.result.publish(payload)
       self.info.publish({key: item for key, item in payload.items() if key != "text"})
-      if (
-        payload["status"] == "completed"
-        and payload.get("finish_reason") == "stop"
-        and payload.get("text")
-        and not self._observing
-      ):
-        self.speech.publish(
-          {
-            "message_id": payload["request_id"],
-            "source_id": self._node_path(),
-            "source_time": utc_timestamp(),
-            "sequence": 0,
-            "text": payload["text"],
-          }
-        )
+      if speech is not None:
+        self.speech.publish(speech)
 
   def on_image(self, value: dict[str, Any]) -> None:
     with self._lock:

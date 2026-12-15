@@ -4,7 +4,6 @@
 # selected program and node settings through the saved graph and manager.
 # The settings below are retained for configuration readers and explicit
 # library use. They do not start an Agent, WebSocket listener or backend.
-# Separate legacy module/profile files take precedence over matching keys.
 # Model credential references use api_key_env. Supply the named variable
 # through the process environment or optional source .env.
 #

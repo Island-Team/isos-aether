@@ -38,13 +38,15 @@ Confirmed deployment Stop fences delivery for the run.
 
 **`text`** on `hear_text`. The input requires a string. Speech becomes available in Monitor after delivery.
 
-**`text`** on `speak_text`. Submissions must contain 1–16,384 characters, including at least one non-whitespace character. IsOS checks the active run and authored binding and retains up to 256 distinct messages per sender per run. Retry with the same event ID and exact text. Draft edits emit nothing.
+**`text`** on `speak_text`. Submissions must contain 1–16,384 characters, including at least one non-whitespace character. IsOS checks the active run and authored binding. EI Environment retains admitted event identities within its configured capacity. Retry with the same event ID and exact text. Draft edits emit nothing.
 
 Both nodes have empty settings and event-driven ports.
 
 ## Links and verification
 
 Check the declarations and shared implementation for direction, required connections and text validation. Check the server contract for submission and retry behavior. [Text submission endpoint][doc:interfaces.server.isos.text-input]
+
+With the source binaries and EI environment prepared, run `ei/.venv/bin/python tests/rust/isos/mock_product_lifecycle.py --ui-events --evidence data/test/text-input` from the repository root. The fixture checks message 257, identical retries, conflicting text under a reused event ID, and confirmed Stop.
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.text-input]: <../../../../api/server/isos.md#doc-interfaces-server-isos-text-input>

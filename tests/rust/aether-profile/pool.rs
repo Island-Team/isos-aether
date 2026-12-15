@@ -498,8 +498,15 @@ fn combined_status_reader_admits_heterogeneous_latest_resources_and_warmup() {
     ["node_type"] = json!("eos.hardware.fixture.joints@v0.2");
   graph["cores"]["eos"]["pools"]["camera"]["kind"] = json!("status");
   graph["cores"]["eos"]["pools"]["camera"]["type_id"] = json!("joint_channels@v0.1");
-  graph["cores"]["eos"]["layers"]["pool"] = json!({"groups":{"status":{"nodes":{"body":{"id":"body","label":"Body","node_type":"eos.pool.status.status_snapshot@v0.2","settings":{"warmup":{"required_members":["torso"],"timeout_ms":1000}},"resources":{"torso":{"pool":"camera","access":"copy","max_borrowed_bytes":4096,"max_copy_bytes":262144}}}}}}});
-  assert!(parse(&graph, &registry).is_ok());
+  graph["cores"]["eos"]["layers"]["pool"] = json!({"groups":{"status":{"nodes":{"body":{"id":"body","label":"Body","node_type":"eos.pool.status.status_snapshot@v0.2","settings":{"warmup":{"required_members":["torso"],"timeout_ms":120000}},"resources":{"torso":{"pool":"camera","access":"copy","max_borrowed_bytes":4096,"max_copy_bytes":262144}}}}}}});
+  let warmup = "/cores/eos/layers/pool/groups/status/nodes/body/settings/warmup";
+  graph.pointer_mut(warmup).unwrap()["required_members"] = json!(vec!["torso"; 17]);
+  let profile = parse(&graph, &registry).unwrap();
+  let snapshot = profile.node("eos/pool/status/body").unwrap();
+  assert_eq!(
+    snapshot.settings["warmup"]["required_members"],
+    toml::Value::Array(vec!["torso".into()])
+  );
   graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["body"]["settings"]
     ["warmup"]["timeout_ms"] = json!("invalid");
   assert!(parse(&graph, &registry).is_err());
@@ -578,16 +585,15 @@ fn robot_snapshot_bridges_advertise_real_cross_owner_carriers() {
     .filter(|route| route["source_type"] == "ei.mission.command.execute@v0.2")
     .collect();
   assert_eq!(execute.len(), 1);
-  for (target, input) in [("eos.dispatcher.parts.control_remote@v0.2", "request")] {
-    let route = execute
-      .iter()
-      .find(|route| route["target_type"] == target)
-      .unwrap();
-    assert_eq!(route["output"], "command");
-    assert_eq!(route["input"], input);
-    assert_eq!(route["data_type"], "robot_command@v0.2");
-    assert_eq!(route["transport"], "unix_socket");
-  }
+  let route = execute[0];
+  assert_eq!(
+    route["target_type"],
+    "eos.dispatcher.parts.control_remote@v0.2"
+  );
+  assert_eq!(route["output"], "step");
+  assert_eq!(route["input"], "step");
+  assert_eq!(route["data_type"], "robot_step@v0.1");
+  assert_eq!(route["transport"], "unix_socket");
   // Existing local image export remains a local data port, with no new owner-crossing claim.
   assert_eq!(
     serde_json::to_value(registry.get("eos.pool.vision.export@v0.2").unwrap()).unwrap()["outputs"]

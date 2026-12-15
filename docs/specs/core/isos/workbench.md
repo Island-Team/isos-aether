@@ -38,6 +38,8 @@ The browser owns unsaved graph drafts and local panel geometry. IsOS owns saved 
 
 **Single-part Dispatcher configuration.** In the configuration pane in the Control layer, set the hardware, command input, and direct or delta mode. Their fixed command ports reflect the selected hardware output and configured input representation. Binding and mode edits preserve graph revision fencing. Already-owned hardware and hardware from another EOS instance are unavailable for selection. Incompatible producer edges must be corrected when the selected input contract changes. Detailed joint directions remain saved node configuration, not browser-only layout state. The [part-node contract][doc:nodes.eos.dispatcher] defines supported modes and conversion semantics.
 
+**Multi-part Dispatcher configuration.** Editing a hardware binding preserves the existing connections to the fixed control inputs, including the remote Dispatcher’s Mission `step` connection. Give each hardware part a distinct name outside the reserved control ports in the [Dispatcher contract][doc:nodes.eos.dispatcher].
+
 <a id="node-settings-and-limit-inspection"></a>
 
 **Node profile.** The inspector shows the node’s path, type, lifecycle, ports, and runtime information first. The saved profile settings follow in a fixed order: Identity, Node parameters, Hardware configuration, graph placement and connections, Hardware limits, Resources and pools, and Advanced. Groups appear when their fields apply. A guided editor owns the fields it edits, so those fields are omitted from the generic editor. Records and arrays render recursively as fields and lists.

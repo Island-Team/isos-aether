@@ -1,5 +1,5 @@
 //! Plain text shared by independent Workbench send and receive endpoints.
-use isos_node_interface::{Datatype, Payload, PortContract, PortOptions, Result, SdkError};
+use isos_node_interface::{Datatype, Payload, PortContract, PortOptions};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -15,15 +15,6 @@ impl Payload for PlainText {
   fn datatype() -> Datatype {
     crate::contracts::datatype(STRING).expect("canonical string payload")
   }
-}
-
-pub fn validate_text(text: &str) -> Result<()> {
-  if text.trim().is_empty() || text.chars().count() > 16384 {
-    return Err(SdkError(
-      "text must contain 1–16384 characters and cannot be blank".into(),
-    ));
-  }
-  Ok(())
 }
 
 /// Validate retained Monitor records, which include metadata alongside the speech string.

@@ -83,12 +83,11 @@ def test_adapter_round_trips_nested_fields_and_rejects_unknown_settings(
 
   status, rendered = _invoke(monkeypatch, capsys, "render", payload)
   assert status == 0
-  server, _, gateway = rendered["data"]["files"]
-  assert tomllib.loads(server["content"])["server"]["port"] == 16101
-  assert tomllib.loads(server["content"])["server"]["status_frequency_hz"] == 2.5
-  assert (
-    tomllib.loads(gateway["content"])["modes"]["isos"]["gateway"]["grpc_port"] == 17006
-  )
+  [rendered_config] = rendered["data"]["files"]
+  settings = tomllib.loads(rendered_config["content"])
+  assert settings["server"]["port"] == 16101
+  assert settings["server"]["status_frequency_hz"] == 2.5
+  assert settings["modes"]["isos"]["gateway"]["grpc_port"] == 17006
 
   values["server"]["unused"] = True
   status, rejected = _invoke(monkeypatch, capsys, "validate", payload)
@@ -232,7 +231,7 @@ def test_setup_static_options_and_empty_gateway_default(monkeypatch, capsys) -> 
   assert preview["catalog"]["setting_options"] == []
   status, rendered = _invoke(monkeypatch, capsys, "setup", _setup_request("render"))
   assert status == 0, rendered
-  assert len(rendered["files"]) == 3
+  assert len(rendered["files"]) == 1
 
 
 def test_setup_renders_core_overlay_without_side_effects(monkeypatch, capsys) -> None:
@@ -246,15 +245,11 @@ def test_setup_renders_core_overlay_without_side_effects(monkeypatch, capsys) ->
   assert status == 0
   assert response["diagnostics"] == []
   files = response["files"]
-  assert [file["path"] for file in files] == [
-    "ei/ei.toml",
-    "ei/modes.toml",
-    "ei/profiles/isos.toml",
-  ]
-  assert tomllib.loads(files[0]["content"])["server"]["port"] == 16061
-  assert (
-    tomllib.loads(files[2]["content"])["modes"]["isos"]["gateway"]["grpc_port"] == 16022
-  )
+  assert [file["path"] for file in files] == ["ei/ei.toml"]
+  settings = tomllib.loads(files[0]["content"])
+  assert settings["default"] == "isos"
+  assert settings["server"]["port"] == 16061
+  assert settings["modes"]["isos"]["gateway"]["grpc_port"] == 16022
 
 
 def test_setup_bounds_request_and_preserves_standalone_contract(

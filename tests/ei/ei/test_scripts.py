@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import ClassVar
 
-from ei.lib.config import ModelConfig, load_model_bindings
+from ei.lib.config import ModelConfig, load_model_bindings, load_prompt_config
 
 
 def test_generated_eos_proto_is_current() -> None:
@@ -119,9 +119,9 @@ def test_model_script_calls_selection_from_ei_toml(tmp_path: Path) -> None:
   root = Path(__file__).resolve().parents[3] / "ei"
   etc = tmp_path / "etc"
   etc.mkdir()
-  (etc / "ei.toml").write_text('[model]\nname = "gemma4"\n')
   port = server.server_address[1]
-  (etc / "models.toml").write_text(
+  (etc / "ei.toml").write_text(
+    '[model]\nname = "gemma4"\n\n'
     "[models.gemma4]\n"
     f'endpoint = "http://127.0.0.1:{port}/v1"\n'
     'model = "Gemma4-26B"\n'
@@ -240,7 +240,7 @@ def test_print_prompt_json_matches_text_preview_from_arbitrary_cwd(
   )
 
   snapshot = json.loads(result.stdout)
-  assert snapshot["version"] == "4"
+  assert snapshot["version"] == load_prompt_config(root.parent / "config").version
   assert set(snapshot["lanes"]) == {
     "planner",
     "reasoner",

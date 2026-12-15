@@ -81,6 +81,23 @@ def test_part_rejects_wrong_identity_invalid_or_stale_evidence(
     deliver(node, "status", message(part_id="arm", status={"ready": True}) | changes)
 
 
+def test_part_defaults_to_the_shared_section_limit() -> None:
+  emitted = []
+  node = PartContextNode(
+    context({"part_id": "arm", "source_id": "robot.arm"}),
+    emitted.append,
+    clock=Clock(),
+  )
+  try:
+    with pytest.raises(ValueError):
+      deliver(node, "status", message(part_id="arm", status={"value": "x" * 16384}))
+    value = "界" * 6000
+    deliver(node, "status", message(part_id="arm", status={"value": value}))
+    assert json.loads(emitted[0]["payload"]["text"]) == {"value": value}
+  finally:
+    node.stop()
+
+
 def test_part_overflow_does_not_consume_sequence_and_stop_closes_admission() -> None:
   emitted = []
   node = PartContextNode(

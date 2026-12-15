@@ -47,7 +47,6 @@ def bind_request(
   limits = {
     "max_request_bytes": settings.max_request_bytes,
     "max_image_bytes": settings.max_image_bytes,
-    "max_text_chars": 1048576,
   }
   value = ModelInput.model_validate(payload, context=limits)
   if request_id != value.request_id:

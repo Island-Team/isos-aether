@@ -142,7 +142,6 @@ def inference(request, monkeypatch):
   settings = {
     "input_protocol": "model_input/1",
     "model": "test-model",
-    "max_text_bytes": 4,
   }
   if node_type is OpenAIInference:
     monkeypatch.setenv("TEST_MODEL_CREDENTIAL", "test-secret")
@@ -213,7 +212,9 @@ def test_request_binds_image_before_background_work(inference):
   assert part["image_url"]["url"].endswith(a["data"])
   assert "image_ref" not in body
   assert {
-    item["payload"]["request_id"] for item in outputs if item["port"] != "text"
+    item["payload"]["request_id"]
+    for item in outputs
+    if item["port"] in {"info", "result"}
   } == {
     "request",
   }
@@ -402,6 +403,7 @@ def test_graph_setup_checks_image_binding(provider, settings, source_count, erro
 
 def test_output_over_byte_budget_reports_failure_without_answer(inference):
   runtime, release, terminal, _, _, outputs, _, behavior = inference
+  runtime.node._service._max_text_bytes = 4
   behavior["text"] = "彩图"  # Two characters, six UTF-8 bytes.
   send(runtime, "text", text(None))
   release.set()
@@ -414,3 +416,26 @@ def test_output_over_byte_budget_reports_failure_without_answer(inference):
     assert snapshots[-1]["error_code"] == "response_too_large"
     assert "text" not in snapshots[-1]
   assert all(item["port"] != "text" for item in outputs)
+
+
+@pytest.mark.parametrize("characters", [6000, 16385])
+def test_default_text_budget_follows_the_graph_payload(inference, characters):
+  runtime, release, terminal, answer, _, outputs, _, behavior = inference
+  behavior["text"] = "界" * characters
+  send(runtime, "text", text(None))
+  release.set()
+  assert terminal.wait(2)
+  if characters == 6000:
+    assert answer.wait(2)
+    assert (
+      next(item for item in outputs if item["port"] == "text")["payload"]["text"]
+      == behavior["text"]
+    )
+  else:
+    runtime.stop()
+    terminal_result = [item["payload"] for item in outputs if item["port"] == "result"][
+      -1
+    ]
+    assert terminal_result["status"] == "failed"
+    assert terminal_result["error_code"] == "response_too_large"
+    assert not any(item["port"] in {"text", "speech"} for item in outputs)

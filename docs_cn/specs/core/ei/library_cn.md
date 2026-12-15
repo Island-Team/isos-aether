@@ -16,7 +16,7 @@
 
 ## 显式 EI 配置
 
-`ei.toml` 读取器为显式 Python 调用方解析以下产品预设。读取过程不会打开监听地址或启动流水线。托管 EI 使用已验证的部署投影及其选定的图节点。独立的模块和模式 TOML 文件覆盖主文件中对应的值。`[decision]` 表见[决策设计][doc:design.ei.mission.decision]。
+`ei.toml` 读取器为显式 Python 调用方解析以下产品预设。读取过程不会打开监听地址或启动流水线。托管 EI 使用已验证的部署投影及其选定的图节点。将模型绑定写入 `ei.toml` 中的 `[models.<name>]`，将启动预设写入 `[modes.<name>]`。将原 `models.toml`、`modes.toml` 和 `profiles/<mode>.toml` 中的值迁入这些表。`[decision]` 表见[决策设计][doc:design.ei.mission.decision]。
 
 ```toml
 default = "live"

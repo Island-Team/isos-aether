@@ -16,7 +16,7 @@ Node authors can also import the existing HTTP, clock and diagnostic helpers fro
 
 ## Explicit EI configuration
 
-The `ei.toml` reader resolves the following product presets for explicit Python callers. Loading them opens no listeners and starts no pipeline. Managed EI uses the verified deployment projection and its selected graph nodes. Separate module and mode TOML files override the corresponding values in the main file. See the [decision design][doc:design.ei.mission.decision] for the `[decision]` table.
+The `ei.toml` reader resolves the following product presets for explicit Python callers. Loading them opens no listeners and starts no pipeline. Managed EI uses the verified deployment projection and its selected graph nodes. Put model bindings under `[models.<name>]` and launch presets under `[modes.<name>]` in `ei.toml`. Move values from former `models.toml`, `modes.toml` and `profiles/<mode>.toml` files into these tables. See the [decision design][doc:design.ei.mission.decision] for the `[decision]` table.
 
 ```toml
 default = "live"

@@ -235,9 +235,9 @@ Cancel targets only its request ID. Stop closes admission, cancels local I/O and
 
 Llama calls llama.cpp using `model_input/1`. The `text` input accepts a serialized request in `text_message@v0.1`. The `request` and `observation` ports accept the structured value directly. The optional `image` carries the corresponding frame. A completed reply produces a full `result`, metadata on `info` and the final answer on `text`. The MuJoCo graph sends `result` to Mission and Model Monitor.
 
-Endpoint, model alias, thinking mode, sampling, connection/deadline/Stop, retention and media budgets use the inference settings above, with `enable_thinking=false`, `max_image_bytes=2097152` (1–4194304), and `max_request_bytes=4194304` (1024–8388608). Additional settings are `max_text_bytes=16000` (1–16000 encoded bytes) and `poll_interval_seconds=0.05` (0.01–1). All settings, including SDK queue limits, are visible in the node inspector.
+Endpoint, model alias, thinking mode, sampling, connection/deadline/Stop, retention and media budgets use the inference settings above, with `enable_thinking=false`, `max_image_bytes=2097152` (1–4194304), and `max_request_bytes=4194304` (1024–8388608). Set `max_text_bytes` to a positive integer to impose a narrower UTF-8 text budget. By default, the result and text datatypes supply the output bounds. The poll interval defaults to `poll_interval_seconds=0.05` (0.01–1). All settings, including SDK queue limits, are visible in the node inspector.
 
-**Request admission.** Connect [model input][doc:types.cognition] over `{owner:"ei",id:"model-input",version:"1"}` and configure an explicit model alias. Requests share identity, media and cancellation checks. Choose one input per request. The HTTP request must fit `max_request_bytes`. The generated text must fit `max_text_bytes`.
+**Request admission.** Connect [model input][doc:types.cognition] over `{owner:"ei",id:"model-input",version:"1"}` and configure an explicit model alias. Requests share identity, media and cancellation checks. Choose one input per request. The HTTP request must fit `max_request_bytes`. The generated text must fit the output datatypes and any configured `max_text_bytes`.
 
 There is no separate input-token cap. `context_window_tokens` defaults to and cannot exceed 131,072 tokens (128K; configurable downward to 2), the approved client window ceiling rather than a measured backend value. Configuration rejects an output reservation greater than or equal to the window. Remove the earlier `input_token_budget` setting and replace any previous 262,144-token window override before Check. Before completion, the adapter uses the selected service's `/apply-template` and `/tokenize` endpoints with the same model/options; it counts the rendered text/template, not escaped transport JSON. Missing or malformed counting support fails closed without a completion. OpenAI-compatible providers using this input must expose these llama-compatible endpoints; the reserved Anthropic node stays unavailable. No character-count fallback is used. Input plus the `max_tokens` output reservation must fit the configured window. With default `max_tokens:1024`, the available input allowance is 130,048 tokens. For images, `image_token_reserve` is an explicit per-image allowance, default 8,192 (1–262,144), added to the measured text tokens; it is not an exact vision-token measurement and must be qualified for the selected model. Reported prompt usage is checked again before publishing an answer. No capability/observation is truncated automatically.
 
@@ -308,7 +308,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
 | `input_protocol` | string | `"model_input/1"` | false | — |
-| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `max_text_bytes` | integer | — | false | — |
 | `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `context_window_tokens` | integer | `131072` | false | 2..131072 |
 | `image_token_reserve` | integer | `8192` | false | 1..262144 |
@@ -338,7 +338,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
 | `input_protocol` | string | `"model_input/1"` | false | — |
-| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `max_text_bytes` | integer | — | false | — |
 | `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `context_window_tokens` | integer | `131072` | false | 2..131072 |
 | `image_token_reserve` | integer | `8192` | false | 1..262144 |
@@ -367,7 +367,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
 | `input_protocol` | string | `"model_input/1"` | false | — |
-| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `max_text_bytes` | integer | — | false | — |
 | `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `context_window_tokens` | integer | `131072` | false | 2..131072 |
 | `image_token_reserve` | integer | `8192` | false | 1..262144 |

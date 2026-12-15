@@ -1067,7 +1067,7 @@ target = "127.0.0.1:18003"
 
 ## POST /api/isos/v1/nodes/text
 
-通过 [UI 发送节点][doc:node.isos-ui.text] 提交操作员文本。[客户端类型](../../../contract/isos/client/text-input.v0.1.ts) 指定当前 Run、已应用修订和发送节点。IsOS 要求发送节点的 `text` 输出唯一连接到 [Environment][doc:nodes.ei.cognition.context] 的 `hear_text`。EI 收到原始字符串，来源和事件标识由投递信封携带。重试时复用相同事件标识与原文。
+通过 [UI 发送节点][doc:node.isos-ui.text] 提交操作员文本。[客户端类型](../../../contract/isos/client/text-input.v0.1.ts) 指定当前 Run、已应用修订和发送节点。IsOS 要求发送节点的 `text` 输出唯一连接到 [Environment][doc:nodes.ei.cognition.context] 的 `hear_text`。EI 收到原始字符串，来源和事件标识由投递信封携带。重试时复用相同事件标识与原文。EI Environment 通过该标识识别重试，并拒绝使用同一标识提交不同文本。
 
 接收成功只确认已投递给 EI。模型完成、文本回复和命令执行是独立事件。Run 或修订过期返回 409。EI 拒绝时返回 422 和 `text_input_rejected`。
 
