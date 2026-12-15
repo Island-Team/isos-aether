@@ -377,6 +377,11 @@ en = "docs/specs/core/isos/robot.md"
 zh = "docs_cn/specs/core/isos/robot_cn.md"
 parent = "design.isos"
 
+[pages."design.isos.robot-profile"]
+en = "docs/specs/core/isos/robot-profile.md"
+zh = "docs_cn/specs/core/isos/robot-profile_cn.md"
+parent = "design.isos.robot"
+
 [pages."design.isos.runtime"]
 en = "docs/specs/core/isos/deployment.md"
 zh = "docs_cn/specs/core/isos/deployment_cn.md"

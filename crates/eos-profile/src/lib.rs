@@ -13,6 +13,7 @@ pub mod scene_data;
 pub mod camera_flow;
 pub mod camera_control;
 pub mod capability;
+pub mod robot_profile;
 pub const GRAPH_VERSION: &str = "0.2.1";
 pub use registry::{
   AdapterFamilyDescriptor, BridgeDeclaration, CatalogAdapterFamily, DataClass, DeliveryMode,

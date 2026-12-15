@@ -1032,6 +1032,16 @@ fn effective_files(
       return Err(missing("render"));
     }
   }
+  if let Some(node) = graph["robot"]["profile_node"].as_str() {
+    let owner = node
+      .split('/')
+      .nth(1)
+      .ok_or_else(|| missing("robot profile owner"))?;
+    if !files.contains_key(&PathBuf::from(format!("eos-{owner}")).join(eos_lib::ROBOT_PROFILE_FILE))
+    {
+      return Err(missing("robot profile"));
+    }
+  }
   if graph["version"] == "0.3.1" {
     for id in graph["eos_instances"]
       .as_object()

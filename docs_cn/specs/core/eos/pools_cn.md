@@ -8,6 +8,8 @@ EOS 池为一次运行保留不可变样本，并授予读取者有界访问权�
 
 <a id="hardware-independent-ingest"></a>
 
+[机器人配置档节点][doc:design.isos.robot-profile]提供 Apply 生成的固定参考数据，与现有实时状态池配套。
+
 ## 硬件无关的数据接入
 
 ```mermaid
@@ -143,6 +145,7 @@ Linux 封印 memfd 分配及只读映射机制现位于 `island_foundation::memo
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.pools:en]: <../../../../docs/specs/core/eos/pools.md>
+[doc:design.isos.robot-profile]: <../isos/robot-profile_cn.md>
 [doc:sdk.eos.pools]: <pool-sdk_cn.md>
 [doc:sdk.infra]: <../../../api/node/infra_cn.md>
 [doc:sdk.native]: <../../../api/node/native_cn.md>

@@ -247,6 +247,16 @@ pub(crate) fn route_plan(
     let Some(definition) = registry.get(&node.node_type) else {
       return Err(format!("unknown_node_type: {}", node.node_type));
     };
+    if node.node_type == eos_profile::robot_profile::TYPE_ID {
+      if node.package.is_some()
+        || !node.inputs.is_empty()
+        || !node.resources.is_empty()
+        || !node.settings.is_empty()
+      {
+        return Err("robot_profile_must_be_fixed".into());
+      }
+      continue;
+    }
     for binding in node.resources.values() {
       if binding.selection == eos_profile::pool::PoolSelection::History
         && !eos_profile::pool::is_export(&node.node_type, registry)
@@ -400,6 +410,9 @@ pub(crate) fn route_plan(
           continue;
         }
         let producer = producer.expect("checked source");
+        if producer.node_type == eos_profile::robot_profile::TYPE_ID {
+          return Err("robot_profile_graph_route_unavailable".into());
+        }
         let source_type = registry
           .get(&producer.node_type)
           .expect("checked source type");
@@ -570,12 +583,46 @@ pub(crate) fn handle(request: &Value, registry: &NodeTypeRegistry) -> Value {
   if op == "validate" {
     return json!({"schema_version":3,"ok":true,"diagnostics":[],"files":[]});
   }
-  json!({"schema_version":3,"ok":true,"diagnostics":[],"files":[{"path":"eos/graph.json","content":source}]})
+  let mut files = vec![json!({"path":"eos/graph.json","content":source})];
+  if request["endpoints"]["render_robot_profile"] == true {
+    match eos_profile::robot_profile::fragment(&profile, registry) {
+      Ok(fragment) => {
+        files.push(json!({"path":"eos/robot-profile-fragment.json","content":fragment.to_string()}))
+      }
+      Err(error) => return failure("graph", "invalid_robot_profile", &error.to_string()),
+    }
+  }
+  json!({"schema_version":3,"ok":true,"diagnostics":[],"files":files})
 }
 #[cfg(test)]
 mod tests {
   use super::*;
   use sha2::{Digest, Sha256};
+  #[test]
+  fn robot_profile_renders_static_hardware_without_requiring_another_worker() {
+    let registry = NodeTypeRegistry::builtin();
+    let mut graph = serde_json::to_value(demo_profile()).unwrap();
+    graph["cores"]["eos"]["instance_id"] = json!("primary");
+    graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["profile"] =
+      json!({"id":"profile","label":"Robot profile","node_type":eos_lib::ROBOT_PROFILE_NODE});
+    let reply = handle(
+      &json!({"schema_version":3,"core":"eos","op":"render",
+      "revision":"c".repeat(64),"graph":graph,
+      "endpoints":{"render_robot_profile":true},"packages":[]}),
+      &registry,
+    );
+    assert_eq!(reply["ok"], true, "{reply}");
+    let fragment: Value =
+      serde_json::from_str(reply["files"][1]["content"].as_str().unwrap()).unwrap();
+    assert_eq!(fragment["owner"], "primary");
+    assert!(fragment["devices"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .any(|device| device["id"] == "eos/hardware/mock/arm"));
+    assert_eq!(fragment["controls"], json!([]));
+  }
+
   #[test]
   fn independent_part_rejects_custom_graph_producer_until_bridge_exists() {
     let mut registry = NodeTypeRegistry::builtin();

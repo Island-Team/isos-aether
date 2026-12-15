@@ -107,6 +107,8 @@
     "primitive_proposal.v0.2.schema.json",
     "resource_bundle.v0.2.schema.json",
     "robot_command.v0.2.schema.json",
+    "robot_profile.v0.1.schema.json",
+    "robot_profile_markdown.v0.1.schema.json",
     "robot_snapshot.v0.1.schema.json",
     "robot_step.v0.1.schema.json",
     "robot_step_receipt.v0.1.schema.json",
@@ -1515,6 +1517,38 @@
         }
       }
     },
+  {
+    "group": "registry",
+    "owner": "eos",
+    "preserve_local_refs": false,
+    "descriptor": {
+      "codec": "json_v1",
+      "id": "robot_profile@v0.1",
+      "version": "0.1",
+      "purpose": "Apply-generated exact robot hardware profile",
+      "media_type": "application/json",
+      "max_payload_bytes": 32768,
+      "schema": {
+        "$ref": "robot_profile.v0.1.schema.json"
+      }
+    }
+  },
+  {
+    "group": "registry",
+    "owner": "eos",
+    "preserve_local_refs": false,
+    "descriptor": {
+      "codec": "json_v1",
+      "id": "robot_profile_markdown@v0.1",
+      "version": "0.1",
+      "purpose": "Apply-generated robot hardware programming reference",
+      "media_type": "application/json",
+      "max_payload_bytes": 32768,
+      "schema": {
+        "$ref": "robot_profile_markdown.v0.1.schema.json"
+      }
+    }
+  },
     {
       "group": "registry",
       "owner": "eos",

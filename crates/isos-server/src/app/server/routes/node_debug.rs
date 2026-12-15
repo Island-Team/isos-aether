@@ -507,6 +507,20 @@ fn dispatch(
     if let Some(binding) = hardware_binding {
       data["hardware_binding"] = binding;
     }
+    if flat["robot"]["profile_node"] == path
+      && let Some(root) = crate::domain::graph::generated::selected(
+        paths,
+        deployment,
+        &saved.value,
+        &saved.revision,
+        None,
+      )
+      .map_err(|error| err(StatusCode::CONFLICT, error.message))?
+    {
+      let artifact = crate::domain::graph::robot_profile::read(&root, &key)
+        .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+      data["robot_profile"] = artifact;
+    }
     return ok(data);
   }
   let run = request

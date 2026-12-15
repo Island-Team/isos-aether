@@ -9,5 +9,6 @@ pub(crate) mod starter;
 pub(crate) mod vision_bindings;
 pub(crate) mod single_core;
 pub(crate) mod multi_eos;
+pub(crate) mod robot_profile;
 
 pub(crate) mod requirements;

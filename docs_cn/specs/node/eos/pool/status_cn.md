@@ -95,6 +95,10 @@ capabilities {}
 
 `settings.warmup` 可设置 `required_members`（已准入资源 ID 数组）与 `timeout_ms`（0–60000，默认 0）。截止前所需成员未齐时，以 `pool_snapshot_warming_up` 抑制局部快照；所有者不会阻塞控制通道等待传感器。截止后按 `min_members` 导出可用成员。资源 `max_age_ms` 独立设置新鲜度。快速配置使用零预热、直接读取最新缓存；需要同步的应用应在预热时要求相关成员，并检查源时钟和仿真步标识。快照是有界最新值向量，不能证明来自同一个原子仿真步。
 
+## 机器人配置档
+
+`eos.pool.status.robot_profile@v0.2` 无设置、输入或实时池绑定。启用功能的图通过 `robot.profile_node` 选择唯一的必需实例。只读输出 `profile_raw` 和 `profile_markdown` 通过运行隔离的最新输出检查公开已验证的 Apply 产物。确认 Stop 后关闭这些读取。图布局、控制声明和检查命令见[硬件配置档指南][doc:design.isos.robot-profile]。
+
 ## 链接与验证
 
 对照声明核验输出类型，并根据池契约核验准入、选择、预算和跨核心交付。[池 SDK][doc:sdk.eos.pools]
@@ -102,6 +106,7 @@ capabilities {}
 **检查。** 所有者私有 `POST /v1/observe` 对已准入接口节点返回 `outputs[].output.payload`；`latest_output` 读取已发布的 `snapshot`。二者要求当前 run/revision 并保持既有所有者准入。预热读取不会触发硬件采集。
 
 <!-- doc-links:start -->
+[doc:design.isos.robot-profile]: <../../../core/isos/robot-profile_cn.md>
 [doc:node.eos-pool.status-group:en]: <../../../../../docs/specs/node/eos/pool/status.md>
 [doc:nodes.eos.pool]: <../pool_cn.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>

@@ -95,6 +95,10 @@ The generated view has `format:"protobuf_capabilities/1"`, fixed `controls` and 
 
 `settings.warmup` optionally selects `required_members` (an array of admitted resource IDs) and `timeout_ms` (0–60000, default 0). Before that deadline, missing required members suppress the partial snapshot with `pool_snapshot_warming_up`; the owner never blocks its control lane waiting for a sensor. After the deadline it exports available members subject to `min_members`. Resource `max_age_ms` selects freshness independently. The fast profile uses zero warm-up and latest cached reads; a synchronized application should require its relevant members during warm-up and validate their source clocks and step identities. A snapshot is a bounded latest-value vector, not proof of an atomic simulator step.
 
+## Robot Profile
+
+`eos.pool.status.robot_profile@v0.2` has no settings, inputs or live pool bindings. `robot.profile_node` selects the single required instance in an opted-in graph. The read-only `profile_raw` and `profile_markdown` outputs expose the verified Apply artifact over run-fenced latest-output inspection. Confirmed Stop closes those reads. See the [hardware profile guide][doc:design.isos.robot-profile] for graph placement, control declarations and inspection commands.
+
 ## Links and verification
 
 Compare the declared output type with the pool contract for admission, selection, budgets and cross-core delivery. [Pool SDK][doc:sdk.eos.pools]
@@ -102,6 +106,7 @@ Compare the declared output type with the pool contract for admission, selection
 **Inspection.** An owner-private `POST /v1/observe` with the admitted interface node returns its `outputs[].output.payload`; `latest_output` can read an already published `snapshot`. Both require the active run/revision and preserve existing owner admission. Warm-up reads never cause hardware capture.
 
 <!-- doc-links:start -->
+[doc:design.isos.robot-profile]: <../../../core/isos/robot-profile.md>
 [doc:node.eos-pool.status-group:zh]: <../../../../../docs_cn/specs/node/eos/pool/status_cn.md>
 [doc:nodes.eos.pool]: <../pool.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>

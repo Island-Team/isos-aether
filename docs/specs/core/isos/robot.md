@@ -8,6 +8,8 @@ The hardware adapter and verified control description own the robot-specific beh
 
 Use the verified simulator package for the exact hardware selected by the graph. To change the robot or controller, regenerate its discovery fragment and compose the graph from the resulting declarations.
 
+The [applied robot hardware profile][doc:design.isos.robot-profile] specifies a fixed robot and control reference alongside the live status snapshot.
+
 ## Explicit SDK graph
 
 ```mermaid
@@ -95,6 +97,7 @@ A pool is not inherently faster than a common node. A cached latest read can avo
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
+[doc:design.isos.robot-profile]: <robot-profile.md>
 [doc:design.isos.robot:zh]: <../../../../docs_cn/specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <workbench.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>

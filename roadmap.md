@@ -41,3 +41,7 @@ Mission is the general-purpose container and currently projects as an empty obje
 | Context | Expose current plan and step status and the latest 16 accepted goals, with goal and optional reply previews capped at 512 characters each. Keep the model-facing view free of raw action payloads and the detailed receipt ledger. |
 
 The Dispatcher reserves all actions durably before submitting the disjoint parts together. Adapter callbacks can still serialize within a shared worker. The step is neither an atomic physical transaction nor a synchronized controller start. A rejection before reservation releases zero actions. If release succeeds for only part of a step, retain the individual outcomes and require Stop recovery. Port frequency remains runtime telemetry.
+
+## Applied robot hardware profile
+
+The [hardware and pool profile](docs/specs/core/isos/robot-profile.md) defines the implemented Apply artifact and fixed outputs. Remaining qualification covers an installed product with an exact verified actuator package and multi-owner publication after the deployment supports multiple EOS instances. Qualify graph routes separately when a consumer is added.

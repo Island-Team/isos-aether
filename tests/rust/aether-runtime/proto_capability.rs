@@ -174,9 +174,22 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     "settings":{"capability_bindings":{"posture":{"dispatcher":dispatcher, "part_port":"body", "prerequisites":["posture"]}}},
     "resources":{"posture":{"pool":"posture", "max_borrowed_bytes":1024, "max_copy_bytes":262144}}
   });
+  graph["cores"]["eos"]["instance_id"] = json!("primary");
+  graph["cores"]["eos"]["layers"]["pool"]["groups"]["status"]["nodes"]["profile"] =
+    json!({"id":"profile","label":"Robot profile","node_type":eos_profile::robot_profile::TYPE_ID});
   let registry =
     eos_profile::NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
-  eos_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+  let profile =
+    eos_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+  let fragment = eos_profile::robot_profile::fragment(&profile, &registry).unwrap();
+  assert_eq!(fragment["controls"][0]["id"], "posture");
+  assert_eq!(fragment["observations"][0]["source"], hardware);
+  assert!(fragment["data_types"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .any(|descriptor| descriptor["id"] == data_types[0]["id"]
+      && descriptor["schema"] == data_types[0]["schema"]));
   let socket = root.join("owner.sock");
   let _owner = Process(
     Command::new(env!("CARGO_BIN_EXE_aether-profile"))
@@ -230,6 +243,16 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     ))
   );
   let mut run = envelope("run");
+  let mut raw = json!({"format":"robot_profile@v0.1","robot":graph["robot"],"revision":revision,
+    "devices":fragment["devices"],"observations":fragment["observations"],
+    "controls":fragment["controls"],"data_types":fragment["data_types"]});
+  raw["digest"] = json!(format!(
+    "{:x}",
+    Sha256::digest(serde_json::to_vec(&raw).unwrap())
+  ));
+  let markdown = "# Robot hardware reference";
+  run["robot_profile"] = json!({"node":"eos/primary/pool/status/profile","profile_raw":raw,
+    "profile_markdown":markdown,"markdown_digest":format!("{:x}", Sha256::digest(markdown.as_bytes()))});
   run["graph"] = graph;
   run["packages"] =
     json!([{"id":"example/proto-hardware", "version":"0.1.0", "path":store, "payload_root":store}]);
@@ -237,8 +260,31 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     "service_generation":generation, "config_digest":"c".repeat(64)}}});
   run["launch"] =
     json!({"sha256":digest(Path::new(env!("CARGO_BIN_EXE_aether-runtime"))), "args":[], "env":{}});
+  let mut altered = run.clone();
+  altered["robot_profile"]["profile_markdown"] = json!("changed");
+  assert_eq!(
+    exchange(&socket, "run", altered)["error"],
+    "robot_profile_digest_mismatch"
+  );
   let started = exchange(&socket, "run", run);
   assert_eq!(started["ok"], true, "{started}");
+  let read_profile = |port: &str, after: u64| {
+    let mut request = envelope("debug-read");
+    request["node"] = json!("eos/pool/status/profile");
+    request["port"] = json!(port);
+    request["after_sequence"] = json!(after);
+    request["payload"] = Value::Null;
+    exchange(&socket, "debug-read", request)
+  };
+  assert_eq!(
+    read_profile("profile_raw", 0)["sample"]["output"]["payload"],
+    raw
+  );
+  assert_eq!(
+    read_profile("profile_markdown", 0)["sample"]["output"]["payload"],
+    markdown
+  );
+  assert!(read_profile("profile_markdown", 1)["sample"].is_null());
   for (index, posture) in ["prone", "stand"].into_iter().enumerate() {
     let mut request = envelope("command");
     request["node"] = json!(hardware);
@@ -286,8 +332,16 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     assert!(Instant::now() < deadline, "{view}");
     thread::sleep(Duration::from_millis(10));
   }
+  assert_eq!(
+    read_profile("profile_raw", 0)["sample"]["output"]["payload"],
+    raw
+  );
   let stopped = exchange(&socket, "stop", envelope("stop"));
   assert_eq!(stopped["state"], "stopped", "{stopped}");
+  assert_eq!(
+    read_profile("profile_raw", 0)["error"],
+    "stale_or_missing_run"
+  );
   let mut late = envelope("command");
   late["node"] = json!(hardware);
   late["port"] = json!("command");
