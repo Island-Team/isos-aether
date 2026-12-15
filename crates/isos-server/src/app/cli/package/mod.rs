@@ -366,7 +366,6 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
     PackageCommand::AddPath {
       path,
       id,
-      allow_source_build,
       rebind_from,
       approve_plan,
     } => {
@@ -383,7 +382,6 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
           source: Some(source),
           rebind_from,
           version: "source".into(),
-          allow_source_build,
           approve_plan,
           ..InstallArgs::default()
         },
@@ -530,7 +528,6 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
             source: None,
             offline: false,
             rebind_from: None,
-            allow_source_build: false,
             allow_unapproved: false,
             graph: None,
             reinstall: false,

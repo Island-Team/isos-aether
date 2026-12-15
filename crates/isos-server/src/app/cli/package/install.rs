@@ -181,10 +181,6 @@ pub(in crate::app::cli) fn install_package(
 
     return Ok(());
   }
-  ensure!(
-    !args.allow_source_build,
-    "--allow-source-build requires --source"
-  );
   let release = match (&args.id, &args.manifest) {
     (Some(id), None) => packages::catalog_release(id, &args.version)?,
     (_, Some(file)) => {

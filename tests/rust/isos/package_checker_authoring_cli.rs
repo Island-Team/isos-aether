@@ -449,12 +449,7 @@ fn toml_source_links_configuration_datatypes_and_service_dependencies() {
     json!(["provider"])
   );
   success(fixture.isos(
-    &[
-      "pkg",
-      "add-path",
-      fixture.checkout.to_str().unwrap(),
-      "--allow-source-build",
-    ],
+    &["pkg", "add-path", fixture.checkout.to_str().unwrap()],
     false,
   ));
   let installed = fixture.isos(&["pkg", "list", "--json"], false);

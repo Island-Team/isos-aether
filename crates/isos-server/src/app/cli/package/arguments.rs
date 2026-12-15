@@ -225,8 +225,6 @@ pub(crate) enum PackageCommand {
     /// Require this exact package ID from the build.
     #[arg(long)]
     id: Option<String>,
-    #[arg(long, hide = true)]
-    allow_source_build: bool,
     /// Require this previously bound absolute checkout path when moving a lineaged package.
     #[arg(long, conflicts_with = "approve_plan")]
     rebind_from: Option<PathBuf>,
@@ -457,10 +455,10 @@ pub(crate) struct InstallArgs {
   #[arg(conflicts_with = "graph")]
   pub(super) id: Option<String>,
   /// Install all exact requirements from this graph; does not edit or Apply it.
-  #[arg(long, conflicts_with_all = ["id", "version", "manifest", "asset", "source", "allow_source_build", "allow_unapproved", "reinstall"])]
+  #[arg(long, conflicts_with_all = ["id", "version", "manifest", "asset", "source", "allow_unapproved", "reinstall"])]
   pub(super) graph: Option<PathBuf>,
   /// Resolve an exact pin and its dependencies using one configured, signed Center cache.
-  #[arg(long, conflicts_with_all = ["graph", "manifest", "source", "allow_source_build", "allow_unapproved", "reinstall"])]
+  #[arg(long, conflicts_with_all = ["graph", "manifest", "source", "allow_unapproved", "reinstall"])]
   pub(super) center: Option<String>,
   /// Install signed releases into the UUID-keyed store.
   #[arg(long, requires = "center")]
@@ -483,8 +481,6 @@ pub(crate) struct InstallArgs {
   /// Require this previously bound absolute checkout path when moving a lineaged package.
   #[arg(long, requires = "source", conflicts_with = "approve_plan")]
   pub(super) rebind_from: Option<PathBuf>,
-  #[arg(long, hide = true)]
-  pub(super) allow_source_build: bool,
   #[arg(long)]
   pub(super) allow_unapproved: bool,
   /// Approve the complete resolved dependency and disk-space plan.
