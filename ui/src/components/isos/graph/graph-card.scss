@@ -319,24 +319,50 @@
 
 .node-graph-card--passage {
   --canvas-card-accent: var(--text-secondary);
-  min-width: 210px;
-  max-width: 240px;
+  min-width: 0;
+  width: 176px;
 
   &:focus-visible {
     outline-color: var(--canvas-card-accent);
   }
 
   .node-graph-card__body {
-    padding-right: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 6px 2px 12px;
+
+    > strong {
+      margin: 0;
+      font-size: 0.8rem;
+    }
+  }
+
+  .node-graph-card__path,
+  .node-graph-card__badges,
+  .node-graph-card__side:empty,
+  .graph-port > :is(span, code) {
+    display: none;
+  }
+
+  .graph-port {
+    padding: 2px 12px;
+  }
+
+  .graph-port > small {
+    font-size: 0.7rem;
+  }
+
+  .node-graph-card__ports::after {
+    min-height: 4px;
   }
 }
 
 .node-graph-passage__jump {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 22px;
-  height: 22px;
+  flex: 0 0 auto;
+  width: $control-height;
+  height: $control-height;
   padding: 0;
   display: grid;
   place-items: center;

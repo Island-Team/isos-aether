@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { NodeChange, OnConnectStartParams } from 'reactflow';
+import type { NodeChange, OnConnectStartParams, ReactFlowInstance } from 'reactflow';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { passageProfiles } from '../../../fixtures/passage-profiles';
 import demoGraph from '../../../../../config/graph-pool/demo-mujoco.nodes.json';
@@ -34,13 +34,25 @@ const mocks = vi.hoisted(() => ({
   health: vi.fn(),
   sets: vi.fn(),
   options: vi.fn(),
+  flowInstance: vi.fn<() => ReactFlowInstance | undefined>(),
+  requestFrame: vi.fn((_callback: FrameRequestCallback) => 1),
 }));
+
+function MockFlowInit({ onInit }: { onInit?: (instance: ReactFlowInstance) => void }) {
+  React.useEffect(() => {
+    const instance = mocks.flowInstance();
+    if (instance) onInit?.(instance);
+  }, []);
+  return null;
+}
+
 vi.mock('@/services/isos/api-client', () => ({ request: mocks.wire }));
 vi.mock('reactflow', () => ({
   default: ({
     children,
     nodes,
     edges,
+    onInit,
     onNodesChange,
     onNodeClick,
     onEdgeClick,
@@ -57,6 +69,7 @@ vi.mock('reactflow', () => ({
     selectionKeyCode?: string;
     autoPanOnNodeDrag?: boolean;
     autoPanOnConnect?: boolean;
+    onInit?: (instance: ReactFlowInstance) => void;
     nodes?: {
       id: string;
       position: { x: number; y: number };
@@ -85,6 +98,7 @@ vi.mock('reactflow', () => ({
       data-node-autopan={autoPanOnNodeDrag}
       data-wire-autopan={autoPanOnConnect}
     >
+      <MockFlowInit onInit={onInit} />
       {nodes?.map((node) => (
         <button
           key={node.id}
@@ -348,7 +362,7 @@ async function mount(
       disconnect() {}
     },
   );
-  vi.stubGlobal('requestAnimationFrame', () => 1);
+  vi.stubGlobal('requestAnimationFrame', mocks.requestFrame);
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
   mocks.sets.mockResolvedValue({ sets: [] });
   mocks.types.mockResolvedValue({ types: [], data_types: [] });
@@ -378,6 +392,76 @@ async function mount(
   await act(async () => root.render(<Graph />));
   return { container, root };
 }
+
+it('fits each opened graph once all nodes on its visible plane are measured', async () => {
+  const names = ['first', 'second'];
+  const revision = 'b'.repeat(64);
+  const savedGraph: NodeGraph = {
+    ...graph,
+    cores: {
+      ...graph.cores,
+      isos: {
+        layers: {
+          ui: {
+            groups: {
+              demo: {
+                nodes: Object.fromEntries(
+                  names.map((id) => [
+                    id,
+                    { id, node_type: 'isos.ui.demo.test@v0.2', label: id, description: '' },
+                  ]),
+                ),
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  mocks.pool.mockResolvedValue({
+    graphs: ['demo', 'other'].map((name) => ({ name, revision, version: '0.2.2' })),
+  });
+  mocks.poolEntry.mockImplementation(async (name: string) => ({
+    name,
+    revision,
+    graph: savedGraph,
+  }));
+  mocks.snapshot.mockResolvedValue(snapshot(revision));
+  const nodes = names.map((name) => ({
+    id: `isos/ui/demo/${name}`,
+    width: 200,
+    height: 100,
+  }));
+  const getNodes = vi.fn().mockReturnValue([nodes[0], { id: nodes[1].id }]);
+  const fitView = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+  mocks.flowInstance.mockReturnValue({ getNodes, fitView } as unknown as ReactFlowInstance);
+  const { container, root } = await mount();
+  const canvas = container.querySelector('.node-graph-canvas')!;
+  Object.defineProperties(canvas, {
+    clientWidth: { value: 800 },
+    clientHeight: { value: 600 },
+  });
+  const nextFrame = async () => {
+    const [callback] = mocks.requestFrame.mock.lastCall!;
+    await act(async () => callback(0));
+  };
+
+  try {
+    await nextFrame();
+    expect(fitView).not.toHaveBeenCalled();
+    getNodes.mockReturnValue(nodes);
+    await nextFrame();
+    await nextFrame();
+    expect(fitView).toHaveBeenCalledTimes(2);
+
+    await openGraphPlane(container, 'other');
+    await nextFrame();
+    expect(fitView).toHaveBeenCalledTimes(3);
+    expect(fitView).toHaveBeenLastCalledWith({ padding: 0.15 });
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
 
 it('passes the editor-selected graph to Monitor before Apply or Run', async () => {
   const camera = { id: 'front', node_type: 'isos.ui.monitor.camera@v0.2' };

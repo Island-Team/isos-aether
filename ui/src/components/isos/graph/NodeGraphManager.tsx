@@ -483,6 +483,8 @@ export function NodeGraphManager({
         : { positions: {}, mirrors: {} };
       const planes = document?.layout.planes ?? {};
       const customPlanes = document?.layout.custom_planes ?? [];
+      initialFitDone.current = false;
+      setViewLost(false);
       setPositions(positions);
       setMirrors(mirrors);
       setPlanes(planes);
@@ -609,33 +611,6 @@ export function NodeGraphManager({
         `Graph revision ${revision.slice(0, 8) || 'unsaved'}: ${entries.length} nodes; visible=${visible}`,
       );
   }, [graph, revision, visible]);
-  useEffect(() => {
-    if (!visible || !flowInstance || !entries.length || initialFitDone.current) return;
-    let frame = 0;
-    let cancelled = false;
-    let attempts = 0;
-    const fitWhenReady = (): void => {
-      if (cancelled || initialFitDone.current) return;
-      const canvas = canvasRef.current;
-      const measured = flowInstance.getNodes().some((node) => Boolean(node.width && node.height));
-      if (!canvas?.clientWidth || !canvas.clientHeight || !measured) {
-        if (++attempts < 120) frame = requestAnimationFrame(fitWhenReady);
-        else
-          browserLog(
-            'warn',
-            'Graph initial fit skipped because the canvas or nodes were not measured',
-          );
-        return;
-      }
-      initialFitDone.current = true;
-      void flowInstance.fitView({ padding: 0.15 });
-    };
-    frame = requestAnimationFrame(fitWhenReady);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-    };
-  }, [visible, flowInstance, entries.length]);
   useEffect(() => {
     if (!visible || !flowInstance || !entries.length) return;
     const timer = window.setTimeout(() => {
@@ -1794,6 +1769,33 @@ export function NodeGraphManager({
       frontNode,
     ],
   );
+  useEffect(() => {
+    if (!visible || !flowInstance || !canvas.nodes.length || initialFitDone.current) return;
+    const expectedIds = new Set(canvas.nodes.map((node) => node.id));
+    let frame = 0;
+    let attempts = 0;
+    const fitWhenReady = (): void => {
+      if (initialFitDone.current) return;
+      const element = canvasRef.current;
+      const measured = flowInstance.getNodes();
+      if (
+        element?.clientWidth &&
+        element.clientHeight &&
+        measured.length === expectedIds.size &&
+        measured.every((node) => expectedIds.has(node.id) && node.width && node.height) &&
+        flowInstance.fitView({ padding: 0.15 })
+      ) {
+        initialFitDone.current = true;
+        setViewLost(false);
+      } else if (++attempts < 120) {
+        frame = requestAnimationFrame(fitWhenReady);
+      } else {
+        browserLog('warn', 'Graph initial fit skipped because the canvas or nodes were not ready');
+      }
+    };
+    frame = requestAnimationFrame(fitWhenReady);
+    return () => cancelAnimationFrame(frame);
+  }, [visible, flowInstance, canvas.nodes]);
   const edgeDetail = selectedEdge ? edges.find((edge) => edge.id === selectedEdge) : undefined;
   const visibleInspectorTarget: InspectorTarget =
     (inspectorTarget === 'package' && !selectedPackage) ||
@@ -1852,6 +1854,7 @@ export function NodeGraphManager({
       return undefined;
     const viewport = flowInstance.getViewport();
     return (dx, dy) => {
+      initialFitDone.current = true;
       void flowInstance.setViewport({
         x: viewport.x + dx,
         y: viewport.y + dy,
@@ -2036,7 +2039,8 @@ export function NodeGraphManager({
               `Fit graph requested; ${entries.length} nodes; zoom ${flowInstance?.getViewport().zoom ?? 'unknown'}`,
             );
             setViewLost(false);
-            void flowInstance?.fitView({ padding: 0.15, duration: 200 });
+            if (flowInstance?.fitView({ padding: 0.15, duration: 200 }))
+              initialFitDone.current = true;
           }}
         >
           <Scan aria-hidden="true" />
@@ -2639,6 +2643,9 @@ export function NodeGraphManager({
                       browserLog('debug', 'Graph canvas initialized');
                     }}
                     onEdgeClick={inspectEdge}
+                    onMoveStart={(event) => {
+                      if (event) initialFitDone.current = true;
+                    }}
                     onMove={revealOverview}
                     onNodesChange={onNodesChange}
                     onConnectStart={(_, { nodeId, handleId: portId, handleType }) => {
