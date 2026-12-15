@@ -2,7 +2,7 @@
 
 [中文][doc:design.isos.robot-profile:zh] | [Model control of simulated robots][doc:design.isos.robot] > Applied robot hardware profile
 
-The Robot Profile is a fixed pool-layer node that exposes the selected robot's identity, observation reference and callable control reference. IsOS prepares both outputs during Apply. The existing status pools continue to provide live measurements and control eligibility. This design specifies hardware authoring, Apply and pool publication. The callable reference is the handoff for a future Mission design.
+The Robot Profile is a fixed pool-layer node that exposes the selected robot's identity, observation reference and callable control reference. IsOS prepares both outputs during Apply. The status pools provide live measurements and control eligibility. Mission uses the callable reference to build typed actions.
 
 ## Hardware package template
 
@@ -23,7 +23,7 @@ Set `robot.profile_node` in the saved graph to opt in. Its value is the exact sa
 
 1. Verify the saved graph revision, selected hardware, package receipts and effective configuration. Resolve logical device IDs using the saved hardware registry where present and bind their node paths to their owning EOS instances.
 2. Resolve each selected observation member to its admitted status pool, producer port and exact datatype descriptor. Retain the configured member ID and freshness policy. When a pool uses an ingest writer, preserve the verified hardware origin in the reference. Resolve observation bindings against the selected owner and preserve that owner's sampling rules.
-3. Resolve each selected control through its existing Dispatcher part to the exact target command input. Reuse the typed capability resolver and its prerequisite and completion-evidence checks. A guided editor can propose an exact graph binding. Save that binding before Apply so operators can inspect the selected route. Where routing is ambiguous, require the author to choose. Allow only supported command carriers and validated resource bindings. The initial implementation uses the qualified IsOS 1.1 typed command carrier. Additional carriers need an explicit qualification before their controls can appear in the generated API.
+3. Resolve each selected control through its existing Dispatcher part to the exact target command input and registered datatype. IsOS 1.1 controls use `settings.capability_bindings` with the typed prerequisite and completion-evidence checks. For authored `settings.capabilities.controls`, match the existing IsOS 1.0 command port, Dispatcher part, hardware target and observation prerequisites. Its argument schema adds constraints to the registered datatype. Save the selected control binding before Apply so operators can inspect the route.
 4. Build the raw profile and render Markdown from it. Store both with the applied generation and an integrity manifest. Publish the applied generation only after all owner validations and output bounds pass. Reapply after a change to the selected hardware, bindings, descriptors, or configuration. Run verifies the same applied inputs before exposing the profile.
 
 Reject missing or duplicate required profile nodes, invalid host placement, unresolved required resources, incompatible datatype references, ambiguous device identities, and invalid Dispatcher bindings. Report the relevant node, control or member in the diagnostic. The hardware template calls for field descriptions for newly authored types. A supported older descriptor can retain a missing description, which the reference explicitly marks as undocumented. A failed Apply preserves the previous applied generation.
@@ -44,16 +44,18 @@ Use the same descriptor identity as the SDK registry. Canonically order devices,
 
 Generate a code-style signature for **every** selected control. Encode the EOS instance and control ID into a valid callable name. Escape punctuation so different IDs retain different names. Record the exact callable-to-control mapping in the raw profile. Show nested records, arrays, enum choices and alternatives in the reference as supported by the exact descriptor. Preserve the distinction between absent and nullable fields where the datatype supports it. Where a wire key is unsuitable as an identifier, document the exact key in a structured argument. Escape package-authored prose as reference data when rendering Markdown.
 
+When the graph selects IsOS 1.0 controls, the applied artifact includes a `legacy_control_policies` object keyed by the same callable names. Each entry contains the graph's `argument_schema` and any declared `units`, `frame`, `positive_directions`, `motion`, and `stop_payload`. The Markdown includes those constraints and operational details. The control binding digest includes the resolved route, registered descriptor, prerequisites and policy. The artifact also records `legacy_control_policies_digest`, the SHA-256 of that compact JSON object with sorted keys, under the same 32,768-byte limit. Callers validate arguments against both the registered descriptor and the selected policy. EOS owns command admission and Stop.
+
 For example, a package can describe a gripper with a position observation and a requested opening. Its generated reference could contain this illustrative signature.
 
 ```python
 control_primary__opening_args = TypedDict("control_primary__opening_args", {
     "opening_m": float,
 })
-def control_primary__opening(arguments: control_primary__opening_args) -> CommandReceipt: ...
+def control_primary__opening(arguments: control_primary__opening_args) -> Action: ...
 ```
 
-The signature is a control reference. A later caller can resolve the callable through the raw mapping, validate arguments against the exact schema and submit to the existing Dispatcher lane. Dispatcher owns runtime admission. An execution receipt and evidence that the gripper reached its target remain separate observations. [Dispatcher design][doc:design.eos.dispatcher]
+Each callable validates arguments and returns one typed `Action` for `append_step` or `replace_step`. Execution submits actions on the selected Dispatcher lane. Dispatcher owns runtime admission and reports a receipt. Evidence that the gripper reached its target comes from observations. [Dispatcher design][doc:design.eos.dispatcher]
 
 ## Fixed pool node
 
@@ -92,6 +94,8 @@ isos node echo eos/primary/pool/status/profile profile_markdown --once
 ## Qualification
 
 The isolated Mock CLI smoke passed Apply, Launch, both profile reads and confirmed Stop. Apply rejected a missing profile node, and output reads rejected after Stop. Run `cargo test -p eos-runtime --test proto_capability` for the typed package fixture, which verifies immutable profile reads alongside advancing live state.
+
+Run `cargo test -p eos-profile --test capability` and `cargo test -p isos-server --bin isos robot_profile` to check legacy route reconciliation, argument policy identity, typed capability resolution and callable reference generation. EOS setup also rendered the four selected MuJoCo controls from the matching saved projection and installed source package.
 
 Exercise an exact verified custom actuator release and a read-only device with a custom observation descriptor. Verify that Apply and installed Run expose identical profile bytes for the same generation, that repeated reads leave the profile unchanged while observations advance, and that the raw and Markdown views cover the same controls and fields. Exercise duplicate callable-name candidates, nested arguments, and an unavailable prerequisite. When the deployment supports multiple EOS instances, qualify the combined artifact across those owners. Reject missing or duplicate profile nodes, unbound controls, wrong command and observation types, modified applied bytes and output overflow. Confirm authorized inspection, run-local read fencing after Stop, and compatibility for a graph that does not select the feature.
 

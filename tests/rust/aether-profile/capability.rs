@@ -231,3 +231,79 @@ fn schema_identity_and_metadata_cannot_be_replaced_under_the_same_id() {
   descriptor.version = "0.2".into();
   registry.register_data_type(descriptor).unwrap();
 }
+
+#[test]
+fn legacy_robot_profile_reconciles_command_route_and_separates_argument_policy() {
+  let registry = NodeTypeRegistry::builtin();
+  let mut graph = json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{"layers":{
+    "dispatcher":{"groups":{"parts":{"nodes":{"control":{
+      "id":"control","node_type":"eos.dispatcher.parts.control_event@v0.2","label":"Control",
+      "settings":{"parts":[{"port":"arm","hardware_node":"eos/hardware/mock/arm","hardware_input":"command"}]}
+    }}}}},
+    "hardware":{"groups":{"mock":{"nodes":{
+      "arm":{"id":"arm","node_type":"eos.hardware.mock.arm@v0.2","label":"Arm","frame_id":"mock_arm",
+        "joint_names":["joint_1","joint_2","joint_3","joint_4","joint_5","joint_6"],
+        "adapter":{"type":"mock-arm"},"capabilities":["joint_positions"],
+        "health_timing":{"poll_interval_ms":100,"stale_after_ms":500},
+        "observation":{"max_rate_hz":10,"max_payload_bytes":1024},
+        "movement":{"modes":["joint_positions"],"limits":{"max_joint_position_rad":3.0}},
+        "inputs":{"command":{"node":"eos/dispatcher/parts/control","output":"arm"}}},
+      "arm_observer":{"id":"arm_observer","node_type":"eos.hardware.mock.arm_observer@v0.2","label":"Arm observer"}
+    }}}}
+  }}}});
+  let core = &mut graph["cores"]["eos"];
+  core["pools"]["arm"] = json!({
+    "kind":"status","source_node":"eos/hardware/mock/arm_observer","source_port":"observation",
+    "type_id":"arm_monitor_state@v0.2","max_sample_bytes":1024,"capacity_bytes":4096
+  });
+  let argument_schema = json!({
+    "type":"object","properties":{"position_rad":{"type":"array","maxItems":6}},
+    "required":["position_rad"],"additionalProperties":false
+  });
+  let path = "/cores/eos/layers/pool/groups/status/nodes/snapshot";
+  core["layers"]["pool"]["groups"]["status"]["nodes"]["snapshot"] = json!({
+    "id":"snapshot","node_type":"eos.pool.status.status_snapshot@v0.2","label":"Snapshot",
+    "resources":{"arm":{"pool":"arm","max_borrowed_bytes":1024,"max_copy_bytes":4096}},
+    "settings":{"capabilities":{"controls":[{
+      "id":"arm-position","dispatcher":"eos/dispatcher/parts/control","part_port":"arm",
+      "node":"eos/hardware/mock/arm","port":"command","description":"Set arm position",
+      "units":"rad","schema":argument_schema,"prerequisites":["arm"]
+    }]}}
+  });
+  let render = |graph: &Value| {
+    let profile = Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+    eos_profile::robot_profile::fragment(&profile, &registry)
+  };
+  let fragment = render(&graph).unwrap();
+  let control = &fragment["controls"][0];
+  let datatype = registry.data_type("joint_position_command@v0.2").unwrap();
+  assert_eq!(control["data_type"], datatype.id);
+  assert_eq!(control["legacy_policy"]["argument_schema"], argument_schema);
+  assert_eq!(control["legacy_policy"]["units"], "rad");
+  assert_eq!(control["observation_pools"], json!({"arm":"arm"}));
+  assert!(fragment["data_types"]
+    .as_array()
+    .unwrap()
+    .contains(&json!(datatype)));
+
+  for (field, value) in [
+    ("node", json!("eos/hardware/mock/other")),
+    ("port", json!("other")),
+    ("part_port", json!("other")),
+    ("prerequisites", json!(["unknown"])),
+    ("schema", json!({"$ref":"https://invalid.invalid/schema"})),
+    ("stop_payload", json!({"position_rad":[]})),
+  ] {
+    let mut forged = graph.clone();
+    forged.pointer_mut(path).unwrap()["settings"]["capabilities"]["controls"][0][field] = value;
+    assert!(render(&forged).is_err(), "accepted forged {field}");
+  }
+  graph.pointer_mut(path).unwrap()["settings"]["capabilities"]["controls"][0]["schema"]
+    ["properties"]["position_rad"]["maxItems"] = json!(5);
+  let updated = render(&graph).unwrap();
+  assert_ne!(
+    control["binding_digest"],
+    updated["controls"][0]["binding_digest"]
+  );
+  assert_eq!(fragment["data_types"], updated["data_types"]);
+}
