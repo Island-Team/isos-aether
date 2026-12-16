@@ -2,13 +2,13 @@
 
 [English][doc:node.ei-bridge.output:en] | [EOS 硬件][doc:nodes.eos.hardware] > 对话输出
 
-内置节点 `eos.hardware.speech.speak@v0.2` 将已完成的模型回复转发给 Workbench。将节点放在 `eos/<instance>/hardware/speech/<id>`，并连接 EI Llama 节点的 `speech` 输出。EOS 所有者通过私有接口向 IsOS 提供当前运行的回复记录。
+内置节点 `eos.hardware.speech.speak@v0.2` 将模型回复转发给 Workbench。将节点放在 `eos/<instance>/hardware/speech/<id>`，并连接 Mission 或 Llama 节点的 `speech` 输出。MuJoCo 示例使用 Mission，两种受支持的推理服务均可通过 Python 单元向 Chat 输出消息。EOS 所有者通过私有接口向 IsOS 提供当前运行的回复记录。
 
 <a id="bridge_output_cn"></a><a id="bridge_output_cn--cognition--intent"></a><a id="bridge--output"></a><a id="bridge_output_cn--forwarder"></a><a id="forwarder"></a><a id="bridge_output_cn--eibridgeoutputforwarderv02"></a><a id="eibridgeoutputforwarderv02"></a><a id="eibridgeoutputmodel_monitorv02"></a>
 
 ## 端口
 
-Llama 节点从已完成的推理中提取面向操作员的消息，并通过 Unix 套接字发送事件。EOS Speak 经准入的 Unix 套接字事件路由将文本转发给 Hear Text。
+选定的 EI 节点通过 Unix 套接字发送面向操作员的消息。EOS Speak 经准入的 Unix 套接字事件路由将文本转发给 Hear Text。
 
 **`text`**，输入，必需，共享类型 `text_message@v0.1`\
 接收一条附有来源信息的已完成回复。

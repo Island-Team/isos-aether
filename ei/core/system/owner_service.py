@@ -529,7 +529,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       # its publisher/handler to leave; the fence rejects every later emit.
       try:
         self.emit_node(path, value)
-      except (OSError, ValueError, ProtocolError) as error:
+      except (EOFError, OSError, ValueError, ProtocolError) as error:
         reason = (
           str(error) if isinstance(error, ValueError) else "EOS owner route failed"
         )

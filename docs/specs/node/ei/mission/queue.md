@@ -16,7 +16,7 @@ Steps retain insertion order. Setting a task moves it to the front of the list a
 
 Plan sends accepted edits alongside the Python cell result and includes explicit task and step order in each snapshot. A task has a stable instance ID until it finishes. Plan sends the requested actions before submitting the step, so Memory can show the request and correlate any later receipt by dispatch ID.
 
-When an action is connected, Plan submits one step at a time. Its settlement timer consumes the correlated terminal result and updates the current step before publishing the next turn's resume identity. The model sees the result before Plan releases another step. Stop ends this Run's Plan and fences work in flight. [Plan design][doc:design.ei.mission.missions]
+When an action is connected, Plan submits one step at a time. A cell tied to an operator order can dispatch only the current task owned by that order. Opening a task or editing one of its steps assigns its order identity. Finishing it may expose an older task, whose pending steps remain queued until an eligible turn. The settlement timer updates the current step from its terminal result before publishing the resume identity. The model sees the result before Plan releases another step. Stop ends this Run's Plan and fences work in flight. [Plan design][doc:design.ei.mission.missions]
 
 ## Settings
 

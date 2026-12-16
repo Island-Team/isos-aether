@@ -15,6 +15,9 @@ from ei.core.system.owner_service import (
   _Handler,
   _OwnerServer,
 )
+from ei.lib.node import Runtime
+from ei.node.mission.decision import mission
+from ei.node.mission.mission import event
 from ei.node.system.transfer.trigger.owner import (
   activation_eos_path as _activation_eos_path,
 )
@@ -72,6 +75,114 @@ def test_qualified_node_link_routes_to_the_eos_owner(
     assert len(calls) == 1
   finally:
     server.server_close()
+
+
+def test_mission_eos_route_eof_rejects_speech_and_admits_the_next_turn(
+  tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  source = "ei/mission/decision/mission"
+  target = "eos/primary/hardware/speech/speak"
+  graph = {
+    "cores": {
+      "ei": {
+        "layers": {
+          "mission": {
+            "groups": {
+              "decision": {
+                "nodes": {
+                  "mission": {
+                    "node_type": "ei.mission.decision.mission@v0.2",
+                    "settings": {},
+                    "inputs": {},
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  route_failed, next_delivered = threading.Event(), threading.Event()
+  calls: list[str] = []
+  monkeypatch.setattr(
+    mission,
+    "run_cell",
+    lambda *_args, **_kwargs: {"edits": [], "outputs": ["Ready"], "error": None},
+  )
+  with _OwnerServer(str(tmp_path / "ei.sock"), _Handler) as server:
+    server.run_id, server.revision = "run", "a" * 64
+    server.eos_owner_instance_id = "primary"
+    server.eos_owner_path = str(tmp_path / "eos.sock")
+    server.mission_profile = {"profile_raw": {"controls": []}}
+
+    def post(path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+      assert path == server.eos_owner_path
+      assert body["node"] == "eos/hardware/speech/speak"
+      assert body["source_node"] == source and body["source_port"] == "speech"
+      assert body["port"] == "text" and body["payload"]["text"] == "Ready"
+      calls.append(body["payload"]["message_id"])
+      if len(calls) == 1:
+        raise EOFError("peer closed")
+      next_delivered.set()
+      return 200, {"ok": True, "run_id": server.run_id, "revision": server.revision}
+
+    monkeypatch.setattr(server, "post_input", post)
+    server.start_nodes(
+      graph,
+      [],
+      server.run_id,
+      server.revision,
+      [{"source": source, "output": "speech", "target": target, "input": "text"}],
+    )
+    runtime = server.custom_nodes[source]
+    assert isinstance(runtime, Runtime)
+
+    def warning(code: str, **_fields: Any) -> None:
+      if code == "mission_display_unavailable":
+        route_failed.set()
+
+    monkeypatch.setattr(runtime.node.logger, "warning", warning)
+
+    def turn(request_id: str) -> None:
+      server.deliver_node_input(
+        source,
+        {
+          "port": "turn",
+          "payload": event(
+            "turn",
+            {
+              "request_id": request_id,
+              "operator": True,
+              "context": {"mission_digest": "digest"},
+            },
+          ),
+        },
+      )
+      server.deliver_node_input(
+        source,
+        {
+          "port": "result",
+          "payload": {
+            "request_id": request_id,
+            "run_id": server.run_id,
+            "revision": server.revision,
+            "model": "fixture",
+            "status": "completed",
+            "finish_reason": "stop",
+            "text": "display('Ready')",
+          },
+        },
+      )
+
+    turn("first")
+    assert route_failed.wait(3)
+    assert runtime.ready()
+    assert calls == ["first"]
+    turn("next")
+    assert next_delivered.wait(3)
+    assert calls == ["first", "next"]
+    assert server.node_health()["unavailable"] == 0
 
 
 def test_disconnected_activation_cannot_reach_eos() -> None:

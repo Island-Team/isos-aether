@@ -53,8 +53,9 @@ class Notebook(io.TextIOBase):
   def replace_mission(self, markdown: str) -> None:
     self.edit("replace_mission", markdown=markdown)
 
-  def set_task(self, id: str, text: str) -> None:
+  def set_task(self, id: str, text: str) -> str:
     self.edit("set_task", id=id, text=text)
+    return id
 
   def append_step(self, task_id: str, step_id: str, *actions: Any) -> None:
     self.edit("append_step", task_id=task_id, step_id=step_id, actions=actions)

@@ -6,7 +6,7 @@ Cognition 将已准入的观测、Mission 状态和保留的证据组合为各�
 
 ## Environment 配置
 
-[Observations 与 Environment 节点][doc:nodes.ei.cognition.context] 读取图所选的 EOS 池。Environment 将当前已准入的观测与排队反馈端口 `memory` 提供的一份投影组合。在 Mission 图中，它等待 Memory 与首份可用观测，然后发出一个模型请求及对应的 Mission 轮次。收到新的恢复标识与下一份观测后才开始新轮次。操作员消息按到达顺序排队，在下一可用轮次使用。
+[Observations 与 Environment 节点][doc:nodes.ei.cognition.context] 读取图所选的 EOS 池。Environment 将当前已准入的观测与排队端口 `memory` 的反馈组合。每个 Mission 轮次都需要可用证据，后续轮次还需等待新的恢复标识。操作员消息按到达顺序排队。在 MuJoCo 示例中，操作员指令发起轮次。Plan 标识当前任务属于这条指令时，Environment 才继续后续轮次。任务结束后，Environment 等待下一条操作员指令。
 
 Environment 的 `current` 输出包含本轮选用的上下文，可带图像引用。连线将记录直接送入 [Memory][doc:node.ei-mission.memory]。图像字节沿图像连线送入所选模型。此边界只记录选中的上下文和图像引用。
 
@@ -14,7 +14,7 @@ Apply 记录 [prompt.md](../../../../config/prompt.md) 的精确字节，上限�
 
 Environment 从已应用的机器人配置生成简明的编程参考，列出每个可用的动作构造函数、用途、接受的参数、单位、坐标系及观测前置条件。参考作为首条系统消息，在同一次 Run 的各轮中保持一致。第二条系统消息包含 `Task`、`Verify` 和 `Limits` 中的模式指令，或只读轮次的 `Observe` 指令。没有已应用的机器人参考时，Environment 在模式指令后提供快照中的机器人标识。服务可跨轮次复用稳定的提示前缀。
 
-动态消息遵循配置的顺序。队列中有新的操作员指令时，Environment 使用新指令；否则明确标注由 Memory 召回的最近一条指令。Environment 将 Memory 提供的近期结果与当前 Mission、有序计划及最新环境状态组合。实时读数用具有物理意义的标签呈现，例如底盘在平面内的位置和航向、对应观测坐标系中的机械臂位姿、经过标定的夹爪行程。夹爪行程之外仍需独立的抓取证据。未解释的读数和观测故障会明确标出。执行轮次保留精确的类型化证据和图像标识。
+动态消息遵循配置的顺序。队列中有新的操作员指令时，Environment 使用新指令；否则明确标注由 Memory 召回的最近一条指令。Environment 将 Memory 提供的近期结果与当前 Mission、有序计划及最新环境状态组合。实时读数用具有物理意义的标签呈现，例如底盘在平面内的位置和航向、对应观测坐标系中的机械臂位姿、经过标定的夹爪行程。可用控件使用已应用参考中列出的 Python 构造函数名称。夹爪行程之外仍需独立的抓取证据。未解释的读数和观测故障会明确标出。执行轮次保留精确的类型化证据和图像标识。
 
 ## 可复用的 Context 服务
 

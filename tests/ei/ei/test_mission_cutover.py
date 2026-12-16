@@ -24,6 +24,7 @@ def _graph(port):
   template = json.loads((ROOT / "config/graph-pool/demo-mujoco.nodes.json").read_text())
   nodes = template["nodes"]
   nodes["ei/cognition/model/llama"]["settings"].update(port=port, model="test")
+  nodes["ei/cognition/context/environment"]["settings"]["autonomous_turns"] = True
   nodes["ei/cognition/context/observations"]["settings"] = {
     "poll_interval_seconds": 0.06
   }
@@ -188,6 +189,7 @@ raise RuntimeError("try again")
       assert all(message["role"] == "user" for message in first[2:])
       assert "## Current environment" in first[-1]["content"]
       assert '"lift" — no interpreted reading.' in first[-1]["content"]
+      assert 'Available controls: "control_primary__lift".' in first[-1]["content"]
       assert not any(
         key in str(first[2:])
         for key in ("cursor=", "semantic_status=", "mission_digest=")

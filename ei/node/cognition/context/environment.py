@@ -46,6 +46,10 @@ from ei.node.mission.mission import (
 
 class EnvironmentSettings(Settings):
   retained_events: int = Field(default=4096, ge=1, le=65536)
+  autonomous_turns: bool = Field(
+    default=True,
+    description="Start or continue Mission turns without an active operator order.",
+  )
 
 
 @node(
@@ -112,12 +116,20 @@ class Environment(Node[EnvironmentSettings]):
     profile = getattr(owner, "mission_profile", {}) or {}
     self._profile = model_reference(profile)
     self._observation_roles = observation_roles(profile)
+    owner_id = getattr(owner, "eos_owner_instance_id", None)
+    self._control_names = {
+      control["id"]: control["callable"]
+      for control in profile.get("profile_raw", {}).get("controls", [])
+      if not control.get("owner") or control["owner"] == owner_id
+    }
 
   def on_start(self) -> None:
     self._memory: dict | None = None
     self._model_goal = ""
     self._model_history = ""
     self._pending_turn = False
+    self._active_order = ""
+    self._active_order_id: str | None = None
     self._resume = None
     self._mission_enabled = "memory" in self.context.instance.get("inputs", {})
     self._sequence = 0
@@ -178,6 +190,10 @@ class Environment(Node[EnvironmentSettings]):
     ):
       raise Reject("environment run identity mismatch")
     memory = self._memory
+    goal = self._goals[0] if self._goals else {}
+    new_order = goal.get("text", "")
+    order = new_order
+    order_id = goal.get("message_id")
     resume = None
     if self._mission_enabled:
       if memory is None:
@@ -185,7 +201,14 @@ class Environment(Node[EnvironmentSettings]):
       resume = memory.get("resume")
       if self._pending_turn and (resume is None or resume == self._resume):
         return
-    goal = self._goals[0] if self._goals else {}
+      plan_order = memory.get("plan", {}).get("operator_order_id")
+      if not order and plan_order and plan_order == self._active_order_id:
+        order = self._active_order
+        order_id = self._active_order_id
+      if not order and not self.settings.autonomous_turns:
+        self._active_order = ""
+        self._active_order_id = None
+        return
     identity = (snapshot["snapshot_id"], image and image["sample"])
     if not self._mission_enabled and not goal and identity == self._seen:
       return
@@ -202,12 +225,15 @@ class Environment(Node[EnvironmentSettings]):
       messages = self._prompt.messages(
         applied_reference=reference,
         capabilities="" if reference else snapshot_reference(capabilities),
-        goal=operator_order(goal.get("text", ""), self._model_goal),
+        goal=operator_order(new_order, order or self._model_goal, active=bool(order)),
         history=f"## Recent outcomes\n{self._model_history}"
         if self._model_history
         else "",
         observations=live_context(
-          memory or {}, evidence, getattr(self, "_observation_roles", {})
+          memory or {},
+          evidence,
+          getattr(self, "_observation_roles", {}),
+          control_names=getattr(self, "_control_names", {}),
         ),
         observing=not (goal or self._mission_enabled),
       )
@@ -235,7 +261,9 @@ class Environment(Node[EnvironmentSettings]):
           "image": ref,
         }
         self.current.publish(event("context", current))
-        turn = {"request_id": key, "operator": bool(goal), "context": {}}
+        turn = {"request_id": key, "operator": bool(order), "context": {}}
+        if order_id:
+          turn["operator_order_id"] = order_id
         budget = EVENT_BYTES - encoded_size(event("turn", turn)) + 2
         turn["context"] = fit_context({**memory, **current}, budget)
         self.turn.publish(event("turn", turn))
@@ -246,6 +274,8 @@ class Environment(Node[EnvironmentSettings]):
       if self._mission_enabled:
         self._resume = resume
         self._pending_turn = True
+        self._active_order = order
+        self._active_order_id = order_id
       if goal:
         self._goals.popleft()
       self._seen = identity
@@ -256,6 +286,8 @@ class Environment(Node[EnvironmentSettings]):
     self._memory = None
     self._model_goal = ""
     self._model_history = ""
+    self._active_order = ""
+    self._active_order_id = None
     self._goals.clear()
     self._frame = None
 

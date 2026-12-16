@@ -2,16 +2,18 @@
 
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from ei.lib.node import Reject
+from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.context.context import observation_sections
 from ei.node.cognition.context.environment import Environment
 from ei.node.cognition.context.model_context import live_context, observation_roles
 from ei.node.cognition.context.observations import Observations
 from ei.node.cognition.model.llama import LlamaInference
+from ei.node.mission.mission import event
 from tests.ei.ei import system2_fixtures
 from tests.ei.ei.system2_fixtures import runtime, snapshot, wait_until
 
@@ -200,6 +202,74 @@ def test_calibrated_gripper_travel_is_reported_as_state_with_grasp_unverified():
   assert "gripper ≈ 75% open by finger travel. Grasp unverified." in rendered
   assert "left_finger" not in rendered and "0.0301" not in rendered
   assert evidence["observations"][0]["payload"]["channels"] == raw_channels
+
+
+def test_operator_mode_stays_idle_and_keeps_followup_turns_in_chat():
+  outputs = []
+  path = "ei/cognition/context/environment"
+  context = NodeContext(
+    {"settings": {"autonomous_turns": False}, "inputs": {"memory": {}}}, "run", "a" * 64
+  )
+  environment = Runtime(Environment, compile_node(Environment), context, outputs.append)
+  environment.node._bind_owner(
+    SimpleNamespace(mission_profile={}), environment, {}, path
+  )
+  environment.start()
+
+  def memory(resume=None, task=None, goal="Older conversation", order_id=None):
+    environment.input(
+      {
+        "port": "memory",
+        "payload": event(
+          "context",
+          {
+            "resume": resume,
+            "plan": {"current_task": task, "operator_order_id": order_id},
+            "model_goal": goal,
+          },
+        ),
+      }
+    )
+
+  def observe(index):
+    environment.input({"port": "snapshot", "payload": snapshot(index)})
+
+  def turns():
+    return [item["payload"]["data"] for item in outputs if item["port"] == "turn"]
+
+  def reaches_turn(count):
+    observe(count)
+    return len(turns()) == count
+
+  try:
+    memory()
+    observe(0)
+    environment.input({"port": "hear_text", "payload": "Move once"})
+    assert not outputs
+    wait_until(lambda: reaches_turn(1))
+    assert turns()[0]["operator"]
+    order_id = turns()[0]["operator_order_id"]
+    memory(turns()[0]["request_id"], "move", "", order_id)
+    wait_until(lambda: reaches_turn(2))
+    assert turns()[-1]["operator"]
+    assert turns()[-1]["operator_order_id"] == order_id
+    wait_until(
+      lambda: any(
+        item["port"] == "request"
+        and any(
+          '## Active operator order\n"Move once"' == message["content"]
+          for message in item["payload"]["messages"]
+        )
+        for item in outputs
+      )
+    )
+    memory(turns()[-1]["request_id"], "older task", "", "older-order")
+    observe(3)
+    environment.input({"port": "hear_text", "payload": "Is the move finished?"})
+    assert len(turns()) == 2
+    wait_until(lambda: reaches_turn(3))
+  finally:
+    environment.stop()
 
 
 def test_environment_prompt_failure_survives_startup_cleanup(monkeypatch):

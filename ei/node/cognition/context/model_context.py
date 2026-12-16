@@ -11,11 +11,12 @@ def _quoted(text: str) -> str:
   return json.dumps(text, ensure_ascii=False)
 
 
-def operator_order(new: str, previous: str) -> str:
+def operator_order(new: str, previous: str, *, active: bool = False) -> str:
   if new:
     return f"## Operator order\n{_quoted(new)}"
   if previous:
-    return f"## Most recent operator order\n{_quoted(previous)}"
+    heading = "Active" if active else "Most recent"
+    return f"## {heading} operator order\n{_quoted(previous)}"
   return ""
 
 
@@ -180,6 +181,8 @@ def live_context(
   memory: dict[str, Any],
   evidence: dict[str, Any],
   roles: dict[str, dict[str, Any]],
+  *,
+  control_names: dict[str, str] | None = None,
 ) -> str:
   """Render current Mission, ordered work, and one fact per admitted measurement."""
   sections = []
@@ -202,7 +205,11 @@ def live_context(
     lines.append(f"- Sample age at snapshot up to {oldest} ms.")
   else:
     lines.append("- No admitted readings.")
-  controls = ", ".join(map(_quoted, evidence["available_controls"])) or "none"
+  names = control_names or {}
+  available: list[str] = evidence["available_controls"]
+  controls = (
+    ", ".join(_quoted(names.get(control, control)) for control in available) or "none"
+  )
   lines.append(f"- Available controls: {controls}.")
   for diagnostic in evidence["diagnostics"]:
     lines.append(f"- {_quoted(diagnostic['id'])} — {_quoted(diagnostic['reason'])}")

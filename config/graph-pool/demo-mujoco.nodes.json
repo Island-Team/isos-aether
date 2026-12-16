@@ -98,7 +98,10 @@
         }
       },
       "label": "Environment",
-      "node_type": "ei.cognition.context.environment@v0.2"
+      "node_type": "ei.cognition.context.environment@v0.2",
+      "settings": {
+        "autonomous_turns": false
+      }
     },
     "ei/cognition/context/observations": {
       "inputs": {

@@ -44,6 +44,8 @@ def fit_context(context: dict[str, Any], budget: int) -> dict[str, Any]:
   if encoded_size(view) > budget:
     plan = view.get("plan", {})
     view["plan"] = {"current_task": plan.get("current_task"), "omitted": True}
+    if "operator_order_id" in plan:
+      view["plan"]["operator_order_id"] = plan["operator_order_id"]
   if encoded_size(view) > budget:
     view["mission"] = ""
     view["mission_omitted"] = True

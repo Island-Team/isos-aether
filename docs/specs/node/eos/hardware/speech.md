@@ -2,13 +2,13 @@
 
 [中文][doc:node.ei-bridge.output:zh] | [EOS hardware][doc:nodes.eos.hardware] > Speech
 
-The built-in `eos.hardware.speech.speak@v0.2` forwards completed model replies to Workbench. Place it at `eos/<instance>/hardware/speech/<id>` and connect the EI Llama node’s `speech` output. The EOS owner supplies the run-scoped transcript to IsOS over its private interface.
+The built-in `eos.hardware.speech.speak@v0.2` forwards model replies to Workbench. Place it at `eos/<instance>/hardware/speech/<id>` and connect the `speech` output of Mission or Llama. The MuJoCo demo uses Mission so Python cell displays reach Chat with either supported inference provider. The EOS owner supplies the run-scoped transcript to IsOS over its private interface.
 
 <a id="bridge_output"></a><a id="bridge_output--cognition--intent"></a><a id="bridge--output"></a><a id="bridge_output--forwarder"></a><a id="forwarder"></a><a id="bridge_output--eibridgeoutputforwarderv02"></a><a id="eibridgeoutputforwarderv02"></a><a id="eibridgeoutputmodel_monitorv02"></a>
 
 ## Ports
 
-The Llama node extracts the operator-facing message from a completed inference and sends it by Unix socket event. EOS Speak forwards the text to Hear Text over the admitted Unix socket event route.
+The selected EI node sends the operator-facing message by Unix socket event. EOS Speak forwards the text to Hear Text over the admitted Unix socket event route.
 
 **`text`**, input, required, EOS/IsOS shared `text_message@v0.1`\
 Receives one source-attributed completed reply.

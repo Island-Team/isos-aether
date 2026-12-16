@@ -4,7 +4,7 @@
 
 [中文][doc:nodes.ei.mission:zh] | [System architecture][doc:system.overview] > EI Mission
 
-Mission pursues the goal in the deployment's live `config/mission.md`. An empty file lets the model choose useful work from the current context. A launched Mission graph can act on its first fresh EOS observation after Memory is ready. Workbench Chat can supply a new instruction for a later turn.
+Mission pursues the goal in the deployment's live `config/mission.md`. With autonomous turns enabled, a launched Mission graph can act on its first fresh EOS observation after Memory is ready, including when the file is empty. The MuJoCo demo starts work from operator instructions sent through Workbench Chat.
 
 | Level | Role |
 | --- | --- |
