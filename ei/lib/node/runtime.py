@@ -195,6 +195,7 @@ class Runtime:
       "failures": 0,
     }
     self.node = object.__new__(node_class)
+    # Sole normalize point for effective settings (create passes raw settings through).
     settings = compiled.settings_model.model_validate(
       context.instance.get("settings", {})
     )

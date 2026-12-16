@@ -2702,6 +2702,10 @@ fn write_graph_reply(
   Ok(())
 }
 
+fn admission_ok(value: &Value, token: &str) -> bool {
+  token.len() == 64 && value["admission_token"] == token
+}
+
 pub fn serve_graph(
   socket: &Path,
   run_id: &str,
@@ -2836,6 +2840,7 @@ pub fn serve_graph(
           {
             json!({"ok":false,"error":"invalid_operation"})
           } else if value["op"] == "stop_parts" {
+            // NOTE: intentionally no len==64 check here; kept as-is (out of scope).
             if value["admission_token"] != admission_token {
               json!({"ok":false,"error":"dispatcher_admission_required"})
             } else if let Some(paths) = value["nodes"].as_array().and_then(|nodes| {
@@ -2852,7 +2857,7 @@ pub fn serve_graph(
           } else if value["op"] == "pool_source_unavailable" {
             let source = value["source_node"].as_str().unwrap_or("");
             let port = value["source_port"].as_str().unwrap_or("");
-            if admission_token.len() != 64 || value["admission_token"] != admission_token {
+            if !admission_ok(&value, admission_token) {
               json!({"ok":false,"error":"pool_producer_admission_required"})
             } else if graph.indices.contains_key(source)
               || !graph
@@ -2865,7 +2870,7 @@ pub fn serve_graph(
               json!({"ok":true,"run_id":run_id,"revision":revision})
             }
           } else if value["op"] == "pool_publish" {
-            if admission_token.len() != 64 || value["admission_token"] != admission_token {
+            if !admission_ok(&value, admission_token) {
               json!({"ok":false,"error":"pool_producer_admission_required"})
             } else {
               match graph.publish_external(&value, run_id, revision) {
@@ -2876,7 +2881,7 @@ pub fn serve_graph(
               }
             }
           } else if value["op"] == "pool_metrics" {
-            if admission_token.len() != 64 || value["admission_token"] != admission_token {
+            if !admission_ok(&value, admission_token) {
               json!({"ok":false,"error":"pool_producer_admission_required"})
             } else {
               json!({"ok":true,"run_id":run_id,"revision":revision,"metrics":graph.pools.broker.metrics()})
@@ -2950,9 +2955,7 @@ pub fn serve_graph(
               }
               _ => json!({"ok":false,"error":"unknown_output"}),
             }
-          } else if value["op"] == "command"
-            && (admission_token.len() != 64 || value["admission_token"] != admission_token)
-          {
+          } else if value["op"] == "command" && !admission_ok(&value, admission_token) {
             json!({"ok":false,"error":"dispatcher_admission_required"})
           } else if value["node"]
             .as_str()

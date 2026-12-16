@@ -104,10 +104,13 @@ def create(
 ) -> Node:
   if definition.graph_error is not None or definition.runtime_factory is None:
     raise ValueError(definition.graph_error or "builtin_runtime_unavailable")
-  settings = definition.validate_settings(context.instance.get("settings", {}))
   configured = replace(
     context,
-    instance={**context.instance, "node_type": definition.id, "settings": settings},
+    instance={
+      **context.instance,
+      "node_type": definition.id,
+      "settings": context.instance.get("settings", {}),
+    },
   )
   module_name, name = definition.runtime_factory.split(":")
   try:

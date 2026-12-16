@@ -239,7 +239,7 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 
 ## 运行时工厂与生命周期
 
-工厂接受 `(context: NodeContext, emit: Emit)` 并返回 `Node`。`NodeContext` 携带已校验并补默认设置的图实例、精确 `run_id` 和 `revision`；`Emit` 接受既有 `{port,payload}` 对象。`Node` 协议要求 `input(dict) -> None`、`ready() -> bool`、`stop() -> None`。`create(definition, context, emit)` 拒绝不可用定义、校验设置、导入选定工厂并验证生命周期方法。SDK 适配器先构造预备态 `Runtime`；owner 安装全部本地绑定后再启动 SDK 生命周期并检查 readiness。普通 `create()` 默认启动 SDK 运行时，owner 使用显式预备路径。全部可执行内置节点使用 SDK 运行时工厂；可复用领域服务保留各自的直接库接口。
+工厂接受 `(context: NodeContext, emit: Emit)` 并返回 `Node`。`NodeContext` 携带已校验并补默认设置的图实例、精确 `run_id` 和 `revision`；`Emit` 接受既有 `{port,payload}` 对象。`Node` 协议要求 `input(dict) -> None`、`ready() -> bool`、`stop() -> None`。`create(definition, context, emit)` 拒绝不可用定义、导入选定工厂并验证生命周期方法，有效设置由 `Runtime` 用同一模型校验。SDK 适配器先构造预备态 `Runtime`；owner 安装全部本地绑定后再启动 SDK 生命周期并检查 readiness。普通 `create()` 默认启动 SDK 运行时，owner 使用显式预备路径。全部可执行内置节点使用 SDK 运行时工厂；可复用领域服务保留各自的直接库接口。
 
 构造在返回前失败时必须清理已获取资源。返回的节点即使就绪失败也必须支持 Stop；[生命周期规则](#生命周期拒绝与自有工作)定义取消与静止要求。只能通过 owner 回调发布已校验、有界且归属当前运行的输出。
 
