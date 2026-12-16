@@ -353,16 +353,30 @@ impl OutputPools {
     output: &Value,
     received: Instant,
   ) -> Result<(), String> {
+    let payload = &output["payload"];
+    let bytes = serde_json::to_vec(payload).map_err(|error| error.to_string())?;
     self
-      .publish_cached(node, port, sequence, &output["payload"], received)
+      .publish_encoded(node, port, sequence, payload, bytes, received)
       .1
   }
-  pub fn publish_cached(
+  pub fn publish_validated(
+    &self,
+    node: &str,
+    port: &str,
+    sequence: u64,
+    validated: eos_profile::ValidatedPayload<'_>,
+    received: Instant,
+  ) -> (Option<SharedSample>, Result<(), String>) {
+    let (payload, bytes) = validated.into_parts();
+    self.publish_encoded(node, port, sequence, payload, bytes, received)
+  }
+  fn publish_encoded(
     &self,
     node: &str,
     port: &str,
     sequence: u64,
     payload: &Value,
+    bytes: Vec<u8>,
     received: Instant,
   ) -> (Option<SharedSample>, Result<(), String>) {
     let mut meta = source_meta(payload, sequence);
@@ -382,10 +396,8 @@ impl OutputPools {
         .iter()
         .find(|(id, _)| id == canonical)
         .ok_or("pool_source_undeclared")?;
-      let bytes = serde_json::to_vec(payload)
-        .map_err(|error| error.to_string())?
-        .into_boxed_slice()
-        .into_vec();
+      // The broker bounds allocation capacity as well as encoded length.
+      let bytes = bytes.into_boxed_slice().into_vec();
       self
         .broker
         .publish_shared_sample_at(&producer.1, meta, bytes, received)
@@ -1370,10 +1382,14 @@ mod tests {
     result.unwrap();
     let mut legacy = payload;
     legacy["data"] = json!("AAAA");
-    let (json, result) = pools.publish_cached(source, "frame", 2, &legacy, received);
+    let validated = eos_profile::NodeTypeRegistry::builtin()
+      .validate_and_encode_data_payload("image_frame@v0.2", &legacy, 1024)
+      .unwrap();
+    let (json, result) = pools.publish_validated(source, "frame", 2, validated, received);
     result.unwrap();
     let binary = binary.unwrap();
     let json = json.unwrap();
+    assert_eq!(json.as_bytes(), serde_json::to_vec(&legacy).unwrap());
     assert_eq!(binary.info().received, received);
     assert_eq!(json.info().received, received);
     assert!(

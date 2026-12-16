@@ -275,13 +275,24 @@ pub fn validate_data_payload(
   payload: &Value,
   admitted_limit: u64,
 ) -> Result<()> {
+  validate_and_encode_data_payload(descriptor, payload, admitted_limit).map(drop)
+}
+
+/// Return the exact JSON bytes measured against the caller-authorized bound.
+/// Owner-specific semantic checks and publication admission still apply.
+pub fn validate_and_encode_data_payload(
+  descriptor: &DataTypeDescriptor,
+  payload: &Value,
+  admitted_limit: u64,
+) -> Result<Vec<u8>> {
   if admitted_limit == 0 {
     return Err(SdkError(format!(
       "invalid admitted payload bound for {}",
       descriptor.id
     )));
   }
-  if serde_json::to_vec(payload)?.len() as u64 > admitted_limit {
+  let bytes = serde_json::to_vec(payload)?;
+  if bytes.len() as u64 > admitted_limit {
     return Err(SdkError(format!(
       "payload exceeds bound for {}",
       descriptor.id
@@ -293,7 +304,7 @@ pub fn validate_data_payload(
       descriptor.id
     )));
   }
-  Ok(())
+  Ok(bytes)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -403,6 +414,20 @@ mod tests {
     changed.purpose = "Different meaning".into();
     assert!(local.insert(changed, DataTypeOrigin::Contributed).is_err());
     assert_eq!(local.iter().count(), 1);
+  }
+
+  #[test]
+  fn validated_json_uses_exact_wire_length_and_rejects_invalid_payloads() {
+    let descriptor = sample();
+    let payload = json!({"value":1});
+    let bytes = serde_json::to_vec(&payload).unwrap();
+    let limit = bytes.len() as u64;
+    assert_eq!(
+      validate_and_encode_data_payload(&descriptor, &payload, limit).unwrap(),
+      bytes
+    );
+    assert!(validate_and_encode_data_payload(&descriptor, &payload, limit - 1).is_err());
+    assert!(validate_and_encode_data_payload(&descriptor, &json!({"value":"1"}), 64).is_err());
   }
 
   #[test]
