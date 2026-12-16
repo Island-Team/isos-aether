@@ -270,7 +270,7 @@ Stop cancels observation polling, closes admission and fences publication. Node 
 
 ### ei.cognition.context.observations@v0.2
 
-[Observations](../../../../../ei/node/cognition/context/observations.py) caches EOS pool updates for this Run. Each poll reads the authored snapshot source if the cache is absent or stale. Freshness includes each member’s reported age and elapsed local time. A missing or stale snapshot suppresses the batch. A fresh optional JPEG precedes the snapshot on the in-process links to Environment. The snapshot closes each batch even when unchanged, so queued text can use the latest evidence. Stop cancels polling and fences publication.
+[Observations](../../../../../ei/node/cognition/context/observations.py) caches EOS pool updates for this Run. By default, a poll reads the configured EOS source when the cached snapshot is missing or stale. With `refresh_snapshot_each_poll` enabled, each poll requests the latest snapshot even when the cache is fresh. A failed read skips the batch. An update pushed during a read takes precedence over that reply. The next poll waits `poll_interval_seconds` after the current batch, including any optional image read. Freshness includes each member’s reported age and elapsed local time. A missing or stale snapshot suppresses the batch. A fresh optional JPEG precedes the snapshot on the in-process links to Environment. The snapshot closes each batch even when unchanged, so queued text can use the latest evidence. Stop cancels polling and fences publication.
 
 ### ei.cognition.context.environment@v0.2
 
@@ -306,6 +306,7 @@ Declarations, settings and direct adapters live in [`part.py`](../../../../../ei
 | --- | --- | --- | --- | --- |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 | `poll_interval_seconds` | number | `1.0` | false | 0.05..60 |
+| `refresh_snapshot_each_poll` | boolean | `false` | false | — |
 | `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
 | `stop_timeout_seconds` | number | `5.0` | false | 0.1..30 |
 | `max_image_bytes` | integer | `2097152` | false | 1..4194304 |

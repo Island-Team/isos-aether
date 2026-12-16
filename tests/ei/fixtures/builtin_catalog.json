@@ -400,6 +400,12 @@
             "max": 60
           },
           {
+            "name": "refresh_snapshot_each_poll",
+            "data_type": "boolean",
+            "required": false,
+            "default": false
+          },
+          {
             "name": "max_snapshot_age_ms",
             "data_type": "integer",
             "required": false,

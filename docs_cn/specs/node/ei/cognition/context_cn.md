@@ -270,7 +270,7 @@ Stop 取消观测轮询、关闭准入并阻断发布。节点设置规定本地
 
 ### ei.cognition.context.observations@v0.2
 
-[Observations](../../../../../ei/node/cognition/context/observations.py) 缓存本次 Run 的 EOS 池更新。每次轮询时，缓存缺失或过期就读取图中指定的快照源。新鲜度同时计入成员上报的年龄和本地经过时间。快照缺失或过期时不发布这一批数据。有新鲜 JPEG 时先发送图像，再通过进程内连线向 Environment 发布快照。即使快照未变也用它结束本批次，方便待处理文本使用最新证据。Stop 取消轮询并禁止后续发布。
+[Observations](../../../../../ei/node/cognition/context/observations.py) 缓存本次 Run 的 EOS 池更新。默认仅在缓存缺失或过期时读取图中指定的 EOS 快照源。启用 `refresh_snapshot_each_poll` 后，每轮都会主动读取最新快照。读取失败时跳过本轮。读取期间收到的推送优先于本次读取的返回值。处理完当前批次（含可选的图像读取）后，等待 `poll_interval_seconds` 再开始下一轮。新鲜度同时计入成员上报的年龄和本地经过时间。快照缺失或过期时不发布这一批数据。有新鲜 JPEG 时先发送图像，再通过进程内连线向 Environment 发布快照。即使快照未变也用它结束本批次，方便待处理文本使用最新证据。Stop 取消轮询并禁止后续发布。
 
 ### ei.cognition.context.environment@v0.2
 
@@ -306,6 +306,7 @@ Stop 取消观测轮询、关闭准入并阻断发布。节点设置规定本地
 | --- | --- | --- | --- | --- |
 | `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 | `poll_interval_seconds` | number | `1.0` | false | 0.05..60 |
+| `refresh_snapshot_each_poll` | boolean | `false` | false | — |
 | `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
 | `stop_timeout_seconds` | number | `5.0` | false | 0.1..30 |
 | `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
