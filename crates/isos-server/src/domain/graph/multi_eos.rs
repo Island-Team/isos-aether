@@ -1126,13 +1126,14 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
       continue;
     };
     for (input_name, binding) in inputs {
+      let bindings = source_bindings(binding);
       let pointer = format!(
         "/nodes/{}/inputs/{}",
         pointer_segment(target_path),
         pointer_segment(input_name)
       );
       if binding.get("desired_rate_hz").is_some()
-        || source_bindings(binding)
+        || bindings
           .iter()
           .any(|source| source.get("frequency_hz").is_some())
       {
@@ -1142,8 +1143,16 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
           "Ports use measured runtime rates",
         ));
       }
+      let input = selected_port(&saved, target_path, input_name, "inputs", catalog)?;
+      if input["cardinality"] == "one" && bindings.len() != 1 {
+        return Err(problem(
+          &pointer,
+          "edge_cardinality",
+          "input accepts only one source",
+        ));
+      }
       let mut sources = BTreeSet::new();
-      for source_binding in source_bindings(binding) {
+      for source_binding in bindings {
         let source_path = source_binding["node"].as_str().ok_or_else(|| {
           problem(
             format!(
@@ -1178,12 +1187,18 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
           ));
         }
         let output = selected_port(&saved, source_path, output_name, "outputs", catalog)?;
-        let input = selected_port(&saved, target_path, input_name, "inputs", catalog)?;
         let pointer = format!(
           "/nodes/{}/inputs/{}",
           pointer_segment(target_path),
           pointer_segment(input_name)
         );
+        if source_path == target_path {
+          return Err(problem(
+            &pointer,
+            "edge_self_reference",
+            "input cannot connect to an output on the same node",
+          ));
+        }
         if !sources.insert((source_path, output_name)) {
           return Err(problem(
             &pointer,
@@ -1500,6 +1515,12 @@ mod tests {
     assert_eq!(edges.len(), 4);
     assert!(edges.iter().all(|edge| edge.route_class == "ei_local"));
     let input = "/nodes/ei~1mission~1example~1c/inputs/data";
+    let mut single_source = fixture["catalog"].clone();
+    single_source["types"][2]["inputs"][0]["cardinality"] = json!("one");
+    let rejected = admit_multi_edges(&fixture["saved_graph"], &single_source).unwrap_err();
+    assert_eq!(rejected.code, "edge_cardinality");
+    assert_eq!(rejected.path, input);
+
     let mut duplicate = fixture["saved_graph"].clone();
     let sources = duplicate
       .pointer_mut(input)

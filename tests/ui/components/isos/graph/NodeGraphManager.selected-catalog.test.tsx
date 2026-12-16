@@ -2295,7 +2295,7 @@ it('shows quick owner health while graph readiness never resolves', async () => 
   await act(async () => root.unmount());
 });
 
-it('highlights locally compatible ports and clears the hints at the end of a drag', async () => {
+it('keeps mismatched wires without confirmation, shows Apply diagnostics, and deletes the selected wire', async () => {
   const contract = { id: 'fixture', owner: 'isos', version: '1' };
   const type = {
     id: 'isos.ui.demo@v0.2',
@@ -2370,9 +2370,34 @@ it('highlights locally compatible ports and clears the hints at the end of a dra
       .find((button) => button.textContent === 'Wire mismatched ports')!
       .click(),
   );
-  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Apply will validate'));
+  expect(confirm).not.toHaveBeenCalled();
   expect(mocks.wire).not.toHaveBeenCalled();
   expect(mocks.apply).not.toHaveBeenCalled();
-  expect(container.textContent).toContain('Select edge');
+  const wrongWire = () =>
+    container.querySelector<HTMLButtonElement>('[data-input-port="in:wrong"]');
+  expect(wrongWire()).toBeTruthy();
+  mocks.apply.mockRejectedValueOnce(
+    new IsosApiError('graph Apply rejected', 422, 'edge_contract_mismatch', undefined, {
+      diagnostics: [
+        {
+          path: '/nodes/isos~1ui~1demo~1second/inputs/wrong',
+          code: 'edge_contract_mismatch',
+          message: 'Protocol contract differs between source and target.',
+        },
+      ],
+    }),
+  );
+  await act(async () =>
+    [...container.querySelectorAll('button')]
+      .find((button) => button.textContent === 'Apply graph')!
+      .click(),
+  );
+  expect(wrongWire()?.dataset.label).toContain('Protocol contract differs');
+  await act(async () => wrongWire()!.click());
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' })));
+  expect(wrongWire()).toBeNull();
+  expect(node('first')).toBeTruthy();
+  expect(node('second')).toBeTruthy();
+  expect(container.querySelector('[data-input-port="in:match"]')).toBeTruthy();
   await act(async () => root.unmount());
 });

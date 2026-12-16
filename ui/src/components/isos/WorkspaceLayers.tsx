@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Language } from '@/types';
 import { GRAPH_GRID } from './graph/graph-canvas-state';
 
@@ -122,13 +122,40 @@ interface Props {
   modules: Partial<Record<WorkspaceModule, React.ReactNode>>;
   onSwap: () => void;
   enabled?: boolean;
-  onMiddlePanStart?: (target: Element) => ((dx: number, dy: number) => void) | undefined;
+  onMiddlePanStart?: () => ((dx: number, dy: number) => void) | undefined;
   onBackgroundDragStart?: (target: Element, x: number, y: number) => BackgroundDrag | undefined;
 }
 
 const editable =
   'input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [contenteditable="true"]';
 const hoverable = '.node-graph-card, .graph-port-anchor, .monitor-panel';
+
+function scrollWithin(layer: HTMLElement, target: Element | null, event: WheelEvent): boolean {
+  const mode = event.deltaMode;
+  for (let element = target; element && layer.contains(element); element = element.parentElement) {
+    if (!(element instanceof HTMLElement)) continue;
+    const style = getComputedStyle(element);
+    const scrollable = /^(auto|scroll)$/;
+    const dx = scrollable.test(style.overflowX || style.overflow) ? event.deltaX : 0;
+    const dy = scrollable.test(style.overflowY || style.overflow) ? event.deltaY : 0;
+    if (
+      !(
+        (dx < 0 && element.scrollLeft > 0) ||
+        (dx > 0 && element.scrollLeft < element.scrollWidth - element.clientWidth) ||
+        (dy < 0 && element.scrollTop > 0) ||
+        (dy > 0 && element.scrollTop < element.scrollHeight - element.clientHeight)
+      )
+    )
+      continue;
+    const line = parseFloat(style.lineHeight) || 16;
+    const scaleX = mode === 2 ? element.clientWidth : mode === 1 ? line : 1;
+    const scaleY = mode === 2 ? element.clientHeight : mode === 1 ? line : 1;
+    element.scrollLeft += dx * scaleX;
+    element.scrollTop += dy * scaleY;
+    return true;
+  }
+  return false;
+}
 
 export function WorkspaceLayers({
   lang,
@@ -243,7 +270,7 @@ export function WorkspaceLayers({
     return () => document.removeEventListener('keydown', onKey, true);
   }, [enabled, onSwap]);
 
-  const withBackground = (handle: (background: HTMLElement) => void): void => {
+  const withBackground = useCallback((handle: (background: HTMLElement) => void): void => {
     const root = stage.current;
     const background = root?.querySelector<HTMLElement>('[data-layer="back"]');
     if (!root || !background) return;
@@ -258,7 +285,56 @@ export function WorkspaceLayers({
         textLayer.current !== background && !background.contains(document.activeElement);
       root.classList.remove('workspace-layers--hit-test');
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const root = stage.current;
+    if (!root || !enabled) return;
+    let forwarded: WheelEvent | undefined;
+    const routeWheel = (event: WheelEvent): void => {
+      if (event === forwarded || event.defaultPrevented || !(event.target instanceof Element))
+        return;
+      const focus = document.activeElement?.closest<HTMLElement>(
+        '.workspace-layer, [data-keyboard-module]',
+      );
+      const module =
+        (focus && root.contains(focus) && (focus.dataset.module || focus.dataset.keyboardModule)) ||
+        front;
+      const layer = root.querySelector<HTMLElement>(`.workspace-layer[data-module="${module}"]`);
+      if (
+        !layer ||
+        (event.target !== layer && layer.contains(event.target)) ||
+        (focus?.matches('[data-keyboard-module]') && focus.contains(event.target))
+      )
+        return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      const route = (): void => {
+        const target = document.elementFromPoint?.(event.clientX, event.clientY) ?? null;
+        if (scrollWithin(layer, target, event)) return;
+        if (module === 'details') {
+          if (!scrollWithin(layer, document.activeElement, event)) {
+            const pane = layer.querySelector('.node-graph-control-content > :not([hidden])');
+            scrollWithin(layer, pane, event);
+          }
+          return;
+        }
+        const canvas = layer.querySelector('.react-flow__renderer');
+        if (!canvas) return;
+        forwarded = new WheelEvent('wheel', event);
+        try {
+          canvas.dispatchEvent(forwarded);
+        } finally {
+          forwarded = undefined;
+        }
+      };
+      if (layer.dataset.layer === 'back') withBackground(route);
+      else route();
+    };
+    root.addEventListener('wheel', routeWheel, { capture: true, passive: false });
+    return () => root.removeEventListener('wheel', routeWheel, true);
+  }, [front, enabled, withBackground]);
 
   const withBackgroundTarget = (
     event: React.MouseEvent,
@@ -333,31 +409,28 @@ export function WorkspaceLayers({
   };
 
   const startPointer = (event: React.PointerEvent<HTMLDivElement>): void => {
-    if (!(event.target instanceof Element) || event.target.closest('.workspace-select-options'))
-      return;
+    if (!(event.target instanceof Element)) return;
+    const inPicker = Boolean(event.target.closest('.workspace-select-options'));
     if (event.button === 1) {
-      const back = Boolean(
-        document.activeElement?.closest('[data-layer="back"], [data-keyboard-module]'),
-      );
+      const back =
+        !inPicker &&
+        Boolean(document.activeElement?.closest('[data-layer="back"], [data-keyboard-module]'));
       const gesture = {
         id: event.pointerId,
         x: event.clientX,
         y: event.clientY,
         back,
         target: event.target,
-        pan: back ? undefined : onMiddlePanStart?.(event.target),
+        pan: onMiddlePanStart?.(),
         dragged: false,
       };
-      if (back)
-        withBackgroundTarget(event, (target) => {
-          gesture.pan = onMiddlePanStart?.(target);
-        });
       middleGesture.current = gesture;
       event.currentTarget.setPointerCapture?.(event.pointerId);
       event.preventDefault();
       event.stopPropagation();
       return;
     }
+    if (inPicker) return;
     if (event.button === 2) {
       clearHover();
       releaseTextSelection();

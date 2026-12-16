@@ -243,16 +243,17 @@ describe('robot-bound dispatcher editing', () => {
       ...execute,
       outputs: [{ ...step, data_type: 'text_message@v0.1' }],
     };
-    expect(() =>
-      connectNodes(
-        disconnectInput(draft, dispatcherPath, 'step'),
-        [control, wrong, hardware],
-        executePath,
-        'step',
-        dispatcherPath,
-        'step',
-      ),
-    ).toThrow('same data type');
+    const rewired = connectNodes(
+      disconnectInput(draft, dispatcherPath, 'step'),
+      [control, wrong, hardware],
+      executePath,
+      'step',
+      dispatcherPath,
+      'step',
+    );
+    expect(
+      graphNodes(rewired, []).find((entry) => entry.path === dispatcherPath)?.node.inputs?.step,
+    ).toEqual({ node: executePath, output: 'step' });
   });
 });
 
@@ -447,7 +448,7 @@ describe('current node graph edits', () => {
     expect(node.capabilities).toBeUndefined();
   });
 
-  it('connects only matching typed ports and admits one source per input', () => {
+  it('keeps extra sources on single-provider inputs until Apply', () => {
     const graph = addNode(addNode(empty(), dispatcher, 'control'), base, 'drive');
     const source = nodePath(dispatcher, 'control');
     const target = nodePath(base, 'drive');
@@ -466,9 +467,26 @@ describe('current node graph edits', () => {
       graphNodes(connected, [dispatcher, base]).find((entry) => entry.path === target)?.node.inputs
         ?.command,
     ).toEqual({ node: source, output: 'base_command' });
-    expect(() =>
-      connectNodes(connected, [dispatcher, base], source, 'base_command', target, 'command'),
-    ).toThrow('already has a provider');
+    const repeated = connectNodes(
+      connected,
+      [dispatcher, base],
+      source,
+      'base_command',
+      target,
+      'command',
+    );
+    const binding = graphNodes(repeated, []).find((entry) => entry.path === target)!.node.inputs!
+      .command;
+    expect(inputSources(binding)).toEqual([
+      { node: source, output: 'base_command' },
+      { node: source, output: 'base_command' },
+    ]);
+    const deleted = disconnectInput(repeated, target, 'command', source, 'base_command', 1);
+    expect(
+      inputSources(
+        graphNodes(deleted, []).find((entry) => entry.path === target)!.node.inputs!.command,
+      ),
+    ).toEqual([{ node: source, output: 'base_command' }]);
     expect(
       graphNodes(disconnectInput(connected, target, 'command'), [dispatcher, base]).find(
         (entry) => entry.path === target,
@@ -476,7 +494,7 @@ describe('current node graph edits', () => {
     ).toEqual({});
   });
 
-  it('allows an explicit mismatched data type in the draft and defers carrier rules to Apply', () => {
+  it('keeps mismatched datatypes and carriers in the draft', () => {
     const producer = {
       ...dispatcher,
       outputs: [{ name: 'out', data_type: 'image', required: false, transport: 'http' }],
@@ -495,26 +513,23 @@ describe('current node graph edits', () => {
     const original = addNode(addNode(empty(), producer, 'source'), consumer, 'target');
     const source = nodePath(producer, 'source');
     const target = nodePath(consumer, 'target');
-    expect(() => connectNodes(original, [producer, consumer], source, 'out', target, 'in')).toThrow(
-      'same data type',
-    );
-    const forced = connectNodes(original, [producer, consumer], source, 'out', target, 'in', true);
-    expect(graphNodes(forced, []).find((node) => node.path === target)?.node.inputs?.in).toEqual({
+    const draft = connectNodes(original, [producer, consumer], source, 'out', target, 'in');
+    expect(graphNodes(draft, []).find((node) => node.path === target)?.node.inputs?.in).toEqual({
       node: source,
       output: 'out',
     });
     expect(
       graphNodes(original, []).find((node) => node.path === target)?.node.inputs,
     ).toBeUndefined();
-    expect(() =>
-      connectNodes(original, [producer, consumer], target, 'in', source, 'out', true),
-    ).toThrow('declared input');
+    expect(() => connectNodes(original, [producer, consumer], target, 'in', source, 'out')).toThrow(
+      'declared input',
+    );
     const compatible = {
       ...consumer,
       inputs: [{ ...consumer.inputs[0], data_type: 'image' }],
     };
     expect(connectNodes(original, [producer, compatible], source, 'out', target, 'in')).toEqual(
-      forced,
+      draft,
     );
   });
 

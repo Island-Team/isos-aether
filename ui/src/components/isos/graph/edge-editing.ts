@@ -71,9 +71,7 @@ export function edgeInputDiagnostics(
     if (!prefix) return false;
     const suffix = pointer.slice(prefix.length).replace(/^\/sources(?=\/|$)/, '');
     const sourceIndex = /^\/(\d+)(?:\/|$)/.exec(suffix)?.[1];
-    return sourceIndex === undefined
-      ? (edge.inputCount ?? 1) === 1
-      : Number(sourceIndex) === (edge.inputIndex ?? 0);
+    return sourceIndex === undefined || Number(sourceIndex) === (edge.inputIndex ?? 0);
   });
 }
 

@@ -13,20 +13,40 @@ it('pans the graph on middle drag and routes a stationary middle click to keyboa
   const clickDetails = vi.fn();
   const pan = vi.fn();
   const middle = (name: string, x: number, y: number, buttons: number): MouseEvent => {
-    const event = new MouseEvent(name, { button: 1, buttons, clientX: x, clientY: y, bubbles: true, cancelable: true });
+    const event = new MouseEvent(name, {
+      button: 1,
+      buttons,
+      clientX: x,
+      clientY: y,
+      bubbles: true,
+      cancelable: true,
+    });
     Object.defineProperty(event, 'pointerId', { value: 1 });
     return event;
   };
 
   try {
-    await act(async () => root.render(<WorkspaceLayers lang="en" front="canvas" back="details" onSwap={() => undefined}
-      onMiddlePanStart={target => target.id === 'canvas-area' ? pan : undefined}
-      modules={{ canvas: <div id="canvas-area" onClick={clickCanvas} />, details: <input id="detail-field" onClick={clickDetails} /> }}
-    />));
+    await act(async () =>
+      root.render(
+        <WorkspaceLayers
+          lang="en"
+          front="canvas"
+          back="details"
+          onSwap={() => undefined}
+          onMiddlePanStart={() => pan}
+          modules={{
+            canvas: <div id="canvas-area" onClick={clickCanvas} />,
+            details: <input id="detail-field" onClick={clickDetails} />,
+          }}
+        />,
+      ),
+    );
     const canvas = host.querySelector('#canvas-area')!;
     const field = host.querySelector<HTMLInputElement>('#detail-field')!;
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => field });
-    await act(async () => canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })));
+    await act(async () =>
+      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
+    );
     expect(document.activeElement).toBe(field);
     clickDetails.mockClear();
     canvas.closest<HTMLElement>('[data-layer="front"]')!.focus();
@@ -37,10 +57,15 @@ it('pans the graph on middle drag and routes a stationary middle click to keyboa
       canvas.dispatchEvent(middle('pointerup', 35, 60, 0));
       canvas.dispatchEvent(middle('auxclick', 35, 60, 0));
     });
-    expect(pan.mock.calls).toEqual([[20, 35], [25, 40]]);
+    expect(pan.mock.calls).toEqual([
+      [20, 35],
+      [25, 40],
+    ]);
     expect(clickCanvas).not.toHaveBeenCalled();
     expect(clickDetails).not.toHaveBeenCalled();
-    await act(async () => canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })));
+    await act(async () =>
+      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
+    );
     clickDetails.mockClear();
     pan.mockClear();
 
@@ -51,6 +76,88 @@ it('pans the graph on middle drag and routes a stationary middle click to keyboa
     });
     expect(clickDetails).toHaveBeenCalledOnce();
     expect(pan).not.toHaveBeenCalled();
+
+    await act(async () => {
+      field.dispatchEvent(middle('pointerdown', 10, 20, 4));
+      field.dispatchEvent(middle('pointermove', 30, 55, 4));
+      field.dispatchEvent(middle('pointerup', 35, 60, 0));
+      field.dispatchEvent(middle('auxclick', 35, 60, 0));
+    });
+    expect(pan.mock.calls).toEqual([
+      [20, 35],
+      [25, 40],
+    ]);
+    expect(document.activeElement).toBe(field);
+    expect(clickDetails).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    Reflect.deleteProperty(document, 'elementFromPoint');
+    vi.unstubAllGlobals();
+  }
+});
+
+it('routes wheel input to the focused layer even over the other layer', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const graphWheel = vi.fn();
+  const wheel = () =>
+    new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 35, clientX: 20 });
+
+  try {
+    await act(async () =>
+      root.render(
+        <WorkspaceLayers
+          lang="en"
+          front="details"
+          back="canvas"
+          onSwap={() => undefined}
+          modules={{
+            canvas: <div className="react-flow__renderer" />,
+            details: (
+              <div className="node-graph-control-content">
+                <div style={{ overflowY: 'auto' }}>
+                  <button>Control</button>
+                </div>
+              </div>
+            ),
+          }}
+        />,
+      ),
+    );
+    const canvas = host.querySelector('.react-flow__renderer')!;
+    const scrollPane = host.querySelector<HTMLElement>('.node-graph-control-content > div')!;
+    const control = scrollPane.querySelector('button')!;
+    Object.defineProperties(scrollPane, {
+      scrollHeight: { value: 200 },
+      clientHeight: { value: 100 },
+    });
+    canvas.addEventListener('wheel', graphWheel);
+
+    control.focus();
+    const detailsEvent = wheel();
+    canvas.dispatchEvent(detailsEvent);
+    expect(detailsEvent.defaultPrevented).toBe(true);
+    expect(scrollPane.scrollTop).toBe(35);
+    expect(graphWheel).not.toHaveBeenCalled();
+
+    await act(async () => {
+      Object.defineProperty(document, 'elementFromPoint', {
+        configurable: true,
+        value: () => canvas,
+      });
+      control.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, button: 2 }));
+    });
+    expect(document.activeElement).toBe(canvas.closest('.workspace-layer'));
+    const graphEvent = wheel();
+    control.dispatchEvent(graphEvent);
+    expect(graphEvent.defaultPrevented).toBe(true);
+    expect(graphWheel).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ deltaY: 35, clientX: 20 }),
+    );
+    expect(scrollPane.scrollTop).toBe(35);
   } finally {
     await act(async () => root.unmount());
     host.remove();
