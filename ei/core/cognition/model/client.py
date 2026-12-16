@@ -18,7 +18,7 @@ import os
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from ei.core.cognition.model_types import (
   ChatMessage,
@@ -82,10 +82,12 @@ class VLMClient:
     send_temperature: bool = True,
     reasoning_effort: ReasoningEffort | None = None,
     reasoning_options: tuple[ReasoningEffort, ...] = (),
-    connect_timeout_seconds: float = DEFAULT_HTTP_LIMITS.connect_timeout_seconds,
-    max_request_bytes: int = DEFAULT_HTTP_LIMITS.max_request_bytes,
-    max_response_bytes: int = DEFAULT_HTTP_LIMITS.max_response_bytes,
-    max_line_bytes: int = DEFAULT_HTTP_LIMITS.max_line_bytes,
+    connect_timeout_seconds: float = cast(
+      float, DEFAULT_HTTP_LIMITS.connect_timeout_seconds
+    ),
+    max_request_bytes: int = cast(int, DEFAULT_HTTP_LIMITS.max_request_bytes),
+    max_response_bytes: int = cast(int, DEFAULT_HTTP_LIMITS.max_response_bytes),
+    max_line_bytes: int = cast(int, DEFAULT_HTTP_LIMITS.max_line_bytes),
   ) -> None:
     self._url = f"{endpoint.rstrip('/')}/chat/completions"
     self._model = model
@@ -123,16 +125,18 @@ class VLMClient:
       reasoning_effort=getattr(config, "reasoning_effort", None),
       reasoning_options=tuple(getattr(config, "reasoning_options", ())),
       connect_timeout_seconds=getattr(
-        config, "connect_timeout_seconds", DEFAULT_HTTP_LIMITS.connect_timeout_seconds
+        config,
+        "connect_timeout_seconds",
+        cast(float, DEFAULT_HTTP_LIMITS.connect_timeout_seconds),
       ),
       max_request_bytes=getattr(
-        config, "max_request_bytes", DEFAULT_HTTP_LIMITS.max_request_bytes
+        config, "max_request_bytes", cast(int, DEFAULT_HTTP_LIMITS.max_request_bytes)
       ),
       max_response_bytes=getattr(
-        config, "max_response_bytes", DEFAULT_HTTP_LIMITS.max_response_bytes
+        config, "max_response_bytes", cast(int, DEFAULT_HTTP_LIMITS.max_response_bytes)
       ),
       max_line_bytes=getattr(
-        config, "max_line_bytes", DEFAULT_HTTP_LIMITS.max_line_bytes
+        config, "max_line_bytes", cast(int, DEFAULT_HTTP_LIMITS.max_line_bytes)
       ),
     )
 

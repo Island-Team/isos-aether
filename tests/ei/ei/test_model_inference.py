@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from pydantic import ValidationError
+
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.core.system.setup import SetupDiagnostic, _setup_reply, _validate_ei_graph
+from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.model.infer import NODE_TYPE
 from ei.node.cognition.model.infer.runtime import InferenceNode
-from pydantic import ValidationError
+from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
 
 
 @pytest.fixture
@@ -43,6 +47,7 @@ def backend():
       calls.append(
         (self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
       )
+      state["authorization"] = self.headers.get("Authorization")
       entered.set()
       if state["mode"] == "wait":
         release.wait(3)
@@ -69,7 +74,31 @@ def backend():
       if state["mode"] == "large-result":
         body["choices"][0]["message"]["content"] = "x" * 65536
         raw = json.dumps(body).encode()
+      streaming = state["mode"] in {"stream", "truncated-stream"}
+      if streaming:
+        chunks = [
+          {
+            "model": "test-model-2026-01-01",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {"content": fragment, "reasoning_content": "private"},
+                "finish_reason": finish,
+              }
+            ],
+          }
+          for fragment, finish in [("1", None), ("9", "stop")]
+        ]
+        chunks.append({"choices": [], "usage": body["usage"]})
+        raw = b"".join(
+          b"data: " + json.dumps(chunk).encode() + b"\n\n" for chunk in chunks
+        )
+        if state["mode"] == "stream":
+          raw += b"data: [DONE]\n\n"
       self.send_response(503 if state["mode"] == "http-error" else 200)
+      self.send_header(
+        "Content-Type", "text/event-stream" if streaming else "application/json"
+      )
       self.send_header("Content-Length", str(len(raw)))
       self.send_header("Connection", "close")
       self.end_headers()
@@ -89,6 +118,185 @@ def backend():
   server.shutdown()
   server.server_close()
   thread.join()
+
+
+@pytest.fixture
+def openai_node(backend, monkeypatch):
+  monkeypatch.setenv("TEST_OPENAI_API_KEY", "fixture-secret")
+  outputs = []
+  terminal = threading.Event()
+  spec = compile_node(OpenAIInference)
+
+  def build(**settings):
+    def emit(event):
+      outputs.append(event)
+      if event["port"] == "info" and event["payload"]["status"] != "running":
+        terminal.set()
+
+    instance = {
+      "node_type": spec.id,
+      "settings": {
+        "base_url": f"http://localhost:{backend[0]}/gateway/v1/",
+        "api_key_env": "TEST_OPENAI_API_KEY",
+        "model": "test-model",
+        **settings,
+      },
+      "inputs": {
+        "image": {"node": "ei/cognition/context/environment", "output": "image"}
+      },
+    }
+    return Runtime(
+      OpenAIInference, spec, NodeContext(instance, "run", "a" * 64), emit
+    ).start()
+
+  return build, outputs, terminal
+
+
+def model_input(key="openai-1", image_ref=None):
+  return {
+    "port": "request",
+    "payload": {
+      "protocol": "model_input/1",
+      "request_id": key,
+      "image_ref": image_ref,
+      "messages": [{"role": "user", "content": "What is the answer?"}],
+    },
+  }
+
+
+@pytest.mark.parametrize(
+  "mode,status", [("stream", "completed"), ("truncated-stream", "failed")]
+)
+def test_openai_request_uses_configured_base_and_streams_final_result(
+  backend, openai_node, mode, status
+):
+  build, outputs, terminal = openai_node
+  backend[2]["mode"] = mode
+  with_runtime = build(
+    stream=True, reasoning_effort="high", max_tokens=512, request_limit=1
+  )
+  try:
+    with_runtime.input(model_input())
+    assert terminal.wait(2)
+    terminal_info = [item["payload"] for item in outputs if item["port"] == "info"][-1]
+    assert terminal_info["status"] == status
+    if status == "completed":
+      assert terminal_info["model"] == "test-model-2026-01-01"
+      assert terminal_info["usage"]["total_tokens"] == 20
+      assert [
+        item["payload"]["text"]
+        for item in outputs
+        if item["port"] == "result" and item["payload"]["status"] == "completed"
+      ] == ["19"]
+    else:
+      assert terminal_info["error_code"] == "invalid_response"
+    with pytest.raises(Reject, match="request limit reached"):
+      with_runtime.input(model_input("openai-2"))
+    [(path, request)] = backend[1]
+    assert path == "/gateway/v1/chat/completions"
+    assert backend[2]["authorization"] == "Bearer fixture-secret"
+    assert request == {
+      "model": "test-model",
+      "messages": model_input()["payload"]["messages"],
+      "stream": True,
+      "stream_options": {"include_usage": True},
+      "max_completion_tokens": 512,
+      "reasoning_effort": "high",
+    }
+  finally:
+    with_runtime.stop()
+
+
+def test_openai_sends_bound_image_above_legacy_caps_with_provider_defaults(
+  backend, openai_node
+):
+  build, outputs, terminal = openai_node
+  raw = b"\xff\xd8" + b"x" * (5 * 1024 * 1024) + b"\xff\xd9"
+  data = base64.b64encode(raw).decode()
+  sample = {
+    "clock": "simulation",
+    "source_time_ns": 1,
+    "sequence": 1,
+    "frame_id": "camera",
+  }
+  runtime = build()
+  try:
+    assert runtime.node.settings.http_limits().timeout_seconds is None
+    runtime.admit(
+      {
+        "port": "image",
+        "payload": {
+          "sample": sample,
+          "width_px": 1,
+          "height_px": 1,
+          "encoding": "jpeg",
+          "data": data,
+        },
+      }
+    )
+    deadline = time.monotonic() + 3
+    while runtime.node._image is None:
+      assert time.monotonic() < deadline
+      time.sleep(0.01)
+    runtime.input(
+      model_input(
+        image_ref={
+          **sample,
+          "source_node": "ei/cognition/context/environment",
+          "data_sha256": hashlib.sha256(raw).hexdigest(),
+        }
+      )
+    )
+    assert terminal.wait(4)
+    assert [item["payload"]["status"] for item in outputs if item["port"] == "info"][
+      -1
+    ] == "completed"
+    [(path, request)] = backend[1]
+    assert path == "/gateway/v1/chat/completions"
+    assert (
+      request["messages"][0]["content"][1]["image_url"]["url"]
+      == "data:image/jpeg;base64," + data
+    )
+    assert request["stream"] is False
+    assert (
+      not {"max_tokens", "max_completion_tokens", "temperature", "reasoning_effort"}
+      & request.keys()
+    )
+  finally:
+    runtime.stop()
+
+
+@pytest.mark.parametrize("timeout", [0.0, 0.2])
+def test_openai_stop_or_request_deadline_interrupts_pending_http(
+  backend, openai_node, timeout
+):
+  build, outputs, terminal = openai_node
+  backend[2]["mode"] = "wait"
+  runtime = build(timeout_seconds=timeout)
+  try:
+    runtime.input(model_input())
+    assert backend[3].wait(1)
+    if timeout:
+      assert terminal.wait(1)
+      assert [item["payload"]["status"] for item in outputs if item["port"] == "info"][
+        -1
+      ] == "timeout"
+  finally:
+    runtime.stop()
+  assert all(item["payload"].get("status") != "completed" for item in outputs)
+
+
+@pytest.mark.parametrize(
+  "url",
+  [
+    "http://remote.example/v1",
+    "https://key@remote.example/v1",
+    "https://remote.example/v1?key=secret",
+  ],
+)
+def test_openai_rejects_insecure_credential_endpoints(url):
+  with pytest.raises(ValidationError):
+    OpenAISettings(base_url=url, api_key_env="TEST_OPENAI_API_KEY")
 
 
 def make_node(backend, **settings):
@@ -631,8 +839,8 @@ def test_sdk_timer_publishes_matching_result_and_info_without_poll(backend):
 def test_infer_terminal_flows_through_declared_two_port_carrier(backend, mode, status):
   from ei.lib.node import start
   from ei.lib.node.connections import Connection, Connections
-  from ei.node.system.transfer.model_monitor import ModelMonitor
   from ei.node.cognition.model.infer import ModelInference
+  from ei.node.system.transfer.model_monitor import ModelMonitor
 
   backend[2]["mode"] = mode
   transfer = start(ModelMonitor)
@@ -673,8 +881,8 @@ def test_infer_terminal_flows_through_declared_two_port_carrier(backend, mode, s
 def test_llama_monitor_ports_reach_carrier_and_preserve_text(backend, mode, expected):
   from ei.lib.node import start
   from ei.lib.node.connections import Connection, Connections
-  from ei.node.system.transfer.model_monitor import ModelMonitor
   from ei.node.cognition.model.llama import LlamaInference
+  from ei.node.system.transfer.model_monitor import ModelMonitor
 
   backend[2]["mode"] = mode
   outputs = []

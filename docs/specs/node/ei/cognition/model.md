@@ -239,13 +239,19 @@ Endpoint, model alias, thinking mode, sampling, connection/deadline/Stop, retent
 
 **Request admission.** Connect [model input][doc:types.cognition] over `{owner:"ei",id:"model-input",version:"1"}` and configure an explicit model alias. Requests share identity, media and cancellation checks. Choose one input per request. The HTTP request must fit `max_request_bytes`. The generated text must fit the output datatypes and any configured `max_text_bytes`.
 
-There is no separate input-token cap. `context_window_tokens` defaults to and cannot exceed 131,072 tokens (128K; configurable downward to 2), the approved client window ceiling rather than a measured backend value. Configuration rejects an output reservation greater than or equal to the window. Remove the earlier `input_token_budget` setting and replace any previous 262,144-token window override before Check. Before completion, the adapter uses the selected service's `/apply-template` and `/tokenize` endpoints with the same model/options; it counts the rendered text/template, not escaped transport JSON. Missing or malformed counting support fails closed without a completion. OpenAI-compatible providers using this input must expose these llama-compatible endpoints; the reserved Anthropic node stays unavailable. No character-count fallback is used. Input plus the `max_tokens` output reservation must fit the configured window. With default `max_tokens:1024`, the available input allowance is 130,048 tokens. For images, `image_token_reserve` is an explicit per-image allowance, default 8,192 (1–262,144), added to the measured text tokens; it is not an exact vision-token measurement and must be qualified for the selected model. Reported prompt usage is checked again before publishing an answer. No capability/observation is truncated automatically.
+There is no separate input-token cap. `context_window_tokens` defaults to and cannot exceed 131,072 tokens (128K; configurable downward to 2), the approved client window ceiling rather than a measured backend value. Configuration rejects an output reservation greater than or equal to the window. Remove the earlier `input_token_budget` setting and replace any previous 262,144-token window override before Check. Before completion, the adapter uses the selected service's `/apply-template` and `/tokenize` endpoints with the same model/options; it counts the rendered text/template, not escaped transport JSON. Missing or malformed counting support fails closed without a completion. No character-count fallback is used. Input plus the `max_tokens` output reservation must fit the configured window. With default `max_tokens:1024`, the available input allowance is 130,048 tokens. For images, `image_token_reserve` is an explicit per-image allowance, default 8,192 (1–262,144), added to the measured text tokens; it is not an exact vision-token measurement and must be qualified for the selected model. Reported prompt usage is checked again before publishing an answer. No capability/observation is truncated automatically.
 
 Model status exposes `budget`: request identity, window limit and derived `available_input_tokens`, output/image reservations, measured text/input counts and reported prompt usage when available. `error` distinguishes `token_count_unavailable` and `context_token_budget_exceeded`; request/result contracts stay unchanged (`backend_unavailable` and `request_too_large` respectively). HTTP and node byte refusal remain transport errors. These diagnostics contain no prompts or images. Counting shares the completion's cancellable HTTP lifetime and whole-call deadline. Identical retained requests reuse the result; a different budget configuration requires a new node Run.
 
 ### `ei.cognition.model.openai@v0.2`
 
-The OpenAI-compatible node uses the same `text`, `image`, `cancel`, `result` and `info` ports. It calls `/v1/chat/completions` without the llama thinking extension. Configure the IP address (or localhost), port, scheme, model alias, optional `api_key_env` credential reference and `modalities` (`text` or `text_image`). Bearer credentials require HTTPS or loopback HTTP. Stop closes local inference I/O.
+Set `base_url` to the API base, including any version or gateway prefix, for example `https://api.openai.com/v1`. The node appends `/chat/completions`. Set `model` to the provider alias, and set `api_key_env` to the name of an environment variable supplied to EI when the provider requires a key. The saved graph contains the variable name. Authenticated endpoints require HTTPS or loopback HTTP. Replace legacy `scheme`, `address` and `port` with `base_url` and remove the old llama tokenizer, connection timeout and byte-limit settings before Apply.
+
+`reasoning_effort` can be omitted for the provider default or set to `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max` if the selected model supports it. `temperature` is also optional. Set `stream: true` for an SSE response. The node assembles the assistant content and usage into one final graph result. [OpenAI Chat Completions parameters](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+
+`request_limit: 0` permits unlimited accepted requests per Run. A positive value counts accepted text, request and observation inputs, including queued observations that are later replaced. `max_tokens: 0` leaves the provider's completion limit in effect and a positive value sends `max_completion_tokens`. `timeout_seconds: 0` disables the request deadline. A positive timeout covers the entire call, including model discovery when needed. Cancel and Stop still interrupt local HTTP I/O.
+
+The provider performs context admission. The node adds no HTTP body, image upload or HTTP response byte caps. Input and output still follow their shared graph datatype bounds. The default input queue can hold one full-size image frame. Compatible providers receive requests directly without the llama template and tokenizer calls.
 
 Both nodes use `model_input/1`. The text envelope ID must match the request ID. When an image is referenced, the declared source, frame metadata and decoded JPEG SHA-256 must match. The node freezes those bytes before background work. A null reference omits the image. Invalid bindings reject before HTTP. Text-only configurations reject image links. An oversized answer produces `failed` and `response_too_large` on both monitor outputs and no text publication.
 
@@ -269,16 +275,16 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
-| `address` | string | `"127.0.0.1"` | false | — |
-| `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
 | `temperature` | number | `0.3` | false | 0..2 |
 | `enable_thinking` | boolean | `false` | false | — |
 | `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
-| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
-| `retained_results` | integer | `16` | false | 1..256 |
 | `max_request_bytes` | integer | `524288` | false | 1024..524288 |
 | `max_image_bytes` | integer | `262144` | false | 1..262144 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
@@ -293,16 +299,16 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
-| `address` | string | `"127.0.0.1"` | false | — |
-| `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
 | `temperature` | number | `0.3` | false | 0..2 |
 | `enable_thinking` | boolean | `false` | false | — |
 | `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
-| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
-| `retained_results` | integer | `16` | false | 1..256 |
 | `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
 | `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
@@ -323,16 +329,16 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
-| `address` | string | `"127.0.0.1"` | false | — |
-| `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
 | `temperature` | number | `0.3` | false | 0..2 |
 | `enable_thinking` | boolean | `false` | false | — |
 | `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
-| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
-| `retained_results` | integer | `16` | false | 1..256 |
 | `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
 | `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
@@ -352,28 +358,20 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
-| `address` | string | `"127.0.0.1"` | false | — |
-| `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
-| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
-| `max_tokens` | integer | `1024` | false | 1..8192 |
-| `temperature` | number | `0.3` | false | 0..2 |
-| `enable_thinking` | boolean | `false` | false | — |
-| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `timeout_seconds` | number | `0.0` | false | 0..— |
+| `max_tokens` | integer | `0` | false | 0..— |
 | `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
 | `retained_results` | integer | `16` | false | 1..256 |
-| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
-| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
-| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
-| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
-| `input_protocol` | string | `"model_input/1"` | false | — |
-| `max_text_bytes` | integer | — | false | — |
-| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
-| `context_window_tokens` | integer | `131072` | false | 2..131072 |
-| `image_token_reserve` | integer | `8192` | false | 1..262144 |
-| `scheme` | string | `"http"` | false | — |
+| `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
 | `api_key_env` | string | — | false | — |
+| `reasoning_effort` | string | — | false | — |
+| `temperature` | number | — | false | — |
+| `stream` | boolean | `false` | false | — |
+| `request_limit` | integer | `0` | false | 0..— |
+| `input_protocol` | string | `"model_input/1"` | false | — |
 | `modalities` | string | `"text_image"` | false | — |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.model.openai@v0.2:settings:end -->

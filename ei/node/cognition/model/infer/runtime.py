@@ -15,7 +15,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from ei.lib.clock import SYSTEM_CLOCK
-from ei.lib.http import HttpCall, HttpError, HttpLimits
+from ei.lib.http import HttpCall, HttpError
 from ei.node.cognition.model.infer.client import (
   LlamaClient,
   LlamaClientError,
@@ -29,7 +29,7 @@ from ei.node.cognition.model.model import (
 )
 
 if TYPE_CHECKING:
-  from ei.node.cognition.model.infer import InferenceSettings
+  from ei.node.cognition.model.infer import InferenceExecutionSettings
 
 
 class InferenceAdmissionError(ValueError):
@@ -41,7 +41,7 @@ class InferenceNode:
 
   def __init__(
     self,
-    settings: dict[str, Any] | InferenceSettings,
+    settings: dict[str, Any] | InferenceExecutionSettings,
     emit: Callable[[dict[str, Any]], None],
     run_id: str,
     revision: str,
@@ -51,18 +51,19 @@ class InferenceNode:
     max_text_bytes: int | None = None,
     token_limits: tuple[int, int] | None = None,
   ) -> None:
-    from ei.node.cognition.model.infer import DirectMediaSettings, InferenceSettings
+    from ei.node.cognition.model.infer import (
+      DirectMediaSettings,
+      InferenceExecutionSettings,
+      InferenceSettings,
+    )
 
     settings_type = DirectMediaSettings if direct_media else InferenceSettings
     self.settings = (
       settings
-      if isinstance(settings, settings_type)
+      if isinstance(settings, InferenceExecutionSettings)
       else settings_type.model_validate(settings)
     )
-    self._validation_context = {
-      "max_request_bytes": self.settings.max_request_bytes,
-      "max_image_bytes": self.settings.max_image_bytes,
-    }
+    self._validation_context = self.settings.media_limits()
     self._request_type = LargeInferenceRequest if direct_media else InferenceRequest
     self._client = client
     self._max_text_bytes = max_text_bytes
@@ -175,24 +176,23 @@ class InferenceNode:
     started = SYSTEM_CLOCK.monotonic()
     key = request.request_id
     result = self._result(key, "failed", error_code="backend_unavailable")
-    limits = HttpLimits(
-      self.settings.timeout_seconds,
-      self.settings.connect_timeout_seconds,
-      self.settings.max_request_bytes,
-      self.settings.max_response_bytes,
-    )
-    call = HttpCall(limits)
-    address = (
-      "127.0.0.1" if self.settings.address == "localhost" else self.settings.address
-    )
-    host = f"[{address}]" if ":" in address else address
-    client = self._client or LlamaClient(
-      f"http://{host}:{self.settings.port}",
-      self.settings.model,
-      self.settings.max_tokens,
-      self.settings.temperature,
-      self.settings.enable_thinking,
-    )
+    call = HttpCall(self.settings.http_limits())
+    client = self._client
+    if client is None:
+      from ei.node.cognition.model.infer import InferenceSettings
+
+      assert isinstance(self.settings, InferenceSettings)
+      address = (
+        "127.0.0.1" if self.settings.address == "localhost" else self.settings.address
+      )
+      host = f"[{address}]" if ":" in address else address
+      client = LlamaClient(
+        f"http://{host}:{self.settings.port}",
+        self.settings.model,
+        self.settings.max_tokens,
+        self.settings.temperature,
+        self.settings.enable_thinking,
+      )
     settings = self.settings
     window, reserve = self._token_limits or (0, 0)
     try:
@@ -279,7 +279,7 @@ class InferenceNode:
         )
         if (
           answer_exceeds_budget
-          or len(compact_json(result)) > self.settings.max_result_bytes
+          or len(compact_json(result)) > self.settings.result_limit()
         ):
           result = self._result(
             key, "failed", error_code="response_too_large", elapsed_ms=elapsed_ms

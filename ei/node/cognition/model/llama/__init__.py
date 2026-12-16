@@ -20,6 +20,12 @@ class GraphInferenceSettings(DirectMediaSettings):
   context_window_tokens: int = Field(default=131072, ge=2, le=131072)
   image_token_reserve: int = Field(default=8192, ge=1, le=262144)
 
+  def token_budget(self) -> tuple[int, int]:
+    return self.context_window_tokens, self.image_token_reserve
+
+  def text_limit(self) -> int | None:
+    return self.max_text_bytes
+
   @model_validator(mode="after")
   def validate_context_window(self) -> GraphInferenceSettings:
     if self.max_tokens >= self.context_window_tokens:

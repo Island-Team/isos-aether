@@ -20,7 +20,7 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 [Speak][doc:node.ei-bridge.output] 显示对话轮次的字符串输出。运动结果可通过 [Execute][doc:nodes.ei.bridge.command] 与匹配的 Dispatcher 回执检查。[Memory][doc:node.ei-mission.memory] 将当前目标、计划及近期结果提供给后续轮次。完成后运行 `isos deployment stop`，并检查归属方的停止确认。
 
-**任务上下文预算。** 将 Environment 的 `request` 输出接到模型的 `request` 输入，配置确切的模型别名并使用 `model_input/1`。输入及预留输出都必须适配配置的模型上下文窗口。Mission 单元和传输还各有字节预算。设置及诊断见[模型节点][doc:nodes.ei.cognition.model]和 [Mission Python 执行][doc:design.ei.mission.decision]。
+**任务上下文预算。** 将 Environment 的 `request` 输出接到模型的 `request` 输入，配置确切的模型别名并使用 `model_input/1`。Llama 按配置的上下文窗口检查输入和输出预留。使用 OpenAI 兼容节点时，配置 API 的 `base_url` 和 EI 凭据引用 `api_key_env`，由服务提供方校验模型上下文。Mission 和图传输仍遵守数据类型限制。设置及诊断见[模型节点][doc:nodes.ei.cognition.model]和 [Mission Python 执行][doc:design.ei.mission.decision]。
 
 <a id="ei-命令参考"></a>
 

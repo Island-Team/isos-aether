@@ -21,9 +21,12 @@ from ei.node.cognition.model.llama.input import bind_model_input, bind_request
 
 if TYPE_CHECKING:
   from ei.node.cognition.model.llama import GraphInferenceSettings
+  from ei.node.cognition.model.openai import OpenAISettings
 
 
-GraphSettings = TypeVar("GraphSettings", bound="GraphInferenceSettings")
+GraphSettings = TypeVar(
+  "GraphSettings", bound="GraphInferenceSettings | OpenAISettings"
+)
 
 
 class GraphRuntime(Node[GraphSettings]):
@@ -70,6 +73,7 @@ class GraphRuntime(Node[GraphSettings]):
     self._next: tuple[str, dict[str, Any], bool] | None = None
     self._prepared: dict[str, Any] | None = None
     self._submitted = False
+    self._accepted_requests = 0
     self._image_source: str | None = None
     binding = self.context.instance.get("inputs", {}).get("image")
     if binding is not None:
@@ -83,11 +87,8 @@ class GraphRuntime(Node[GraphSettings]):
       self.context.revision,
       direct_media=True,
       client=self._provider(),
-      max_text_bytes=self.settings.max_text_bytes,
-      token_limits=(
-        self.settings.context_window_tokens,
-        self.settings.image_token_reserve,
-      ),
+      max_text_bytes=self.settings.text_limit(),
+      token_limits=self.settings.token_budget(),
     )
     self.spawn("model-completion", self._run)
 
@@ -168,18 +169,26 @@ class GraphRuntime(Node[GraphSettings]):
         self._prepared = None
         self._advance()
 
+  def _check_request_limit(self) -> None:
+    limit = self.settings.submission_limit()
+    if limit and self._accepted_requests >= limit:
+      raise Reject("model request limit reached for this Run")
+
   def on_text(self, value: dict[str, Any]) -> None:
     with self._lock:
       if self._closed:
         raise Reject("model inference stopped for this Run")
       if self._pending is not None:
         raise Reject("model inference busy")
+      self._check_request_limit()
       try:
-        self._prepared = bind_model_input(
+        prepared = bind_model_input(
           value, self._image, self._image_source, self.settings
         )
       except (KeyError, TypeError, ValueError) as error:
         raise Reject("invalid model_input/1 request or image binding") from error
+      self._accepted_requests += 1
+      self._prepared = prepared
       self._last = {}
       self._budgeted = False
       self._observing = False
@@ -205,12 +214,14 @@ class GraphRuntime(Node[GraphSettings]):
           raise Reject("model inference busy")
         if not observing and not self._observing:
           raise Reject("model inference busy")
-      if self.settings.model is None:
+      if self.settings.token_budget() is not None and self.settings.model is None:
         raise Reject("budgeted model requests require an explicit model alias")
+      self._check_request_limit()
       key = value["request_id"]
       prepared = bind_request(
         value, key, self._image, self._image_source, self.settings
       )
+      self._accepted_requests += 1
       self._next = (key, prepared, observing)
       self._advance()
 
@@ -219,7 +230,7 @@ class GraphRuntime(Node[GraphSettings]):
       return
     key, self._prepared, self._observing = self._next
     self._next = None
-    self._budgeted = True
+    self._budgeted = self.settings.token_budget() is not None
     self._last = {}
     self._submitted = False
     self._pending = {

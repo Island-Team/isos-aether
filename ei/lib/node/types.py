@@ -94,6 +94,8 @@ class NodeDefinition:
           "data_type": kind,
           "required": name in schema.get("required", []),
         }
+        if kind == "string" and "enum" in field:
+          value["choices"] = field["enum"]
         for source, target in (
           ("default", "default"),
           ("minimum", "min"),
