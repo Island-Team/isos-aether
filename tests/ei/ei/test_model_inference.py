@@ -74,7 +74,7 @@ def backend():
       if state["mode"] == "large-result":
         body["choices"][0]["message"]["content"] = "x" * 65536
         raw = json.dumps(body).encode()
-      streaming = state["mode"] in {"stream", "truncated-stream"}
+      streaming = state["mode"] in {"stream", "truncated-stream", "oversized-stream"}
       if streaming:
         chunks = [
           {
@@ -89,11 +89,13 @@ def backend():
           }
           for fragment, finish in [("1", None), ("9", "stop")]
         ]
+        if state["mode"] == "oversized-stream":
+          chunks[0]["choices"][0]["delta"]["content"] = "x" * 65537
         chunks.append({"choices": [], "usage": body["usage"]})
         raw = b"".join(
           b"data: " + json.dumps(chunk).encode() + b"\n\n" for chunk in chunks
         )
-        if state["mode"] == "stream":
+        if state["mode"] != "truncated-stream":
           raw += b"data: [DONE]\n\n"
       self.send_response(503 if state["mode"] == "http-error" else 200)
       self.send_header(
@@ -165,7 +167,12 @@ def model_input(key="openai-1", image_ref=None):
 
 
 @pytest.mark.parametrize(
-  "mode,status", [("stream", "completed"), ("truncated-stream", "failed")]
+  "mode,status",
+  [
+    ("stream", "completed"),
+    ("truncated-stream", "failed"),
+    ("oversized-stream", "failed"),
+  ],
 )
 def test_openai_request_uses_configured_base_and_streams_final_result(
   backend, openai_node, mode, status
@@ -174,8 +181,8 @@ def test_openai_request_uses_configured_base_and_streams_final_result(
   backend[2]["mode"] = mode
   with_runtime = build(
     stream=True,
-    reasoning_options=["quick", "deep"],
-    reasoning_effort="deep",
+    reasoning_options=["quick", "deep / extended"],
+    reasoning_effort="deep / extended",
     max_tokens=512,
     request_limit=1,
   )
@@ -193,7 +200,9 @@ def test_openai_request_uses_configured_base_and_streams_final_result(
         if item["port"] == "result" and item["payload"]["status"] == "completed"
       ] == ["19"]
     else:
-      assert terminal_info["error_code"] == "invalid_response"
+      assert terminal_info["error_code"] == (
+        "response_too_large" if mode == "oversized-stream" else "invalid_response"
+      )
     with pytest.raises(Reject, match="request limit reached"):
       with_runtime.input(model_input("openai-2"))
     [(path, request)] = backend[1]
@@ -205,7 +214,7 @@ def test_openai_request_uses_configured_base_and_streams_final_result(
       "stream": True,
       "stream_options": {"include_usage": True},
       "max_completion_tokens": 512,
-      "reasoning_effort": "deep",
+      "reasoning_effort": "deep / extended",
       "temperature": 1.0,
     }
   finally:

@@ -7,7 +7,7 @@ import json
 import os
 import stat
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
@@ -34,9 +34,7 @@ class OpenAISettings(InferenceExecutionSettings):
     description="Name of the EI environment variable containing the API key.",
   )
   api_key_ref: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
-  reasoning_options: list[
-    Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
-  ] = Field(
+  reasoning_options: list[str] = Field(
     default_factory=lambda: [
       "none",
       "minimal",
@@ -56,7 +54,7 @@ class OpenAISettings(InferenceExecutionSettings):
   )
   input_protocol: Literal["model_input/1"] = "model_input/1"
   modalities: Literal["text", "text_image"] = "text_image"
-  poll_interval_seconds: float = Field(default=0.05, ge=0.01, le=1)
+  poll_interval_seconds: float = Field(default=0.05, ge=0.01)
   execution: ExecutionSettings = Field(
     default_factory=lambda: ExecutionSettings(queue_bytes=IMAGE_QUEUE_BYTES)
   )
@@ -90,6 +88,11 @@ class OpenAISettings(InferenceExecutionSettings):
       ) from None
     if self.api_key_env and self.api_key_ref:
       raise ValueError("select one API key source")
+    if any(
+      not option.strip() or not option.isprintable()
+      for option in self.reasoning_options
+    ):
+      raise ValueError("reasoning options must be nonempty printable values")
     if len(self.reasoning_options) != len(set(self.reasoning_options)):
       raise ValueError("reasoning options must be unique")
     if (

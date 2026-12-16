@@ -11,6 +11,7 @@ from typing import Any
 from ei.core.cognition.model.client import ModelClientError
 from ei.core.cognition.model_types import ModelResponse, Usage
 from ei.lib.http import HttpCall, HttpResponse
+from ei.node.cognition.model.model import MAX_RESULT_BYTES
 
 
 class LlamaClientError(ModelClientError):
@@ -99,7 +100,6 @@ class OpenAIClient:
           candidate = item["id"]
           if (
             not isinstance(candidate, str)
-            or not 1 <= len(candidate) <= 128
             or not candidate.strip()
             or not candidate.isprintable()
           ):
@@ -223,6 +223,7 @@ class OpenAICompatibleClient(OpenAIClient):
   @staticmethod
   def _stream_completion(response: HttpResponse) -> dict[str, Any]:
     content: list[str] = []
+    content_bytes = 0
     data: list[bytes] = []
     model = None
     usage = {}
@@ -253,6 +254,9 @@ class OpenAICompatibleClient(OpenAIClient):
         if token is not None:
           if not isinstance(token, str):
             raise ValueError("invalid streamed content")
+          content_bytes += len(token.encode())
+          if content_bytes > MAX_RESULT_BYTES:
+            raise LlamaClientError("response_too_large")
           content.append(token)
         if choice["finish_reason"] is not None:
           finish = choice["finish_reason"]

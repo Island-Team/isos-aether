@@ -251,7 +251,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 `request_limit: 0` 表示每个 Run 接受的请求数不限。正值统计已接受的文本、请求和观测输入，包括随后被替换的排队观测。`max_tokens: 0` 使用服务的生成限制，正值发送 `max_completion_tokens`。`timeout_seconds: 0` 关闭请求时限，正值覆盖整次调用，包括需要时的模型发现。Cancel 和 Stop 仍会中断本地 HTTP I/O。
 
-由服务提供方校验上下文。节点不另设 HTTP 正文、图像上传或 HTTP 响应字节上限。输入和输出仍遵守共享图数据类型的限制。默认输入队列可容纳一帧达到数据类型上限的图像。节点直接向兼容服务发送请求，无需 llama 模板或分词接口。
+由服务提供方校验上下文。节点不另设 HTTP 请求正文或图像上传上限。共享 HTTP 响应预算限制缓冲区占用，输入和输出遵守共享图数据类型的限制。默认输入队列可容纳一帧达到数据类型上限的图像。节点直接向兼容服务发送请求，无需 llama 模板或分词接口。
 
 两个节点都使用 `model_input/1`。文本信封标识必须匹配请求标识。引用图像时，声明的来源、帧元数据和解码后 JPEG 的 SHA-256 必须匹配。节点在后台处理前冻结图像字节。引用为空时不发送图像。无效绑定在 HTTP 调用前拒绝。纯文本配置拒绝图像连线。回答超限时，两个监视输出均报告 `failed` 和 `response_too_large`，不发布文本。
 
@@ -373,7 +373,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 | `request_limit` | integer | `0` | false | 0..— |
 | `input_protocol` | string | `"model_input/1"` | false | — |
 | `modalities` | string | `"text_image"` | false | — |
-| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..— |
 | `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.model.openai@v0.2:settings:end -->

@@ -251,7 +251,7 @@ Enter the provider-supported `reasoning_options`, one per line, then choose `rea
 
 `request_limit: 0` permits unlimited accepted requests per Run. A positive value counts accepted text, request and observation inputs, including queued observations that are later replaced. `max_tokens: 0` leaves the provider's completion limit in effect and a positive value sends `max_completion_tokens`. `timeout_seconds: 0` disables the request deadline. A positive timeout covers the entire call, including model discovery when needed. Cancel and Stop still interrupt local HTTP I/O.
 
-The provider performs context admission. The node adds no HTTP body, image upload or HTTP response byte caps. Input and output still follow their shared graph datatype bounds. The default input queue can hold one full-size image frame. Compatible providers receive requests directly without the llama template and tokenizer calls.
+The provider performs context admission. The node adds no HTTP request-body or image upload cap. The shared HTTP response budget bounds buffering, and the shared graph datatypes bound input and output values. The default input queue can hold one full-size image frame. Compatible providers receive requests directly without the llama template and tokenizer calls.
 
 Both nodes use `model_input/1`. The text envelope ID must match the request ID. When an image is referenced, the declared source, frame metadata and decoded JPEG SHA-256 must match. The node freezes those bytes before background work. A null reference omits the image. Invalid bindings reject before HTTP. Text-only configurations reject image links. An oversized answer produces `failed` and `response_too_large` on both monitor outputs and no text publication.
 
@@ -373,7 +373,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 | `request_limit` | integer | `0` | false | 0..— |
 | `input_protocol` | string | `"model_input/1"` | false | — |
 | `modalities` | string | `"text_image"` | false | — |
-| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..— |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.model.openai@v0.2:settings:end -->

@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import Field, ValidationError, field_validator
 
-from ei.lib.http import HttpLimits
+from ei.lib.http import DEFAULT_HTTP_LIMITS, HttpLimits
 from ei.lib.node import Node, Reject, Setup, node, shared_payload
 from ei.node.cognition.model.infer.runtime import InferenceAdmissionError, InferenceNode
 from ei.node.cognition.model.model import (
@@ -27,7 +27,13 @@ class InferenceExecutionSettings(StrictValue):
   retained_results: int = Field(default=16, ge=1, le=256)
 
   def http_limits(self) -> HttpLimits:
-    return HttpLimits(self.timeout_seconds or None, None, None, None, None)
+    return HttpLimits(
+      timeout_seconds=self.timeout_seconds or None,
+      connect_timeout_seconds=None,
+      max_request_bytes=None,
+      max_response_bytes=DEFAULT_HTTP_LIMITS.max_response_bytes,
+      max_line_bytes=None,
+    )
 
   def media_limits(self) -> dict[str, int | None]:
     return {"max_request_bytes": None, "max_image_bytes": None}

@@ -1891,8 +1891,7 @@
             "data_type": "number",
             "required": false,
             "default": 0.05,
-            "min": 0.01,
-            "max": 1
+            "min": 0.01
           },
           {
             "name": "execution",
