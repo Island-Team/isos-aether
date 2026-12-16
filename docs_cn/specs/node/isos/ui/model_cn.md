@@ -8,7 +8,7 @@
 
 ## 端口
 
-将两个输入连接到同一个 [`ei.system.transfer.model_monitor@v0.2`][doc:node.ei-system.transfer] 实例的对应输出。转发节点从同一个 `ei.cognition.model.infer@v0.2` 或 `ei.cognition.model.llama@v0.2` 实例接收两个值。两个监控输入均通过 `unix_socket` 投递事件，分别使用路由协议 `ei/model-result-to-isos/1` 和 `ei/model-info-to-isos/1`。Workbench 读取当前运行保留的数据。
+将两个输入连接到同一个 [`ei.system.transfer.model_monitor@v0.2`][doc:node.ei-system.transfer] 实例的对应输出。转接节点通过已准入的进程内 `model_result@v0.2` 事件路由，从同一个 EI 节点接收对应的 `result` 和 `info` 输出。两个监控输入均通过 `unix_socket` 投递事件，分别使用路由协议 `ei/model-result-to-isos/1` 和 `ei/model-info-to-isos/1`。Workbench 读取当前运行保留的数据。
 
 **`result`**，输入，必需连接，`model_result@v0.2`\
 显示推理快照及可用的生成文本。

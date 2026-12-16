@@ -164,21 +164,29 @@ pub(crate) async fn text(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
 }
 
 /// Resolve one model that supplies both monitor inputs directly.
-fn inference_source<'a>(graph: &'a Value, transfer: &'a Value) -> Option<&'a str> {
-  let info = source(&transfer["inputs"]["info"]);
-  let path = info["node"].as_str()?;
-  let model = node(graph, path)?;
-  if info["output"] != "info"
-    || !model["package"].is_null()
-    || !matches!(
-      model["node_type"].as_str(),
-      Some("ei.cognition.model.infer@v0.2" | "ei.cognition.model.llama@v0.2")
-    )
-  {
-    return None;
-  }
-  let result = source(&transfer["inputs"]["result"]);
-  (result["node"] == path && result["output"] == "result").then_some(path)
+fn inference_source<'a>(
+  transfer_path: &str,
+  transfer: &'a Value,
+  edges: &[edge_admission::Edge],
+) -> Option<&'a str> {
+  let path = source(&transfer["inputs"]["info"])["node"].as_str()?;
+  ["result", "info"]
+    .iter()
+    .all(|port| {
+      let binding = source(&transfer["inputs"][port]);
+      binding["node"] == path
+        && edges.iter().any(|edge| {
+          edge.source == path
+            && edge.target == transfer_path
+            && binding["output"] == edge.output
+            && edge.input == *port
+            && edge.routed
+            && edge.data_type == "model_result@v0.2"
+            && edge.transport == "in_process"
+            && edge.delivery_mode == "event"
+        })
+    })
+    .then_some(path)
 }
 
 pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult {
@@ -212,10 +220,10 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
           "Model transfer is missing",
         )
       })?;
-      let infer_path = inference_source(&graph.value, transfer).ok_or_else(|| {
+      let infer_path = inference_source(transfer_path, transfer, &edges).ok_or_else(|| {
         err(
           StatusCode::UNPROCESSABLE_ENTITY,
-          "Model monitor requires result and info from one inference source",
+          "Model monitor requires admitted result and info routes from one EI source",
         )
       })?;
       let valid = transfer["node_type"] == "ei.system.transfer.model_monitor@v0.2"
@@ -302,20 +310,69 @@ mod tests {
 
   #[test]
   fn model_monitor_requires_result_and_info_from_one_model() {
-    let path = "ei/cognition/model/test";
-    let mut graph = json!({"cores":{}});
-    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["test"] =
-      json!({"node_type":"ei.cognition.model.llama@v0.2"});
+    use edge_admission::{Edge, EdgeReference, NodeReference, PortDirection, PortReference};
+
+    let path = "ei/cognition/model/openai";
+    let carrier = "ei/system/transfer/model_monitor";
+    let edges = ["result", "info"].map(|port| {
+      let reference = |path: &str, node_type: &str, direction| PortReference {
+        node: NodeReference {
+          path: path.into(),
+          node_type: node_type.into(),
+        },
+        direction,
+        port: port.into(),
+        data_type: "model_result@v0.2".into(),
+      };
+      Edge {
+        reference: EdgeReference {
+          output: reference(
+            path,
+            "ei.cognition.model.openai@v0.2",
+            PortDirection::Output,
+          ),
+          input: reference(
+            carrier,
+            "ei.system.transfer.model_monitor@v0.2",
+            PortDirection::Input,
+          ),
+        },
+        path: port.into(),
+        source: path.into(),
+        output: port.into(),
+        target: carrier.into(),
+        input: port.into(),
+        route_class: "ei_local",
+        fixed: false,
+        qos_eligible: false,
+        routed: true,
+        priority: 0,
+        data_type: "model_result@v0.2".into(),
+        transport: "in_process".into(),
+        delivery_mode: "event".into(),
+      }
+    });
     let direct = json!({"node":path, "output":"result"});
     let mut transfer = json!({"inputs":{"info":{"node":path,"output":"info"},"result":direct}});
-    assert_eq!(inference_source(&graph, &transfer), Some(path));
+    assert_eq!(inference_source(carrier, &transfer, &edges), Some(path));
+    assert!(inference_source(carrier, &transfer, &edges[..1]).is_none());
+    let mut wrong_datatype = edges.clone();
+    wrong_datatype[0].data_type = "text_message@v0.1".into();
+    assert!(inference_source(carrier, &transfer, &wrong_datatype).is_none());
+    let mut renamed_output = edges.clone();
+    renamed_output[0].output = "completion".into();
+    transfer["inputs"]["result"]["output"] = json!("completion");
+    assert_eq!(
+      inference_source(carrier, &transfer, &renamed_output),
+      Some(path)
+    );
     for invalid in [
       json!({"node":path,"output":"info"}),
       json!({"node":"ei/cognition/model/other","output":"result"}),
       json!([direct, direct]),
     ] {
       transfer["inputs"]["result"] = invalid;
-      assert!(inference_source(&graph, &transfer).is_none());
+      assert!(inference_source(carrier, &transfer, &edges).is_none());
     }
   }
 
