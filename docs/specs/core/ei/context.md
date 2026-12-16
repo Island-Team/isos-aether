@@ -12,7 +12,9 @@ Environment's `current` output carries the selected context used for that turn, 
 
 Apply captures the exact bytes of [prompt.md](../../../../config/prompt.md) (up to 1 MiB). At Run initialization the EI owner validates and loads the immutable Environment template. Apply and launch again to use prompt changes. The live Mission Markdown is read by Memory independently.
 
-The first system message for Mission turns combines `Task`, `Verify` and `Limits`. An Environment graph without Mission feedback can request read-only image-assisted observations using `Observe`. The remaining messages insert the applied hardware reference, queued operator goal, Memory view and current observations in the configured order. The snapshot and image retain their respective identities. The model node accounts for the request against its configured context window and output reserve.
+When an applied robot reference is available, it is the first system message and stays identical across turns in that Run. The next system message contains the mode instructions from `Task`, `Verify` and `Limits`, or `Observe` for read-only turns. Without an applied reference, Environment follows the mode instructions with capabilities from the snapshot. The stable prefix can be reused by providers that cache matching prompt prefixes.
+
+Dynamic messages follow the configured order. They carry the operator goal when present, the current Mission and ordered plan, recent results and errors, and the latest interpreted observations with their age and diagnostics. The model request presents each current reading once and leaves historical observation snapshots in Memory. Unknown observation types are marked uninterpreted. The exact typed evidence and image identity remain available to the execution and diagnostics paths.
 
 ## Reusable Context services
 

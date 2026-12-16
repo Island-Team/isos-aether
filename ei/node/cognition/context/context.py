@@ -119,3 +119,105 @@ def semantic_status(member: dict[str, Any]) -> dict[str, Any]:
       "typed observation; interpret only explicit payload fields and capability metadata"
     )
   return result
+
+
+def model_observations(evidence: dict[str, Any]) -> dict[str, Any]:
+  """Expose current measurements once, with source age and failure diagnostics."""
+  readings = []
+  for member, status in zip(
+    evidence["observations"], evidence["semantic_status"], strict=True
+  ):
+    reading = {key: value for key, value in status.items() if key != "source"}
+    reading["age_ms"] = member["received_age_ms"]
+    if status["evidence"] == "typed_source_value":
+      reading["evidence"] = "uninterpreted"
+    readings.append(reading)
+  return {
+    "available_controls": evidence["available_controls"],
+    "observations": readings,
+    "diagnostics": evidence["diagnostics"],
+  }
+
+
+def model_history(memory: dict[str, Any], request_id: str) -> dict[str, Any]:
+  """Project the working plan and outcomes without replaying past observations."""
+  view = {}
+  if memory.get("mission"):
+    view["mission"] = memory["mission"]
+  if memory.get("mission_omitted"):
+    view["mission_omitted"] = True
+  plan = memory.get("plan", {})
+  tasks = []
+  for task_id in plan.get("task_order", []):
+    task = plan["tasks"][task_id]
+    steps = []
+    for step_id in task["step_order"]:
+      step = task["steps"][step_id]
+      steps.append(
+        {
+          "id": step_id,
+          **{key: step[key] for key in ("status", "actions") if key in step},
+        }
+      )
+    tasks.append(
+      {
+        "id": task_id,
+        "text": task["text"],
+        "steps": steps,
+      }
+    )
+  if tasks or plan.get("omitted"):
+    view["plan"] = {"current_task": plan.get("current_task"), "tasks": tasks}
+    if plan.get("omitted"):
+      view["plan"]["omitted"] = True
+
+  outcomes = []
+  seen_dispatches = set()
+  for item in reversed(memory.get("history", [])):
+    kind = item["kind"]
+    record = item.get("record", {})
+    fields: dict[str, Any]
+    if kind == "context":
+      goal = record.get("goal")
+      if not goal or record.get("request_id") == request_id:
+        continue
+      fields = {"goal": goal["text"]}
+    elif kind == "step_result":
+      dispatch_id = record.get("dispatch_id")
+      if dispatch_id and dispatch_id in seen_dispatches:
+        continue
+      if dispatch_id:
+        seen_dispatches.add(dispatch_id)
+      fields = {
+        key: record[key]
+        for key in ("task_id", "step_id", "status", "error", "effect_verified")
+        if key in record
+      }
+      if record.get("actions"):
+        fields["actions"] = [
+          {
+            key: action[key]
+            for key in ("control_id", "command_outcome", "effect_verified")
+            if key in action
+          }
+          for action in record["actions"]
+        ]
+    elif kind == "cell":
+      fields = {key: record[key] for key in ("error", "outputs") if record.get(key)}
+    elif kind == "task_finished":
+      fields = {
+        key: record[key]
+        for key in ("task_id", "description", "result")
+        if key in record
+      }
+    elif kind == "error":
+      fields = {"message": record["message"]} if "message" in record else {}
+    else:
+      continue
+    if fields or item.get("omitted"):
+      outcomes.append({"kind": kind, **(fields or {"omitted": True})})
+  if outcomes:
+    view["recent_outcomes"] = list(reversed(outcomes))
+  if memory.get("omitted_history"):
+    view["omitted_history"] = memory["omitted_history"]
+  return view

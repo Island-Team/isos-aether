@@ -6,6 +6,7 @@ import zlib
 from pathlib import Path
 
 import pytest
+
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.node.mission.decision.runner import check_sandbox
 from tests.ei.ei import system2_fixtures
@@ -174,6 +175,16 @@ def test_running_mission_retries_python_and_records_dispatcher_result(
         config_root=ROOT / "config",
       )
       wait_until(journal_committed, 10)
+      first, second = (call["messages"] for call in state["requests"][:2])
+      assert first[:2] == second[:2]
+      assert first[0]["content"] == _profile()["profile_markdown"]
+      assert all(message["role"] == "user" for message in first[2:])
+      assert "observations=" in first[-1]["content"]
+      assert "age_ms=" in first[-1]["content"]
+      assert not any(
+        key in str(first[2:])
+        for key in ("cursor=", "semantic_status=", "mission_digest=")
+      )
       assert "RuntimeError" in str(state["requests"][1]["messages"])
       assert "do not match the applied schema" in str(state["requests"][2]["messages"])
       assert "step_result" in str(state["requests"][3]["messages"])

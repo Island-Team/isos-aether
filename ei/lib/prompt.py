@@ -24,14 +24,19 @@ class EnvironmentPrompt:
     history: str,
     observations: str,
     observing: bool,
+    applied_reference: str = "",
   ) -> list[dict[str, str]]:
     values = {
-      "capabilities": capabilities,
+      "capabilities": "" if applied_reference else capabilities,
       "goal": goal,
       "history": history,
       "observations": observations,
     }
+    prefix = (
+      [{"role": "system", "content": applied_reference}] if applied_reference else []
+    )
     return [
+      *prefix,
       {"role": "system", "content": self.observe if observing else self.verified},
       *(
         {

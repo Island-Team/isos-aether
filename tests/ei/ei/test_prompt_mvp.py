@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+
 from ei.core.bridge.observations.admission import Admission
 from ei.core.cognition.context import ContextBuilder, render_dynamic_message
 from ei.lib.config import (
@@ -404,6 +405,43 @@ def test_environment_order_and_data_isolation(tmp_path: Path, etc_root: Path):
   observing = prompt.messages(**inputs, observing=True)
   assert "Never issue commands" in observing[0]["content"]
   assert "Return executable Python source only" not in observing[0]["content"]
+
+
+def test_applied_environment_reference_is_the_identical_first_message(etc_root: Path):
+  from ei.lib.config import load_environment_prompt
+
+  prompt = load_environment_prompt(etc_root)
+  reference = "# Robot\nFixed programming reference"
+  first = prompt.messages(
+    applied_reference=reference,
+    capabilities="redundant",
+    goal="goal=initial",
+    history="",
+    observations="position=1",
+    observing=False,
+  )
+  next_turn = prompt.messages(
+    applied_reference=reference,
+    capabilities="redundant",
+    goal="goal=next",
+    history="prior result",
+    observations="position=2",
+    observing=False,
+  )
+  observe = prompt.messages(
+    applied_reference=reference,
+    capabilities="redundant",
+    goal="",
+    history="",
+    observations="position=3",
+    observing=True,
+  )
+  assert first[:2] == next_turn[:2]
+  assert first[0] == observe[0] == {"role": "system", "content": reference}
+  assert "Never issue commands" in observe[1]["content"]
+  assert "redundant" not in str(first)
+  assert first[-1]["content"] == "position=1"
+  assert next_turn[-1]["content"] == "position=2"
 
 
 @pytest.mark.parametrize(

@@ -25,6 +25,8 @@ from ei.lib.node import (
 from ei.node.cognition.context.context import (
   IMAGE_CONTRACT,
   SNAPSHOT_CONTRACT,
+  model_history,
+  model_observations,
   observation_sections,
 )
 from ei.node.cognition.model.compact import render
@@ -186,18 +188,13 @@ class Environment(Node[EnvironmentSettings]):
       capabilities, evidence = observation_sections(
         snapshot, snapshot.get("capabilities", {}).get("controls", [])
       )
-      observations = render(
-        {
-          "request_id": key,
-          "snapshot_id": snapshot["snapshot_id"],
-          **evidence,
-        }
-      )
+      reference = self._profile if self._mission_enabled else ""
       messages = self._prompt.messages(
-        capabilities=self._profile if self._mission_enabled else render(capabilities),
-        goal=render({"goal": goal}),
-        history=render(memory) if memory else "",
-        observations=observations,
+        applied_reference=reference,
+        capabilities="" if reference else render(capabilities),
+        goal=render({"goal": goal["text"]}) if goal else "",
+        history=render(model_history(memory, key)) if memory else "",
+        observations=render(model_observations(evidence)),
         observing=not (goal or self._mission_enabled),
       )
       ref = None

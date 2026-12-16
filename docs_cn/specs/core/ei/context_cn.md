@@ -12,7 +12,9 @@ Environment 的 `current` 输出包含本轮选用的上下文，可带图像引
 
 Apply 记录 [prompt.md](../../../../config/prompt.md) 的精确字节，上限为 1 MiB。Run 初始化时，EI 归属方验证并加载不可变的 Environment 模板。提示变更后重新 Apply 和 Launch。实时 Mission Markdown 由 Memory 独立读取。
 
-Mission 轮次的首条系统消息组合 `Task`、`Verify` 和 `Limits`。没有 Mission 反馈的 Environment 图可通过 `Observe` 请求只读的图像辅助观测。其余消息按照配置顺序插入已应用的硬件参考、排队的操作员目标、Memory 视图及当前观测。快照与图像保留各自标识。模型节点依据配置的上下文窗口与输出预留检查请求预算。
+如果存在已应用的机器人参考，它将作为首条系统消息，在同一次 Run 的各轮中保持一致。第二条系统消息包含 `Task`、`Verify` 和 `Limits` 中的模式指令，或只读轮次的 `Observe` 指令。如果没有已应用的机器人参考，Environment 在模式指令后提供快照中的能力信息。支持匹配提示前缀缓存的服务可复用稳定前缀。
+
+动态消息按配置顺序携带可用的操作员目标、当前 Mission 和有序计划、近期结果和错误，以及含数据年龄和诊断的最新语义观测。模型请求只展示一次当前读数，历史观测快照保留在 Memory 中。未知观测类型标记为未解释。执行和诊断仍可使用精确的类型化证据和图像标识。
 
 ## 可复用的 Context 服务
 
