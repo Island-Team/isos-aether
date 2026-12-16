@@ -115,7 +115,7 @@ Restore a default by removing its override. See the [log design][doc:design.isos
 
 **Keep owner configuration separate.** Within the active configuration root, EI settings live in `ei.toml`, editable graphs live in `graph-pool/` and deployment bindings live in `deployments/`. Graphs at the former `deployments/<name>.nodes.json` path stay in place. To use a graph from that path, prepare it in the current format, save it in the pool and Apply its exact revision. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
 
-**Select local overrides.** Use absolute paths. IsOS reads its manager and UI files from the selected configuration root and falls back to bundled defaults when the files are missing. Relative TOML paths follow the shipped configuration layout.
+**Select local overrides.** Use absolute paths. IsOS reads its manager and UI files from the selected configuration root and falls back to bundled defaults when the files are missing. In development mode, `./isos` resolves relative manager `[paths]` entries from `crates/isos-server` in the checkout containing the launcher.
 
 ```sh
 # Replace these paths before running; keep the same environment for one manager.

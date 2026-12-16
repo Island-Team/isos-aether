@@ -115,7 +115,7 @@ replace = false # Keep one folder per manager launch.
 
 **分开归属方配置。** 在当前配置目录内，EI 设置位于 `ei.toml`，可编辑图位于 `graph-pool/`，部署绑定位于 `deployments/`。原先位于 `deployments/<name>.nodes.json` 的图文件会保留在原处。若要使用这些文件，先按当前格式准备图，保存到图库，再按其精确修订执行 Apply。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
 
-**选择本地覆盖。** 使用绝对路径；IsOS 从选定的配置目录读取管理器和界面配置，缺少文件时使用包内默认值。TOML 中的相对路径遵循发布版配置布局。
+**选择本地覆盖。** 使用绝对路径。IsOS 从选定的配置目录读取管理器和界面配置，缺少文件时使用包内默认值。在开发模式下，`./isos` 以启动器所在源码目录中的 `crates/isos-server` 为基准解析管理器 `[paths]` 中的相对路径。
 
 ```sh
 # 运行前替换这些路径；同一管理器全程使用相同环境。

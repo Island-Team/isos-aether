@@ -353,7 +353,10 @@ pub(crate) fn open_browser() -> Result<String> {
     match client.get(&runtime_url).send() {
       Ok(reply) => {
         use std::io::Read;
-        let runtime: Value = serde_json::from_reader(reply.error_for_status()?.take(4096))
+        let reply = reply.error_for_status().with_context(|| format!(
+          "Web UI unavailable at {url}; check the manager log for UI bundle errors and restart with UI enabled"
+        ))?;
+        let runtime: Value = serde_json::from_reader(reply.take(4096))
           .context("listener on the configured UI port did not identify the IsOS workbench")?;
         ensure!(runtime["api_origin"] == origin, "Web UI does not belong to the selected IsOS API at {origin}");
         break;
