@@ -1826,10 +1826,16 @@
             "description": "Name of the EI environment variable containing the API key."
           },
           {
-            "name": "reasoning_effort",
+            "name": "api_key_ref",
             "data_type": "string",
+            "required": false
+          },
+          {
+            "name": "reasoning_options",
+            "data_type": "array",
             "required": false,
-            "choices": [
+            "description": "Reasoning effort values supported by the selected provider and model.",
+            "default": [
               "none",
               "minimal",
               "low",
@@ -1840,9 +1846,15 @@
             ]
           },
           {
+            "name": "reasoning_effort",
+            "data_type": "string",
+            "required": false
+          },
+          {
             "name": "temperature",
             "data_type": "number",
-            "required": false
+            "required": false,
+            "default": 1.0
           },
           {
             "name": "stream",

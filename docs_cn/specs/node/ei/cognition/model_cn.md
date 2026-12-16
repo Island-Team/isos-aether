@@ -245,9 +245,9 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 ### `ei.cognition.model.openai@v0.2`
 
-将 `base_url` 设置为包含版本或网关前缀的 API 基地址，例如 `https://api.openai.com/v1`。节点追加 `/chat/completions`。将 `model` 设置为服务提供方的模型别名。需要密钥时，将 `api_key_env` 设置为传入 EI 的环境变量名称。已保存的图记录变量名。携带凭据的连接要求 HTTPS 或本机回环 HTTP。Apply 前用 `base_url` 替换旧的 `scheme`、`address` 和 `port`，并删除旧的 llama 分词、连接超时和字节上限设置。
+将 `base_url` 设置为包含版本或网关前缀的 API 基地址，例如 `https://api.openai.com/v1`。节点追加 `/chat/completions`。将 `model` 设置为服务提供方的模型别名。在遮蔽的 **API 密钥** 字段输入密钥，选择**保存密钥**，然后 Apply 图以保存引用。密钥存放在管理器主机的私有文件中，并绑定到指定的 API 基地址。也可将 `api_key_env` 设置为传入 EI 的环境变量名称。**解除密钥绑定**从草稿移除引用。已保存的修订仍可使用该密钥。携带凭据的连接要求 HTTPS 或本机回环 HTTP。Apply 前用 `base_url` 替换旧的 `scheme`、`address` 和 `port`，并删除旧的 llama 分词、连接超时和字节上限设置。
 
-省略 `reasoning_effort` 时使用服务默认值，也可按所选模型的支持情况设置为 `none`、`minimal`、`low`、`medium`、`high`、`xhigh` 或 `max`。`temperature` 也是可选项。设置 `stream: true` 以接收 SSE 响应。节点将助手正文和用量合并为一个最终图结果。[OpenAI Chat Completions 参数](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+在 `reasoning_options` 中逐行输入服务支持的值，再从列表选择 `reasoning_effort`。留空可使用服务默认值。`temperature` 默认为 1.0。设置 `stream: true` 以接收 SSE 响应。节点将助手正文和用量合并为一个最终图结果。[OpenAI Chat Completions 参数](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
 `request_limit: 0` 表示每个 Run 接受的请求数不限。正值统计已接受的文本、请求和观测输入，包括随后被替换的排队观测。`max_tokens: 0` 使用服务的生成限制，正值发送 `max_completion_tokens`。`timeout_seconds: 0` 关闭请求时限，正值覆盖整次调用，包括需要时的模型发现。Cancel 和 Stop 仍会中断本地 HTTP I/O。
 
@@ -365,8 +365,10 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 | `retained_results` | integer | `16` | false | 1..256 |
 | `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
 | `api_key_env` | string | — | false | — |
+| `api_key_ref` | string | — | false | — |
+| `reasoning_options` | array | `["none", "minimal", "low", "medium", "high", "xhigh", "max"]` | false | — |
 | `reasoning_effort` | string | — | false | — |
-| `temperature` | number | — | false | — |
+| `temperature` | number | `1.0` | false | — |
 | `stream` | boolean | `false` | false | — |
 | `request_limit` | integer | `0` | false | 0..— |
 | `input_protocol` | string | `"model_input/1"` | false | — |

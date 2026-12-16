@@ -81,6 +81,10 @@ Returns the selected EOS or EI owner setup catalog for the saved graph without p
 
 <a id="http_cores--post-apiisosv1coressetuprolevalidate"></a>
 
+### POST /api/isos/v1/model-credentials
+
+Accepts JSON with `base_url` and `api_key` through the standard loopback Host and Origin checks. The manager creates a private credential file bound to that base URL and returns `data.api_key_ref`. Save the reference in the OpenAI node settings. The API exposes no key readback. A malformed key or URL returns 400 and an unavailable credential store returns 503.
+
 ### POST /api/isos/v1/cores/setup/{role}/options
 
 Accepts `{schema_version:"0.1.0",graph}` and returns the selected owner's setup options for the supplied draft. Only `eos` and `ei` roles are accepted. Unknown roles/operations return 404, missing graph or schema mismatch returns 400, and an unavailable selected owner returns 503. This preview does not publish configuration.

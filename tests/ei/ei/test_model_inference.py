@@ -173,7 +173,11 @@ def test_openai_request_uses_configured_base_and_streams_final_result(
   build, outputs, terminal = openai_node
   backend[2]["mode"] = mode
   with_runtime = build(
-    stream=True, reasoning_effort="high", max_tokens=512, request_limit=1
+    stream=True,
+    reasoning_options=["quick", "deep"],
+    reasoning_effort="deep",
+    max_tokens=512,
+    request_limit=1,
   )
   try:
     with_runtime.input(model_input())
@@ -201,7 +205,8 @@ def test_openai_request_uses_configured_base_and_streams_final_result(
       "stream": True,
       "stream_options": {"include_usage": True},
       "max_completion_tokens": 512,
-      "reasoning_effort": "high",
+      "reasoning_effort": "deep",
+      "temperature": 1.0,
     }
   finally:
     with_runtime.stop()
@@ -259,8 +264,7 @@ def test_openai_sends_bound_image_above_legacy_caps_with_provider_defaults(
     )
     assert request["stream"] is False
     assert (
-      not {"max_tokens", "max_completion_tokens", "temperature", "reasoning_effort"}
-      & request.keys()
+      not {"max_tokens", "max_completion_tokens", "reasoning_effort"} & request.keys()
     )
   finally:
     runtime.stop()
@@ -297,6 +301,40 @@ def test_openai_stop_or_request_deadline_interrupts_pending_http(
 def test_openai_rejects_insecure_credential_endpoints(url):
   with pytest.raises(ValidationError):
     OpenAISettings(base_url=url, api_key_env="TEST_OPENAI_API_KEY")
+
+
+def test_openai_selected_effort_must_be_in_available_options():
+  with pytest.raises(ValidationError, match="selected reasoning effort"):
+    OpenAISettings(reasoning_options=["quick"], reasoning_effort="deep")
+  assert OpenAISettings().temperature == 1.0
+
+
+def test_openai_saved_credential_is_bound_to_the_exact_base_url(tmp_path, monkeypatch):
+  credential = "f" * 32
+  tmp_path.chmod(0o700)
+  path = tmp_path / credential
+  base = "https://provider.example/v1"
+  path.write_text(json.dumps({"base_url": base, "api_key": "fixture-key"}))
+  path.chmod(0o600)
+  monkeypatch.setenv("ISOS_EI_MODEL_CREDENTIAL_DIR", str(tmp_path))
+  spec = compile_node(OpenAIInference)
+
+  def launch(base_url):
+    instance = {
+      "node_type": spec.id,
+      "settings": {"base_url": base_url, "api_key_ref": credential},
+    }
+    return Runtime(
+      OpenAIInference, spec, NodeContext(instance, "run", "a" * 64), lambda _: None
+    ).start()
+
+  runtime = launch(base + "/")
+  try:
+    assert runtime.node._api_key() == "fixture-key"
+  finally:
+    runtime.stop()
+  with pytest.raises(ValueError, match="unavailable for this base URL"):
+    launch("https://other.example/v1")
 
 
 def make_node(backend, **settings):

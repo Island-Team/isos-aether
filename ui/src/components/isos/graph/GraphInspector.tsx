@@ -1,3 +1,4 @@
+import { request } from '@/services/isos/api-client';
 import type { GraphRunIdentity } from '@/services/isos/deployment';
 import type { GraphPlane } from './graph-canvas-state';
 import { planeLabel } from './GraphPlanes';
@@ -41,6 +42,77 @@ import {
   NodeIdentity,
 } from './NodeDetails';
 import { adapterSettingDataType, SettingEditor } from './SettingEditor';
+
+const openAIType = 'ei.cognition.model.openai@v0.2';
+
+function OpenAIKeyEditor({
+  baseUrl,
+  stored,
+  lang,
+  onChange,
+}: {
+  baseUrl: string;
+  stored: boolean;
+  lang: Language;
+  onChange: (reference?: string) => void;
+}): React.ReactElement {
+  const cn = lang === 'cn';
+  const [key, setKey] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  const active = React.useRef<AbortController>();
+  const update = React.useRef(onChange);
+  update.current = onChange;
+  useEffect(() => () => active.current?.abort(), []);
+
+  const save = async (): Promise<void> => {
+    const controller = new AbortController();
+    active.current = controller;
+    setPending(true);
+    setError(false);
+    try {
+      const result = await request<{ api_key_ref: string }>(
+        '/model-credentials',
+        'POST',
+        { base_url: baseUrl, api_key: key },
+        controller.signal,
+      );
+      if (!controller.signal.aborted) {
+        setKey('');
+        update.current(result.api_key_ref);
+      }
+    } catch {
+      if (!controller.signal.aborted) setError(true);
+    } finally {
+      if (!controller.signal.aborted) setPending(false);
+    }
+  };
+
+  return (
+    <div className="node-graph-setting">
+      <label>
+        {cn ? 'API 密钥' : 'API key'}
+        <ControlInput
+          type="password"
+          autoComplete="new-password"
+          value={key}
+          placeholder={stored ? (cn ? '已保存密钥' : 'Key saved') : undefined}
+          disabled={pending}
+          onChange={(event) => setKey(event.target.value)}
+        />
+      </label>
+      <button type="button" onClick={() => void save()} disabled={!baseUrl || !key || pending}>
+        {cn ? '保存密钥' : 'Save key'}
+      </button>
+      {stored && (
+        <button type="button" disabled={pending} onClick={() => onChange()}>
+          {cn ? '解除密钥绑定' : 'Unlink key'}
+        </button>
+      )}
+      {error && <p role="alert">{cn ? '无法保存 API 密钥。' : 'Could not save the API key.'}</p>}
+    </div>
+  );
+}
 
 const COPY = {
   en: {
@@ -520,10 +592,31 @@ export function GraphInspector({
             aria-label={lang === 'cn' ? '节点参数' : 'Node parameters'}
           >
             <h3>{lang === 'cn' ? '节点参数' : 'Node parameters'}</h3>
+            {entry.node.node_type === openAIType && (
+              <OpenAIKeyEditor
+                key={String(entry.node.settings?.base_url)}
+                baseUrl={String(
+                  entry.node.settings?.base_url ??
+                    entry.definition.settings.find((field) => field.name === 'base_url')?.default ??
+                    '',
+                )}
+                stored={typeof entry.node.settings?.api_key_ref === 'string'}
+                lang={lang}
+                onChange={(reference) => {
+                  const settings = { ...entry.node.settings };
+                  if (reference) {
+                    settings.api_key_ref = reference;
+                    delete settings.api_key_env;
+                  } else delete settings.api_key_ref;
+                  onChange({ settings });
+                }}
+              />
+            )}
             {entry.definition.settings
               .filter(
                 (field) =>
                   !(isMultiDispatcher(entry.node.node_type) && field.name === 'parts') &&
+                  !(entry.node.node_type === openAIType && field.name === 'api_key_ref') &&
                   !(
                     entry.node.node_type === partNodeType &&
                     ['hardware_node', 'hardware_input', 'input_mode', 'directions'].includes(
@@ -531,22 +624,51 @@ export function GraphInspector({
                     )
                   ),
               )
-              .map((field) => (
-                <SettingEditor
-                  key={field.name}
-                  field={field}
-                  lang={lang}
-                  value={entry.node.settings?.[field.name]}
-                  presentation={extensionSupport?.presentation[field.name]}
-                  constraints={extensionSupport?.constraints[field.name]}
-                  onChange={(value) => {
-                    const settings = { ...entry.node.settings };
-                    if (value === undefined) delete settings[field.name];
-                    else settings[field.name] = value;
-                    onChange({ settings });
-                  }}
-                />
-              ))}
+              .map((field) => {
+                const openAI = entry.node.node_type === openAIType;
+                const optionsField = entry.definition?.settings?.find(
+                  (item) => item.name === 'reasoning_options',
+                );
+                const options = entry.node.settings?.reasoning_options ?? optionsField?.default;
+                const choices = Array.isArray(options)
+                  ? options.filter((item): item is string => typeof item === 'string')
+                  : [];
+                const effectiveField =
+                  openAI && field.name === 'reasoning_options'
+                    ? { ...field, data_type: 'string_array' as const }
+                    : openAI && field.name === 'reasoning_effort'
+                      ? { ...field, choices }
+                      : field;
+                return (
+                  <SettingEditor
+                    key={field.name}
+                    field={effectiveField}
+                    lang={lang}
+                    value={entry.node.settings?.[field.name]}
+                    presentation={extensionSupport?.presentation[field.name]}
+                    constraints={extensionSupport?.constraints[field.name]}
+                    onChange={(value) => {
+                      const settings = { ...entry.node.settings };
+                      if (value === undefined) delete settings[field.name];
+                      else settings[field.name] = value;
+                      if (
+                        openAI &&
+                        (field.name === 'base_url' || (field.name === 'api_key_env' && value))
+                      )
+                        delete settings.api_key_ref;
+                      if (openAI && field.name === 'reasoning_options') {
+                        const available = value ?? optionsField?.default;
+                        if (
+                          !Array.isArray(available) ||
+                          !available.includes(settings.reasoning_effort)
+                        )
+                          delete settings.reasoning_effort;
+                      }
+                      onChange({ settings });
+                    }}
+                  />
+                );
+              })}
           </section>
         )}
         {entry.node.node_type === partNodeType && (

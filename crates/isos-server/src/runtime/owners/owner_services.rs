@@ -245,6 +245,12 @@ fn launch_inner(paths: &Paths, deployment: &str, key: String) -> Result<OwnerSer
     .stdin(Stdio::null())
     .stdout(Stdio::null())
     .stderr(Stdio::null());
+  if core == "ei" {
+    command.env(
+      "ISOS_EI_MODEL_CREDENTIAL_DIR",
+      paths.data.join("model-credentials"),
+    );
+  }
   crate::runtime::logs::configure_child(&mut command, &log_dir);
   unsafe {
     command.pre_exec(|| {

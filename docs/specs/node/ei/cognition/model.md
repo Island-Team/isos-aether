@@ -245,9 +245,9 @@ Model status exposes `budget`: request identity, window limit and derived `avail
 
 ### `ei.cognition.model.openai@v0.2`
 
-Set `base_url` to the API base, including any version or gateway prefix, for example `https://api.openai.com/v1`. The node appends `/chat/completions`. Set `model` to the provider alias, and set `api_key_env` to the name of an environment variable supplied to EI when the provider requires a key. The saved graph contains the variable name. Authenticated endpoints require HTTPS or loopback HTTP. Replace legacy `scheme`, `address` and `port` with `base_url` and remove the old llama tokenizer, connection timeout and byte-limit settings before Apply.
+Set `base_url` to the API base, including any version or gateway prefix, for example `https://api.openai.com/v1`. The node appends `/chat/completions`. Set `model` to the provider alias. Enter the key in the masked **API key** field and select **Save key**, then Apply the graph to save the reference. The key is stored in a private file on the manager host and is bound to the exact API base URL. To use an environment variable instead, set `api_key_env` to its name. **Unlink key** removes the reference from the draft. Saved revisions may still use that key. Authenticated endpoints require HTTPS or loopback HTTP. Replace legacy `scheme`, `address` and `port` with `base_url` and remove the old llama tokenizer, connection timeout and byte-limit settings before Apply.
 
-`reasoning_effort` can be omitted for the provider default or set to `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max` if the selected model supports it. `temperature` is also optional. Set `stream: true` for an SSE response. The node assembles the assistant content and usage into one final graph result. [OpenAI Chat Completions parameters](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+Enter the provider-supported `reasoning_options`, one per line, then choose `reasoning_effort` from the resulting list. Leave the selection empty to use provider defaults. `temperature` defaults to 1.0. Set `stream: true` for an SSE response. The node assembles the assistant content and usage into one final graph result. [OpenAI Chat Completions parameters](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
 `request_limit: 0` permits unlimited accepted requests per Run. A positive value counts accepted text, request and observation inputs, including queued observations that are later replaced. `max_tokens: 0` leaves the provider's completion limit in effect and a positive value sends `max_completion_tokens`. `timeout_seconds: 0` disables the request deadline. A positive timeout covers the entire call, including model discovery when needed. Cancel and Stop still interrupt local HTTP I/O.
 
@@ -365,8 +365,10 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 | `retained_results` | integer | `16` | false | 1..256 |
 | `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
 | `api_key_env` | string | — | false | — |
+| `api_key_ref` | string | — | false | — |
+| `reasoning_options` | array | `["none", "minimal", "low", "medium", "high", "xhigh", "max"]` | false | — |
 | `reasoning_effort` | string | — | false | — |
-| `temperature` | number | — | false | — |
+| `temperature` | number | `1.0` | false | — |
 | `stream` | boolean | `false` | false | — |
 | `request_limit` | integer | `0` | false | 0..— |
 | `input_protocol` | string | `"model_input/1"` | false | — |

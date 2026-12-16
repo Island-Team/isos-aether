@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import os
-from typing import Any, Literal
+import stat
+from pathlib import Path
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
@@ -30,10 +33,23 @@ class OpenAISettings(InferenceExecutionSettings):
     pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,127}$",
     description="Name of the EI environment variable containing the API key.",
   )
-  reasoning_effort: (
-    Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None
-  ) = None
-  temperature: float | None = Field(default=None, ge=0, le=2)
+  api_key_ref: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+  reasoning_options: list[
+    Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
+  ] = Field(
+    default_factory=lambda: [
+      "none",
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+    ],
+    description="Reasoning effort values supported by the selected provider and model.",
+  )
+  reasoning_effort: str | None = None
+  temperature: float | None = Field(default=1.0, ge=0, le=2)
   stream: bool = False
   request_limit: int = Field(
     default=0, ge=0, description="Accepted requests per Run. 0 is unlimited."
@@ -72,7 +88,16 @@ class OpenAISettings(InferenceExecutionSettings):
       raise ValueError(
         "base_url must be an HTTP(S) API base without credentials, query or fragment"
       ) from None
-    if self.api_key_env and endpoint.scheme == "http":
+    if self.api_key_env and self.api_key_ref:
+      raise ValueError("select one API key source")
+    if len(self.reasoning_options) != len(set(self.reasoning_options)):
+      raise ValueError("reasoning options must be unique")
+    if (
+      self.reasoning_effort is not None
+      and self.reasoning_effort not in self.reasoning_options
+    ):
+      raise ValueError("selected reasoning effort is not in reasoning_options")
+    if (self.api_key_env or self.api_key_ref) and endpoint.scheme == "http":
       loopback = host == "localhost"
       if not loopback:
         try:
@@ -94,20 +119,59 @@ class OpenAISettings(InferenceExecutionSettings):
   stop_timeout="stop_timeout_seconds",
 )
 class OpenAIInference(GraphInference[OpenAISettings]):
-  def _provider(self) -> OpenAICompatibleClient:
-    secret = (
-      os.environ.get(self.settings.api_key_env, "") if self.settings.api_key_env else ""
-    )
-    if self.settings.api_key_env and (
-      not secret or any(not 33 <= ord(char) <= 126 for char in secret)
+  def _api_key(self) -> str:
+    settings = self.settings
+    if settings.api_key_ref:
+      try:
+        root = Path(os.environ["ISOS_EI_MODEL_CREDENTIAL_DIR"])
+        directory = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+          metadata = os.fstat(directory)
+          if stat.S_IMODE(metadata.st_mode) != 0o700 or metadata.st_uid != os.geteuid():
+            raise ValueError
+          descriptor = os.open(
+            settings.api_key_ref,
+            os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+            dir_fd=directory,
+          )
+          with os.fdopen(descriptor, "rb") as source:
+            metadata = os.fstat(source.fileno())
+            if (
+              not stat.S_ISREG(metadata.st_mode)
+              or metadata.st_nlink != 1
+              or stat.S_IMODE(metadata.st_mode) != 0o600
+              or metadata.st_uid != os.geteuid()
+            ):
+              raise ValueError
+            record = json.loads(source.read(16385))
+        finally:
+          os.close(directory)
+        if record["base_url"] != settings.base_url.rstrip("/"):
+          raise ValueError
+        secret = record["api_key"]
+      except (OSError, ValueError, TypeError, KeyError):
+        raise ValueError(
+          "saved model credential is unavailable for this base URL"
+        ) from None
+    elif settings.api_key_env:
+      secret = os.environ.get(settings.api_key_env, "")
+    else:
+      return ""
+    if (
+      not isinstance(secret, str)
+      or not secret
+      or any(not 33 <= ord(char) <= 126 for char in secret)
     ):
       raise ValueError("configured model credential is missing or invalid")
+    return secret
+
+  def _provider(self) -> OpenAICompatibleClient:
     return OpenAICompatibleClient(
       self.settings.base_url,
       self.settings.model,
       self.settings.max_tokens,
       self.settings.temperature,
-      api_key=secret,
+      api_key=self._api_key(),
       reasoning_effort=self.settings.reasoning_effort,
       stream=self.settings.stream,
     )

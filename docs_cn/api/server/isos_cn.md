@@ -81,6 +81,10 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 <a id="http_cores--post-apiisosv1coressetuprolevalidate"></a>
 
+### POST /api/isos/v1/model-credentials
+
+通过标准的环回 Host 和 Origin 检查后，接收包含 `base_url` 和 `api_key` 的 JSON。管理器创建绑定该基地址的私有凭据文件，并返回 `data.api_key_ref`。将此引用保存到 OpenAI 节点设置中。API 不提供密钥读取。密钥或 URL 无效时返回 400，凭据存储不可用时返回 503。
+
 ### POST /api/isos/v1/cores/setup/{role}/options
 
 接受 `{schema_version:"0.1.0",graph}`，返回所选 owner 针对草稿的设置选项。仅支持 `eos`、`ei`；未知角色或操作返回 404，缺少图或版本不匹配返回 400，所选 owner 不可用返回 503。预览不发布配置。
