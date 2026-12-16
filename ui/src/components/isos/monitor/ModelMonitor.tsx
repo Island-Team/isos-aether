@@ -5,6 +5,10 @@ import { MissionMarkdown } from './MissionMarkdown';
 import type { Language } from '../../../types';
 
 import type { ModelRequestTrace } from '../../../../../contract/isos/client/model-request-trace.v0.1.0';
+
+function requestContextLabel(lang: Language): string {
+  return lang === 'cn' ? '模型请求上下文' : 'Model request context';
+}
 function RequestTrace({
   lang,
   runId,
@@ -52,7 +56,7 @@ function RequestTrace({
 
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>{cn ? '模型请求上下文' : 'Model request context'}</summary>
+      <summary>{requestContextLabel(lang)}</summary>
       {open &&
         (trace && trace.request_id === requestId ? (
           <>
@@ -133,13 +137,26 @@ export function ModelMonitor({
       window.clearInterval(timer);
     };
   }, [visible, runId, revision]);
+  const current =
+    visible && snapshot?.run_id === runId && snapshot?.revision === revision ? snapshot : null;
   return (
     <div className="model-monitor">
       {error && <p role="alert">{error}</p>}
-      {!snapshot?.monitors.length && (
-        <p role="status">{lang === 'cn' ? '等待推理数据' : 'Waiting for inference data'}</p>
+      {!current?.monitors.length && (
+        <details open>
+          <summary>{requestContextLabel(lang)}</summary>
+          <p role="status">
+            {runId
+              ? lang === 'cn'
+                ? '等待推理数据'
+                : 'Waiting for inference data'
+              : lang === 'cn'
+                ? '没有活动运行。模型收到请求后，上下文会显示在这里。'
+                : 'No active run. Context appears here after the model receives a request.'}
+          </p>
+        </details>
       )}
-      {snapshot?.monitors.map((monitor) => (
+      {current?.monitors.map((monitor) => (
         <article key={monitor.monitor_path}>
           <strong>{monitor.label}</strong>
           <small>{monitor.source_path}</small>
@@ -148,10 +165,10 @@ export function ModelMonitor({
             <StructuredText text={monitor.result?.text ?? '—'} />
           </div>
           <RequestTrace
-            key={`${snapshot.run_id}:${snapshot.revision}`}
+            key={`${current.run_id}:${current.revision}`}
             lang={lang}
-            runId={snapshot.run_id}
-            revision={snapshot.revision}
+            runId={current.run_id}
+            revision={current.revision}
             monitorPath={monitor.monitor_path}
             requestId={monitor.info?.request_id}
             status={monitor.info?.status}
