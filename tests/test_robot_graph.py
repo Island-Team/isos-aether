@@ -222,6 +222,12 @@ class RobotGraphTest(unittest.TestCase):
                 control["prerequisites"], [control["part"].replace("-", "_")]
             )
             self.assertIn(control["prerequisites"][0], members)
+            if "lease_ms" in control["schema"]["properties"]:
+                self.assertEqual(
+                    control["schema"]["properties"]["lease_ms"]["minimum"], 50
+                )
+            if "lease_ms" in control.get("stop_payload", {}):
+                self.assertEqual(control["stop_payload"]["lease_ms"], 50)
             if control["motion"]["kind"] != "base_twist":
                 self.assertIn(
                     control["motion"]["source_member"], control["prerequisites"]
@@ -348,6 +354,23 @@ class RobotGraphTest(unittest.TestCase):
             1,
         )
         self.assertEqual(source, before)
+
+    def test_mujoco_body_observation_rates(self):
+        path = (
+            Path(__file__).resolve().parents[1]
+            / "config/graph-pool/demo-mujoco.nodes.json"
+        )
+        nodes = json.loads(path.read_text())["nodes"]
+        settings = nodes["ei/cognition/context/observations"]["settings"]
+        self.assertTrue(settings["refresh_snapshot_each_poll"])
+        self.assertEqual(settings["poll_interval_seconds"], 0.1)
+        dispatcher = nodes["eos/primary/dispatcher/parts/control"]
+        for binding in dispatcher["settings"]["parts"]:
+            with self.subTest(part=binding["port"]):
+                node = nodes[binding["hardware_node"]]
+                hz = node["adapter"]["settings"]["frequency_hz"]
+                self.assertEqual(hz, 45)
+                self.assertLessEqual(hz, node["observation"]["max_rate_hz"])
 
     def test_committed_demo_connects_monitor_to_pooled_vision(self):
         nodes = json.loads(

@@ -18,7 +18,7 @@
 
 **切换已保存图。** 将保存的 MuJoCo 图与仓库模板对照。保留本地硬件、软件包槽位、服务设置、相机选择及画布布局。用模板中的 Mission、Plan、Memory 和 Execute 接线替换退役的 System 2、History 节点及模型直连 Execute 的连线。选定机器人配置档节点，核对实际目录端口。按当前草稿的精确修订保存，然后对该修订执行 Apply 和 Launch。
 
-托管 RoboCasa 服务使用本地单调时钟在命令之间推进仿真。图中只需配置所选的仿真服务、观测和命令连接。
+MuJoCo 演示通过各节点的 `adapter.settings.frequency_hz` 将机械臂、夹爪、底盘和躯干的状态回传频率设为 45 Hz。重新构建 RoboCasa 源码包后，空闲仿真频率为 45 Hz。每条运动命令仍覆盖 50 毫秒。机械臂增量命令之后的第一个中性步也保持 50 毫秒，以减小回稳位移偏差。演示图在 Observations 上启用 `refresh_snapshot_each_poll`，将 `poll_interval_seconds` 设为 0.1 秒。多次回传可能具有相同的仿真时间戳。按设备统计不同的 `sample.source_time_ns`，即可测量新采样的数量。
 
 **Mission 运行。** 使用当前演示，或运行 `scripts/robot_graph.py` 时提供 `--system2-model MODEL_ALIAS`，可选 `--model-port PORT`。模型别名用于计数和推理。Launch 后，当 Memory 与观测就绪时，Mission 即可开始工作。用实时 `config/mission.md` 设置持续目标，通过 Chat 补充指令。[EI 首次使用][doc:ei.first-use]
 

@@ -112,7 +112,11 @@
         }
       },
       "label": "Pool observations",
-      "node_type": "ei.cognition.context.observations@v0.2"
+      "node_type": "ei.cognition.context.observations@v0.2",
+      "settings": {
+        "poll_interval_seconds": 0.1,
+        "refresh_snapshot_each_poll": true
+      }
     },
     "ei/cognition/model/llama": {
       "inputs": {
@@ -251,7 +255,7 @@
           "version": "source"
         },
         "settings": {
-          "frequency_hz": 10,
+          "frequency_hz": 45,
           "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
           "service_instance": "robocasa"
         },
@@ -504,7 +508,7 @@
           "version": "source"
         },
         "settings": {
-          "frequency_hz": 10,
+          "frequency_hz": 45,
           "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
           "service_instance": "robocasa"
         },
@@ -554,7 +558,7 @@
           "version": "source"
         },
         "settings": {
-          "frequency_hz": 10,
+          "frequency_hz": 45,
           "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
           "service_instance": "robocasa"
         },
@@ -616,7 +620,7 @@
           "version": "source"
         },
         "settings": {
-          "frequency_hz": 10,
+          "frequency_hz": 45,
           "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
           "service_instance": "robocasa"
         },

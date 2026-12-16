@@ -18,7 +18,7 @@ In the MuJoCo demo, [Environment][doc:nodes.ei.cognition.context] builds model r
 
 **Cut over a saved graph.** Compare your saved MuJoCo graph with the tracked template. Preserve local hardware, package slot, service settings, camera selections and canvas layout. Replace the retired System 2 and History nodes and the direct model-to-Execute connection with the template's Mission, Plan, Memory and Execute wiring. Include the selected robot profile node and verify the effective catalog ports. Save against the exact current draft revision, then Apply and Launch the resulting revision.
 
-The managed RoboCasa service uses its local monotonic clock to advance the simulation between commands. The graph configures the selected simulator service, observations, and command connections.
+The MuJoCo demo requests arm, gripper, base and torso observations at 45 Hz through each node’s `adapter.settings.frequency_hz`. Rebuild the RoboCasa source package for 45 Hz idle simulation. Each movement command still covers 50 ms. After an arm delta, the next neutral step also spans 50 ms to preserve the settling response. The demo enables `refresh_snapshot_each_poll` and sets `poll_interval_seconds` to 0.1 on Observations. Multiple observations can share a simulation timestamp. Count distinct `sample.source_time_ns` values per device to measure new samples.
 
 **Mission runtime.** Use the current demo or pass `--system2-model MODEL_ALIAS` to `scripts/robot_graph.py`, with optional `--model-port PORT`. The alias selects the model for token counting and inference. Launch can start Mission work as soon as Memory and observations are ready. Set the continuing goal in live `config/mission.md` and use Chat for additional instructions. [EI first use][doc:ei.first-use]
 

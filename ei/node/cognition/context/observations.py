@@ -17,6 +17,7 @@ from ei.node.observation_routes import observation_routes
 
 class ObservationSettings(Settings):
   poll_interval_seconds: float = Field(default=1.0, ge=0.05, le=60)
+  refresh_snapshot_each_poll: bool = False
   max_snapshot_age_ms: int = Field(default=5000, ge=1, le=60000)
   stop_timeout_seconds: float = Field(default=5.0, ge=0.1, le=30)
   max_image_bytes: int = Field(default=2097152, ge=1, le=4194304)
@@ -109,12 +110,15 @@ class Observations(Node[ObservationSettings]):
     )
 
   def _poll(self, stopped: threading.Event) -> None:
+    if stopped.is_set():
+      return
     with self._lock:
       previous = self._latest
-      refresh = not self._fresh()
+      refresh = self.settings.refresh_snapshot_each_poll or not self._fresh()
     if refresh and hasattr(self, "_read"):
       sample = self._read()
       with self._lock:
+        # A pushed snapshot can arrive while the owner read is in flight.
         if self._latest is previous:
           self.on_snapshot(sample)
     with self._lock:

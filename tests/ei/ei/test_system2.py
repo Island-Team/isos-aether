@@ -1,6 +1,8 @@
 """Environment and busy inference through the SDK and local HTTP."""
 
+import threading
 import time
+from unittest.mock import Mock
 
 import pytest
 
@@ -13,6 +15,64 @@ from tests.ei.ei import system2_fixtures
 from tests.ei.ei.system2_fixtures import runtime, snapshot, wait_until
 
 model = system2_fixtures.model
+
+
+@pytest.mark.parametrize("refresh", [False, True])
+def test_snapshot_polling_respects_refresh_and_concurrent_push(monkeypatch, refresh):
+  # Advance exactly one poll at a time through the SDK node.
+  monkeypatch.setattr(Observations, "_run", lambda self, stopped: None)
+  settings = {"refresh_snapshot_each_poll": True} if refresh else {}
+  ctx = runtime(Observations, lambda _: None, settings)
+  try:
+    node = ctx.node
+    stopped = threading.Event()
+    published = []
+    monkeypatch.setattr(node.snapshot, "publish", published.append)
+    read = Mock(side_effect=[snapshot(), snapshot(1)])
+    monkeypatch.setattr(node, "_read", read, raising=False)
+    node._poll(stopped)
+    node._poll(stopped)
+    assert read.call_count == (2 if refresh else 1)
+    assert published == [snapshot(), snapshot(int(refresh))]
+
+    def push_during_read():
+      node.on_snapshot(snapshot(3))
+      return snapshot(2)
+
+    stale = snapshot(1)
+    stale["members"][0]["received_age_ms"] = 6000
+    node.on_snapshot(stale)
+    read.side_effect = push_during_read
+    node._poll(stopped)
+    assert published[-1] == snapshot(3)
+  finally:
+    ctx.stop()
+
+
+def test_snapshot_refresh_skips_failed_stale_and_stopped_polls(monkeypatch):
+  monkeypatch.setattr(Observations, "_run", lambda self, stopped: None)
+  ctx = runtime(Observations, lambda _: None, {"refresh_snapshot_each_poll": True})
+  try:
+    node = ctx.node
+    stopped = threading.Event()
+    publish = Mock()
+    monkeypatch.setattr(node.snapshot, "publish", publish)
+    node.on_snapshot(snapshot())
+    stale = snapshot(1)
+    stale["members"][0]["received_age_ms"] = 6000
+    read = Mock(side_effect=[BlockingIOError(), stale, snapshot(2)])
+    monkeypatch.setattr(node, "_read", read, raising=False)
+    with pytest.raises(BlockingIOError):
+      node._poll(stopped)
+    node._poll(stopped)
+    publish.assert_not_called()
+    node._poll(stopped)
+    publish.assert_called_once_with(snapshot(2))
+    stopped.set()
+    node._poll(stopped)
+    assert read.call_count == 3
+  finally:
+    ctx.stop()
 
 
 def test_newest_observation_wins_and_operator_turn_preserves_python(model):
