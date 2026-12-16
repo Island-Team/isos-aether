@@ -200,7 +200,10 @@ class Runtime:
       context.instance.get("settings", {})
     )
     self.execution = cast(ExecutionSettings, cast(Any, settings).execution)
-    unknown_inputs = set(self.execution.inputs) - set(compiled.inputs)
+    declared_inputs = {
+      name for name, port in compiled.inputs.items() if not port.owner_only
+    }
+    unknown_inputs = set(self.execution.inputs) - declared_inputs
     if unknown_inputs:
       raise ValueError(
         f"execution settings reference undeclared inputs: {sorted(unknown_inputs)}"
