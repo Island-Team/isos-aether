@@ -16,9 +16,9 @@ pub mod capability;
 pub mod robot_profile;
 pub const GRAPH_VERSION: &str = "0.2.1";
 pub use registry::{
-  AdapterFamilyDescriptor, BridgeDeclaration, CatalogAdapterFamily, DataClass, DeliveryMode,
-  DataTypeDescriptor, Lifecycle, NodeType, NodeTypeContribution, NodeTypeRegistry, Port,
-  PortCardinality, PortDataType, PortTransport, PrimitiveSpec, SafetyAdapterType, Setting,
+  ValidatedPayload, AdapterFamilyDescriptor, BridgeDeclaration, CatalogAdapterFamily, DataClass,
+  DeliveryMode, DataTypeDescriptor, Lifecycle, NodeType, NodeTypeContribution, NodeTypeRegistry,
+  Port, PortCardinality, PortDataType, PortTransport, PrimitiveSpec, SafetyAdapterType, Setting,
   SettingSelector, SettingType, SelectorProvider, PackageSource, PRIMITIVE_SPECS,
 };
 pub use edge_contract::{EosEdgeClass, EosEdgeContract};

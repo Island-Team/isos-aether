@@ -26,6 +26,19 @@ license = "Apache-2.0"
 debug = 0
 incremental = true
 
+# Optimize the codecs and the crates that instantiate their generic JSON writers.
+[profile.dev.package.serde_json]
+opt-level = 3
+
+[profile.dev.package.base64]
+opt-level = 3
+
+[profile.dev.package.island-node-sdk]
+opt-level = 3
+
+[profile.dev.package.eos-owner]
+opt-level = 3
+
 [profile.test]
 debug = 0
 incremental = true

@@ -2024,7 +2024,7 @@ impl NativeGraph {
       .output_types
       .get(&(source.into(), port.into()))
       .ok_or("pool_source_undeclared")?;
-    self.registry.validate_data_payload_with_limit(
+    let validated = self.registry.validate_and_encode_data_payload(
       type_id,
       &request["payload"],
       self.output_limits[&(source.into(), port.into())],
@@ -2041,7 +2041,7 @@ impl NativeGraph {
     let (sample, publication) =
       self
         .pools
-        .publish_cached(source, port, source_sequence, &request["payload"], received);
+        .publish_validated(source, port, source_sequence, validated, received);
     if publication.is_ok() {
       self.rates.count(source, "output", port);
     }
@@ -2466,8 +2466,17 @@ impl NativeGraph {
         } else {
           None
         };
-        if (!ingest || inherited_sample.is_none()) && export_sample.is_none() {
-          self.registry.validate_data_payload_with_limit(
+        enum Publication<'a> {
+          Forward(&'a SharedSample),
+          Validated(eos_profile::ValidatedPayload<'a>),
+        }
+        let forwarded = export_sample
+          .as_ref()
+          .or_else(|| inherited_sample.as_ref().filter(|_| ingest));
+        let publication = if let Some(sample) = forwarded {
+          Publication::Forward(sample)
+        } else {
+          let validated = self.registry.validate_and_encode_data_payload(
             data_type,
             &payload,
             self.output_limits[&(source.clone(), port.to_owned())],
@@ -2476,7 +2485,8 @@ impl NativeGraph {
             self.validate_frame_encoding_setting(&source, port, &payload)?;
             eos_builtin_nodes::hardware::camera_frame::validate_frame_encoding(&payload)?;
           }
-        }
+          Publication::Validated(validated)
+        };
         // Several resource notifications or explicit reads can describe the same
         // vector. Preserve the cached generation even as receive ages advance.
         let snapshot = match &mut self.nodes[index].node {
@@ -2506,14 +2516,19 @@ impl NativeGraph {
         let (shared, publication) = if unchanged {
           // A direct observation still returns current ages to the caller.
           (None, Ok(()))
-        } else if let Some(sample) = export_sample.as_ref() {
-          self.pools.publish_forwarded(&source, port, sample, false)
-        } else if let Some(sample) = inherited_sample.as_ref().filter(|_| ingest) {
-          self.pools.publish_forwarded(&source, port, sample, false)
         } else {
-          self
-            .pools
-            .publish_cached(&source, port, source_sequence, &payload, output_received)
+          match publication {
+            Publication::Forward(sample) => {
+              self.pools.publish_forwarded(&source, port, sample, false)
+            }
+            Publication::Validated(validated) => self.pools.publish_validated(
+              &source,
+              port,
+              source_sequence,
+              validated,
+              output_received,
+            ),
+          }
         };
         if publication.is_ok() && !unchanged {
           self.rates.count(&source, "output", port);
@@ -4099,6 +4114,19 @@ int retained_emit(void) {{
         &"a".repeat(64),
       )
       .unwrap();
+    // A frame may pass the JSON schema but fail codec validation. It must
+    // never replace the last good sample with the already encoded bytes.
+    let mut bad = payload.clone();
+    bad["sample"]["sequence"] = json!(2);
+    bad["data"] = json!("AA==");
+    let error = graph
+      .publish_external(
+        &json!({"source_node":source,"source_port":"frame","payload":bad}),
+        "run_1",
+        &"a".repeat(64),
+      )
+      .unwrap_err();
+    assert!(error.to_string().contains("RGB frame dimensions mismatch"));
     let outputs = graph
       .input(
         &json!({"op":"observe","node":export}),

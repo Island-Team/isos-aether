@@ -17,6 +17,20 @@ static TYPE_IDL: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
 });
 
 pub use island_node_sdk::DataTypeDescriptor;
+
+/// Keep the registry-checked value and its wire representation together.
+/// Camera codec checks and pool admission remain the caller's responsibility.
+pub struct ValidatedPayload<'a> {
+  value: &'a serde_json::Value,
+  bytes: Vec<u8>,
+}
+
+impl<'a> ValidatedPayload<'a> {
+  pub fn into_parts(self) -> (&'a serde_json::Value, Vec<u8>) {
+    (self.value, self.bytes)
+  }
+}
+
 use island_node_sdk::DataTypeOrigin;
 #[cfg(test)]
 use island_node_sdk::compiled_data_schema;
@@ -960,6 +974,18 @@ impl NodeTypeRegistry {
     payload: &serde_json::Value,
     admitted_limit: u64,
   ) -> Result<(), ProfileError> {
+    self
+      .validate_and_encode_data_payload(id, payload, admitted_limit)
+      .map(drop)
+  }
+
+  /// Retain the measured bytes only after all registry checks pass.
+  pub fn validate_and_encode_data_payload<'a>(
+    &self,
+    id: &str,
+    payload: &'a serde_json::Value,
+    admitted_limit: u64,
+  ) -> Result<ValidatedPayload<'a>, ProfileError> {
     let descriptor = self
       .data_type(id)
       .ok_or_else(|| ProfileError(format!("unknown data type: {id}")))?;
@@ -971,8 +997,9 @@ impl NodeTypeRegistry {
         "invalid admitted payload bound for {id}"
       )));
     }
-    island_node_sdk::validate_data_payload(descriptor, payload, admitted_limit)
-      .map_err(|error| ProfileError(error.to_string()))?;
+    let bytes =
+      island_node_sdk::validate_and_encode_data_payload(descriptor, payload, admitted_limit)
+        .map_err(|error| ProfileError(error.to_string()))?;
     if id == "pose_state@v0.2" {
       let orientation = payload["orientation_xyzw"]
         .as_array()
@@ -1000,7 +1027,10 @@ impl NodeTypeRegistry {
         ));
       }
     }
-    Ok(())
+    Ok(ValidatedPayload {
+      value: payload,
+      bytes,
+    })
   }
 
   pub fn data_types(&self) -> impl Iterator<Item = &DataTypeDescriptor> {

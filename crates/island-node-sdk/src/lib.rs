@@ -13,7 +13,7 @@ mod registration;
 pub use datatype::{
   CompletionCheck, command_metadata, CommandMetadata, DataTypeDescriptor, DataTypeOrigin,
   DataTypeRegistry, compiled_data_schema, valid_data_type_identity, validate_data_type_descriptor,
-  validate_data_payload,
+  validate_data_payload, validate_and_encode_data_payload,
 };
 mod definition;
 mod models;
