@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "7abd72b7b4e9fb92fafe4891341e7069e391781a00cee11896a57261d2d6e5c7",
+  "catalog_sha256": "fd27038d751f8ac67d2bb4e8e5f7df712ec04eff26163821c9ce807e117f8fbe",
   "artifacts": [
     {
       "path": "foundation/fixtures/conformance.json",
@@ -803,6 +803,11 @@
       "sha256": "d9d6c676ffbe5e4927e5f7092917ddc607272be2f47cc46de1e4003bbf810f9f"
     },
     {
+      "path": "isos/client/text-monitor.v0.3.0.ts",
+      "catalog": "isos-client-models",
+      "sha256": "9eb98d2007f258c1224ece36822349c97a41ba76a6f8dd1852dc466de245a1d3"
+    },
+    {
       "path": "isos/client/web-ui-layout.v0.1.0.ts",
       "catalog": "isos-client-models",
       "sha256": "37844e641a8944082d91f0c9393fec52eb14e0d578b6171438721106756bbb3f"
@@ -1376,6 +1381,11 @@
       "path": "schemas/isos/text-monitor.v0.2.0.json",
       "catalog": "isos-client-schema",
       "sha256": "201e8ffcf8b0f0827c362a7c90b52c61d2163def5b316818756cd7ae5161c684"
+    },
+    {
+      "path": "schemas/isos/text-monitor.v0.3.0.json",
+      "catalog": "isos-client-schema",
+      "sha256": "6e1df56c74dcc1fc3390ed36dd83c52d1cb62f89f217efbbeb6929fdf0fbcc58"
     },
     {
       "path": "schemas/north-http.openapi.json",
@@ -2676,6 +2686,13 @@
       "sha256": "201e8ffcf8b0f0827c362a7c90b52c61d2163def5b316818756cd7ae5161c684",
       "locations": [
         "schemas/isos/text-monitor.v0.2.0.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/isos/text-monitor.v0.3.0.json",
+      "sha256": "6e1df56c74dcc1fc3390ed36dd83c52d1cb62f89f217efbbeb6929fdf0fbcc58",
+      "locations": [
+        "schemas/isos/text-monitor.v0.3.0.json#"
       ]
     },
     {

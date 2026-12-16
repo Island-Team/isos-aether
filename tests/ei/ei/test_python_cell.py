@@ -202,15 +202,18 @@ def test_mission_runs_raw_python_or_one_whole_python_fence(
 ) -> None:
   source = 'set_task("check", "Check state")\ndisplay("Ready")'
   output = _mission_output(
-    {"status": "completed", "finish_reason": "stop", "text": prefix + source + suffix},
-    wait_for="speech" if accepted else "cell",
+    {
+      "status": "completed",
+      "finish_reason": "stop",
+      "text": prefix + source + suffix,
+    },
   )
   cell = output["cell"]["data"]
   if accepted:
     assert cell["error"] is None
     assert cell["edits"] == [{"op": "set_task", "id": "check", "text": "Check state"}]
     assert cell["outputs"] == ["Ready"]
-    assert output["speech"]["text"] == "Ready"
+    assert "speech" not in output
   else:
     assert cell["error"].startswith("SyntaxError")
     assert cell["edits"] == []
@@ -269,7 +272,10 @@ display(os.environ.get("MISSION_TEST_PRIVATE"))
 display(os.path.exists("/proc/self"))
 """
     reply = runner.run_cell(
-      source, {"operator_path": str(marker), "descriptor": fd}, [], threading.Event()
+      source,
+      {"operator_path": str(marker), "descriptor": fd},
+      [],
+      threading.Event(),
     )
   assert reply == {
     "edits": [],

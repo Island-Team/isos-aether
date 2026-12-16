@@ -17,6 +17,8 @@ Mission uses the `mission_python_v1` and `applied_robot_profile_v1` owner depend
 
 Use `set_task(id, text)` to open or update a task and make it current. It returns the task ID string. Use `append_step(task_id, step_id, *actions)` to add a step, `replace_step(task_id, step_id, *actions)` or `remove_step(task_id, step_id)` to revise a pending step, and `finish_task(task_id, result)` after its steps settle. The hardware reference supplies action constructors, for example the exact gripper function chosen by the applied graph. `replace_mission(markdown)` asks [Memory][doc:node.ei-mission.memory] to replace the exact live file for the version seen by the model.
 
+Use `append_step(task_id, step_id, speak("Hello"))` for a spoken reply. Give speech its own step and connect Execute’s `speech` output to EOS Speak. `display` and `print` record cell findings in Memory.
+
 A cell can keep the plan unchanged and return several output values.
 
 ```python

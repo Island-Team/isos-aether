@@ -101,6 +101,7 @@ def _evaluate(request: dict[str, Any], notebook: Notebook) -> str | None:
       "remove_step": notebook.remove_step,
       "finish_task": notebook.finish_task,
       "display": notebook.display,
+      "speak": lambda text: _control("speak")({"text": text}),
     }
   )
   try:

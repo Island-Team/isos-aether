@@ -609,7 +609,7 @@
     "eos/primary/hardware/speech/speak": {
       "inputs": {
         "text": {
-          "node": "ei/mission/decision/mission",
+          "node": "ei/mission/command/execute",
           "output": "speech"
         }
       },

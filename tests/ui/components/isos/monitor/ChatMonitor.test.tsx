@@ -67,12 +67,12 @@ const snapshot = {
     {
       monitor_path: 'isos/ui/text/other',
       source_path: speaker,
-      messages: [{ message_id: 'other', source_id: speaker, text: 'Unrelated' }],
+      available: true, speech: { sequence: 1, text: 'Unrelated' },
     },
     {
       monitor_path: receiver,
       source_path: speaker,
-      messages: [{ message_id: 'msg', source_id: speaker, text: 'Which room?' }],
+      available: true, speech: { sequence: 1, text: 'Which room?' },
     },
   ],
 };
@@ -90,6 +90,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('fetch', request);
   request.mockClear();
+  snapshot.monitors[1].speech = { sequence: 1, text: 'Which room?' };
   snapshot.run_id = 'run-1';
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -146,17 +147,21 @@ it('discovers separate endpoints in one floating chat and sends the unmodified t
     active_revision: revision,
   });
   await act(async () => vi.advanceTimersByTimeAsync(1000));
-  expect(container.querySelectorAll('.monitor-chat li')).toHaveLength(2);
-  expect(container.querySelector('li.is-outgoing')?.textContent).toContain('Kitchen');
+  expect(container.querySelectorAll('.monitor-chat [role=status]')).toHaveLength(1);
+  expect(container.textContent).not.toContain('Kitchen');
   await mount(graph(), status, false);
   const reads = request.mock.calls.length;
   await act(async () => vi.advanceTimersByTimeAsync(2000));
   expect(request.mock.calls).toHaveLength(reads);
   await mount(graph());
-  expect(container.querySelectorAll('.monitor-chat li')).toHaveLength(2);
+  expect(container.querySelectorAll('.monitor-chat [role=status]')).toHaveLength(1);
+  snapshot.monitors[1].speech = { sequence: 2, text: 'The kitchen.' };
+  await act(async () => vi.advanceTimersByTimeAsync(1000));
+  expect(container.textContent).toContain('The kitchen.');
+  expect(container.textContent).not.toContain('Which room?');
   snapshot.run_id = 'old';
   await act(async () => vi.advanceTimersByTimeAsync(1000));
-  expect(container.textContent).not.toContain('Which room?');
+  expect(container.textContent).not.toContain('The kitchen.');
   await mount(graph(), { ...status, state: 'stopped', run_id: null });
   expect(container.textContent).not.toContain('Kitchen');
   expect(container.querySelector('textarea')?.disabled).toBe(true);
@@ -166,7 +171,7 @@ it('sends without polling for speech and hides the panel for an unconnected grap
   expect(container.querySelector('[aria-label="Send text"]')).not.toBeNull();
   await sendText('Hello');
   expect(request).toHaveBeenCalledTimes(1);
-  expect(container.querySelector('li')?.textContent).toContain('Hello');
+  expect(container.textContent).not.toContain('Hello');
   await mount(graph(false, false));
   expect(container.querySelector('.monitor-chat')).toBeNull();
 });

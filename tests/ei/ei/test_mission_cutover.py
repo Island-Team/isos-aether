@@ -95,14 +95,23 @@ raise RuntimeError("try again")
           '    return "First step prepared."',
         ]
       ),
-      'remove_step("lift", "pending"); finish_task("lift", {"message": "lift delivered"})',
+      'append_step("lift", "say", speak("Lift checked.")); remove_step("lift", "pending")',
+      'finish_task("lift", {"message": "lift delivered"})',
     ]
   )
   state["reply"] = lambda data: next(sources, "pass")
   commands = []
+  spoken = []
 
   def submit(path, message):
     assert path == "mock"
+    if message["port"] == "text":
+      assert message["node"] == "eos/hardware/speech/speak"
+      assert message["source_node"] == EXECUTE
+      spoken.append(message["payload"]["text"])
+      if outcome == "rejected":
+        raise EOFError("peer closed")
+      return 200, {"ok": True, "run_id": "run", "revision": REVISION}
     assert message["node"] == "eos/dispatcher/parts/control"
     commands.append(message["payload"])
     return 200, {"ok": True, "run_id": "run", "revision": REVISION}
@@ -176,7 +185,13 @@ raise RuntimeError("try again")
             "output": "step",
             "target": DISPATCHER,
             "input": "step",
-          }
+          },
+          {
+            "source": EXECUTE,
+            "output": "speech",
+            "target": "eos/primary/hardware/speech/speak",
+            "input": "text",
+          },
         ],
         config_root=ROOT / "config",
       )
@@ -201,6 +216,7 @@ raise RuntimeError("try again")
       assert "## Current mission" in state["requests"][3]["messages"][-1]["content"]
       assert "## Current plan" in state["requests"][3]["messages"][-1]["content"]
       assert len(commands) == 1
+      assert spoken == ["Lift checked."]
       assert mission_file.read_bytes() == mission_text.encode()
     finally:
       owner.fence_sdk_emissions(("run", REVISION))
@@ -240,4 +256,12 @@ raise RuntimeError("try again")
     for kind, record in records
     if kind == "cell"
     for edit in record.get("edits", [])
+  )
+  (speech_receipt,) = [
+    record
+    for kind, record in records
+    if kind == "step_result" and record.get("step_id") == "say"
+  ]
+  assert speech_receipt["status"] == (
+    "completed" if outcome == "completed" else "unknown"
   )

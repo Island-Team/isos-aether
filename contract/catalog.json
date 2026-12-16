@@ -488,6 +488,7 @@
         "schemas/isos/client-models.v0.1.10.json",
         "schemas/isos/packages-models.v0.1.5.json",
         "schemas/isos/text-monitor.v0.2.0.json",
+        "schemas/isos/text-monitor.v0.3.0.json",
         "schemas/isos/monitor-models.v0.2.0.json",
         "schemas/isos/model-request-trace.v0.1.0.json"
       ],

@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import json
 import re
 from typing import Any
 
 from pydantic import Field
 
-from ei.lib.clock import utc_timestamp
 from ei.lib.node import Node, Reject, Settings, Setup, node, shared_payload
 from ei.node.mission.decision.runner import MAX_INPUT_BYTES, run_cell
 from ei.node.mission.mission import (
@@ -78,16 +76,8 @@ class Mission(Node[MissionSettings]):
       contract=RESULT_CONTRACT,
     )
     self.cell = setup.output("cell", event_codec(), contract=EVENT_CONTRACT)
-    self.speech = setup.output(
-      "speech",
-      shared_payload("text_message@v0.1"),
-      transport="unix_socket",
-      contract={"owner": "shared", "id": "speech-text", "version": "1"},
-    )
-    setup.route("speech", "eos.hardware.speech.speak@v0.2", "text", owner_delivery=True)
 
   def _bind_owner(self, owner: Any, runtime: Any, instance: dict, path: str) -> None:
-    self._path = path
     self._callables = [
       entry["callable"] for entry in owner.mission_profile["profile_raw"]["controls"]
     ]
@@ -145,20 +135,5 @@ class Mission(Node[MissionSettings]):
       if order_id := turn.get("operator_order_id"):
         record["operator_order_id"] = order_id
       self.cell.publish(event("cell", record))
-      if cell["outputs"] and turn.get("operator"):
-        message = {
-          "message_id": result["request_id"],
-          "source_id": self._path,
-          "source_time": utc_timestamp(),
-          "sequence": 0,
-          "text": "\n".join(
-            value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-            for value in cell["outputs"]
-          ),
-        }
-        try:
-          self.speech.publish(message)
-        except Reject:
-          self.logger.warning("mission_display_unavailable")
 
     self.spawn(result["request_id"], evaluate)

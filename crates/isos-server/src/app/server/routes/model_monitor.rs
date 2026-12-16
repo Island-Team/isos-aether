@@ -72,13 +72,17 @@ async fn active_run(
   })
 }
 
-fn speech_messages(mut reply: Value, run_id: &str, revision: &str, speaker: &str) -> Option<Value> {
+fn speech_sample(mut reply: Value, run_id: &str, revision: &str, speaker: &str) -> Option<Value> {
   (reply["ok"] == true
     && reply["run_id"] == run_id
     && reply["revision"] == revision
     && reply["node"] == speaker
-    && isos_builtin_nodes::ui::text::valid_speech(&reply["messages"]))
-  .then(|| reply["messages"].take())
+    && reply.get("speech").is_some_and(|sample| {
+      sample.is_null()
+        || (sample["sequence"].as_u64().is_some()
+          && isos_builtin_nodes::ui::text::valid_speech(&sample["text"]))
+    }))
+  .then(|| reply["speech"].take())
 }
 
 fn speech_owner(speaker: &str) -> Option<(String, String)> {
@@ -134,31 +138,29 @@ pub(crate) async fn text(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
       continue;
     };
     let request = json!({"core":"eos","op":"text-monitor","run_id":run_id,"revision":revision,"node":local_node});
-    let messages = tokio::task::spawn_blocking(move || {
+    let speech = tokio::task::spawn_blocking(move || {
       owner_services::setup_active(&paths, &deployment, &service, &request)
     })
     .await
     .ok()
     .and_then(Result::ok)
-    .and_then(|reply| speech_messages(reply, &run_id, &revision, &local_node));
-    if let Some(messages) = messages.as_ref().and_then(Value::as_array)
+    .and_then(|reply| speech_sample(reply, &run_id, &revision, &local_node));
+    if let Some(sequence) = speech
+      .as_ref()
+      .and_then(|sample| sample["sequence"].as_u64())
       && let Some(log) = NodeLog::open(&app.paths, &app.deployment, &run_id, &edge.target)
     {
-      for message in messages {
-        if let Some(sequence) = message["sequence"].as_u64() {
-          log.count_port(
-            &app.paths,
-            &app.deployment,
-            &revision,
-            "input",
-            "text",
-            Some(PortObservation::Sequence(sequence)),
-          );
-        }
-      }
+      log.count_port(
+        &app.paths,
+        &app.deployment,
+        &revision,
+        "input",
+        "text",
+        Some(PortObservation::Sequence(sequence)),
+      );
     }
-    monitors
-      .push(json!({"monitor_path":edge.target,"source_path":edge.source,"messages":messages}));
+    monitors.push(json!({"monitor_path":edge.target,"source_path":edge.source,
+      "speech":speech,"available":speech.is_some()}));
   }
   ok(json!({"run_id":run_id,"revision":revision,"monitors":monitors}))
 }
@@ -432,17 +434,17 @@ mod tests {
 
   #[test]
   fn text_monitor_checks_owner_identity_and_typed_payloads() {
-    let message = json!({"source_id":"speaker","message_id":"one","sequence":0,"source_time":"2026-12-13T00:00:00Z","text":"Hello"});
+    let sample = json!({"sequence": 1, "text": "Hello"});
     let mut reply =
-      json!({"ok":true,"node":"speaker","run_id":"run","revision":"rev","messages":[message]});
-    let read = |reply: Value| speech_messages(reply, "run", "rev", "speaker");
-    assert_eq!(read(reply.clone()), Some(json!([message])));
-    for key in ["ok", "node", "run_id", "revision", "messages"] {
+      json!({"ok":true,"node":"speaker","run_id":"run","revision":"rev","speech":sample});
+    let read = |reply: Value| speech_sample(reply, "run", "rev", "speaker");
+    assert_eq!(read(reply.clone()), Some(sample));
+    for key in ["ok", "node", "run_id", "revision"] {
       let mut stale = reply.clone();
       stale[key] = Value::Null;
       assert!(read(stale).is_none());
     }
-    reply["messages"][0]["text"] = json!(123);
+    reply["speech"]["text"] = json!(123);
     assert!(read(reply).is_none());
   }
 

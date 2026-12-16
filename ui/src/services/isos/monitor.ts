@@ -4,7 +4,7 @@ export type {
   ArmMonitorObservation,
   ArmMonitorSnapshot,
 } from '../../../../contract/isos/client/isos.v0.1.10';
-import type { TextMonitorSnapshot } from '../../../../contract/isos/client/text-monitor.v0.2.0';
+import type { TextMonitorSnapshot } from '../../../../contract/isos/client/text-monitor.v0.3.0';
 import type { ModelRequestTrace } from '../../../../contract/isos/client/model-request-trace.v0.1.0';
 import type { ModelMonitorSnapshot } from '../../../../contract/isos/client/monitor.v0.2.0';
 import { request } from './api-client';

@@ -17,6 +17,8 @@ Mission 声明 `mission_python_v1` 与 `applied_robot_profile_v1` 归属方依�
 
 使用 `set_task(id, text)` 新建任务或更新描述并将它设为当前任务。该函数返回任务 ID 字符串。用 `append_step(task_id, step_id, *actions)` 新增步骤，用 `replace_step(task_id, step_id, *actions)` 或 `remove_step(task_id, step_id)` 修改待执行步骤，并在步骤结束后调用 `finish_task(task_id, result)`。硬件参考提供动作构造函数，例如已应用图选择的夹爪函数。`replace_mission(markdown)` 请求 [Memory][doc:node.ei-mission.memory] 按模型所见版本替换实时文件的完整内容。
 
+使用 `append_step(task_id, step_id, speak("Hello"))` 发出语音回复。语音使用独立步骤，并将 Execute 的 `speech` 输出连接到 EOS Speak。`display` 和 `print` 将单元结果记录到 Memory。
+
 单元可以保持计划内容并产生多个输出值。
 
 ```python

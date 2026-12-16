@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import threading
+import time
 from typing import TYPE_CHECKING, Any
 
 from jsonschema.exceptions import ValidationError
 
 from ei.core.system.owner_transport import eos_route_node
+from ei.lib.clock import utc_timestamp
 from ei.lib.node import Node, Publisher, Reject, shared_payload
 from ei.lib.node.endpoints import EndpointContext
 from ei.node.cognition.model.decision import TaskAction, declared_checks
@@ -40,17 +42,32 @@ def _step_identity(step: dict) -> dict:
 class ExecuteRuntime(Node["ExecuteSettings"]):
   step: Publisher
   current: Publisher
+  speech: Publisher
 
   def _bind_owner(self, owner: Any, runtime: Any, instance: dict, path: str) -> None:
+    self._path = path
     self._read, _, post, owner_path, timeout, envelope, _ = observation_routes(
       owner, instance, self.settings
     )
     instance_id = owner.eos_owner_instance_id
     source = instance["inputs"]["snapshot"]["node"]
     routes = owner.cross_outputs.get(path, [])
-    if len(routes) != 1 or routes[0][1:] != ("step", "step"):
-      raise ValueError("Execution requires exactly one EOS Dispatcher route.")
-    target = routes[0][0]
+    dispatchers = [
+      target for target, port, output in routes if (port, output) == ("step", "step")
+    ]
+    speakers = [
+      target for target, port, output in routes if (port, output) == ("text", "speech")
+    ]
+    if (
+      len(dispatchers) != 1
+      or len(speakers) > 1
+      or len(routes) != len(dispatchers) + len(speakers)
+    ):
+      raise ValueError(
+        "Execution requires one EOS Dispatcher and at most one speaker route."
+      )
+    target = dispatchers[0]
+    self._speech_bound = bool(speakers and eos_route_node(speakers[0], instance_id))
     self._dispatcher = eos_route_node(target, instance_id)
     owner.cross_inputs.setdefault((path, "snapshot"), set()).add((source, "snapshot"))
     artifact = owner.mission_profile
@@ -117,7 +134,48 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
         },
         operation.cancel,
       )
+    if any(action["callable"] == "speak" for action in step["actions"]):
+      return self._speak(step, operation)
     return self._run(step, operation.cancel, operation.deadline)
+
+  def _speak(self, step: dict, operation: EndpointContext) -> dict:
+    result = {**_step_identity(step), "effect_verified": False}
+    status = "rejected"
+    try:
+      if not self._speech_bound or len(step["actions"]) != 1:
+        raise ValueError("Speech requires a bound speaker and a step of its own.")
+      arguments = step["actions"][0]["arguments"]
+      if (
+        set(arguments) != {"text"}
+        or not isinstance(text := arguments["text"], str)
+        or not text.strip()
+      ):
+        raise ValueError("Speech requires one nonblank text value.")
+      message = {
+        "message_id": step["dispatch_id"],
+        "source_id": self._path,
+        "source_time": utc_timestamp(),
+        "sequence": 0,
+        "text": text,
+      }
+      shared_payload("text_message@v0.1").validate(message)
+      if (
+        operation.cancel.is_set()
+        or self._cancel.is_set()
+        or time.monotonic() >= operation.deadline
+      ):
+        raise ValueError("Speech was cancelled before publication.")
+      status = "unknown"
+      self.speech.publish(message)
+      status = "completed"
+    except (Reject, ValueError, ValidationError) as error:
+      result["error"] = str(error)
+    finally:
+      with self._guard:
+        self._accepted = None
+    result["status"] = status
+    result["actions"] = [{"control_id": "speak", "command_outcome": status}]
+    return self._publish_result(result, operation.cancel)
 
   def _fresh_snapshot(
     self,
