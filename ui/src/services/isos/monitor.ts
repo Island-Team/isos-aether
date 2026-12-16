@@ -13,15 +13,25 @@ export type ModelMonitorView = Omit<ModelMonitorSnapshot, 'monitors'> & {
   monitors: (ModelMonitorSnapshot['monitors'][number] & { request?: ModelRequestTrace | null })[];
 };
 
-export async function getModelMonitorSnapshot(
+let pendingModelSnapshot: Promise<ModelMonitorView> | undefined;
+
+export function getModelMonitorSnapshot(
   trace?: { monitorPath: string; requestId: string },
   signal?: AbortSignal,
 ): Promise<ModelMonitorView> {
-  const query = trace
-    ? '?' + new URLSearchParams({ trace_monitor: trace.monitorPath, request_id: trace.requestId })
-    : '';
-  return request<ModelMonitorView>('/monitor/models' + query, 'GET', undefined, signal);
+  if (trace) {
+    const query = new URLSearchParams({
+      trace_monitor: trace.monitorPath,
+      request_id: trace.requestId,
+    });
+    return request<ModelMonitorView>('/monitor/models?' + query, 'GET', undefined, signal);
+  }
+  pendingModelSnapshot ??= request<ModelMonitorView>('/monitor/models').finally(() => {
+    pendingModelSnapshot = undefined;
+  });
+  return pendingModelSnapshot;
 }
+
 export function getTextMonitorSnapshot(signal: AbortSignal): Promise<TextMonitorSnapshot> {
   return request<TextMonitorSnapshot>('/monitor/text', 'GET', undefined, signal);
 }

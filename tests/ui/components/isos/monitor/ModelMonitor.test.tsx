@@ -35,3 +35,48 @@ it('shows where model request context will appear while the deployment is stoppe
     vi.unstubAllGlobals();
   }
 });
+
+it('opens the trace in the context-only window and excludes other monitors', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const info = { request_id: 'turn-1', status: 'completed' };
+  api.getModelMonitorSnapshot.mockResolvedValue({
+    run_id: 'run',
+    revision: 'rev',
+    monitors: [
+      { monitor_path: 'status', label: 'Model status', source_path: 'infer', info },
+      {
+        monitor_path: 'context',
+        label: 'Model request context',
+        source_path: 'infer',
+        info,
+        result: { text: 'An answer' },
+        request: {
+          request_id: 'turn-1',
+          messages: [{ role: 'system', parts: [{ type: 'text', text: '**Instructions**' }] }],
+        },
+      },
+    ],
+  });
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <ModelMonitor
+          lang="en"
+          runId="run"
+          revision="rev"
+          monitorPaths={['context']}
+          visible
+          contextOnly
+        />,
+      ),
+    );
+    expect(container.querySelector('details[open] strong')?.textContent).toBe('Instructions');
+    expect(container.textContent).not.toContain('An answer');
+    expect(container.textContent).not.toContain('Model status');
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

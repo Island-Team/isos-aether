@@ -4,13 +4,13 @@
 
 <a id="isos-模型监视器"></a>
 
-只读 Workbench 节点 `isos.ui.model.monitor@v0.2` 在 `isos/ui/model/<id>` 显示保留的 EI 推理结果和指标。
+只读 Workbench 节点 `isos.ui.model.monitor@v0.2` 在 `isos/ui/model/<id>` 显示保留的 EI 推理结果和指标。设置 `view: context` 时，该实例使用单独的窗口展示请求预览。MuJoCo 演示将**模型状态**和**模型请求上下文**连接到同一个转接节点。
 
 ## 端口
 
 将两个输入连接到同一个 [`ei.system.transfer.model_monitor@v0.2`][doc:node.ei-system.transfer] 实例的对应输出。转接节点通过已准入的进程内 `model_result@v0.2` 事件路由，从同一个 EI 节点接收对应的 `result` 和 `info` 输出。两个监控输入均通过 `unix_socket` 投递事件，分别使用路由协议 `ei/model-result-to-isos/1` 和 `ei/model-info-to-isos/1`。Workbench 读取当前运行保留的数据。
 
-在图画布的**窗口控制**中启用**模型状态**，然后展开**模型请求上下文**。该区显示是否有活动运行，并在请求可用时展示推理节点捕获的有序消息。Workbench 以 Markdown 渲染文本，并标记已附加的图像，无需加载图像字节。预览有大小上限，截断时会提示。预览不含服务凭据和设置。仅当推理节点仍保留当前运行中的该请求时，才能读取上下文。
+在图画布的**窗口控制**中启用**模型请求上下文**。如果图中仅有普通监视节点，请在**模型状态**内展开上下文。该区显示是否有活动运行，并在请求可用时展示推理节点捕获的有序消息。Workbench 以 Markdown 渲染文本，并标记已附加的图像，无需加载图像字节。预览有大小上限，截断时会提示。预览不含服务凭据和设置。仅当推理节点仍保留当前运行中的该请求时，才能读取上下文。
 
 **`result`**，输入，必需连接，`model_result@v0.2`\
 显示推理快照及可用的生成文本。

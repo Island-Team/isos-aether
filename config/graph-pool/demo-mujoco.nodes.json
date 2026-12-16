@@ -1115,6 +1115,23 @@
         }
       }
     },
+    "isos/ui/model/context": {
+      "inputs": {
+        "info": {
+          "node": "ei/system/transfer/model_monitor",
+          "output": "info"
+        },
+        "result": {
+          "node": "ei/system/transfer/model_monitor",
+          "output": "result"
+        }
+      },
+      "label": "Model request context",
+      "node_type": "isos.ui.model.monitor@v0.2",
+      "settings": {
+        "view": "context"
+      }
+    },
     "isos/ui/model/monitor": {
       "inputs": {
         "info": {

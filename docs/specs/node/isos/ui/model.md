@@ -4,13 +4,13 @@
 
 <a id="isos-model-monitor"></a>
 
-The read-only Workbench node `isos.ui.model.monitor@v0.2` displays retained EI inference results and metrics at `isos/ui/model/<id>`.
+The read-only Workbench node `isos.ui.model.monitor@v0.2` displays retained EI inference results and metrics at `isos/ui/model/<id>`. Set `view: context` to give that instance a separate window for the request preview. The MuJoCo demo connects **Model status** and **Model request context** to one transfer.
 
 ## Ports
 
 Connect both inputs to matching outputs of one [`ei.system.transfer.model_monitor@v0.2`][doc:node.ei-system.transfer] instance. The transfer receives matching `result` and `info` outputs from one EI node through admitted in-process `model_result@v0.2` event routes. Both monitor inputs are events over `unix_socket`, with respective routing protocols `ei/model-result-to-isos/1` and `ei/model-info-to-isos/1`. Workbench reads the retained data for the active run.
 
-On the Graph canvas, enable **Model status** in **Window controls**, then open **Model request context**. The section shows whether a run is active and displays the ordered messages captured at the inference node once a request is available. Workbench renders the text as Markdown and marks attached images without loading their bytes. The preview is bounded and marks truncation. It excludes provider credentials and settings. The trace is available when the inference node retains that request for the current run.
+On the Graph canvas, enable **Model request context** in **Window controls**. In graphs with only a standard monitor, open the context section inside **Model status**. The section shows whether a run is active and displays the ordered messages captured at the inference node once a request is available. Workbench renders the text as Markdown and marks attached images without loading their bytes. The preview is bounded and marks truncation. It excludes provider credentials and settings. The trace is available when the inference node retains that request for the current run.
 
 **`result`**, input, required connection, `model_result@v0.2`\
 Displays the inference snapshot and generated text when available.
