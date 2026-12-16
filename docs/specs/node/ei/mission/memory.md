@@ -8,6 +8,8 @@
 
 Memory reads the operator's exact UTF-8 Mission document and journals selected Context records, Plan states, Python results and errors, and execution outcomes. It records image references without frame bytes. Completed task records are compressed and have a summary for context recall. The current Plan and resume information are Run-local. Memory starts a new Run with the durable goal and recent history.
 
+Memory sends Environment the most recent operator order and a concise execution history for the model. The history groups repeated errors, keeps one result per dispatched step, and retains task outcomes and concise Python findings. Dispatcher delivery and verified effects appear separately. Environment combines this history with the current state for each request, and the full journal remains available for inspection.
+
 For a `mission_replace` record, Memory checks the expected digest and atomically replaces the complete Markdown document. A conflicting operator edit is preserved and an error enters history. Memory records the exact Markdown at startup and when it observes a changed file, including edits made directly by an operator. The owner supplies the live `config/mission.md` and deployment-scoped data location through `mission_memory_v1`. Stop closes the journal.
 
 [Persistent history design][doc:design.ei.mission.memory] · [Reusable memory libraries][doc:sdk.ei.library.memory-stores-recall]

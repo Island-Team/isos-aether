@@ -8,9 +8,11 @@ from pydantic import Field
 
 from ei.core.mission.journal import MissionMemory, MissionMemoryError
 from ei.lib.node import Node, Reject, Settings, Setup, node
+from ei.node.mission.memory.outcomes import OUTCOME_KINDS, render_history
 from ei.node.mission.mission import (
   EVENT_BYTES,
   EVENT_CONTRACT,
+  encoded_size,
   event,
   event_codec,
   fit_context,
@@ -65,13 +67,31 @@ class Memory(Node[MemorySettings]):
       self.context.revision,
       start_fresh=self.settings.start_fresh,
     )
+    self._model_goal = (
+      self._memory.latest_operator_goal() if self.settings.model_history_bytes else ""
+    )
     self._started = True
     self._publish_context()
 
   def _publish_context(self) -> None:
     current = self._memory.read(history_bytes=self.settings.model_history_bytes)
+    budget = EVENT_BYTES - 64
     view = {**current, "plan": self._plan, "resume": self._resume}
-    self.context_output.publish(event("context", fit_context(view, EVENT_BYTES - 64)))
+    if self.settings.model_history_bytes:
+      minimum = {**view, "history": [], "omitted_history": len(current["history"])}
+      if (
+        self._model_goal
+        and encoded_size({**minimum, "model_goal": self._model_goal}) <= budget
+      ):
+        view["model_goal"] = minimum["model_goal"] = self._model_goal
+      available = budget - encoded_size({**minimum, "model_history": ""})
+      if available > 0:
+        retained = self._memory.recent_history(
+          kinds=OUTCOME_KINDS, history_bytes=self.settings.model_history_bytes
+        )
+        if history := render_history(retained, available):
+          view["model_history"] = history
+    self.context_output.publish(event("context", fit_context(view, budget)))
 
   def on_mission_file(self) -> None:
     try:
@@ -101,6 +121,13 @@ class Memory(Node[MemorySettings]):
         if kind == "plan":
           self._plan = data["plan"]
           self._resume = data.get("resume")
+      if (
+        kind == "context"
+        and isinstance(goal := data.get("goal"), dict)
+        and isinstance(text := goal.get("text"), str)
+        and text
+      ):
+        self._model_goal = text
     except MissionMemoryError as error:
       self._memory.append("error", {"message": str(error)})
       if kind == "mission_replace":

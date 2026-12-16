@@ -7,9 +7,10 @@ from unittest.mock import Mock
 import pytest
 
 from ei.lib.node import Reject
+from ei.node.cognition.context.context import observation_sections
 from ei.node.cognition.context.environment import Environment
+from ei.node.cognition.context.model_context import live_context, observation_roles
 from ei.node.cognition.context.observations import Observations
-from ei.node.cognition.model.compact import parse
 from ei.node.cognition.model.llama import LlamaInference
 from tests.ei.ei import system2_fixtures
 from tests.ei.ei.system2_fixtures import runtime, snapshot, wait_until
@@ -95,6 +96,18 @@ def test_newest_observation_wins_and_operator_turn_preserves_python(model):
   def values(source, port):
     return [value for path, name, value in outputs if path == source and name == port]
 
+  def pose_snapshot(index=0):
+    value = snapshot(index)
+    value["members"][0].update(
+      type_id="pose_state@v0.2",
+      payload={
+        "position_m": [index / 10, 0, 0],
+        "orientation_xyzw": [0, 0, 0, 1],
+        "sample": {"frame_id": "world"},
+      },
+    )
+    return value
+
   try:
     for name, cls, settings in (
       (
@@ -111,17 +124,19 @@ def test_newest_observation_wins_and_operator_turn_preserves_python(model):
     ctx = nodes["observations"]
     with pytest.raises(Reject):
       ctx.input({"port": "snapshot", "payload": {**snapshot(), "run_id": "wrong"}})
-    ctx.input({"port": "snapshot", "payload": snapshot()})
+    ctx.input({"port": "snapshot", "payload": pose_snapshot()})
     assert entered.wait(3)
     for index in [1, 2]:
-      ctx.input({"port": "snapshot", "payload": snapshot(index)})
+      ctx.input({"port": "snapshot", "payload": pose_snapshot(index)})
       wait_until(lambda index=index: len(values("context", "observation")) == index + 1)
     assert len(state["requests"]) == 1
     release.set()
     wait_until(lambda: len(values("model", "text")) == 2)
-    assert [
-      parse(v["messages"][-1]["content"])["snapshot_id"] for v in state["requests"]
-    ] == ["s0", "s2"]
+    first, newest = (
+      request["messages"][-1]["content"] for request in state["requests"]
+    )
+    assert "x ≈ 0 m" in first and "x ≈ 0.2 m" in newest
+    assert "snapshot_id" not in newest and "orientation_xyzw" not in newest
     nodes["context"].input({"port": "hear_text", "payload": "report status"})
     wait_until(
       lambda: (
@@ -129,7 +144,7 @@ def test_newest_observation_wins_and_operator_turn_preserves_python(model):
       )
     )
     messages = state["requests"][-1]["messages"]
-    assert parse(messages[2]["content"])["goal"]["text"] == "report status"
+    assert messages[2]["content"] == '## Operator order\n"report status"'
     assert values("model", "result")[-1]["text"] == "display('Status checked')"
 
   finally:
@@ -155,6 +170,36 @@ def test_context_does_not_republish_identical_or_expired_samples():
   finally:
     ctx.stop()
     environment.stop()
+
+
+def test_calibrated_gripper_travel_is_reported_as_state_with_grasp_unverified():
+  current = snapshot()
+  raw_channels = [
+    {"name": "left_finger", "value": 0.0301, "unit": "m"},
+    {"name": "right_finger", "value": -0.0299, "unit": "m"},
+  ]
+  current["members"][0].update(
+    id="grip", type_id="gripper_state@v0.2", payload={"channels": raw_channels}
+  )
+  profile = {
+    "profile_raw": {"controls": [{"callable": "gripper"}]},
+    "legacy_control_policies": {
+      "gripper": {
+        "motion": {
+          "kind": "gripper",
+          "source_member": "grip",
+          "joint_names": ["left_finger", "right_finger"],
+          "open_positions": [0.04, -0.04],
+          "closed_positions": [0, 0],
+        }
+      }
+    },
+  }
+  _, evidence = observation_sections(current, [])
+  rendered = live_context({}, evidence, observation_roles(profile))
+  assert "gripper ≈ 75% open by finger travel. Grasp unverified." in rendered
+  assert "left_finger" not in rendered and "0.0301" not in rendered
+  assert evidence["observations"][0]["payload"]["channels"] == raw_channels
 
 
 def test_environment_prompt_failure_survives_startup_cleanup(monkeypatch):

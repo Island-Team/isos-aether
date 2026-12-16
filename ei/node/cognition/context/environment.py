@@ -25,11 +25,14 @@ from ei.lib.node import (
 from ei.node.cognition.context.context import (
   IMAGE_CONTRACT,
   SNAPSHOT_CONTRACT,
-  model_history,
-  model_observations,
   observation_sections,
 )
-from ei.node.cognition.model.compact import render
+from ei.node.cognition.context.model_context import (
+  live_context,
+  observation_roles,
+  operator_order,
+)
+from ei.node.cognition.context.reference import model_reference, snapshot_reference
 from ei.node.mission.mission import (
   EVENT_BYTES,
   EVENT_CONTRACT,
@@ -106,10 +109,14 @@ class Environment(Node[EnvironmentSettings]):
     self, owner: Any, runtime: Any, instance: dict[str, Any], node_path: str
   ) -> None:
     self._path = node_path
-    self._profile = getattr(owner, "mission_profile", {}).get("profile_markdown", "")
+    profile = getattr(owner, "mission_profile", {}) or {}
+    self._profile = model_reference(profile)
+    self._observation_roles = observation_roles(profile)
 
   def on_start(self) -> None:
     self._memory: dict | None = None
+    self._model_goal = ""
+    self._model_history = ""
     self._pending_turn = False
     self._resume = None
     self._mission_enabled = "memory" in self.context.instance.get("inputs", {})
@@ -158,7 +165,10 @@ class Environment(Node[EnvironmentSettings]):
     self._frame = value
 
   def on_memory(self, record: dict) -> None:
-    self._memory = event_data(record, "context")
+    memory = dict(event_data(record, "context"))
+    self._model_goal = memory.pop("model_goal", "")
+    self._model_history = memory.pop("model_history", "")
+    self._memory = memory
 
   def on_snapshot(self, snapshot: dict[str, Any]) -> None:
     image, self._frame = self._frame, None
@@ -191,10 +201,14 @@ class Environment(Node[EnvironmentSettings]):
       reference = self._profile if self._mission_enabled else ""
       messages = self._prompt.messages(
         applied_reference=reference,
-        capabilities="" if reference else render(capabilities),
-        goal=render({"goal": goal["text"]}) if goal else "",
-        history=render(model_history(memory, key)) if memory else "",
-        observations=render(model_observations(evidence)),
+        capabilities="" if reference else snapshot_reference(capabilities),
+        goal=operator_order(goal.get("text", ""), self._model_goal),
+        history=f"## Recent outcomes\n{self._model_history}"
+        if self._model_history
+        else "",
+        observations=live_context(
+          memory or {}, evidence, getattr(self, "_observation_roles", {})
+        ),
         observing=not (goal or self._mission_enabled),
       )
       ref = None
@@ -240,6 +254,8 @@ class Environment(Node[EnvironmentSettings]):
 
   def on_stop(self) -> None:
     self._memory = None
+    self._model_goal = ""
+    self._model_history = ""
     self._goals.clear()
     self._frame = None
 

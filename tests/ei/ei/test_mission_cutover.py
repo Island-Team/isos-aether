@@ -73,7 +73,12 @@ def test_running_mission_retries_python_and_records_dispatcher_result(
   mission_text = "# Inspect the lift\n"
   sources = iter(
     [
-      'assert "goal" in context; replace_mission("discarded"); raise RuntimeError("try again")',
+      """
+assert context["observations"]["observations"][0]["payload"] == {"position_m": 0.0}
+assert "model_history" not in context and "model_goal" not in context
+replace_mission("discarded")
+raise RuntimeError("try again")
+""".strip(),
       (
         'set_task("lift", "Inspect the lift"); '
         'append_step("lift", "bad", control_primary__lift({"lift": 2, "lease_ms": 50}))'
@@ -177,17 +182,22 @@ def test_running_mission_retries_python_and_records_dispatcher_result(
       wait_until(journal_committed, 10)
       first, second = (call["messages"] for call in state["requests"][:2])
       assert first[:2] == second[:2]
-      assert first[0]["content"] == _profile()["profile_markdown"]
+      assert first[0]["content"].startswith("# Robot controls")
+      assert "control_primary__lift" in first[0]["content"]
+      assert first[0]["content"] != _profile()["profile_markdown"]
       assert all(message["role"] == "user" for message in first[2:])
-      assert "observations=" in first[-1]["content"]
-      assert "age_ms=" in first[-1]["content"]
+      assert "## Current environment" in first[-1]["content"]
+      assert '"lift" — no interpreted reading.' in first[-1]["content"]
       assert not any(
         key in str(first[2:])
         for key in ("cursor=", "semantic_status=", "mission_digest=")
       )
       assert "RuntimeError" in str(state["requests"][1]["messages"])
       assert "do not match the applied schema" in str(state["requests"][2]["messages"])
-      assert "step_result" in str(state["requests"][3]["messages"])
+      assert "## Recent outcomes" in str(state["requests"][3]["messages"])
+      assert outcome in str(state["requests"][3]["messages"])
+      assert "## Current mission" in state["requests"][3]["messages"][-1]["content"]
+      assert "## Current plan" in state["requests"][3]["messages"][-1]["content"]
       assert len(commands) == 1
       assert mission_file.read_bytes() == mission_text.encode()
     finally:
