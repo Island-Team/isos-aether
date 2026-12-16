@@ -255,6 +255,7 @@ function main() {
     ['packages', 'packages-models', '0.1.5', 'Package installation plans and provenance'],
     ['text-monitor', 'text-monitor', '0.2.0', 'Run-scoped speech messages'],
     ['monitor', 'monitor-models', '0.2.0', 'Monitor camera control and inference contracts'],
+    ['model-request-trace', 'model-request-trace', '0.1.0', 'Model monitor request context'],
   ];
   for (const [name, schemaName, version, title] of contracts) {
     const source = `client/${name}.v${version}.ts`;

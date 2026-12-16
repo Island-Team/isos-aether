@@ -10,6 +10,8 @@ The read-only Workbench node `isos.ui.model.monitor@v0.2` displays retained EI i
 
 Connect both inputs to matching outputs of one [`ei.system.transfer.model_monitor@v0.2`][doc:node.ei-system.transfer] instance. The transfer receives matching `result` and `info` outputs from one EI node through admitted in-process `model_result@v0.2` event routes. Both monitor inputs are events over `unix_socket`, with respective routing protocols `ei/model-result-to-isos/1` and `ei/model-info-to-isos/1`. Workbench reads the retained data for the active run.
 
+Open **Model request context** to read the ordered messages captured at the inference node for the displayed request. Workbench renders the text as Markdown and marks attached images without loading their bytes. The preview is bounded and marks truncation. It excludes provider credentials and settings. The trace is available when the inference node retains that request for the current run.
+
 **`result`**, input, required connection, `model_result@v0.2`\
 Displays the inference snapshot and generated text when available.
 

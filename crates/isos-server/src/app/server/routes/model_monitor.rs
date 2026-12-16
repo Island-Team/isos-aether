@@ -189,7 +189,23 @@ fn inference_source<'a>(
     .then_some(path)
 }
 
-pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult {
+#[derive(Deserialize)]
+pub(crate) struct MonitorTraceQuery {
+  trace_monitor: Option<String>,
+  request_id: Option<String>,
+}
+
+pub(crate) async fn snapshots(
+  State(app): State<Arc<App>>,
+  headers: HeaderMap,
+  Query(query): Query<MonitorTraceQuery>,
+) -> ApiResult {
+  if query.trace_monitor.is_some() != query.request_id.is_some() {
+    return Err(err(
+      StatusCode::BAD_REQUEST,
+      "Model trace needs a monitor and request ID",
+    ));
+  }
   let MonitorRun {
     run_id,
     revision,
@@ -251,7 +267,11 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
       let log_path = monitor_path.clone();
       let requested_run = run_id.clone();
       let requested_revision = revision.clone();
-      let request = json!({"core":"ei","op":"model-monitor","run_id":run_id,"revision":revision,"node":transfer_path});
+      let mut request = json!({"core":"ei","op":"model-monitor","run_id":run_id,"revision":revision,"node":transfer_path});
+      let trace_requested = query.trace_monitor.as_deref() == Some(&monitor_path);
+      if trace_requested {
+        request["trace_request_id"] = json!(query.request_id);
+      }
       let reply = tokio::task::spawn_blocking(move || {
         let reply = owner_services::setup_active(&paths, &deployment, "ei", &request)
           .ok()
@@ -289,6 +309,10 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
       .await
       .ok()
       .flatten();
+      let trace = reply
+        .as_ref()
+        .and_then(|reply| reply.get("request"))
+        .cloned();
       let (result, info) = reply.map_or_else(
         || {
           (
@@ -298,7 +322,11 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
         },
         |reply| (reply["result"].clone(), reply["info"].clone()),
       );
-      monitors.push(json!({"monitor_path":monitor_path,"source_path":infer_path,"label":monitor["label"].as_str().unwrap_or(id),"result":result,"info":info}));
+      let mut entry = json!({"monitor_path":monitor_path,"source_path":infer_path,"label":monitor["label"].as_str().unwrap_or(id),"result":result,"info":info});
+      if trace_requested {
+        entry["request"] = trace.unwrap_or(Value::Null);
+      }
+      monitors.push(entry);
     }
   }
   ok(json!({"run_id":run_id,"revision":revision,"monitors":monitors}))

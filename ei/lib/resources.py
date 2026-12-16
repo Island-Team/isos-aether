@@ -99,6 +99,7 @@ def _generated_schema(path: PurePosixPath) -> bool:
       "packages-models.v0.1.5.json",
       "text-monitor.v0.2.0.json",
       "monitor-models.v0.2.0.json",
+      "model-request-trace.v0.1.0.json",
     }
   return (
     len(parts) >= 2

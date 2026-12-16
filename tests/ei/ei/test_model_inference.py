@@ -271,6 +271,21 @@ def test_openai_sends_bound_image_above_legacy_caps_with_provider_defaults(
       request["messages"][0]["content"][1]["image_url"]["url"]
       == "data:image/jpeg;base64," + data
     )
+    trace = runtime.node.model_request_snapshot("openai-1")
+    assert trace == {
+      "request_id": "openai-1",
+      "truncated": False,
+      "messages": [
+        {
+          "role": "user",
+          "parts": [
+            {"type": "text", "text": "What is the answer?"},
+            {"type": "image"},
+          ],
+        }
+      ],
+    }
+    assert runtime.node.model_request_snapshot("other-request") is None
     assert request["stream"] is False
     assert (
       not {"max_tokens", "max_completion_tokens", "reasoning_effort"} & request.keys()

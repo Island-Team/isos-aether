@@ -22,6 +22,7 @@ from ei.node.cognition.model.infer.client import (
   OpenAIClient,
 )
 from ei.node.cognition.model.model import (
+  MAX_RESULT_BYTES,
   InferenceControl,
   InferenceRequest,
   LargeInferenceRequest,
@@ -80,10 +81,53 @@ class InferenceNode:
     self._stopped = False
     self._completed: list[dict[str, Any]] = []
     self._budget: dict[str, Any] = {}
+    self._latest_request: dict[str, Any] | None = None
 
   def budget_status(self) -> dict[str, Any]:
     with self._lock:
       return copy.deepcopy(self._budget)
+
+  def request_snapshot(self, request_id: str) -> dict[str, Any] | None:
+    """Render the last submitted prompt without media bytes or transport settings."""
+    with self._lock:
+      trace = self._latest_request
+      if self._stopped or trace is None or trace["request_id"] != request_id:
+        return None
+      return copy.deepcopy(trace)
+
+  @staticmethod
+  def _request_preview(
+    request: InferenceRequest | LargeInferenceRequest,
+  ) -> dict[str, Any]:
+    remaining = MAX_RESULT_BYTES
+    messages: list[dict[str, Any]] = []
+    trace = {"request_id": request.request_id, "messages": messages, "truncated": False}
+    for message in request.messages:
+      parts: list[dict[str, str]] = []
+      messages.append({"role": message.role, "parts": parts})
+      if isinstance(message.content, str):
+        content = [message.content]
+      else:
+        content = [
+          part.text if part.type == "text" else None for part in message.content
+        ]
+      for text in content:
+        remaining -= 32  # Bound metadata as well as text for multipart prompts.
+        if remaining <= 0:
+          trace["truncated"] = True
+          return trace
+        if text is None:
+          parts.append({"type": "image"})
+          continue
+        encoded = text.encode()
+        parts.append(
+          {"type": "text", "text": encoded[:remaining].decode(errors="ignore")}
+        )
+        if len(encoded) > remaining:
+          trace["truncated"] = True
+          return trace
+        remaining -= len(encoded)
+    return trace
 
   def ready(self) -> bool:
     # Lifecycle readiness only: backend availability is established by each call.
@@ -229,6 +273,10 @@ class InferenceNode:
             with self._lock:
               self._budget["error"] = "context_token_budget_exceeded"
             raise LlamaClientError("request_too_large")
+        preview = self._request_preview(request)
+        with self._lock:
+          if not self._cancel.is_set():
+            self._latest_request = preview
         response = client.complete(
           call, [message.model_dump() for message in request.messages]
         )

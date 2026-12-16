@@ -173,6 +173,9 @@ class ModelInference(Node[InferenceSettings]):
       self.context.revision,
     )
 
+  def model_request_snapshot(self, request_id: str) -> dict[str, Any] | None:
+    return self._service.request_snapshot(request_id)
+
   def _emit_result(self, value: dict[str, Any]) -> None:
     payload = value["payload"]
     if payload.get("status") in {"failed", "timeout"}:

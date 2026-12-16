@@ -242,6 +242,9 @@ class GraphRuntime(Node[GraphSettings]):
     }
     self._wake.set()
 
+  def model_request_snapshot(self, request_id: str) -> dict[str, Any] | None:
+    return self._service.request_snapshot(request_id)
+
   def status(self) -> dict[str, Any]:
     with self._lock:
       return {**copy.deepcopy(self._last), "budget": self._service.budget_status()}

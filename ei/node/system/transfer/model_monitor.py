@@ -6,7 +6,7 @@ import copy
 import threading
 from typing import Any, cast
 
-from ei.lib.node import Node, Setup, node, shared_payload
+from ei.lib.node import Node, Setup, input_sources, node, shared_payload
 
 
 @node("ei.system.transfer.model_monitor@v0.2", documentation="ei/system/transfer.md")
@@ -67,7 +67,11 @@ def owner_snapshot(request: dict[str, Any], server: Any) -> tuple[int, dict[str,
   """Concrete read policy; owner lifecycle lock fences this operation."""
   from ei.lib.node import Runtime
 
-  if set(request) != {"schema_version", "core", "op", "run_id", "revision", "node"}:
+  trace_id = request.get("trace_request_id")
+  required = {"schema_version", "core", "op", "run_id", "revision", "node"}
+  if set(request) not in (required, required | {"trace_request_id"}) or (
+    "trace_request_id" in request and not isinstance(trace_id, str)
+  ):
     return 400, {"error": "invalid_model_monitor_request"}
   if (request["run_id"], request["revision"]) != (
     server.run_id,
@@ -82,9 +86,25 @@ def owner_snapshot(request: dict[str, Any], server: Any) -> tuple[int, dict[str,
   ):
     return 422, {"error": "model_monitor_unavailable"}
   node = cast(ModelMonitor, runtime.node)
+  snapshot = node.snapshot()
+  trace = None
+  bindings = runtime.node.context.instance.get("inputs", {})
+  if (
+    trace_id is not None
+    and snapshot.get("info", {}).get("request_id") == trace_id
+    and {"info", "result"} <= bindings.keys()
+  ):
+    info, result = (input_sources(bindings[port]) for port in ("info", "result"))
+    if len(info) == len(result) == 1 and info[0]["node"] == result[0]["node"]:
+      source = server.custom_nodes.get(info[0]["node"])
+      if isinstance(source, Runtime) and source.ready():
+        read_trace = getattr(source.node, "model_request_snapshot", None)
+        if callable(read_trace):
+          trace = read_trace(trace_id)
   return 200, {
     "ok": True,
     "run_id": server.run_id,
     "revision": server.revision,
-    **node.snapshot(),
+    **snapshot,
+    **({"request": trace} if trace_id is not None else {}),
   }

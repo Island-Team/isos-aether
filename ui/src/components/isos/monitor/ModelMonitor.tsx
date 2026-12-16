@@ -1,9 +1,92 @@
 import { DescriptionFields, StructuredText } from '@/components/ui/StructuredValue';
 import React, { useEffect, useState } from 'react';
-import { getModelMonitorSnapshot } from '../../../services/isos/monitor';
+import { getModelMonitorSnapshot, type ModelMonitorView } from '../../../services/isos/monitor';
+import { MissionMarkdown } from './MissionMarkdown';
 import type { Language } from '../../../types';
 
-import type { ModelMonitorSnapshot as ModelSnapshot } from '../../../../../contract/isos/client/monitor.v0.2.0';
+import type { ModelRequestTrace } from '../../../../../contract/isos/client/model-request-trace.v0.1.0';
+function RequestTrace({
+  lang,
+  runId,
+  revision,
+  monitorPath,
+  requestId,
+  status,
+}: {
+  lang: Language;
+  runId: string;
+  revision: string;
+  monitorPath: string;
+  requestId?: string;
+  status?: string;
+}): React.ReactElement {
+  const [open, setOpen] = useState(false);
+  const [trace, setTrace] = useState<ModelRequestTrace | null>(null);
+  const [pending, setPending] = useState(false);
+  const cn = lang === 'cn';
+  useEffect(() => {
+    setTrace(null);
+    setPending(false);
+    if (!open || !requestId) return;
+    const controller = new AbortController();
+    setPending(true);
+    void getModelMonitorSnapshot({ monitorPath, requestId }, controller.signal)
+      .then((snapshot) => {
+        if (
+          controller.signal.aborted ||
+          snapshot.run_id !== runId ||
+          snapshot.revision !== revision
+        )
+          return;
+        const value = snapshot.monitors.find(
+          (monitor) => monitor.monitor_path === monitorPath,
+        )?.request;
+        if (value?.request_id === requestId) setTrace(value);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setPending(false);
+      });
+    return () => controller.abort();
+  }, [open, runId, revision, monitorPath, requestId, status]);
+
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{cn ? '模型请求上下文' : 'Model request context'}</summary>
+      {open &&
+        (trace && trace.request_id === requestId ? (
+          <>
+            {trace.truncated && (
+              <p role="status">{cn ? '上下文预览已截断。' : 'Context preview truncated.'}</p>
+            )}
+            {trace.messages.map((message, index) => (
+              <section key={index}>
+                <h4>{message.role}</h4>
+                {message.parts.map((part, partIndex) =>
+                  part.type === 'image' ? (
+                    <p key={partIndex}>{cn ? '已附加图像' : 'Image attached'}</p>
+                  ) : (
+                    <MissionMarkdown key={partIndex} text={part.text} />
+                  ),
+                )}
+              </section>
+            ))}
+          </>
+        ) : (
+          <p role="status">
+            {pending
+              ? cn
+                ? '正在读取上下文…'
+                : 'Loading request context…'
+              : cn
+                ? '当前请求无可用上下文。'
+                : 'Context is unavailable for this request.'}
+          </p>
+        ))}
+    </details>
+  );
+}
+
 export function ModelMonitor({
   lang,
   runId,
@@ -15,7 +98,7 @@ export function ModelMonitor({
   revision: string;
   visible: boolean;
 }): React.ReactElement {
-  const [snapshot, setSnapshot] = useState<ModelSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<ModelMonitorView | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     setSnapshot(null);
@@ -64,6 +147,15 @@ export function ModelMonitor({
           <div className="model-monitor__result">
             <StructuredText text={monitor.result?.text ?? '—'} />
           </div>
+          <RequestTrace
+            key={`${snapshot.run_id}:${snapshot.revision}`}
+            lang={lang}
+            runId={snapshot.run_id}
+            revision={snapshot.revision}
+            monitorPath={monitor.monitor_path}
+            requestId={monitor.info?.request_id}
+            status={monitor.info?.status}
+          />
           <details open>
             <summary>{lang === 'cn' ? '请求信息' : 'Request info'}</summary>
             <dl className="monitor-details">

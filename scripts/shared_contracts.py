@@ -34,6 +34,7 @@ CLIENT_SCHEMA_FILES = {
     "packages-models.v0.1.5.json",
     "text-monitor.v0.2.0.json",
     "monitor-models.v0.2.0.json",
+    "model-request-trace.v0.1.0.json",
 }
 
 
