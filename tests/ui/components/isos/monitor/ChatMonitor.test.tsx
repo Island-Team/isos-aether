@@ -148,7 +148,7 @@ it('discovers separate endpoints in one floating chat and sends the unmodified t
   });
   await act(async () => vi.advanceTimersByTimeAsync(1000));
   expect(container.querySelectorAll('.monitor-chat [role=status]')).toHaveLength(1);
-  expect(container.textContent).not.toContain('Kitchen');
+  expect(container.querySelector('[aria-label="You"]')?.textContent).toBe('Kitchen\n餐厅');
   await mount(graph(), status, false);
   const reads = request.mock.calls.length;
   await act(async () => vi.advanceTimersByTimeAsync(2000));
@@ -169,9 +169,10 @@ it('discovers separate endpoints in one floating chat and sends the unmodified t
 it('sends without polling for speech and hides the panel for an unconnected graph', async () => {
   await mount(graph(true, false));
   expect(container.querySelector('[aria-label="Send text"]')).not.toBeNull();
+  expect(container.querySelector('.monitor-chat__messages + form')).not.toBeNull();
   await sendText('Hello');
   expect(request).toHaveBeenCalledTimes(1);
-  expect(container.textContent).not.toContain('Hello');
+  expect(container.querySelector('[aria-label="You"]')?.textContent).toBe('Hello');
   await mount(graph(false, false));
   expect(container.querySelector('.monitor-chat')).toBeNull();
 });
@@ -197,7 +198,7 @@ it('reuses a failed submission ID only for unchanged text on the same run', asyn
   request.mockRejectedValueOnce(new Error('Interrupted'));
   await sendText('Hello');
   expect(container.querySelector('textarea')?.value).toBe('Hello');
-  expect(container.querySelector('li.is-outgoing')).toBeNull();
+  expect(container.querySelector('[aria-label="You"]')).toBeNull();
   const id = (index: number) => JSON.parse(String(request.mock.calls[index][1].body)).event_id;
   await sendText('Hello');
   expect(id(1)).toBe(id(0));

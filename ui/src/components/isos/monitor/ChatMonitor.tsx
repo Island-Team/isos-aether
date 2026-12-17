@@ -138,6 +138,7 @@ function Conversation({
   receiver?: Endpoint;
 }): React.ReactElement {
   const [speech, setSpeech] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
@@ -191,6 +192,7 @@ function Conversation({
         text: draft,
       });
       previous.current = null;
+      setSubmitted(draft);
       setDraft((current) => (current === draft ? '' : current));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -201,23 +203,31 @@ function Conversation({
 
   return (
     <>
-      {speech !== null && (
-        <div className="monitor-chat__messages" role="status" aria-label={cn ? '扬声器' : 'Speaker'}>
-          {speech}
-        </div>
-      )}
-      {!runId && <small>{cn ? '等待所选图启动' : 'Waiting for the selected graph to run'}</small>}
-      {runId && receiver && (unavailable || speech === null) && (
-        <small>
-          {unavailable
-            ? cn
-              ? '暂时无法接收消息'
-              : 'Messages unavailable'
-            : cn
-              ? '等待机器人消息'
-              : 'Waiting for robot messages'}
-        </small>
-      )}
+      <div className="monitor-chat__messages">
+        {submitted !== null && (
+          <div className="monitor-chat__bubble monitor-chat__bubble--operator" aria-label={cn ? '我' : 'You'}>
+            {submitted}
+          </div>
+        )}
+        {speech !== null && (
+          <div className="monitor-chat__bubble" role="status" aria-label={cn ? '扬声器' : 'Speaker'}>
+            {speech}
+          </div>
+        )}
+        {!runId && <small>{cn ? '等待所选图启动' : 'Waiting for the selected graph to run'}</small>}
+        {runId && receiver && (unavailable || speech === null) && (
+          <small>
+            {unavailable
+              ? cn
+                ? '暂时无法接收消息'
+                : 'Messages unavailable'
+              : cn
+                ? '等待机器人消息'
+                : 'Waiting for robot messages'}
+          </small>
+        )}
+      </div>
+      {error && <small role="alert">{error}</small>}
       {sender && (
         <form
           onSubmit={(event) => {
@@ -244,7 +254,6 @@ function Conversation({
           </button>
         </form>
       )}
-      {error && <small role="alert">{error}</small>}
     </>
   );
 }
