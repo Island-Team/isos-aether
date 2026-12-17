@@ -248,7 +248,7 @@ it('sends text once during a data-admitted degraded run', async () => {
     run_id: 'run-1',
     active_revision: revision,
   });
-  expect(container.querySelector('li.is-outgoing')?.textContent).toContain('Inspect');
+  expect(container.querySelector('.monitor-chat [aria-label="You"]')?.textContent).toBe('Inspect');
 });
 
 it('exposes control without opening a frame subscription for an unwired input', async () => {
