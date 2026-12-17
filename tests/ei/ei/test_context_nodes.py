@@ -1,7 +1,7 @@
 """Boundary tests for deterministic context rendering and explicit compilation."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -11,7 +11,7 @@ from ei.node.cognition.context.part import PartContextNode
 
 
 class Clock:
-  now = datetime(2026, 11, 21, tzinfo=UTC)
+  now = datetime(2026, 11, 21, tzinfo=timezone.utc)
 
   def utc_now(self) -> datetime:
     return self.now

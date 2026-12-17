@@ -1,10 +1,10 @@
 """Shared context node identities, freshness and rejection helpers."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 from functools import wraps
 from typing import Any
 
-from ei.lib.clock import Clock
+from ei.lib.clock import Clock, parse_timestamp
 from ei.lib.node import Reject
 
 TEXT_CONTRACT = {"owner": "shared", "id": "text_message", "version": "0.1"}
@@ -34,7 +34,7 @@ def rejection(handler):
 
 
 def _fresh(payload: dict[str, Any], clock: Clock, max_age_ms: int) -> None:
-  stamp = datetime.fromisoformat(payload["source_time"])
+  stamp = parse_timestamp(payload["source_time"])
   if stamp.tzinfo is None:
     raise ValueError("context source time requires an offset")
   age = clock.utc_now() - stamp.astimezone(timezone.utc)
@@ -45,8 +45,7 @@ def _fresh(payload: dict[str, Any], clock: Clock, max_age_ms: int) -> None:
 def _newer(value: dict[str, Any], previous: dict[str, Any] | None) -> None:
   if previous is not None and (
     value["sequence"] <= previous["sequence"]
-    or datetime.fromisoformat(value["source_time"])
-    < datetime.fromisoformat(previous["source_time"])
+    or parse_timestamp(value["source_time"]) < parse_timestamp(previous["source_time"])
     or value["message_id"] == previous["message_id"]
   ):
     raise ValueError("context source sequence or identity is replayed")

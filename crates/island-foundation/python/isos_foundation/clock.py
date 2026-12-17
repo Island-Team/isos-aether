@@ -55,5 +55,12 @@ def utc_timestamp(clock: Clock = SYSTEM_CLOCK) -> str:
   )
 
 
+def parse_timestamp(value: str) -> datetime:
+  """Parse an ISO timestamp with support for UTC's Z suffix on CPython 3.10."""
+  if isinstance(value, str) and value.endswith("Z"):
+    value = value[:-1] + "+00:00"
+  return datetime.fromisoformat(value)
+
+
 def clock_info() -> dict[str, object]:
   return call({"op": "clock_info"})

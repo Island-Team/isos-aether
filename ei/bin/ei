@@ -73,20 +73,33 @@ if ! command -v "$PYTHON" >/dev/null 2>&1; then
   exit 127
 fi
 
+run_sdk_module() {
+  # Keep the selected SDK paths without allowing the caller's working directory
+  # to shadow them. CPython 3.10 does not have the -P option.
+  exec "$PYTHON" -s -B -c '
+import sys
+if sys.path and sys.path[0] == "":
+    del sys.path[0]
+import runpy
+module = sys.argv.pop(1)
+runpy.run_module(module, run_name="__main__", alter_sys=True)
+' "$@"
+}
+
 case "$EI_COMMAND_MODE" in
   capabilities)
     exec "$PYTHON" -B -m "$MODULE_ROOT.reader_features"
     ;;
   package-inspect)
-    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.lib.node" package-inspect "$2"
+    run_sdk_module "$MODULE_ROOT.lib.node" package-inspect "$2"
     ;;
   package-proto)
     shift
-    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.lib.node.proto" "$@"
+    run_sdk_module "$MODULE_ROOT.lib.node.proto" "$@"
     ;;
   mission-monitor)
     shift
-    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.core.mission.journal_reader" "$@"
+    run_sdk_module "$MODULE_ROOT.core.mission.journal_reader" "$@"
     ;;
   run)
     exec "$PYTHON" -m "$MODULE_ROOT.main" "$@"
