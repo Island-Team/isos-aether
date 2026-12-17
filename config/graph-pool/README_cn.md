@@ -12,6 +12,7 @@
 | --- | --- | --- |
 | [软件演示](demo.nodes.json)（原 `demo-temp`） | 使用 IsOS 按钮和 EI Trigger 完成 Check、Apply、Run 和 Stop。 | 按钮激活 API 要求[Mock 控制测试夹具](../../tests/fixtures/graph/mock-control.nodes.json)中的完整链路。 |
 | [MuJoCo / RoboCasa 演示](demo-mujoco.nodes.json) | 使用 `island/mujoco-sim@source`，并需要配置 RoboCasa。 | 监控根据独立的 `speak_text` 和 `hear_text` 节点自动显示对话面板。Check 前配置所选模型与仿真服务；此配置仍需运行验收。 |
+| [MuJoCo OpenAI 工作区](demo-mujoco-openai.nodes.json) | 使用已保存的 MuJoCo 连线和 [Workbench 布局](web-ui-demo-mujoco-openai.json)。 | 导入图和配套布局。在 Workbench 设置模型并保存私有连接，再执行 Apply。 |
 | [原生 MuJoCo 测试夹具](../../tests/fixtures/graph/native-mujoco.nodes.json)（原 `demo-mujoco-native`） | 主线将这张图移到了测试夹具目录，保留原生仿真设备接线。 | 此夹具不含 EI 推理和对话。 |
 
 **MuJoCo 源码。** 使用与当前 IsOS 开发线匹配的源码目录，运行 `isos pkg install island/mujoco-sim@source --source /absolute/isos-mujoco-sim`。为所选部署配置 `island/mujoco-sim@source`。源码槽位在已验证的清单中保留数字版本。

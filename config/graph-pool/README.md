@@ -12,6 +12,7 @@ In the MuJoCo demo, [Environment][doc:nodes.ei.cognition.context] builds model r
 | --- | --- | --- |
 | [Software demo](demo.nodes.json) (formerly `demo-temp`) | Apply, Launch and Stop with the IsOS button and EI trigger. | The button activation API requires the full chain in the [Mock control fixture](../../tests/fixtures/graph/mock-control.nodes.json). |
 | [MuJoCo / RoboCasa demo](demo-mujoco.nodes.json) | Uses `island/mujoco-sim@source` and a configured RoboCasa service. | Monitor discovers Chat from the separate `speak_text` and `hear_text` nodes. Configure the selected model and simulator service before Check; this configuration still requires runtime qualification. |
+| [MuJoCo OpenAI workspace](demo-mujoco-openai.nodes.json) | Uses the saved MuJoCo wiring and [Workbench layout](web-ui-demo-mujoco-openai.json). | Import the graph and its paired layout. Set the model and save a private connection in Workbench before Apply. |
 | [Native MuJoCo fixture](../../tests/fixtures/graph/native-mujoco.nodes.json) (formerly `demo-mujoco-native`) | The native simulator wiring is maintained in the test fixtures directory. | This fixture omits EI inference and chat. |
 
 **MuJoCo source.** Run `isos pkg install island/mujoco-sim@source --source /absolute/isos-mujoco-sim` using the checkout for this IsOS development line. Configure `island/mujoco-sim@source` for the selected deployment. The source slot keeps the numeric package version in the verified manifest.

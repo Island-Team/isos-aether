@@ -103,6 +103,8 @@ secrets.toml
 !/config/graph-pool/demo.nodes.json
 !/config/graph-pool/demo-mujoco.nodes.json
 !/config/graph-pool/web-ui-demo-mujoco.json
+!/config/graph-pool/demo-mujoco-openai.nodes.json
+!/config/graph-pool/web-ui-demo-mujoco-openai.json
 !/config/graph-pool/README.md
 !/config/graph-pool/README_cn.md
 
