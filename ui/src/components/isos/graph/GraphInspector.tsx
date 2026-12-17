@@ -45,7 +45,7 @@ import { adapterSettingDataType, SettingEditor } from './SettingEditor';
 
 const openAIType = 'ei.cognition.model.openai@v0.2';
 
-function OpenAIKeyEditor({
+function OpenAIConnectionEditor({
   baseUrl,
   stored,
   lang,
@@ -57,6 +57,7 @@ function OpenAIKeyEditor({
   onChange: (reference?: string) => void;
 }): React.ReactElement {
   const cn = lang === 'cn';
+  const [url, setUrl] = useState(baseUrl);
   const [key, setKey] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -74,11 +75,12 @@ function OpenAIKeyEditor({
       const result = await request<{ api_key_ref: string }>(
         '/model-credentials',
         'POST',
-        { base_url: baseUrl, api_key: key },
+        { base_url: url, api_key: key },
         controller.signal,
       );
       if (!controller.signal.aborted) {
         setKey('');
+        setUrl('');
         update.current(result.api_key_ref);
       }
     } catch {
@@ -91,25 +93,36 @@ function OpenAIKeyEditor({
   return (
     <div className="node-graph-setting">
       <label>
+        {cn ? '基础 URL' : 'Base URL'}
+        <ControlInput
+          type="password"
+          autoComplete="off"
+          value={url}
+          placeholder={stored ? (cn ? '已保存连接' : 'Connection saved') : undefined}
+          disabled={pending}
+          onChange={(event) => setUrl(event.target.value)}
+        />
+      </label>
+      <label>
         {cn ? 'API 密钥' : 'API key'}
         <ControlInput
           type="password"
           autoComplete="new-password"
           value={key}
-          placeholder={stored ? (cn ? '已保存密钥' : 'Key saved') : undefined}
+          placeholder={stored ? (cn ? '输入密钥以替换连接' : 'Enter key for replacement') : undefined}
           disabled={pending}
           onChange={(event) => setKey(event.target.value)}
         />
       </label>
-      <button type="button" onClick={() => void save()} disabled={!baseUrl || !key || pending}>
-        {cn ? '保存密钥' : 'Save key'}
+      <button type="button" onClick={() => void save()} disabled={!url || pending}>
+        {cn ? '保存连接' : 'Save private connection'}
       </button>
       {stored && (
         <button type="button" disabled={pending} onClick={() => onChange()}>
-          {cn ? '解除密钥绑定' : 'Unlink key'}
+          {cn ? '解除连接绑定' : 'Unlink connection'}
         </button>
       )}
-      {error && <p role="alert">{cn ? '无法保存 API 密钥。' : 'Could not save the API key.'}</p>}
+      {error && <p role="alert">{cn ? '无法保存专用连接。' : 'Could not save the private connection.'}</p>}
     </div>
   );
 }
@@ -593,8 +606,8 @@ export function GraphInspector({
           >
             <h3>{lang === 'cn' ? '节点参数' : 'Node parameters'}</h3>
             {entry.node.node_type === openAIType && (
-              <OpenAIKeyEditor
-                key={String(entry.node.settings?.base_url)}
+              <OpenAIConnectionEditor
+                key={JSON.stringify([entry.path, entry.node.settings?.base_url, entry.node.settings?.api_key_ref])}
                 baseUrl={String(
                   entry.node.settings?.base_url ??
                     entry.definition.settings.find((field) => field.name === 'base_url')?.default ??
@@ -607,6 +620,7 @@ export function GraphInspector({
                   if (reference) {
                     settings.api_key_ref = reference;
                     delete settings.api_key_env;
+                    delete settings.base_url;
                   } else delete settings.api_key_ref;
                   onChange({ settings });
                 }}
@@ -616,7 +630,7 @@ export function GraphInspector({
               .filter(
                 (field) =>
                   !(isMultiDispatcher(entry.node.node_type) && field.name === 'parts') &&
-                  !(entry.node.node_type === openAIType && field.name === 'api_key_ref') &&
+                  !(entry.node.node_type === openAIType && ['base_url', 'api_key_ref'].includes(field.name)) &&
                   !(
                     entry.node.node_type === partNodeType &&
                     ['hardware_node', 'hardware_input', 'input_mode', 'directions'].includes(

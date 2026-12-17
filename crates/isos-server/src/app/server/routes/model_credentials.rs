@@ -7,6 +7,7 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 #[serde(deny_unknown_fields)]
 pub(crate) struct ModelCredential {
   base_url: String,
+  #[serde(default)]
   api_key: String,
 }
 
@@ -29,12 +30,11 @@ fn store(paths: &config::Paths, credential: &ModelCredential) -> Result<String> 
     .fill(&mut nonce)
     .map_err(|_| anyhow::anyhow!("model credential identifier unavailable"))?;
   let reference = hex::encode(nonce);
+  let base = serde_json::to_string(credential.base_url.trim_end_matches('/'))?;
+  let key = serde_json::to_string(&credential.api_key)?;
   config::atomic_write(
-    &directory.join(&reference),
-    &serde_json::to_vec(&json!({
-      "base_url": credential.base_url.trim_end_matches('/'),
-      "api_key": credential.api_key,
-    }))?,
+    &directory.join(format!(".env.{reference}")),
+    format!("OPENAI_BASE_URL={base}\nOPENAI_API_KEY={key}\n").as_bytes(),
   )?;
   Ok(reference)
 }
@@ -48,13 +48,14 @@ pub(crate) async fn save(
   let valid_url = reqwest::Url::parse(&credential.base_url).is_ok_and(|url| {
     let trusted_transport = url.scheme() == "https"
       || (url.scheme() == "http"
-        && url.host_str().is_some_and(|host| {
-          host == "localhost"
-            || host
-              .trim_matches(['[', ']'])
-              .parse::<std::net::IpAddr>()
-              .is_ok_and(|address| address.is_loopback())
-        }));
+        && (credential.api_key.is_empty()
+          || url.host_str().is_some_and(|host| {
+            host == "localhost"
+              || host
+                .trim_matches(['[', ']'])
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|address| address.is_loopback())
+          })));
     trusted_transport
       && url.port() != Some(0)
       && url.username().is_empty()
@@ -68,7 +69,7 @@ pub(crate) async fn save(
       .base_url
       .chars()
       .any(|ch| ch.is_whitespace() || ch.is_control())
-    || !(1..=8192).contains(&credential.api_key.len())
+    || credential.api_key.len() > 8192
     || !credential
       .api_key
       .bytes()

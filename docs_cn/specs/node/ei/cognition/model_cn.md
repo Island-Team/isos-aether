@@ -245,7 +245,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 ### `ei.cognition.model.openai@v0.2`
 
-将 `base_url` 设置为包含版本或网关前缀的 API 基地址，例如 `https://api.openai.com/v1`。节点追加 `/chat/completions`。将 `model` 设置为服务提供方的模型别名。在遮蔽的 **API 密钥** 字段输入密钥，选择**保存密钥**，然后 Apply 图以保存引用。密钥存放在管理器主机的私有文件中，并绑定到指定的 API 基地址。也可将 `api_key_env` 设置为传入 EI 的环境变量名称。**解除密钥绑定**从草稿移除引用。已保存的修订仍可使用该密钥。携带凭据的连接要求 HTTPS 或本机回环 HTTP。Apply 前用 `base_url` 替换旧的 `scheme`、`address` 和 `port`，并删除旧的 llama 分词、连接超时和字节上限设置。
+在 Workbench 的 OpenAI 节点输入服务提供方的 **基础 URL** 及可选的 **API 密钥**，选择**保存连接**，然后 Apply 保存引用。管理器将两个值写入凭据目录中的私有 `.env.<引用>` 文件。图配置保存不透明引用。手工编写图配置时仍可使用 `base_url` 和 `api_key_env`。基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。
 
 在 `reasoning_options` 中逐行输入服务支持的值，再从列表选择 `reasoning_effort`。留空可使用服务默认值。`temperature` 默认为 1.0。设置 `stream: true` 以接收 SSE 响应。节点将助手正文和用量合并为一个最终图结果。[OpenAI Chat Completions 参数](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 

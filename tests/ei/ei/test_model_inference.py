@@ -361,6 +361,32 @@ def test_openai_saved_credential_is_bound_to_the_exact_base_url(tmp_path, monkey
     launch("https://other.example/v1")
 
 
+@pytest.mark.parametrize("key", ["", 'fixture-#="key'])
+def test_private_openai_connection_resolves_url_and_key_from_dotenv(
+  tmp_path, monkeypatch, key
+):
+  reference = "e" * 32
+  tmp_path.chmod(0o700)
+  path = tmp_path / f".env.{reference}"
+  base = "https://provider.example/private/v1"
+  path.write_text(
+    f"OPENAI_BASE_URL={json.dumps(base)}\nOPENAI_API_KEY={json.dumps(key)}\n"
+  )
+  path.chmod(0o600)
+  monkeypatch.setenv("ISOS_EI_MODEL_CREDENTIAL_DIR", str(tmp_path))
+  instance = {"settings": {"api_key_ref": reference}}
+  with_runtime = Runtime(
+    OpenAIInference,
+    compile_node(OpenAIInference),
+    NodeContext(instance, "run", "a" * 64),
+    lambda _: None,
+  ).start()
+  try:
+    assert with_runtime.node._connection() == (base, key)
+  finally:
+    with_runtime.stop()
+
+
 def make_node(backend, **settings):
   outputs = []
   node = InferenceNode(

@@ -83,7 +83,7 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 ### POST /api/isos/v1/model-credentials
 
-通过标准的环回 Host 和 Origin 检查后，接收包含 `base_url` 和 `api_key` 的 JSON。管理器创建绑定该基地址的私有凭据文件，并返回 `data.api_key_ref`。将此引用保存到 OpenAI 节点设置中。API 不提供密钥读取。密钥或 URL 无效时返回 400，凭据存储不可用时返回 503。
+通过标准的环回 Host 和 Origin 检查后，接收包含 `base_url` 和可选 `api_key` 的 JSON。管理器将两个值保存到私有 `.env.<引用>` 文件，并返回 `data.api_key_ref`。OpenAI 节点设置只保存该引用。输入无效时返回 400，存储不可用时返回 503。
 
 ### POST /api/isos/v1/cores/setup/{role}/options
 

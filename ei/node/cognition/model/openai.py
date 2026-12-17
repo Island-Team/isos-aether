@@ -122,8 +122,10 @@ class OpenAISettings(InferenceExecutionSettings):
   stop_timeout="stop_timeout_seconds",
 )
 class OpenAIInference(GraphInference[OpenAISettings]):
-  def _api_key(self) -> str:
+  def _connection(self) -> tuple[str, str]:
     settings = self.settings
+    base_url = settings.base_url
+    private_env = False
     if settings.api_key_ref:
       try:
         root = Path(os.environ["ISOS_EI_MODEL_CREDENTIAL_DIR"])
@@ -132,11 +134,15 @@ class OpenAIInference(GraphInference[OpenAISettings]):
           metadata = os.fstat(directory)
           if stat.S_IMODE(metadata.st_mode) != 0o700 or metadata.st_uid != os.geteuid():
             raise ValueError
-          descriptor = os.open(
-            settings.api_key_ref,
-            os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
-            dir_fd=directory,
-          )
+          flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+          try:
+            descriptor = os.open(
+              f".env.{settings.api_key_ref}", flags, dir_fd=directory
+            )
+            private_env = True
+          except FileNotFoundError:
+            descriptor = os.open(settings.api_key_ref, flags, dir_fd=directory)
+            private_env = False
           with os.fdopen(descriptor, "rb") as source:
             metadata = os.fstat(source.fileno())
             if (
@@ -146,12 +152,32 @@ class OpenAIInference(GraphInference[OpenAISettings]):
               or metadata.st_uid != os.geteuid()
             ):
               raise ValueError
-            record = json.loads(source.read(16385))
+            raw = source.read(32769)
+            if len(raw) > 32768:
+              raise ValueError
+          if private_env:
+            values = {}
+            for line in raw.decode("utf-8").splitlines():
+              name, delimiter, value = line.partition("=")
+              if (
+                not delimiter
+                or name not in {"OPENAI_BASE_URL", "OPENAI_API_KEY"}
+                or name in values
+              ):
+                raise ValueError
+              values[name] = json.loads(value)
+            base_url = values["OPENAI_BASE_URL"]
+            secret = values["OPENAI_API_KEY"]
+            OpenAISettings(
+              base_url=base_url, api_key_ref=settings.api_key_ref if secret else None
+            )
+          else:
+            record = json.loads(raw)
+            if record["base_url"] != base_url.rstrip("/"):
+              raise ValueError
+            secret = record["api_key"]
         finally:
           os.close(directory)
-        if record["base_url"] != settings.base_url.rstrip("/"):
-          raise ValueError
-        secret = record["api_key"]
       except (OSError, ValueError, TypeError, KeyError):
         raise ValueError(
           "saved model credential is unavailable for this base URL"
@@ -159,22 +185,28 @@ class OpenAIInference(GraphInference[OpenAISettings]):
     elif settings.api_key_env:
       secret = os.environ.get(settings.api_key_env, "")
     else:
-      return ""
+      return base_url, ""
+    if settings.api_key_ref and private_env and secret == "":
+      return base_url, ""
     if (
       not isinstance(secret, str)
       or not secret
       or any(not 33 <= ord(char) <= 126 for char in secret)
     ):
       raise ValueError("configured model credential is missing or invalid")
-    return secret
+    return base_url, secret
+
+  def _api_key(self) -> str:
+    return self._connection()[1]
 
   def _provider(self) -> OpenAICompatibleClient:
+    base_url, api_key = self._connection()
     return OpenAICompatibleClient(
-      self.settings.base_url,
+      base_url,
       self.settings.model,
       self.settings.max_tokens,
       self.settings.temperature,
-      api_key=self._api_key(),
+      api_key=api_key,
       reasoning_effort=self.settings.reasoning_effort,
       stream=self.settings.stream,
     )

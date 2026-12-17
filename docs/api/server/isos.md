@@ -83,7 +83,7 @@ Returns the selected EOS or EI owner setup catalog for the saved graph without p
 
 ### POST /api/isos/v1/model-credentials
 
-Accepts JSON with `base_url` and `api_key` through the standard loopback Host and Origin checks. The manager creates a private credential file bound to that base URL and returns `data.api_key_ref`. Save the reference in the OpenAI node settings. The API exposes no key readback. A malformed key or URL returns 400 and an unavailable credential store returns 503.
+Accepts JSON with `base_url` and optional `api_key` through the standard loopback Host and Origin checks. The manager stores both values in a private `.env.<reference>` file and returns `data.api_key_ref`. Save only the reference in OpenAI node settings. Invalid input returns 400 and an unavailable store returns 503.
 
 ### POST /api/isos/v1/cores/setup/{role}/options
 
