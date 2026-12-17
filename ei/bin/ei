@@ -39,11 +39,12 @@ if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/__init__.py" ]]; then
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-$VENV/bin/python}}"
   if [[ "$EI_COMMAND_MODE" == run && -z "${EI_PYTHON:-}${ISLAND_PYTHON:-}" && ! -x "$PYTHON" ]]; then
     if command -v uv >/dev/null 2>&1; then
-      uv sync --project "$ROOT" --python "${EI_PYTHON_VERSION:-3.12}"
+      uv sync --no-python-downloads --locked --project "$ROOT" --python "${EI_PYTHON_VERSION:-/usr/bin/python3}"
     else
-      BOOTSTRAP_PYTHON="python${EI_PYTHON_VERSION:-3.12}"
+      BOOTSTRAP_PYTHON="${EI_PYTHON_VERSION:+python$EI_PYTHON_VERSION}"
+      BOOTSTRAP_PYTHON="${BOOTSTRAP_PYTHON:-/usr/bin/python3}"
       if ! command -v "$BOOTSTRAP_PYTHON" >/dev/null 2>&1; then
-        echo "$CLI_NAME: $BOOTSTRAP_PYTHON and uv are unavailable; set EI_PYTHON to an installed Python 3.12+ interpreter" >&2
+        echo "$CLI_NAME: $BOOTSTRAP_PYTHON and uv are unavailable; set EI_PYTHON to an installed CPython 3.10–3.14 interpreter" >&2
         exit 127
       fi
       "$BOOTSTRAP_PYTHON" -m venv "$VENV"
@@ -68,24 +69,37 @@ else
 fi
 
 if ! command -v "$PYTHON" >/dev/null 2>&1; then
-  echo "$CLI_NAME: Python interpreter '$PYTHON' was not found; set EI_PYTHON to a Python 3.12+ interpreter" >&2
+  echo "$CLI_NAME: Python interpreter '$PYTHON' was not found; set EI_PYTHON to a CPython 3.10–3.14 interpreter" >&2
   exit 127
 fi
+
+run_sdk_module() {
+  # Keep the selected SDK paths without allowing the caller's working directory
+  # to shadow them. CPython 3.10 does not have the -P option.
+  exec "$PYTHON" -s -B -c '
+import sys
+if sys.path and sys.path[0] == "":
+    del sys.path[0]
+import runpy
+module = sys.argv.pop(1)
+runpy.run_module(module, run_name="__main__", alter_sys=True)
+' "$@"
+}
 
 case "$EI_COMMAND_MODE" in
   capabilities)
     exec "$PYTHON" -B -m "$MODULE_ROOT.reader_features"
     ;;
   package-inspect)
-    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.lib.node" package-inspect "$2"
+    run_sdk_module "$MODULE_ROOT.lib.node" package-inspect "$2"
     ;;
   package-proto)
     shift
-    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.lib.node.proto" "$@"
+    run_sdk_module "$MODULE_ROOT.lib.node.proto" "$@"
     ;;
   mission-monitor)
     shift
-    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.core.mission.journal_reader" "$@"
+    run_sdk_module "$MODULE_ROOT.core.mission.journal_reader" "$@"
     ;;
   run)
     exec "$PYTHON" -m "$MODULE_ROOT.main" "$@"

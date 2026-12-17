@@ -8,7 +8,7 @@ import os
 import signal
 import sys
 import threading
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 _SRC = Path(__file__).resolve().parents[3]
@@ -166,7 +166,7 @@ def _write_bootstrap_error(path: Path) -> None:
   with path.open("a", encoding="utf-8") as stream:
     cause = _safe_exception_summary(sys.exc_info()[1])
     record = {
-      "timestamp": datetime.now(UTC)
+      "timestamp": datetime.now(timezone.utc)
       .isoformat(timespec="milliseconds")
       .replace("+00:00", "Z"),
       "level": "error",

@@ -7,14 +7,14 @@ import hashlib
 import json
 import time
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 from isos_foundation.transport.lines import exchange_line
 
 from ei.core.system.node_registry import _NodeApi, _safe_file, close_library
-from ei.lib.clock import SYSTEM_CLOCK
+from ei.lib.clock import SYSTEM_CLOCK, parse_timestamp
 from ei.lib.node.diagnostics import NodeLogger, NodeLogSink, NodeMonitor
 from ei.lib.node.worker import EXCHANGE_TIMEOUT_SECONDS, MAX_FRAME_BYTES
 
@@ -392,7 +392,7 @@ class GatewayStage:
       if not isinstance(source_time, str):
         raise ValueError("Gateway record requires source time")
       try:
-        observed = datetime.fromisoformat(source_time)
+        observed = parse_timestamp(source_time)
       except ValueError as exc:
         raise ValueError("Gateway source time is invalid") from exc
       age = SYSTEM_CLOCK.utc_now() - observed if observed.tzinfo else None
@@ -633,7 +633,7 @@ class PlannerStage:
       ):
         raise ValueError("Planner proposal lacks target or expiry")
       try:
-        expiry = datetime.fromisoformat(proposal["expires_at"])
+        expiry = parse_timestamp(proposal["expires_at"])
       except ValueError as exc:
         raise ValueError("Planner proposal expiry is invalid") from exc
       if expiry.tzinfo is None or expiry <= SYSTEM_CLOCK.utc_now():

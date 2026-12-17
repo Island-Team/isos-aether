@@ -11,12 +11,12 @@ Sits in ``ei/lib/``: imports no other ``ei`` module.
 from __future__ import annotations
 
 import os
-import tomllib
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ei.lib.compat import tomllib
 from ei.lib.layout import Layout
 from ei.lib.prompt import EnvironmentPrompt, read_prompt_document
 

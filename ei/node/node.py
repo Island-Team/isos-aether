@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from importlib import import_module
 from math import isfinite
 from pathlib import Path
@@ -20,7 +20,7 @@ from typing import Any, ClassVar, Protocol
 from jsonschema import Draft202012Validator
 from pydantic import Field
 
-from ei.lib.clock import SYSTEM_CLOCK, Clock
+from ei.lib.clock import SYSTEM_CLOCK, Clock, parse_timestamp
 from ei.lib.contracts import descriptors
 from ei.lib.node import Node, Reject, Settings, Setup, module_nodes, shared_payload
 
@@ -34,10 +34,10 @@ BY_ID = {item["id"]: item for item in DATA_TYPES}
 
 
 def _time(value: str) -> datetime:
-  parsed = datetime.fromisoformat(value)
+  parsed = parse_timestamp(value)
   if parsed.tzinfo is None:
     raise ValueError("source time must include UTC offset")
-  return parsed.astimezone(UTC)
+  return parsed.astimezone(timezone.utc)
 
 
 def validate_value(

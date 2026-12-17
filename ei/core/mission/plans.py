@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from enum import StrEnum
+from datetime import datetime, timezone
 from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from ei.lib.compat import StrEnum
 
 __all__ = [
   "ActionRecord",
@@ -269,7 +270,7 @@ class PlanAnnotation(BaseModel):
   """
 
   timestamp: datetime = Field(
-    default_factory=lambda: datetime.now(UTC),
+    default_factory=lambda: datetime.now(timezone.utc),
     description="annotation time, UTC",
   )
   source: str = Field(description="emitting side loop: audit or monitor")

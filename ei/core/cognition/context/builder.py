@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
 
@@ -381,7 +381,7 @@ class ContextBuilder:
       ),
       user=_build_user_context(wire_sections),
       sections=wire_sections,
-      built_at=datetime.now(UTC),
+      built_at=datetime.now(timezone.utc),
       observation_ids=observation_ids,
     )
     self._latest = snapshot

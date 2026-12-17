@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from enum import StrEnum
 from math import isfinite
-from typing import Any, ClassVar, Literal, Self
+from typing import Any, ClassVar, Literal
 
 from pydantic import (
   AliasChoices,
@@ -16,7 +15,9 @@ from pydantic import (
   field_validator,
   model_validator,
 )
+from typing_extensions import Self
 
+from ei.lib.compat import StrEnum
 from ei.lib.contracts import load_json
 
 

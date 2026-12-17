@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any
 
+from ei.lib.clock import parse_timestamp
 from ei.lib.node import Node, Reject, Setup, node, shared_payload
 
 
@@ -82,7 +83,7 @@ class Gateway(Node):
     if not isinstance(source_time, str):
       raise Reject("Gateway record requires source time")
     try:
-      observed = datetime.fromisoformat(source_time)
+      observed = parse_timestamp(source_time)
     except ValueError as error:
       raise Reject("Gateway source time is invalid") from error
     age = self.clock.utc_now() - observed if observed.tzinfo else None

@@ -10,8 +10,7 @@ from __future__ import annotations
 
 import os
 import tempfile
-from datetime import UTC, datetime
-from enum import StrEnum
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -20,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from ei.core.mission.plans import PlanRecord, PlanStepStatus
 from ei.core.mission.queue.document import MissionDocument, MissionRevision
 from ei.core.mission.records import MissionRecord, MissionState
+from ei.lib.compat import StrEnum
 
 __all__ = [
   "MissionCheckpoint",
@@ -48,7 +48,7 @@ class MissionCheckpoint(BaseModel):
   model_config = ConfigDict(extra="forbid")
 
   schema_version: Literal[3] = 3
-  saved_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+  saved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
   phase: MissionCheckpointPhase
   mission: MissionRecord
   document: MissionDocument

@@ -6,9 +6,11 @@ Decision 将已准入的 `MissionRecord` 转为可编辑的语义 Plan、已验�
 
 ## 图中的 Mission Python 执行
 
-[Mission][doc:node.ei-mission.decision] 通过请求、Run 和修订标识关联模型的终态结果与 Environment 轮次。回复可以是 Python 源码，也可以是占据整条回复的单个 Markdown 代码块，语言标记为 `python` 或 `py`。Mission 在执行前去掉这层标记。附带说明文字或包含多个代码块会产生语法错误。每个单元在全新的 CPython 3.12 进程和命名空间中运行。运行时提供当前上下文和已应用机器人参考生成的动作构造函数。模块级语句先执行，再调用可选的 `main()`。`display` 的值、`print` 写出的各行和 `main()` 的非 None 返回值按顺序形成兼容 JSON 的输出。Python 定义和变量只在一个单元内有效。下一轮通过 Memory 获得状态与已发布记录。
+[Mission][doc:node.ei-mission.decision] 通过请求、Run 和修订标识关联模型的终态结果与 Environment 轮次。回复可以是 Python 源码，也可以是占据整条回复的单个 Markdown 代码块，语言标记为 `python` 或 `py`。Mission 在执行前去掉这层标记。附带说明文字或包含多个代码块会产生语法错误。每个单元在全新的 CPython 3.10–3.14 进程和命名空间中运行。运行时提供当前上下文和已应用机器人参考生成的动作构造函数。模块级语句先执行，再调用可选的 `main()`。`display` 的值、`print` 写出的各行和 `main()` 的非 None 返回值按顺序形成兼容 JSON 的输出。Python 定义和变量只在一个单元内有效。下一轮通过 Memory 获得状态与已发布记录。
 
 单元可以提出对实时目标、任务列表和待执行步骤的编辑。进程将这些编辑作为数据返回。求值成功后，Plan 应用有序编辑批次并将目标替换请求发给 Memory。EOS 路由和凭据由 Python 进程外的组件管理。动作构造函数返回动作描述，由 Execute 在派发时验证。
+
+单元使用 EI 当前解释器。根据版本选择标准库模块，识别内置或独立的 resource，仅只读挂载允许的库和系统加载器。若已有绑定，准入时校验解释器路径、版本及记录的二进制摘要。
 
 单元工作进程在 Linux x86-64 和 aarch64 上使用 Bubblewrap、隔离命名空间、seccomp 过滤器及只读的最小 Python 运行时。EI 在准入 Mission 图前检测沙箱。编码后的请求预算为 256 KiB，回复预算为 64 KiB，地址空间上限为 256 MiB。Mission 可配置截止时间，默认为五秒。超时、沙箱故障和 Python 异常都产生有大小限制的诊断。推理未提供可执行回复时，诊断使用结果状态以及可用的错误码、结束原因或 HTTP 状态。失败单元的编辑会丢弃，已捕获的输出可以保留。Stop 终止活动单元并隔离其结果。
 

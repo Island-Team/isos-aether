@@ -75,6 +75,7 @@ isos --version
 | `--ui` | 构建 Web 和 TUI 客户端。 |
 | `--rust` | 编译 Rust 工作区及嵌入的客户端契约。 |
 | `--python` | 准备 EI 环境并构建其原生库。 |
+| `--python-path PATH` | 用绝对路径选择已有的 [EI 开发解释器][doc:ei.first-use]。仅重建 EI 时与 `--python` 一起使用，不能与 `--build-only` 组合。 |
 | `--packages` | 使用已有的本地 IsOS 构建重新构建已安装的 `@source` 包。 |
 | `--build-only` | 使用已准备好的 npm 和 uv 依赖构建。可与组件选项组合，重新构建所选组件。 |
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from enum import StrEnum
 from math import isfinite, prod
 from sys import float_info
 from typing import Annotated, Literal
@@ -17,6 +16,8 @@ from pydantic import (
   field_validator,
   model_validator,
 )
+
+from ei.lib.compat import StrEnum
 
 __all__ = [
   "EvidenceModality",

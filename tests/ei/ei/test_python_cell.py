@@ -342,3 +342,31 @@ def test_missing_sandbox_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
   }
   with pytest.raises(ValueError, match="Mission Python sandbox unavailable"):
     runner.check_sandbox()
+
+
+def test_cell_runtime_binding(
+  sandbox: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  import json
+  import sys
+
+  binding = tmp_path / "binding.json"
+  monkeypatch.setattr(runner, "_BINDING", binding)
+  identity = runner._identity()
+  assert identity["interpreter"] == str(Path(sys.executable).resolve())
+  binding.write_text(json.dumps(identity))
+  runner.check_sandbox()
+  identity["version"] = "stale"
+  binding.write_text(json.dumps(identity))
+  with pytest.raises(ValueError, match="binding changed"):
+    runner.check_sandbox()
+
+
+def test_cell_mounts_exclude_environment() -> None:
+  architecture, loader = runner._architecture()
+  paths = runner._mounts(Path("/lib") / architecture, Path(loader))
+  assert (runner._PYTHON, runner._CELL_PYTHON) in paths
+  assert all(
+    "site-packages" not in source.parts and source != runner._STDLIB
+    for source, _ in paths
+  )

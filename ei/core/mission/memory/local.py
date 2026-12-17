@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -70,7 +70,7 @@ class LocalMemoryStore:
       return False
     entry = {
       "key": stable_key,
-      "archived_at": datetime.now(UTC).isoformat(),
+      "archived_at": datetime.now(timezone.utc).isoformat(),
       "kind": kind,
       "reason": reason,
       "payload": payload,

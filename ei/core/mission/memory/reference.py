@@ -11,7 +11,7 @@ planner reads this store first during recall-before-decomposition.
 from __future__ import annotations
 
 import sqlite3
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ei.core.mission.plans import PlanRecord, StepOutcome
@@ -58,7 +58,7 @@ class ReferenceStore:
       raise ValueError(
         f"review outcome must be one of {_REVIEW_OUTCOMES}, got {outcome!r}"
       )
-    update: dict = {"reviewed_at": datetime.now(UTC), "review_note": note}
+    update: dict = {"reviewed_at": datetime.now(timezone.utc), "review_note": note}
     if outcome is not None:
       update["outcome"] = StepOutcome(outcome)
     record = plan.model_copy(update=update)

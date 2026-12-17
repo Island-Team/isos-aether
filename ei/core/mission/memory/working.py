@@ -11,7 +11,7 @@ no longer alive (§3.3).
 from __future__ import annotations
 
 import sqlite3
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ei.core.mission.plans import PlanRecord
@@ -54,7 +54,7 @@ class WorkingStore:
       (
         record.mission_id,
         record.model_dump_json(),
-        datetime.now(UTC).isoformat(),
+        datetime.now(timezone.utc).isoformat(),
       ),
     )
     self._conn.commit()

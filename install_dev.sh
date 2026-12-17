@@ -5,11 +5,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   cat <<'HELP'
-Usage: ./install_dev.sh [--ui] [--rust] [--python] [--packages] [--build-only]
+Usage: ./install_dev.sh [--ui] [--rust] [--python] [--python-path PATH] [--packages] [--build-only]
 
   --ui          Build the local Web and TUI bundles.
   --rust        Build the Rust workspace.
   --python      Prepare EI and build its native library dependencies and bindings.
+  --python-path PATH  Bind a local CPython 3.10–3.14 executable (default /usr/bin/python3).
   --packages    Rebuild installed @source packages from registered checkouts.
   --build-only  Reuse the prepared npm and EI environments without npm ci or uv sync.
   -h, --help    Show this help.
@@ -24,11 +25,18 @@ BUILD_RUST=0
 BUILD_PYTHON=0
 BUILD_PACKAGES=0
 BUILD_ONLY=0
-for argument in "$@"; do
+PYTHON_PATH=""
+while (( $# )); do
+  argument="$1"
+  shift
   case "$argument" in
     --ui) BUILD_UI=1 ;;
     --rust) BUILD_RUST=1 ;;
     --python) BUILD_PYTHON=1 ;;
+    --python-path)
+      [[ "${1:-}" == /* ]] || { echo 'install_dev: --python-path requires an absolute path' >&2; exit 2; }
+      PYTHON_PATH="$1"
+      shift ;;
     --packages) BUILD_PACKAGES=1 ;;
     --build-only) BUILD_ONLY=1 ;;
     -h|--help) usage; exit 0 ;;
@@ -47,6 +55,26 @@ if [[ -f "$ROOT/Cargo.toml" && -f "$ROOT/.env" ]]; then
   ISOS_DOTENV_EXPORTS="$(python3 "$ROOT/scripts/load_env.py" "$ROOT/.env")"
   eval "$ISOS_DOTENV_EXPORTS"
   unset ISOS_DOTENV_EXPORTS
+fi
+
+if (( BUILD_PYTHON )); then
+  if (( BUILD_ONLY )) && [[ -n "$PYTHON_PATH" ]]; then
+    echo 'install_dev: cannot rebind in --build-only mode' >&2
+    exit 2
+  fi
+  if (( ! BUILD_ONLY )); then
+    request="${PYTHON_PATH:-${EI_PYTHON:-${EI_PYTHON_VERSION:-/usr/bin/python3}}}"
+    if [[ "$request" != /* ]]; then
+      request="$(uv python find --no-python-downloads "$request")"
+    fi
+    if [[ ! -x "$request" ]] || ! "$request" -I -S -c 'import sys; sys.exit(not (sys.implementation.name == "cpython" and (3,10) <= sys.version_info[:2] <= (3,14)))'; then
+      echo 'install_dev: specify a compatible interpreter with --python-path /absolute/path/to/python (CPython 3.10–3.14)' >&2
+      exit 2
+    fi
+    PYTHON_PATH="$(readlink -f "$request")"
+    export UV_PYTHON_DOWNLOADS=never
+    "$PYTHON_PATH" -I -B "$ROOT/ei/node/mission/decision/runner.py"
+  fi
 fi
 
 require_tool() {
@@ -146,11 +174,16 @@ if (( BUILD_PYTHON )); then
   fi
   stage_python_libraries
   if (( ! BUILD_ONLY )); then
-    ( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras --no-install-project )
+    ( cd "$ROOT/ei" && UV_PROJECT_ENVIRONMENT="$ROOT/ei/.venv" uv sync --locked --python "$PYTHON_PATH" --all-extras --no-install-project )
   fi
   "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/ei/generate_eos_proto.py"
   if (( ! BUILD_ONLY )); then
-    ( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras )
+    ( cd "$ROOT/ei" && UV_PROJECT_ENVIRONMENT="$ROOT/ei/.venv" uv sync --locked --python "$PYTHON_PATH" --all-extras )
+  fi
+  if (( ! BUILD_ONLY )); then
+    "$ROOT/ei/.venv/bin/python" -I -B "$ROOT/ei/node/mission/decision/runner.py" --register
+  else
+    "$ROOT/ei/.venv/bin/python" -I -B "$ROOT/ei/node/mission/decision/runner.py"
   fi
   # Prepare ignored EOS schema resources explicitly during Build.
   "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_eos_contracts.py"

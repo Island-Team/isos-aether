@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from ei.core.bridge.status import (
   BackendConnection,
@@ -56,7 +56,7 @@ class BackendStatusTracker:
     """Record a successful heartbeat probe."""
     with self._lock:
       self._failures = 0
-      self._last_success = datetime.now(UTC)
+      self._last_success = datetime.now(timezone.utc)
 
   def record_failure(self) -> None:
     """Record a failed heartbeat probe."""

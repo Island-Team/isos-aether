@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from ei.core.bridge.status import HealthState, SubsystemStatus
 from ei.core.system.supervisor_spec import (
@@ -43,7 +43,7 @@ class Supervisor:
       return False
     for rt in self._runtimes.values():
       if rt.ready_at is None:
-        rt.ready_at = datetime.now(UTC)
+        rt.ready_at = datetime.now(timezone.utc)
         rt.state = HealthState.READY
     self._log.info("subsystems_ready", subsystem_count=len(self._runtimes))
     return True
@@ -52,7 +52,11 @@ class Supervisor:
     """Snapshot of per-subsystem health for the northbound interface."""
     out = []
     for rt in self._runtimes.values():
-      uptime = (datetime.now(UTC) - rt.ready_at).total_seconds() if rt.ready_at else 0.0
+      uptime = (
+        (datetime.now(timezone.utc) - rt.ready_at).total_seconds()
+        if rt.ready_at
+        else 0.0
+      )
       out.append(
         SubsystemStatus(
           name=rt.spec.name,
@@ -102,7 +106,7 @@ class Supervisor:
         return
       for rt in self._runtimes.values():
         if rt.ready_at is None and rt.ready.is_set():
-          rt.ready_at = datetime.now(UTC)
+          rt.ready_at = datetime.now(timezone.utc)
           rt.state = HealthState.READY
           self._log.info("subsystem_ready", name=rt.spec.name)
         if rt.task is None or not rt.task.done():

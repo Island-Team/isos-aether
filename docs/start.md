@@ -75,6 +75,7 @@ By default, `install_dev.sh` builds the Rust workspace and the Web and TUI, prep
 | `--ui` | Build the Web and TUI clients. |
 | `--rust` | Compile the Rust workspace, including embedded client contracts. |
 | `--python` | Prepare the EI environment and build its native libraries. |
+| `--python-path PATH` | Select an installed [EI development interpreter][doc:ei.first-use] by absolute path. Add `--python` to rebuild EI alone. Incompatible with `--build-only`. |
 | `--packages` | Rebuild installed `@source` packages using an existing local IsOS build. |
 | `--build-only` | Build with prepared npm and uv dependencies. Combine with component options to rebuild selected components. |
 

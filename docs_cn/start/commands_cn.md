@@ -60,7 +60,7 @@ Apply 要求图池文件当前字节的精确修订。
 | `isos physical-stop check` | 检查可能仍在运行的进程。 |
 | `isos physical-stop stop` | 请求所有者控制关闭，并检查剩余候选进程。 |
 | `isos physical-stop recover --run-id <id> --attest-safe` | 为中断的历史 Stop 记录操作员已核查的安全状态；不会发送进程信号，也不会自行证明安全。 |
-| `isos doctor` | 检查图、软件包、可执行文件及管理器就绪状态。 |
+| `isos doctor` | 报告管理器连接状态及 UI、EOS、EI 文件是否存在。开发模式的 `./isos doctor` 还会先运行 [Mission 沙盒自检][doc:ei.first-use]。 |
 | `isos logs [source] [--lines <n>] [--level <level>] [--format <format>] [--follow] [--current]` | 读取统一日志。来源默认 all（ISOS_LOG_DEFAULT_SOURCE 可覆盖）；默认 100 行、info、log。级别：trace/debug/info/warn/error；格式：log/jsonl/json。 |
 | `isos install <source>` | 从源码目录安装产品。 |
 | `isos update` | 列出可用的 IsOS 产品发行版。 |
@@ -217,6 +217,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos services remove <id> <version>` | 检查已安装包的类别，再卸载精确版本。 |
 
 <!-- doc-links:start -->
+[doc:ei.first-use]: <ei_cn.md>
 [doc:isos.commands]: <../start_cn.md#doc-start-cli>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:packages]: <packages_cn.md>
