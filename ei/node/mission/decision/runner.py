@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import ctypes
 import errno
+import hashlib
 import json
 import math
 import os
+import resource
 import subprocess
+import sys
+import sysconfig
 import tempfile
 import threading
 import time
@@ -18,9 +22,13 @@ MAX_INPUT_BYTES = 262_144
 MAX_RESULT_BYTES = 65_536
 DEFAULT_TIMEOUT_SECONDS = 5.0
 
-_PYTHON = Path("/usr/bin/python3.12")
+_PYTHON = Path(sys.executable).resolve()
+_BINDING = Path(sys.prefix) / "isos-mission-python.json"
 _BWRAP = Path("/usr/bin/bwrap")
-_STDLIB = Path("/usr/lib/python3.12")
+_STDLIB = Path(sysconfig.get_path("stdlib")).resolve()
+_VERSION = f"{sys.version_info.major}.{sys.version_info.minor}"
+_CELL_PYTHON = Path(f"/usr/bin/python{_VERSION}")
+_CELL_LIB = Path(f"/usr/lib/python{_VERSION}")
 _READY = b"EI-PYTHON-CELL/1\n"
 _ARCHITECTURES = {
   "x86_64": ("x86_64-linux-gnu", "/lib64/ld-linux-x86-64.so.2"),
@@ -138,12 +146,65 @@ def _filter(target: BinaryIO, lib_dir: Path) -> None:
   target.seek(0)
 
 
+def _mounts(lib_dir: Path, loader: Path) -> list[tuple[Path, Path]]:
+  """Only project approved files into a fixed, isolated prefix."""
+  mounts = [(_PYTHON, _CELL_PYTHON), (loader, loader)]
+  modules = list(_MODULES)
+  if sys.version_info < (3, 11):
+    modules.remove("re")
+    modules += ["re.py", "sre_compile.py", "sre_parse.py", "sre_constants.py"]
+  if sys.version_info >= (3, 14):
+    modules += ["annotationlib.py", "_colorize.py", "_py_warnings.py"]
+  for name in modules:
+    mounts.append((_STDLIB / name, _CELL_LIB / name))
+  if "resource" not in sys.builtin_module_names:
+    extension = Path(resource.__file__).resolve(strict=True)
+    if (
+      extension.name != "resource" + sysconfig.get_config_var("EXT_SUFFIX")
+      or extension.parent != Path(sysconfig.get_config_var("DESTSHARED")).resolve()
+    ):
+      raise ValueError(_UNAVAILABLE)
+    mounts.append((extension, _CELL_LIB / "lib-dynload" / extension.name))
+
+  # Use the host loader's actual resolution, never ldd or a scan of arbitrary
+  # search paths. Only admit reviewed dependencies, not all loaded objects.
+  names = {
+    "libc.so.6",
+    "libexpat.so.1",
+    "libm.so.6",
+    "libz.so.1",
+    "libpthread.so.0",
+    "libdl.so.2",
+    "libutil.so.1",
+    "librt.so.1",
+    f"libpython{_VERSION}.so.1.0",
+    f"libpython{_VERSION}.so",
+  }
+  mapped = {
+    Path(parts[5])
+    for line in Path("/proc/self/maps").read_text().splitlines()
+    if len(parts := line.split(maxsplit=5)) == 6 and parts[5].startswith("/")
+  }
+  for name in sorted(names):
+    directory = (
+      Path(sysconfig.get_config_var("LIBDIR"))
+      if name.startswith("libpython")
+      else lib_dir
+    )
+    path = (directory / name).resolve()
+    if path in mapped:
+      mounts.append((path, lib_dir / name))
+  return mounts
+
+
 def _command(
   filter_fd: int, lib_dir: Path, loader: Path, cpu_seconds: int
 ) -> list[str]:
   worker = Path(__file__).with_name("cell.py")
-  extensions = tuple((_STDLIB / "lib-dynload").glob("resource.cpython-312-*.so"))
-  if len(extensions) != 1:
+  if sys.implementation.name != "cpython" or not (3, 10) <= sys.version_info[:2] <= (
+    3,
+    14,
+  ):
     raise ValueError(_UNAVAILABLE)
   command = [
     str(_BWRAP),
@@ -160,12 +221,8 @@ def _command(
     "--seccomp",
     str(filter_fd),
   ]
-  libraries = [
-    lib_dir / name for name in ("libc.so.6", "libexpat.so.1", "libm.so.6", "libz.so.1")
-  ]
-  modules = [_STDLIB / name for name in _MODULES]
-  for path in [_PYTHON, loader, *libraries, *modules, *extensions]:
-    command.extend(("--ro-bind", str(path.resolve(strict=True)), str(path)))
+  for source, target in _mounts(lib_dir, loader):
+    command.extend(("--ro-bind", str(source.resolve(strict=True)), str(target)))
   command.extend(
     (
       "--ro-bind",
@@ -174,7 +231,7 @@ def _command(
       "--remount-ro",
       "/",
       "--",
-      str(_PYTHON),
+      str(_CELL_PYTHON),
       "-I",
       "-S",
       "-B",
@@ -294,8 +351,67 @@ def _decode(reply: bytes) -> CellResult:
   }
 
 
-def check_sandbox() -> None:
+def _identity() -> dict[str, Any]:
+  architecture, loader = _architecture()
+  lib_dir = Path("/lib") / architecture
+  files = [_PYTHON, Path(loader), _BWRAP, lib_dir / "libseccomp.so.2"]
+  mounts = _mounts(lib_dir, Path(loader))
+  files.extend(source for source, target in mounts if target.is_relative_to("/lib"))
+  if "resource" not in sys.builtin_module_names:
+    files.append(Path(resource.__file__))
+  return {
+    "interpreter": str(_PYTHON),
+    "version": sys.version.split()[0],
+    "stdlib": str(_STDLIB),
+    "resource": "built-in"
+    if "resource" in sys.builtin_module_names
+    else str(resource.__file__),
+    "loader": loader,
+    "sha256": {
+      str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in set(files)
+    },
+  }
+
+
+def check_sandbox(*, register: bool = False) -> None:
   """Exercise the configured worker before admitting a Mission node."""
-  value = run_cell("display(21)", {}, [], threading.Event())
-  if value != {"edits": [], "outputs": [21], "error": None}:
-    raise ValueError(_UNAVAILABLE)
+  try:
+    if not register and _BINDING.exists():
+      saved = json.loads(_BINDING.read_text())
+      current = _identity()
+      # Extra libraries may already be loaded by the owner. Compare every
+      # dependency from registration without trusting paths from the record.
+      hashes = current["sha256"]
+      current["sha256"] = {key: hashes.get(key) for key in saved["sha256"]}
+      if saved != current:
+        raise ValueError("Python binding changed; rerun ./install_dev.sh --python")
+    value = run_cell("display(21)", {}, [], threading.Event())
+    if value != {"edits": [], "outputs": [21], "error": None}:
+      raise ValueError(_UNAVAILABLE)
+    if register:
+      if sys.prefix == sys.base_prefix:
+        raise ValueError("registration requires an EI virtual environment")
+      identity = _identity()
+      with tempfile.NamedTemporaryFile(mode="w", dir=sys.prefix, delete=False) as f:
+        json.dump(identity, f, sort_keys=True)
+      os.replace(f.name, _BINDING)
+  except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+    raise ValueError(_UNAVAILABLE + ": cannot validate Python binding") from exc
+
+
+if __name__ == "__main__":
+  print(f"Mission CPython {_VERSION}: {_PYTHON}, stdlib: {_STDLIB}", file=sys.stderr)
+  try:
+    if not os.access(_BWRAP, os.X_OK):
+      raise ValueError("missing executable /usr/bin/bwrap")
+    architecture, loader = _architecture()
+    directory = Path("/lib") / architecture
+    with tempfile.TemporaryFile() as probe:
+      _filter(probe, directory)
+      _command(probe.fileno(), directory, Path(loader), 5)
+    check_sandbox(register=sys.argv[1:] == ["--register"])
+  except (ValueError, OSError) as exc:
+    sys.exit(
+      f"Mission sandbox failed: {exc}. Check Python, bubblewrap, user namespaces and libseccomp."
+    )
+  print("Mission sandbox: OK", file=sys.stderr)

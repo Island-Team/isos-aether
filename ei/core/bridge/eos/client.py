@@ -48,6 +48,7 @@ from ei.generated.eos.perception import camera_pb2
 from ei.generated.eos.robot import descriptor_pb2
 from ei.generated.eos.skills import catalog_pb2, execution_pb2
 from ei.generated.eos.system import resource_pb2
+from ei.lib.compat import timeout
 from ei.lib.config import GatewayConfig
 from ei.lib.observability import events as shared_events
 from ei.lib.observability.logging import bind_log_context, get_logger
@@ -1373,7 +1374,7 @@ class EosClient:
     """Give EOS five seconds to confirm command-targeted cancellation."""
     try:
       self._log.info("primitive_cancel_requested", command_id=command_id)
-      async with asyncio.timeout(5.0):
+      async with timeout(5.0):
         ack = await asyncio.shield(self.cancel_primitive(command_id))
       self._log.info(
         "primitive_cancel_terminal",
@@ -1400,7 +1401,7 @@ class EosClient:
     await self.initialize()
     assert self._capability_stub is not None
     try:
-      async with asyncio.timeout(5.0):
+      async with timeout(5.0):
         response = await self._capability_stub.CancelOperation(
           capabilities_pb2.OperationRequest(operation_id=command_id),
           timeout=5.0,

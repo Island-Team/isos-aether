@@ -21,7 +21,7 @@ In the MuJoCo demo, [Environment][doc:nodes.ei.cognition.context] builds model r
 
 The MuJoCo demo requests arm, gripper, base and torso observations at 45 Hz through each node’s `adapter.settings.frequency_hz`. Rebuild the RoboCasa source package for 45 Hz idle simulation. Each movement command still covers 50 ms. After an arm delta, the next neutral step also spans 50 ms to preserve the settling response. The demo enables `refresh_snapshot_each_poll` and sets `poll_interval_seconds` to 0.1 on Observations. Multiple observations can share a simulation timestamp. Count distinct `sample.source_time_ns` values per device to measure new samples.
 
-**Mission runtime.** Use the current demo or pass `--system2-model MODEL_ALIAS` to `scripts/robot_graph.py`, with optional `--model-port PORT`. The alias selects the model for token counting and inference. Launch can start Mission work as soon as Memory and observations are ready. Set the continuing goal in live `config/mission.md` and use Chat for additional instructions. [EI first use][doc:ei.first-use]
+**Mission runtime.** Use the current demo or pass `--system2-model MODEL_ALIAS` to `scripts/robot_graph.py`, with optional `--model-port PORT`. The alias selects the model for token counting and inference. The shipped demo waits for a Chat order after Launch. Check Environment’s `autonomous_turns` in older saved graphs before starting. Set the continuing goal in live `config/mission.md` and use Chat for additional instructions. [EI first use][doc:ei.first-use]
 
 <!-- doc-links:start -->
 [doc:ei.first-use]: <../../docs/start/ei.md>

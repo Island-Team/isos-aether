@@ -8,13 +8,13 @@ started, and derives operator-facing state and completeness.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from enum import StrEnum
+from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
 from ei.core.mission.records import MissionPriorityBand, MissionState
+from ei.lib.compat import StrEnum
 
 __all__ = [
   "ActionState",
@@ -159,7 +159,7 @@ class MissionDocument(BaseModel):
 
 class MissionRevision(BaseModel):
   revision: int = Field(ge=1)
-  accepted_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+  accepted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
   document: MissionDocument
 
 

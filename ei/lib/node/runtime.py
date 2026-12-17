@@ -13,9 +13,10 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from types import TracebackType
-from typing import TYPE_CHECKING, Any, Protocol, Self, cast
+from typing import TYPE_CHECKING, Any, Generic, Protocol, TypeVar, cast
 
 from pydantic import BaseModel
+from typing_extensions import Self
 
 from ei.lib.clock import SYSTEM_CLOCK, Clock
 from ei.lib.node.diagnostics import NodeLogger, NodeMonitor
@@ -80,7 +81,10 @@ class Publisher:
     self.publish(value)
 
 
-class Node[S: BaseModel]:
+S = TypeVar("S", bound=BaseModel)
+
+
+class Node(Generic[S]):
   """Author base: declarations in setup, owned resources in lifecycle callbacks."""
 
   def _prepare_setup(self) -> None:

@@ -18,11 +18,18 @@ for argument in "$@"; do
   esac
 done
 [[ -z "${ISOS_PROFILE:-}" ]] || { PROFILE_REQUEST=1; QUIET_LAUNCH=1; }
-MODE="${ISOS_MODE-$(python3 - "$ROOT" <<'PYMODE'
+BOOTSTRAP=python3
+if [[ -x "$ROOT/ei/.venv/bin/python" ]]; then
+  BOOTSTRAP="$ROOT/ei/.venv/bin/python"
+fi
+MODE="${ISOS_MODE-$("$BOOTSTRAP" - "$ROOT" <<'PYMODE'
 import os
 import pathlib
 import sys
-import tomllib
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
 
 root = pathlib.Path(sys.argv[1])
 explicit = os.environ.get("ISOS_CONFIG")
@@ -65,7 +72,7 @@ LOG_DIRECTORY_ARGS=("$ROOT")
 [[ -z "$LOG_DEPLOYMENT" ]] || LOG_DIRECTORY_ARGS+=(--deployment="$LOG_DEPLOYMENT")
 # Diagnostics must never decide whether the native command may execute.
 if (( ! QUIET_LAUNCH )); then
-  if LOG_ROOT="$(python3 "$ROOT/scripts/log_directory.py" "${LOG_DIRECTORY_ARGS[@]}" --bootstrap="$LAUNCH_COMMAND" 2>/dev/null)"; then
+  if LOG_ROOT="$("$BOOTSTRAP" "$ROOT/scripts/log_directory.py" "${LOG_DIRECTORY_ARGS[@]}" --bootstrap="$LAUNCH_COMMAND" 2>/dev/null)"; then
     export ISOS_LAUNCH_LOG_ROOT="$LOG_ROOT"
   fi
   # Diagnostic identity only; it joins pending bootstrap records to this launch.
@@ -83,9 +90,9 @@ log_launcher() {
   fi
   if (( ! QUIET_LAUNCH )); then
     if [[ "${3:-}" == bootstrap ]]; then
-      selected_dir="$(python3 "$ROOT/scripts/log_directory.py" "${LOG_DIRECTORY_ARGS[@]}" --bootstrap="$LAUNCH_COMMAND" 2>/dev/null)" || return 0
+      selected_dir="$("$BOOTSTRAP" "$ROOT/scripts/log_directory.py" "${LOG_DIRECTORY_ARGS[@]}" --bootstrap="$LAUNCH_COMMAND" 2>/dev/null)" || return 0
     else
-      selected_dir="$(python3 "$ROOT/scripts/log_directory.py" "${LOG_DIRECTORY_ARGS[@]}" 2>/dev/null)" || return 0
+      selected_dir="$("$BOOTSTRAP" "$ROOT/scripts/log_directory.py" "${LOG_DIRECTORY_ARGS[@]}" 2>/dev/null)" || return 0
     fi
     mkdir -p "$selected_dir" 2>/dev/null || return 0
     chmod 700 "$selected_dir" 2>/dev/null || return 0
@@ -131,6 +138,10 @@ case "$MODE" in
     fi
     export ISOSUI_TUI_ENTRY="${ISOSUI_TUI_ENTRY:-$ROOT/ui/dist/tui/index.js}"
     log_launcher info "launcher_exec mode=dev binary=$BIN" bootstrap
+    if [[ "$LAUNCH_COMMAND" == doctor ]]; then
+      selected="${EI_PYTHON:-${ISLAND_PYTHON:-$ROOT/ei/.venv/bin/python}}"
+      "$selected" -I -B "$ROOT/ei/node/mission/decision/runner.py"
+    fi
     run_native "$BIN" "$@"
     exit $?
     ;;

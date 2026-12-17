@@ -110,6 +110,7 @@ from ei.core.mission.plans import (
 )
 from ei.core.mission.records import MissionRecord
 from ei.lib.clock import SYSTEM_CLOCK, Clock
+from ei.lib.compat import timeout
 from ei.lib.config import AgentPromptConfig, DecisionConfig
 from ei.lib.observability.logging import get_logger
 
@@ -2071,7 +2072,7 @@ class DecisionPlanner:
       active_actions.append(active)
       checkpoint()
       if not execution.terminal:
-        async with asyncio.timeout(timeout_s):
+        async with timeout(timeout_s):
           async for snapshot in client.watch_skill_execution(
             execution.execution_id, after_sequence=execution.sequence
           ):

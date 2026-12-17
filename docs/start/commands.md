@@ -57,7 +57,7 @@ Graph and deployment commands pass requests to Core and show the result. Workben
 | `isos physical-stop check` | Inspect possible remaining processes. |
 | `isos physical-stop stop` | Request owner-controlled shutdown and inspect remaining candidates. |
 | `isos physical-stop recover --run-id <id> --attest-safe` | Record operator-reviewed safety for an interrupted historical Stop; this does not signal processes or prove safety itself. |
-| `isos doctor` | Check graph, packages, executables and manager readiness. |
+| `isos doctor` | Report manager connectivity and the presence of UI, EOS and EI files. In development mode, `./isos doctor` first runs the [Mission sandbox probe][doc:ei.first-use]. |
 | `isos logs [source] [--lines <n>] [--level <level>] [--format <format>] [--follow] [--current]` | Read unified logs. Source defaults to all (ISOS_LOG_DEFAULT_SOURCE overrides); defaults: 100 lines, info, log. Levels: trace/debug/info/warn/error; formats: log/jsonl/json. |
 | `isos install <source>` | Install the product from a source checkout. |
 | `isos update` | List available IsOS product releases. |
@@ -214,6 +214,7 @@ Use `pkg install` for graph preparation, local builds and signed Center installa
 | `isos services remove <id> <version>` | Check the installed kind, then uninstall the exact release. |
 
 <!-- doc-links:start -->
+[doc:ei.first-use]: <ei.md>
 [doc:isos.commands]: <../start.md#doc-start-cli>
 [doc:isos.first-use]: <../start.md>
 [doc:packages]: <packages.md>

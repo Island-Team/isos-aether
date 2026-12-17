@@ -39,11 +39,12 @@ if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/__init__.py" ]]; then
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-$VENV/bin/python}}"
   if [[ "$EI_COMMAND_MODE" == run && -z "${EI_PYTHON:-}${ISLAND_PYTHON:-}" && ! -x "$PYTHON" ]]; then
     if command -v uv >/dev/null 2>&1; then
-      uv sync --project "$ROOT" --python "${EI_PYTHON_VERSION:-3.12}"
+      uv sync --no-python-downloads --locked --project "$ROOT" --python "${EI_PYTHON_VERSION:-/usr/bin/python3}"
     else
-      BOOTSTRAP_PYTHON="python${EI_PYTHON_VERSION:-3.12}"
+      BOOTSTRAP_PYTHON="${EI_PYTHON_VERSION:+python$EI_PYTHON_VERSION}"
+      BOOTSTRAP_PYTHON="${BOOTSTRAP_PYTHON:-/usr/bin/python3}"
       if ! command -v "$BOOTSTRAP_PYTHON" >/dev/null 2>&1; then
-        echo "$CLI_NAME: $BOOTSTRAP_PYTHON and uv are unavailable; set EI_PYTHON to an installed Python 3.12+ interpreter" >&2
+        echo "$CLI_NAME: $BOOTSTRAP_PYTHON and uv are unavailable; set EI_PYTHON to an installed CPython 3.10–3.14 interpreter" >&2
         exit 127
       fi
       "$BOOTSTRAP_PYTHON" -m venv "$VENV"
@@ -68,7 +69,7 @@ else
 fi
 
 if ! command -v "$PYTHON" >/dev/null 2>&1; then
-  echo "$CLI_NAME: Python interpreter '$PYTHON' was not found; set EI_PYTHON to a Python 3.12+ interpreter" >&2
+  echo "$CLI_NAME: Python interpreter '$PYTHON' was not found; set EI_PYTHON to a CPython 3.10–3.14 interpreter" >&2
   exit 127
 fi
 

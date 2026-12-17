@@ -22,7 +22,7 @@ import json
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Literal
 
@@ -466,7 +466,7 @@ class MissionQueue:
     record, document = self._pending_mutation(mission_id, expected_revision)
     cancelled = record.model_copy(deep=True)
     cancelled.state = MissionState.CANCELLED
-    cancelled.finished_at = datetime.now(UTC)
+    cancelled.finished_at = datetime.now(timezone.utc)
     cancelled.result = None
     cancelled.error = reason
     revised = document.model_copy(deep=True)
@@ -850,7 +850,7 @@ class MissionQueue:
   def _record_history(
     self, record: MissionRecord, *, detail: str | None = None
   ) -> None:
-    timestamp = datetime.now(UTC)
+    timestamp = datetime.now(timezone.utc)
     existing_index = next(
       (
         index
@@ -940,7 +940,7 @@ class MissionQueue:
       id=str(uuid.uuid4()),
       order=(template.mission if template is not None else order).strip(),
       source=source,
-      submitted_at=datetime.now(UTC),
+      submitted_at=datetime.now(timezone.utc),
       correlation_id=correlation_id,
       origin=origin,
       priority_band=priority_band,
@@ -1120,7 +1120,7 @@ class MissionQueue:
     current = self._record(record.id)
     running = current.model_copy(deep=True)
     running.state = MissionState.RUNNING
-    running.started_at = datetime.now(UTC)
+    running.started_at = datetime.now(timezone.utc)
     document = self._documents[record.id].model_copy(deep=True)
     document.state = MissionState.RUNNING
     if self._store is not None:
@@ -1165,7 +1165,7 @@ class MissionQueue:
     current = self._record(record.id)
     finished = current.model_copy(deep=True)
     finished.state = state
-    finished.finished_at = datetime.now(UTC)
+    finished.finished_at = datetime.now(timezone.utc)
     finished.result = result
     finished.error = error
     document = self._documents[record.id].model_copy(deep=True)

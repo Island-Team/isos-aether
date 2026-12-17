@@ -16,8 +16,9 @@ import ssl
 import threading
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from typing import Self
 from urllib.parse import urlsplit
+
+from typing_extensions import Self
 
 from .clock import SYSTEM_CLOCK, Clock
 

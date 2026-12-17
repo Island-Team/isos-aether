@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from ei.core.bridge.observations.admission import Admission
 from ei.core.mission.memory.store import EpisodicStore
@@ -73,7 +73,10 @@ def _recover_stale_plans(
   for plan in working.list_stale(active):
     if store.get_plan(plan.id) is None:
       recovered = plan.model_copy(
-        update={"outcome": StepOutcome.ABORTED, "finished_at": datetime.now(UTC)}
+        update={
+          "outcome": StepOutcome.ABORTED,
+          "finished_at": datetime.now(timezone.utc),
+        }
       )
       recovered.annotations.append(
         PlanAnnotation(

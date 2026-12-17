@@ -19,7 +19,9 @@ import threading
 import time
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import Any, Self
+from typing import Any
+
+from typing_extensions import Self
 
 from ._contract import (
   FRAME_VERSION,

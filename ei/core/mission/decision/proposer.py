@@ -31,7 +31,7 @@ import json
 import sqlite3
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from ei.core.bridge.observations.admission import Admission
 from ei.core.cognition.context import (
@@ -187,7 +187,7 @@ class _ExchangePublisher:
         prompt_tokens=response.usage.prompt_tokens,
         completion_tokens=response.usage.completion_tokens,
         duration_s=time.monotonic() - started_at,
-        timestamp=datetime.now(UTC),
+        timestamp=datetime.now(timezone.utc),
       )
     )
     self.counter += 1
@@ -213,7 +213,7 @@ class _ExchangePublisher:
           for message in messages
         ],
         reply="",
-        timestamp=datetime.now(UTC),
+        timestamp=datetime.now(timezone.utc),
       )
     )
 

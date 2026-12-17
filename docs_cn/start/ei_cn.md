@@ -10,13 +10,21 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 日常使用请[安装已验证的发行包][doc:isos.production]并使用随附的 EI 运行时，开发时可从源码构建。在图中配置模型、Context 和 Bridge 节点，并检查生效设置。按首次部署通过 IsOS 执行 Check、Apply 和 Run。首次运行请使用纯软件演示。对于硬件工作流，在所选配置中设置外部 EOS 端点。
 
+**开发环境解释器。** 在 Linux 上，`./install_dev.sh --python` 默认使用已有的 `/usr/bin/python3`。可运行 `./install_dev.sh --python --python-path /绝对路径/python` 指定已安装的 CPython 3.10 至 3.14。显式路径优先于原有的 EI_PYTHON 和 EI_PYTHON_VERSION 构建设置。安装脚本先探测 Mission 沙盒，再准备环境，并将已验证的绑定记录在 `ei/.venv/isos-mission-python.json`。重建环境前先停止部署。开发模式下运行 `./isos doctor` 可重复自检。绑定变化时用相同选项重新构建。外部 EI Python 软件包工作进程仍要求 CPython 3.12 或以上版本。发行包和检查器套件保留各自的运行时要求。
+
+**排查 `Mission Python sandbox unavailable`。** 在启动工作台的同一源码目录执行 `./isos doctor`。先核对显示的解释器和标准库路径。出现 `Mission sandbox: OK` 表示隔离进程已成功执行 `display(21)`。探测结果写入标准错误，管理器报告以 JSON 写入标准输出。若自检失败，检查所选解释器、`/usr/bin/bwrap`、用户命名空间和 libseccomp。若显示 `Python binding changed`，先确认部署已停止，再用上面的命令重新绑定并复查。不要通过关闭隔离来绕过错误。
+
+**自检成功，但 Apply 仍报告沙盒不可用。** `./isos doctor` 启动新进程，工作台可能复用更新前启动的 EI 服务。先保存草稿并确认部署已停止，核对工作台使用的源码目录和 EI 进程启动时间。若仍在使用旧代码，正常关闭工作台和对应的空闲 EI 服务，运行 `./isos build` 刷新节点目录，再用 `./isos web` 重新打开工作台。重新加载已保存的图，核对端口后再次 Apply。
+
+**验证仿真。** 自检通过后，核对已保存的 `demo-mujoco` 图、仿真包配置和模型端点。自检不会连接模型或启动仿真。可用 `./isos apply demo-mujoco` 单独验证并准备已保存的图。工作台的 Launch 会先保存和应用当前草稿，随后启动部署。
+
 随附的 EI 运行时从共享目录 `share/isos/config/` 读取出厂配置。请安装完整的已验证发行包，确保该目录包含 `ei.toml` 和 EOS 资源映射 `eos.toml`。
 
 独立 Agent 管线、断连北向 API 与 ready-empty 启动已退役。`ei/bin/ei --mode live` 现在拒绝并引导操作员使用 IsOS。管理器通过私有 EI owner 创建并连接已验证节点；`--managed --health-only` 只是受监督的存活子进程。旧 `ei.toml` 管线设置不再自动启动模型、任务队列或记忆循环，实际 Agent 行为通过图节点配置。
 
 通过 IsOS 状态和日志检查精确 Run 与图修订。使用 `isos deployment stop` 并等待 owner 确认和直接子进程退出。`ei-config` 与 `ei --capabilities` 仍提供配置准备和 reader 检查，不授予执行器权限。凭据保留在私有配置中，不进入图诊断。
 
-**运行 Mission。** 选用 `demo-mujoco`，配置仿真服务和模型后执行 Check 和 Apply。如果希望机器人追求特定目标，请在当前 IsOS 主目录准备 `config/mission.md`。新建的 Mission 配置为空。Launch 后，Memory 就绪且有新鲜观测时开始 Mission 循环。模型可以选择任务和发出已准入命令，无需等待对话消息。通过[监控][doc:design.isos.ui.webui]查看运行并发送指令。Run 期间，[Mission][doc:node.ei-mission.decision] 可以通过 Memory 替换实时目标。修改 `prompt.md` 后重新 Apply 和 Launch 以更新系统指令。
+**运行 Mission。** 选用 `demo-mujoco`，配置仿真服务和模型后执行 Check 和 Apply。如果希望机器人追求特定目标，请在当前 IsOS 主目录准备 `config/mission.md`。新建的 Mission 配置为空。随附模板将 Environment 的 `autonomous_turns` 设为 `false`，启动后在对话框发送任务。旧图若省略此设置，默认值为 `true`，Memory 就绪且有新鲜观测时可能自动开始任务。通过[监控][doc:design.isos.ui.webui]查看运行并发送指令。Run 期间，[Mission][doc:node.ei-mission.decision] 可以通过 Memory 替换实时目标。修改 `prompt.md` 后重新 Apply 和 Launch 以更新系统指令。
 
 [Speak][doc:node.ei-bridge.output] 显示对话轮次的字符串输出。运动结果可通过 [Execute][doc:nodes.ei.bridge.command] 与匹配的 Dispatcher 回执检查。[Memory][doc:node.ei-mission.memory] 将当前目标、计划及近期结果提供给后续轮次。完成后运行 `isos deployment stop`，并检查归属方的停止确认。
 

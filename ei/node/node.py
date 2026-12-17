@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from importlib import import_module
 from math import isfinite
 from pathlib import Path
@@ -37,7 +37,7 @@ def _time(value: str) -> datetime:
   parsed = datetime.fromisoformat(value)
   if parsed.tzinfo is None:
     raise ValueError("source time must include UTC offset")
-  return parsed.astimezone(UTC)
+  return parsed.astimezone(timezone.utc)
 
 
 def validate_value(

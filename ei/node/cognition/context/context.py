@@ -1,6 +1,6 @@
 """Shared context node identities, freshness and rejection helpers."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from typing import Any
 
@@ -37,7 +37,7 @@ def _fresh(payload: dict[str, Any], clock: Clock, max_age_ms: int) -> None:
   stamp = datetime.fromisoformat(payload["source_time"])
   if stamp.tzinfo is None:
     raise ValueError("context source time requires an offset")
-  age = clock.utc_now() - stamp.astimezone(UTC)
+  age = clock.utc_now() - stamp.astimezone(timezone.utc)
   if age < timedelta(0) or age > timedelta(milliseconds=max_age_ms):
     raise ValueError("context source time is stale or in the future")
 
