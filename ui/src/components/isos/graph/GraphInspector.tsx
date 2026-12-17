@@ -1,4 +1,4 @@
-import { request } from '@/services/isos/api-client';
+import { IsosApiError, request } from '@/services/isos/api-client';
 import type { GraphRunIdentity } from '@/services/isos/deployment';
 import type { GraphPlane } from './graph-canvas-state';
 import { planeLabel } from './GraphPlanes';
@@ -45,7 +45,22 @@ import { adapterSettingDataType, SettingEditor } from './SettingEditor';
 
 const openAIType = 'ei.cognition.model.openai@v0.2';
 
-function OpenAIConnectionEditor({
+function validModelBase(value: string): boolean {
+  if (
+    !/^https?:\/\//i.test(value) ||
+    /[\s?#\p{Cc}]/u.test(value) ||
+    new TextEncoder().encode(value).length > 4096
+  )
+    return false;
+  try {
+    const url = new URL(value);
+    return !url.username && !url.password && url.port !== '0';
+  } catch {
+    return false;
+  }
+}
+
+export function OpenAIConnectionEditor({
   baseUrl,
   stored,
   lang,
@@ -57,25 +72,62 @@ function OpenAIConnectionEditor({
   onChange: (reference?: string) => void;
 }): React.ReactElement {
   const cn = lang === 'cn';
-  const [url, setUrl] = useState(baseUrl);
+  const [url, setUrl] = useState(stored ? '' : baseUrl);
   const [key, setKey] = useState('');
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const active = React.useRef<AbortController>();
   const update = React.useRef(onChange);
   update.current = onChange;
   useEffect(() => () => active.current?.abort(), []);
 
   const save = async (): Promise<void> => {
+    const base = url.trim();
+    const token = key.trim().replace(/^Bearer\s+/i, '');
+    if (!validModelBase(base)) {
+      setError(
+        cn
+          ? '基础 URL 应为完整的 HTTP(S) 接口地址，不能包含空格、账号、查询参数或片段。'
+          : 'Enter an HTTP(S) API base URL without spaces, credentials, a query or a fragment.',
+      );
+      return;
+    }
+    if (key && (!/^[!-~]{1,8192}$/.test(token) || /^bearer$/i.test(token))) {
+      setError(
+        cn
+          ? '请只粘贴 API 密钥。密钥应为可见的 ASCII 字符，不能包含空格，最多 8192 个字符。'
+          : 'Paste only the API key. Use up to 8192 printable ASCII characters without spaces.',
+      );
+      return;
+    }
+    if (token && /^https?:\/\//i.test(token)) {
+      setError(
+        cn
+          ? 'API 密钥栏填入了网址，请检查两个输入框。'
+          : 'The API key looks like a URL. Check both fields.',
+      );
+      return;
+    }
+    if (token && /^http:\/\//i.test(base)) {
+      const host = new URL(base).hostname;
+      if (host !== 'localhost' && host !== '[::1]' && !/^127\.\d+\.\d+\.\d+$/.test(host)) {
+        setError(
+          cn
+            ? '使用 API 密钥连接远程服务时，基础 URL 必须使用 HTTPS。'
+            : 'Use an HTTPS base URL for remote services with an API key.',
+        );
+        return;
+      }
+    }
     const controller = new AbortController();
     active.current = controller;
     setPending(true);
-    setError(false);
+    setError('');
     try {
       const result = await request<{ api_key_ref: string }>(
         '/model-credentials',
         'POST',
-        { base_url: url, api_key: key },
+        { base_url: base, api_key: token },
         controller.signal,
       );
       if (!controller.signal.aborted) {
@@ -83,8 +135,28 @@ function OpenAIConnectionEditor({
         setUrl('');
         update.current(result.api_key_ref);
       }
-    } catch {
-      if (!controller.signal.aborted) setError(true);
+    } catch (failure) {
+      if (controller.signal.aborted) return;
+      const status = failure instanceof IsosApiError ? failure.status : undefined;
+      if (status === 400) {
+        setError(
+          cn
+            ? '本机管理器拒绝了基础 URL 或 API 密钥的格式，请检查输入。'
+            : 'The local manager rejected the base URL or API key format. Check both fields.',
+        );
+      } else if (status === 503) {
+        setError(
+          cn
+            ? '本机凭据存储不可用，请检查目录权限和磁盘空间。'
+            : 'Local credential storage is unavailable. Check permissions and disk space.',
+        );
+      } else {
+        setError(
+          cn
+            ? '无法保存连接，请检查本机 IsOS 管理器。'
+            : 'Could not save the connection. Check the local IsOS manager.',
+        );
+      }
     } finally {
       if (!controller.signal.aborted) setPending(false);
     }
@@ -100,7 +172,10 @@ function OpenAIConnectionEditor({
           value={url}
           placeholder={stored ? (cn ? '已保存连接' : 'Connection saved') : undefined}
           disabled={pending}
-          onChange={(event) => setUrl(event.target.value)}
+          onChange={(event) => {
+            setUrl(event.target.value);
+            setError('');
+          }}
         />
       </label>
       <label>
@@ -109,9 +184,14 @@ function OpenAIConnectionEditor({
           type="password"
           autoComplete="new-password"
           value={key}
-          placeholder={stored ? (cn ? '输入密钥以替换连接' : 'Enter key for replacement') : undefined}
+          placeholder={
+            stored ? (cn ? '输入密钥以替换连接' : 'Enter key for replacement') : undefined
+          }
           disabled={pending}
-          onChange={(event) => setKey(event.target.value)}
+          onChange={(event) => {
+            setKey(event.target.value);
+            setError('');
+          }}
         />
       </label>
       <button type="button" onClick={() => void save()} disabled={!url || pending}>
@@ -122,7 +202,14 @@ function OpenAIConnectionEditor({
           {cn ? '解除连接绑定' : 'Unlink connection'}
         </button>
       )}
-      {error && <p role="alert">{cn ? '无法保存专用连接。' : 'Could not save the private connection.'}</p>}
+      {stored && !url && !key && (
+        <p role="status">
+          {cn
+            ? '连接已保存。首次绑定或更换连接后，请应用图配置。'
+            : 'Connection saved. Apply the graph after linking or replacing a connection.'}
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }

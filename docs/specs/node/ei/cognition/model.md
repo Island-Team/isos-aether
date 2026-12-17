@@ -245,7 +245,7 @@ Model status exposes `budget`: request identity, window limit and derived `avail
 
 ### `ei.cognition.model.openai@v0.2`
 
-In Workbench, enter the provider’s **Base URL** and optional **API key** under the OpenAI node. Use **Save private connection**, then Apply to save the reference. The manager writes both values to a private `.env.<reference>` file under its model credential directory. The saved graph carries the opaque reference. For explicitly authored graphs, `base_url` and `api_key_env` remain available. Include the version or gateway prefix in the base URL. The node appends `/chat/completions`.
+In Workbench, enter the provider’s **Base URL** and optional **API key** under the OpenAI node. Workbench trims surrounding whitespace and strips a leading `Bearer ` prefix from the key. Use **Save private connection**, then Apply to save the reference. Saving checks the input and local storage only. The provider checks access when a request runs. The manager writes both values to a private `.env.<reference>` file under its model credential directory. The saved graph carries the opaque reference. For explicitly authored graphs, `base_url` and `api_key_env` remain available. Include the version or gateway prefix in the base URL. The node appends `/chat/completions`.
 
 Enter the provider-supported `reasoning_options`, one per line, then choose `reasoning_effort` from the resulting list. Leave the selection empty to use provider defaults. `temperature` defaults to 1.0. Set `stream: true` for an SSE response. The node assembles the assistant content and usage into one final graph result. [OpenAI Chat Completions parameters](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 

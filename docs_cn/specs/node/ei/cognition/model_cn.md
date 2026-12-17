@@ -245,7 +245,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 ### `ei.cognition.model.openai@v0.2`
 
-在 Workbench 的 OpenAI 节点输入服务提供方的 **基础 URL** 及可选的 **API 密钥**，选择**保存连接**，然后 Apply 保存引用。管理器将两个值写入凭据目录中的私有 `.env.<引用>` 文件。图配置保存不透明引用。手工编写图配置时仍可使用 `base_url` 和 `api_key_env`。基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。
+在 Workbench 的 OpenAI 节点输入服务提供方的 **基础 URL** 及可选的 **API 密钥**。工作台会去除两项输入的首尾空白和密钥开头的 `Bearer ` 前缀。选择**保存连接**，然后 Apply 保存引用。保存时仅检查输入格式和本机存储，服务方会在收到请求时验证权限。管理器将两个值写入凭据目录中的私有 `.env.<引用>` 文件。图配置保存不透明引用。手工编写图配置时仍可使用 `base_url` 和 `api_key_env`。基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。
 
 在 `reasoning_options` 中逐行输入服务支持的值，再从列表选择 `reasoning_effort`。留空可使用服务默认值。`temperature` 默认为 1.0。设置 `stream: true` 以接收 SSE 响应。节点将助手正文和用量合并为一个最终图结果。[OpenAI Chat Completions 参数](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
