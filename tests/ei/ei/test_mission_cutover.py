@@ -6,6 +6,7 @@ import zlib
 from pathlib import Path
 
 import pytest
+
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.node.mission.decision.runner import check_sandbox
 from tests.ei.ei import system2_fixtures
@@ -23,6 +24,7 @@ def _graph(port):
   template = json.loads((ROOT / "config/graph-pool/demo-mujoco.nodes.json").read_text())
   nodes = template["nodes"]
   nodes["ei/cognition/model/llama"]["settings"].update(port=port, model="test")
+  nodes["ei/cognition/context/environment"]["settings"]["autonomous_turns"] = True
   nodes["ei/cognition/context/observations"]["settings"] = {
     "poll_interval_seconds": 0.06
   }
@@ -72,7 +74,12 @@ def test_running_mission_retries_python_and_records_dispatcher_result(
   mission_text = "# Inspect the lift\n"
   sources = iter(
     [
-      'assert "goal" in context; replace_mission("discarded"); raise RuntimeError("try again")',
+      """
+assert context["observations"]["observations"][0]["payload"] == {"position_m": 0.0}
+assert "model_history" not in context and "model_goal" not in context
+replace_mission("discarded")
+raise RuntimeError("try again")
+""".strip(),
       (
         'set_task("lift", "Inspect the lift"); '
         'append_step("lift", "bad", control_primary__lift({"lift": 2, "lease_ms": 50}))'
@@ -88,14 +95,23 @@ def test_running_mission_retries_python_and_records_dispatcher_result(
           '    return "First step prepared."',
         ]
       ),
-      'remove_step("lift", "pending"); finish_task("lift", {"message": "lift delivered"})',
+      'append_step("lift", "say", speak("Lift checked.")); remove_step("lift", "pending")',
+      'finish_task("lift", {"message": "lift delivered"})',
     ]
   )
   state["reply"] = lambda data: next(sources, "pass")
   commands = []
+  spoken = []
 
   def submit(path, message):
     assert path == "mock"
+    if message["port"] == "text":
+      assert message["node"] == "eos/hardware/speech/speak"
+      assert message["source_node"] == EXECUTE
+      spoken.append(message["payload"]["text"])
+      if outcome == "rejected":
+        raise EOFError("peer closed")
+      return 200, {"ok": True, "run_id": "run", "revision": REVISION}
     assert message["node"] == "eos/dispatcher/parts/control"
     commands.append(message["payload"])
     return 200, {"ok": True, "run_id": "run", "revision": REVISION}
@@ -169,15 +185,38 @@ def test_running_mission_retries_python_and_records_dispatcher_result(
             "output": "step",
             "target": DISPATCHER,
             "input": "step",
-          }
+          },
+          {
+            "source": EXECUTE,
+            "output": "speech",
+            "target": "eos/primary/hardware/speech/speak",
+            "input": "text",
+          },
         ],
         config_root=ROOT / "config",
       )
       wait_until(journal_committed, 10)
+      first, second = (call["messages"] for call in state["requests"][:2])
+      assert first[:2] == second[:2]
+      assert first[0]["content"].startswith("# Robot controls")
+      assert "control_primary__lift" in first[0]["content"]
+      assert first[0]["content"] != _profile()["profile_markdown"]
+      assert all(message["role"] == "user" for message in first[2:])
+      assert "## Current environment" in first[-1]["content"]
+      assert '"lift" — no interpreted reading.' in first[-1]["content"]
+      assert 'Available controls: "control_primary__lift".' in first[-1]["content"]
+      assert not any(
+        key in str(first[2:])
+        for key in ("cursor=", "semantic_status=", "mission_digest=")
+      )
       assert "RuntimeError" in str(state["requests"][1]["messages"])
       assert "do not match the applied schema" in str(state["requests"][2]["messages"])
-      assert "step_result" in str(state["requests"][3]["messages"])
+      assert "## Recent outcomes" in str(state["requests"][3]["messages"])
+      assert outcome in str(state["requests"][3]["messages"])
+      assert "## Current mission" in state["requests"][3]["messages"][-1]["content"]
+      assert "## Current plan" in state["requests"][3]["messages"][-1]["content"]
       assert len(commands) == 1
+      assert spoken == ["Lift checked."]
       assert mission_file.read_bytes() == mission_text.encode()
     finally:
       owner.fence_sdk_emissions(("run", REVISION))
@@ -217,4 +256,12 @@ def test_running_mission_retries_python_and_records_dispatcher_result(
     for kind, record in records
     if kind == "cell"
     for edit in record.get("edits", [])
+  )
+  (speech_receipt,) = [
+    record
+    for kind, record in records
+    if kind == "step_result" and record.get("step_id") == "say"
+  ]
+  assert speech_receipt["status"] == (
+    "completed" if outcome == "completed" else "unknown"
   )

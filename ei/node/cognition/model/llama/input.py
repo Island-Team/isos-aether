@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import Field
 
 from ei.node.cognition.model.compact import action_object
-from ei.node.cognition.model.infer import DirectMediaSettings
+from ei.node.cognition.model.infer import InferenceExecutionSettings
 from ei.node.cognition.model.model import ImagePart, LargeInferenceRequest, StrictValue
 
 
@@ -29,7 +29,7 @@ def bind_model_input(
   text: dict[str, Any],
   image: dict[str, Any] | None,
   source_node: str | None,
-  settings: DirectMediaSettings,
+  settings: InferenceExecutionSettings,
 ) -> dict[str, Any]:
   return bind_request(
     action_object(text["text"]), text["message_id"], image, source_node, settings
@@ -41,13 +41,10 @@ def bind_request(
   request_id: str,
   image: dict[str, Any] | None,
   source_node: str | None,
-  settings: DirectMediaSettings,
+  settings: InferenceExecutionSettings,
 ) -> dict[str, Any]:
   """Share exact identity/media admission for text and large request ports."""
-  limits = {
-    "max_request_bytes": settings.max_request_bytes,
-    "max_image_bytes": settings.max_image_bytes,
-  }
+  limits = settings.media_limits()
   value = ModelInput.model_validate(payload, context=limits)
   if request_id != value.request_id:
     raise ValueError("model request identity mismatch")
@@ -68,7 +65,8 @@ def bind_request(
     ):
       raise ValueError("model image frame mismatch")
     encoded = image["data"]
-    if len(encoded) > 4 * ((settings.max_image_bytes + 2) // 3):
+    image_limit = limits["max_image_bytes"]
+    if image_limit is not None and len(encoded) > 4 * ((image_limit + 2) // 3):
       raise ValueError("model image exceeds configured bound")
     raw = base64.b64decode(encoded, validate=True)
     if hashlib.sha256(raw).hexdigest() != ref.data_sha256:

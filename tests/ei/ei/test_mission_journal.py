@@ -11,6 +11,7 @@ from threading import Event
 from types import SimpleNamespace
 
 import pytest
+
 from ei.core.mission.journal import (
   MissionConflictError,
   MissionMemory,
@@ -278,6 +279,8 @@ def test_memory_node_records_operator_edits_and_filters_observations(
   finally:
     runtime.stop()
   assert pending[-1]["history"] == []
+  assert "model_history" not in pending[-1]
+  assert "model_goal" not in pending[-1]
   with sqlite3.connect(data / "context.sqlite3") as db:
     records = {
       kind: json.loads(body)
@@ -286,3 +289,64 @@ def test_memory_node_records_operator_edits_and_filters_observations(
   assert records["context"] == {"request_id": "request", "goal": {"text": "inspect"}}
   assert records["mission"]["text"] == "# Edited"
   assert "run_stopped" in records
+
+
+def test_memory_model_history_retains_findings_across_observations(
+  tmp_path: Path,
+) -> None:
+  config, data = tmp_path / "mission.md", tmp_path / "data"
+  config.write_text("# Inspect the workbench")
+  archived = MissionMemory(config, data)
+  archived.start_run("previous", "revision-1", start_fresh=False)
+  archived.append("context", {"goal": {"text": "Find the mug."}})
+  for request_id in ("one", "two"):
+    archived.append(
+      "cell", {"request_id": request_id, "error": "Model inference did not complete."}
+    )
+  receipt = {
+    "task_id": "inspect",
+    "step_id": "look",
+    "dispatch_id": "raw-dispatch-identity",
+    "status": "completed",
+    "effect_verified": False,
+    "actions": [{"control_id": "arm-0", "command_outcome": "completed"}],
+  }
+  archived.append("step", {**receipt, "status": "requested"})
+  archived.append("step_result", receipt)
+  archived.append("step_result", receipt)
+  archived.append(
+    "cell", {"outputs": [{"payload": "raw-context-data"}, "Mug is on the shelf."]}
+  )
+  for _ in range(8):
+    archived.append("context", {"goal": {}, "observations": {"raw": "x" * 300}})
+  archived.close(record_stop=True)
+
+  contexts: list[dict] = []
+  instance = {"settings": {"model_history_bytes": 1300}}
+  runtime = Runtime(
+    Memory,
+    compile_node(Memory),
+    NodeContext(instance, "run-2", "revision-1"),
+    lambda output: contexts.append(output["payload"]["data"]),
+  )
+  bind_owner = getattr(runtime.node, "_bind_owner", None)
+  assert callable(bind_owner)
+  bind_owner(
+    SimpleNamespace(mission_config=config, mission_data=data),
+    runtime,
+    instance,
+    "ei/mission/memory/memory",
+  )
+  runtime.start()
+  try:
+    context = contexts[-1]
+    assert context["mission"] == "# Inspect the workbench"
+    assert context["model_goal"] == "Find the mug."
+    assert context["model_history"].splitlines() == [
+      "- Turn error — Model inference did not complete. (×2)",
+      "- inspect / look — Dispatcher completed (arm-0). Effect unverified",
+      "- Python finding — Mug is on the shelf.",
+    ]
+    assert {entry["kind"] for entry in context["history"]} == {"context", "mission"}
+  finally:
+    runtime.stop()

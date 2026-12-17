@@ -1,10 +1,26 @@
 //! Two-channel EI inference monitor, projected by the IsOS workbench.
-use isos_node_interface::{CompiledNode, Datatype, Node, Payload, PortContract, PortOptions, Result, Runtime, Setup};
+use isos_node_interface::{CompiledNode, Datatype, Node, Payload, PortContract, PortOptions, Result, Runtime, Settings, Setup};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 pub const HOST: crate::Host = crate::Host::Model;
 pub const TYPE: &str = "isos.ui.model.monitor@v0.2";
-isos_node_interface::settings! { pub struct Config {} }
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MonitorView {
+ #[default]
+ Status,
+ Context,
+}
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Config {
+ pub view: MonitorView,
+}
+impl Settings for Config {
+ fn schema() -> Value {
+  json!({"type":"object","properties":{"view":{"type":"string","enum":["status","context"],"default":"status","description":"Display model request context in a separate Workbench window"}},"additionalProperties":false})
+ }
+}
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(transparent)]
 pub struct Snapshot(pub Value);

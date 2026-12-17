@@ -1,4 +1,3 @@
-import { StructuredText } from '@/components/ui/StructuredValue';
 import React, { useEffect, useRef, useState } from 'react';
 import { newEventId } from '../../../services/isos/node-events';
 import { getTextMonitorSnapshot } from '../../../services/isos/monitor';
@@ -16,12 +15,6 @@ interface Bindings {
   senders: Endpoint[];
   receivers: Endpoint[];
 }
-interface Message {
-  id: string;
-  text: string;
-  outgoing?: boolean;
-}
-
 /** A chat is a Monitor view over independent edges. No graph connection is inferred. */
 export function chatBindings(entries: { path: string; node: NodeInstance }[]): Bindings {
   const nodes = new Map(
@@ -144,14 +137,13 @@ function Conversation({
   sender?: Endpoint;
   receiver?: Endpoint;
 }): React.ReactElement {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [speech, setSpeech] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const previous = useRef<{ id: string; text: string } | null>(null);
-  const list = useRef<HTMLOListElement>(null);
-  const seen = useRef(new Set<string>());
   const monitor = receiver?.path;
   const speaker = receiver?.peer;
   const cn = lang === 'cn';
@@ -166,24 +158,14 @@ function Conversation({
         const match = snapshot.monitors.find(
           (item) => item.monitor_path === monitor && item.source_path === speaker,
         );
-        if (snapshot.run_id !== runId || snapshot.revision !== revision || !match?.messages) {
-          setMessages((previous) => previous.filter((item) => item.outgoing));
-          seen.current.clear();
-          setUnavailable(true);
-        } else {
-          const next = new Set<string>();
-          const additions: Message[] = [];
-          for (const message of match.messages) {
-            const id = JSON.stringify([message.source_id, message.message_id]);
-            if (!seen.current.has(id) && !next.has(id)) additions.push({ id, text: message.text });
-            next.add(id);
-          }
-          seen.current = next;
-          if (additions.length) setMessages((previous) => [...previous, ...additions].slice(-64));
-          setUnavailable(false);
-        }
+        const available = snapshot.run_id === runId && snapshot.revision === revision && match?.available;
+        setSpeech(available ? match.speech?.text ?? null : null);
+        setUnavailable(!available);
       } catch {
-        if (!controller.signal.aborted) setUnavailable(true);
+        if (!controller.signal.aborted) {
+          setSpeech(null);
+          setUnavailable(true);
+        }
       }
       if (!controller.signal.aborted) timer = window.setTimeout(() => void poll(), 1000);
     };
@@ -193,10 +175,6 @@ function Conversation({
       window.clearTimeout(timer);
     };
   }, [monitor, speaker, runId, revision, visible]);
-  useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [messages]);
-
   const canSend = !!runId && !!revision && visible && !!draft.trim() && !pending;
   const send = async (): Promise<void> => {
     if (!sender || !runId || !canSend) return;
@@ -214,7 +192,7 @@ function Conversation({
         text: draft,
       });
       previous.current = null;
-      setMessages((items) => [...items, { id, text: draft, outgoing: true }].slice(-64));
+      setSubmitted(draft);
       setDraft((current) => (current === draft ? '' : current));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -225,31 +203,31 @@ function Conversation({
 
   return (
     <>
-      <ol
-        className="monitor-chat__messages"
-        role="log"
-        aria-label={cn ? '消息记录' : 'Conversation'}
-        ref={list}
-      >
-        {messages.map((item) => (
-          <li key={item.id} className={item.outgoing ? 'is-outgoing' : undefined}>
-            <strong>{item.outgoing ? (cn ? '我' : 'You') : cn ? '机器人' : 'Robot'}</strong>
-            <StructuredText text={item.text} />
-          </li>
-        ))}
-      </ol>
-      {!runId && <small>{cn ? '等待所选图启动' : 'Waiting for the selected graph to run'}</small>}
-      {runId && receiver && (unavailable || !messages.length) && (
-        <small>
-          {unavailable
-            ? cn
-              ? '暂时无法接收消息'
-              : 'Messages unavailable'
-            : cn
-              ? '等待机器人消息'
-              : 'Waiting for robot messages'}
-        </small>
-      )}
+      <div className="monitor-chat__messages">
+        {submitted !== null && (
+          <div className="monitor-chat__bubble monitor-chat__bubble--operator" aria-label={cn ? '我' : 'You'}>
+            {submitted}
+          </div>
+        )}
+        {speech !== null && (
+          <div className="monitor-chat__bubble" role="status" aria-label={cn ? '扬声器' : 'Speaker'}>
+            {speech}
+          </div>
+        )}
+        {!runId && <small>{cn ? '等待所选图启动' : 'Waiting for the selected graph to run'}</small>}
+        {runId && receiver && (unavailable || speech === null) && (
+          <small>
+            {unavailable
+              ? cn
+                ? '暂时无法接收消息'
+                : 'Messages unavailable'
+              : cn
+                ? '等待机器人消息'
+                : 'Waiting for robot messages'}
+          </small>
+        )}
+      </div>
+      {error && <small role="alert">{error}</small>}
       {sender && (
         <form
           onSubmit={(event) => {
@@ -276,7 +254,6 @@ function Conversation({
           </button>
         </form>
       )}
-      {error && <small role="alert">{error}</small>}
     </>
   );
 }

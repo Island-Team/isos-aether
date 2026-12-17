@@ -17,18 +17,12 @@ impl Payload for PlainText {
   }
 }
 
-/// Validate retained Monitor records, which include metadata alongside the speech string.
-pub fn valid_speech(messages: &Value) -> bool {
-  let datatype = crate::contracts::datatype("text_message@v0.1").expect("canonical speech history");
-  let Ok(schema) = isos_node_interface::compiled_data_schema(&datatype.schema) else {
-    return false;
-  };
-  messages.as_array().is_some_and(|items| {
-    items.iter().all(|item| {
-      schema.is_valid(item)
-        && serde_json::to_vec(item).is_ok_and(|encoded| encoded.len() <= datatype.max_bytes)
-    })
-  })
+/// Validate the speaker's plain output.
+pub fn valid_speech(text: &Value) -> bool {
+  let datatype = PlainText::datatype();
+  isos_node_interface::compiled_data_schema(&datatype.schema)
+    .is_ok_and(|schema| schema.is_valid(text))
+    && serde_json::to_vec(text).is_ok_and(|encoded| encoded.len() <= datatype.max_bytes)
 }
 
 fn options(required: bool) -> PortOptions {

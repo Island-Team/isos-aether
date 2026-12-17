@@ -8,6 +8,8 @@
 
 Memory 按原文读取操作员的 UTF-8 Mission 文档，并保存所选 Context 记录、Plan 状态、Python 结果与错误以及执行结果。图像只记录引用，帧字节留在原始路径。已结束任务的记录会压缩，供上下文召回使用的摘要另外存储。当前 Plan 和恢复信息限定在本次 Run 内。新 Run 从持久目标和近期历史开始。
 
+Memory 向 Environment 提供操作员最近一次指令和供模型使用的精简执行历史。历史合并重复错误，为每个已派发步骤保留一份结果，并保留任务结果与简短的 Python 发现。Dispatcher 投递和已验证的实际效果分别呈现。Environment 在每次请求中将这段历史与当前状态合并，完整日志仍可查阅。
+
 收到 `mission_replace` 记录时，Memory 检查预期摘要并原子替换整份 Markdown 文档。操作员的并发编辑发生冲突时，保留其修改并将错误写入历史。Memory 在启动时和检测到文件变化时记录 Markdown 原文，包括操作员直接编辑的内容。归属方通过 `mission_memory_v1` 提供实时 `config/mission.md` 及部署专用的数据位置。Stop 关闭日志。
 
 [持久历史设计][doc:design.ei.mission.memory] · [可复用的记忆库][doc:sdk.ei.library.memory-stores-recall]

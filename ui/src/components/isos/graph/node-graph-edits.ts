@@ -88,7 +88,7 @@ export function inputSources(source: InputBinding): NodeSource[] {
 }
 function replaceSources(binding: InputBinding, sources: NodeSource[]): InputBinding {
   const raw = portInput(binding).sources;
-  const next = Array.isArray(raw) ? sources : sources[0];
+  const next = Array.isArray(raw) || sources.length > 1 ? sources : sources[0];
   return 'sources' in binding ? { ...binding, sources: next } : next;
 }
 /** Choose a stable type-and-index default without colliding with any graph node. */
@@ -532,16 +532,12 @@ export function renameNode(graph: NodeGraph, path: string, id: string): NodeGrap
   return next;
 }
 
-/** Local preview rules shared by drag hints and graph edits. The manager still admits the route. */
-export class DraftConnectionMismatch extends Error {}
-
 function connectionPortDefinitions(
   provider: GraphNode,
   output: string,
   consumer: GraphNode,
   input: string,
 ) {
-  if (provider.path === consumer.path) throw new Error('Choose two different nodes.');
   const outputPort = provider.definition?.outputs.find((port) => port.name === output);
   const inputPort =
     consumer.node.node_type === poolWriterType && input === 'data' && outputPort
@@ -557,6 +553,7 @@ export function draftConnectionIssue(
   consumer: GraphNode,
   input: string,
 ): string | undefined {
+  if (provider.path === consumer.path) return 'Choose two different nodes.';
   const { outputPort, inputPort } = connectionPortDefinitions(provider, output, consumer, input);
   if (outputPort.data_type !== inputPort.data_type) return 'Ports must have the same data type.';
   const outputs = outputPort.port_types ?? (outputPort.port_type ? [outputPort.port_type] : []);
@@ -576,13 +573,10 @@ export function connectionPorts(
   output: string,
   consumer: GraphNode,
   input: string,
-  force = false,
 ) {
   const { inputPort } = connectionPortDefinitions(provider, output, consumer, input);
-  if (!force) {
-    const issue = draftConnectionIssue(provider, output, consumer, input);
-    if (issue) throw new DraftConnectionMismatch(issue);
-  }
+  const issue = draftConnectionIssue(provider, output, consumer, input);
+  if (issue) throw new Error(issue);
   const existing = consumer.node.inputs?.[input];
   if (existing && inputPort.cardinality !== 'many')
     throw new Error('This input already has a provider.');
@@ -591,7 +585,6 @@ export function connectionPorts(
     inputSources(existing).some((item) => item.node === provider.path && item.output === output)
   )
     throw new Error('This connection already exists.');
-  return { inputPort, existing };
 }
 
 export function connectNodes(
@@ -601,24 +594,23 @@ export function connectNodes(
   output: string,
   consumerPath: string,
   input: string,
-  force = false,
 ): NodeGraph {
   const nodes = graphNodes(graph, types);
   const provider = nodes.find((entry) => entry.path === providerPath);
   const consumer = nodes.find((entry) => entry.path === consumerPath);
   if (!provider || !consumer) throw new Error('Choose an output and an input.');
-  const { inputPort, existing } = connectionPorts(provider, output, consumer, input, force);
+  const { inputPort } = connectionPortDefinitions(provider, output, consumer, input);
+  const existing = consumer.node.inputs?.[input];
   const next = graphCopy(graph);
   const slot = nodeSlot(next, consumerPath)!;
   const target = slot.nodes[slot.id];
   const source: NodeSource = { node: providerPath, output };
   target.inputs = {
     ...target.inputs,
-    [input]:
-      inputPort.cardinality === 'many'
-        ? existing
-          ? replaceSources(existing, [...inputSources(existing), source])
-          : [source]
+    [input]: existing
+      ? replaceSources(existing, [...inputSources(existing), source])
+      : inputPort.cardinality === 'many'
+        ? [source]
         : source,
   };
   return next;
@@ -630,6 +622,7 @@ export function disconnectInput(
   input: string,
   providerPath?: string,
   output?: string,
+  sourceIndex?: number,
 ): NodeGraph {
   const next = graphCopy(graph);
   const slot = nodeSlot(next, consumerPath);
@@ -637,7 +630,12 @@ export function disconnectInput(
   const current = slot.nodes[slot.id].inputs![input];
   if (providerPath) {
     const remaining = inputSources(current).filter(
-      (item) => !(item.node === providerPath && (!output || item.output === output)),
+      (item, index) =>
+        !(
+          (sourceIndex === undefined || index === sourceIndex) &&
+          item.node === providerPath &&
+          (!output || item.output === output)
+        ),
     );
     if (remaining.length === inputSources(current).length) return graph;
     if (remaining.length) slot.nodes[slot.id].inputs![input] = replaceSources(current, remaining);

@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import json
+import re
 from typing import Any
 
 from pydantic import Field
 
-from ei.lib.clock import utc_timestamp
 from ei.lib.node import Node, Reject, Settings, Setup, node, shared_payload
 from ei.node.mission.decision.runner import MAX_INPUT_BYTES, run_cell
 from ei.node.mission.mission import (
@@ -20,6 +19,35 @@ from ei.node.mission.mission import (
 )
 
 RESULT_CONTRACT = {"owner": "ei", "id": "result-local", "version": "1"}
+_PYTHON_FENCE = re.compile(r"(`{3,}|~{3,})(?:python|py)[ \t\r]*", re.IGNORECASE)
+
+
+def _python_source(reply: str) -> str:
+  """Unwrap one complete Python fence without searching the reply for code."""
+  opening, _, remainder = reply.strip(" \t\r\n").partition("\n")
+  fence = _PYTHON_FENCE.fullmatch(opening)
+  if fence:
+    marker = fence[1]
+    body, separator, closing = remainder.rpartition("\n")
+    if (
+      separator
+      and closing.lstrip(" \t") == marker
+      and all(not line.lstrip(" \t").startswith(marker) for line in body.split("\n"))
+    ):
+      return body
+  return reply
+
+
+def _inference_error(result: dict[str, Any]) -> str:
+  details = [result["status"]]
+  if code := result.get("error_code"):
+    details.append(code)
+  if reason := result.get("finish_reason"):
+    details.append(f"finish={reason}")
+  http_status = result.get("http_status")
+  if type(http_status) is int and 100 <= http_status <= 599:
+    details.append(f"HTTP {http_status}")
+  return f"Model inference did not return Python ({', '.join(details)})."
 
 
 class MissionSettings(Settings):
@@ -48,16 +76,8 @@ class Mission(Node[MissionSettings]):
       contract=RESULT_CONTRACT,
     )
     self.cell = setup.output("cell", event_codec(), contract=EVENT_CONTRACT)
-    self.speech = setup.output(
-      "speech",
-      shared_payload("text_message@v0.1"),
-      transport="unix_socket",
-      contract={"owner": "shared", "id": "speech-text", "version": "1"},
-    )
-    setup.route("speech", "eos.hardware.speech.speak@v0.2", "text", owner_delivery=True)
 
   def _bind_owner(self, owner: Any, runtime: Any, instance: dict, path: str) -> None:
-    self._path = path
     self._callables = [
       entry["callable"] for entry in owner.mission_profile["profile_raw"]["controls"]
     ]
@@ -82,8 +102,14 @@ class Mission(Node[MissionSettings]):
     turn, self._turn = self._turn, None
 
     def evaluate(stopped: Any) -> None:
-      if result["status"] == "completed" and result.get("finish_reason") == "stop":
-        source = result.get("text", "")
+      text = result.get("text")
+      if (
+        result["status"] == "completed"
+        and result.get("finish_reason") == "stop"
+        and isinstance(text, str)
+        and text.strip()
+      ):
+        source = _python_source(text)
         envelope = {"source": source, "context": {}, "callables": self._callables}
         budget = MAX_INPUT_BYTES - encoded_size(envelope) + 2
         cell = run_cell(
@@ -97,34 +123,17 @@ class Mission(Node[MissionSettings]):
         cell = {
           "edits": [],
           "outputs": [],
-          "error": "Model inference did not complete.",
+          "error": _inference_error(result),
         }
       if stopped.is_set():
         return
-      self.cell.publish(
-        event(
-          "cell",
-          {
-            **cell,
-            "request_id": result["request_id"],
-            "mission_digest": turn["context"]["mission_digest"],
-          },
-        )
-      )
-      if cell["outputs"] and turn.get("operator"):
-        message = {
-          "message_id": result["request_id"],
-          "source_id": self._path,
-          "source_time": utc_timestamp(),
-          "sequence": 0,
-          "text": "\n".join(
-            value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-            for value in cell["outputs"]
-          ),
-        }
-        try:
-          self.speech.publish(message)
-        except Reject:
-          self.logger.warning("mission_display_unavailable")
+      record = {
+        **cell,
+        "request_id": result["request_id"],
+        "mission_digest": turn["context"]["mission_digest"],
+      }
+      if order_id := turn.get("operator_order_id"):
+        record["operator_order_id"] = order_id
+      self.cell.publish(event("cell", record))
 
     self.spawn(result["request_id"], evaluate)

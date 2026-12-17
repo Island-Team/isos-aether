@@ -276,6 +276,8 @@ Stop cancels observation polling, closes admission and fences publication. Node 
 
 [Environment](../../../../../ei/node/cognition/context/environment.py) uses the [applied Markdown arrangement][doc:design.ei.cognition.context]. Connect both observation ports to the same Observations instance, omitting the image link for text-only inference. With `memory` connected, Environment waits for Memory and a usable snapshot, then publishes `turn` and the corresponding model `request`. It advances when feedback carries a new resume identity and an observation batch arrives. Operator text is queued in arrival order. Without Mission feedback, current observation changes can produce a read-only `observation`. Images are published separately from model text and retain their source sample and digest. Stop closes publication and clears pending values.
 
+`autonomous_turns` defaults to true for continuous Mission inference. Set it to false to start with a new operator order and continue only while that order has an active plan. Outputs from these turns can appear in Chat, including the turn that finishes the task.
+
 ### ei.cognition.context.part@v0.2
 
 Configure one instance for each selected logical robot part. Input `status` is `part_status@v0.1`; output `section` is `context_section@v0.1`. The builder checks configured part/source identity, source time, freshness, strictly increasing sequence and the previous message identity, then renders `status` as compact JSON with sorted keys. Source metadata is preserved unchanged. It derives no additional semantics, polls no hardware and rejects oversized status without truncation. The shared section contract sets the default size limit. Set a positive `max_text_bytes` to enforce a smaller UTF-8 budget. The default `0` uses the shared limit alone.
@@ -321,6 +323,7 @@ Declarations, settings and direct adapters live in [`part.py`](../../../../../ei
 | --- | --- | --- | --- | --- |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 | `retained_events` | integer | `4096` | false | 1..65536 |
+| `autonomous_turns` | boolean | `true` | false | — |
 
 <!-- ei-node:ei.cognition.context.environment@v0.2:settings:end -->
 

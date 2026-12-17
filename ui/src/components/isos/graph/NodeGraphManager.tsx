@@ -77,7 +77,6 @@ import {
   addableTypes,
   nodeIdPattern,
   connectNodes,
-  DraftConnectionMismatch,
   draftConnectionIssue,
   connectionPorts,
   disconnectInput,
@@ -207,7 +206,7 @@ const COPY = {
     undo: 'Undo',
     redo: 'Redo',
     disconnect: 'Disconnect line',
-    hint: 'Box-select nodes from empty canvas with the left button in front or the right button behind Control. Drag with the middle button to pan while Graph has keyboard focus. Delete removes selected nodes.',
+    hint: 'Box-select nodes from empty canvas with the left button in front or the right button behind Control. Middle-button drag pans Graph. The wheel follows keyboard focus. Delete removes selected nodes.',
     savedRevision: 'Saved',
     activeRevision: 'Active',
   },
@@ -250,7 +249,7 @@ const COPY = {
     undo: '撤销',
     redo: '重做',
     disconnect: '断开连线',
-    hint: '从画布空白处拖动可框选节点。图层在前景时用左键，在控制层后方时用右键。图层拥有键盘焦点时，中键拖动可平移。Delete 删除选中节点。',
+    hint: '从画布空白处拖动可框选节点。图层在前景时用左键，在控制层后方时用右键。中键拖动平移图层，滚轮作用于拥有键盘焦点的层。Delete 删除选中节点。',
     savedRevision: '已保存',
     activeRevision: '运行中',
   },
@@ -1308,23 +1307,6 @@ export function NodeGraphManager({
       }
       if (passage) {
         if (passage.edge.data?.poolRead || passage.edge.data?.actionCall) return;
-        const sourcePort = entries
-          .find((entry) => entry.path === from)
-          ?.definition?.outputs.find((port) => port.name === output);
-        const targetPort = entries
-          .find((entry) => entry.path === to)
-          ?.definition?.inputs.find((port) => port.name === input);
-        if (
-          !passage.port.data_type ||
-          sourcePort?.data_type !== passage.port.data_type ||
-          targetPort?.data_type !== passage.port.data_type ||
-          (toPassage && toPassage.port.data_type !== passage.port.data_type)
-        )
-          throw new Error(
-            lang === 'cn'
-              ? '通道端口需要相同的载荷类型。'
-              : 'Passage ports require the same datatype.',
-          );
         const draft = toPassage
           ? disconnectInput(
               graph,
@@ -1338,77 +1320,12 @@ export function NodeGraphManager({
         setMessage('');
         return;
       }
-      let candidate;
-      try {
-        candidate = connectNodes(graph, types, from, output, to, input);
-      } catch (error) {
-        if (!(error instanceof DraftConnectionMismatch)) throw error;
-        const prompt =
-          lang === 'cn'
-            ? '在草稿中保留此连线？应用时将验证此连线。'
-            : 'Keep this connection in the draft? Apply will validate it.';
-        if (!window.confirm(`${error.message} ${prompt}`)) return;
-        candidate = connectNodes(graph, types, from, output, to, input, true);
-      }
-      edit(() => candidate);
+      edit(() => connectNodes(graph, types, from, output, to, input));
       setMessage('');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error), true);
     }
   };
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (!visible) return;
-      const focused = document.activeElement?.closest<HTMLElement>(
-        '.workspace-layer, [data-keyboard-module]',
-      );
-      const keyboardModule = focused?.dataset.module || focused?.dataset.keyboardModule || front;
-      if (keyboardModule !== 'canvas') return;
-      const target = event.target;
-      if (
-        target instanceof Element &&
-        target.closest('input, textarea, select, [contenteditable="true"]')
-      )
-        return;
-      const selectedNodes = selected.filter((id) => !isPassageId(id));
-      if (
-        event.key.toLowerCase() === 'r' &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        selectedNodes.length
-      ) {
-        event.preventDefault();
-        layoutGeneration.current += 1;
-        setMirrors((current) => {
-          const next = { ...current };
-          for (const path of selectedNodes) next[path] = !next[path];
-          return next;
-        });
-        return;
-      }
-      if (readOnly) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-        event.preventDefault();
-        if (event.shiftKey) redo();
-        else undo();
-      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
-        event.preventDefault();
-        redo();
-      } else if ((event.key === 'Delete' || event.key === 'Backspace') && selectedNodes.length) {
-        event.preventDefault();
-        edit((current) => removeSelectedNodes(current, selectedNodes));
-        setPositions((current) =>
-          Object.fromEntries(
-            Object.entries(current).filter(([path]) => !selectedNodes.includes(path)),
-          ),
-        );
-        setSelected([]);
-        setInspectorTarget('none');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [graph, undoStack, redoStack, selected, visible, front, readOnly]);
   const applyDraft = async (
     snapshot: NodeGraph,
     current: () => boolean,
@@ -1866,6 +1783,87 @@ export function NodeGraphManager({
     (edge) => edge.id === selectedEdge && 'actionCall' in edge.data && edge.data.actionCall,
   );
   const edgeDetail = selectedEdge ? edges.find((edge) => edge.id === selectedEdge) : undefined;
+  const removeEdge = (edge: (typeof edges)[number]): void => {
+    edit((current) =>
+      disconnectInput(
+        current,
+        edge.target,
+        edge.inputPort,
+        edge.source,
+        edge.outputPort,
+        edge.inputIndex,
+      ),
+    );
+    setSelectedEdge('');
+    setEdgeInputInvalid(false);
+    setInspectorTarget('none');
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (!visible) return;
+      const focused = document.activeElement?.closest<HTMLElement>(
+        '.workspace-layer, [data-keyboard-module]',
+      );
+      const keyboardModule = focused?.dataset.module || focused?.dataset.keyboardModule || front;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+      )
+        return;
+      const selectedNodes = selected.filter((id) => !isPassageId(id));
+      if (
+        !readOnly &&
+        !event.defaultPrevented &&
+        (event.key === 'Delete' || (event.key === 'Backspace' && keyboardModule === 'canvas')) &&
+        (keyboardModule === 'canvas' || keyboardModule === 'details') &&
+        (edgeDetail || selectedNodes.length)
+      ) {
+        event.preventDefault();
+        if (event.repeat) return;
+        if (edgeDetail) {
+          removeEdge(edgeDetail);
+        } else {
+          edit((current) => removeSelectedNodes(current, selectedNodes));
+          setPositions((current) =>
+            Object.fromEntries(
+              Object.entries(current).filter(([path]) => !selectedNodes.includes(path)),
+            ),
+          );
+          setSelected([]);
+          setInspectorTarget('none');
+        }
+        return;
+      }
+      if (keyboardModule !== 'canvas') return;
+      if (
+        event.key.toLowerCase() === 'r' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        selectedNodes.length
+      ) {
+        event.preventDefault();
+        layoutGeneration.current += 1;
+        setMirrors((current) => {
+          const next = { ...current };
+          for (const path of selectedNodes) next[path] = !next[path];
+          return next;
+        });
+        return;
+      }
+      if (readOnly) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
+        event.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [graph, undoStack, redoStack, selected, visible, front, readOnly, edgeDetail]);
   const visibleInspectorTarget: InspectorTarget =
     (inspectorTarget === 'package' && !selectedPackage) ||
     (inspectorTarget === 'type' && !selectedLibraryType) ||
@@ -1914,21 +1912,20 @@ export function NodeGraphManager({
     (): void => setFront((active) => (active === 'canvas' ? 'details' : 'canvas')),
     [],
   );
-  const startMiddlePan = (target: Element): ((dx: number, dy: number) => void) | undefined => {
-    if (
-      !flowInstance ||
-      !target.closest('.node-graph-canvas .react-flow') ||
-      target.closest('button, input, select, textarea, .react-flow__minimap')
-    )
-      return undefined;
-    const viewport = flowInstance.getViewport();
+  const startMiddlePan = (): ((dx: number, dy: number) => void) | undefined => {
+    if (!flowInstance) return;
+    let previousX = 0;
+    let previousY = 0;
     return (dx, dy) => {
       initialFitDone.current = true;
+      const viewport = flowInstance.getViewport();
       void flowInstance.setViewport({
-        x: viewport.x + dx,
-        y: viewport.y + dy,
+        x: viewport.x + dx - previousX,
+        y: viewport.y + dy - previousY,
         zoom: viewport.zoom,
       });
+      previousX = dx;
+      previousY = dy;
     };
   };
   const startBackgroundSelection = (target: Element, startX: number, startY: number) => {
@@ -2508,19 +2505,7 @@ export function NodeGraphManager({
                         <button
                           type="button"
                           disabled={readOnly}
-                          onClick={() => {
-                            edit((current) =>
-                              disconnectInput(
-                                current,
-                                edgeDetail.target,
-                                edgeDetail.inputPort,
-                                edgeDetail.source,
-                                edgeDetail.outputPort,
-                              ),
-                            );
-                            setSelectedEdge('');
-                            setInspectorTarget('none');
-                          }}
+                          onClick={() => removeEdge(edgeDetail)}
                         >
                           {copy.disconnect}
                         </button>

@@ -745,3 +745,33 @@ it('draws RGB8 on the canvas without a JPEG object URL', async () => {
   expect(container.querySelector('canvas')?.hidden).toBe(false);
   expect(URL.createObjectURL).not.toHaveBeenCalled();
 });
+
+it('lists monitor windows without bindings and explains what is missing when opened', async () => {
+  await act(async () =>
+    root.render(
+      <GraphVision
+        {...monitorProps}
+        lang="en"
+        graph={null}
+        revision=""
+        status={null}
+        visible={false}
+      />,
+    ),
+  );
+  const switches = Array.from(container.querySelectorAll<HTMLButtonElement>('button[role="switch"]'));
+  for (const [title, message] of [
+    ['Mission', 'This graph has no Mission Memory node.'],
+    ['Model request context', 'This graph has no Model request context monitor node.'],
+    ['Camera', 'This graph has no camera monitor node.'],
+    ['Chat', 'This graph has no bound chat input or output.'],
+  ]) {
+    const toggle = switches.find(
+      (button) =>
+        document.getElementById(button.getAttribute('aria-labelledby') ?? '')?.textContent === title,
+    );
+    expect(toggle).toBeTruthy();
+    await act(async () => toggle!.click());
+    expect(container.textContent).toContain(message);
+  }
+});

@@ -46,7 +46,8 @@ class ImageURL(StrictValue):
       raw = base64.b64decode(encoded, validate=True)
     except ValueError as exc:
       raise ValueError("invalid image base64") from exc
-    if not 1 <= len(raw) <= (info.context or {}).get("max_image_bytes", 256 * 1024):
+    limit = (info.context or {}).get("max_image_bytes", 256 * 1024)
+    if not raw or (limit is not None and len(raw) > limit):
       raise ValueError("image exceeds admitted bound")
     if (
       prefix == "data:image/png;base64" and not raw.startswith(b"\x89PNG\r\n\x1a\n")
@@ -91,8 +92,18 @@ class LargeInferenceMessage(StrictValue):
 
   @field_validator("content")
   @classmethod
-  def validate_content(cls, value: str | list[LargePart]) -> str | list[LargePart]:
-    if not 1 <= len(value) <= (1048576 if isinstance(value, str) else 8):
+  def validate_content(
+    cls, value: str | list[LargePart], info: ValidationInfo
+  ) -> str | list[LargePart]:
+    if (
+      not value
+      or (isinstance(value, str) and len(value) > 1048576)
+      or (
+        isinstance(value, list)
+        and len(value) > 8
+        and (info.context or {}).get("max_request_bytes", MAX_REQUEST_BYTES) is not None
+      )
+    ):
       raise ValueError("message content is empty or exceeds its bound")
     return value
 
@@ -106,9 +117,8 @@ class InferenceRequest(InferenceControl):
 
   @model_validator(mode="after")
   def validate_bound(self, info: ValidationInfo) -> InferenceRequest:
-    if len(compact_json(self.model_dump())) > (info.context or {}).get(
-      "max_request_bytes", MAX_REQUEST_BYTES
-    ):
+    limit = (info.context or {}).get("max_request_bytes", MAX_REQUEST_BYTES)
+    if limit is not None and len(compact_json(self.model_dump())) > limit:
       raise ValueError("inference request exceeds admitted bound")
     return self
 
@@ -120,9 +130,8 @@ class LargeInferenceRequest(InferenceControl):
 
   @model_validator(mode="after")
   def validate_bound(self, info: ValidationInfo) -> LargeInferenceRequest:
-    if len(compact_json(self.model_dump())) > (info.context or {}).get(
-      "max_request_bytes", MAX_REQUEST_BYTES
-    ):
+    limit = (info.context or {}).get("max_request_bytes", MAX_REQUEST_BYTES)
+    if limit is not None and len(compact_json(self.model_dump())) > limit:
       raise ValueError("inference request exceeds admitted bound")
     return self
 

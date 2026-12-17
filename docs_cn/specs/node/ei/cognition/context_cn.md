@@ -276,6 +276,8 @@ Stop 取消观测轮询、关闭准入并阻断发布。节点设置规定本地
 
 [Environment](../../../../../ei/node/cognition/context/environment.py) 使用[已应用的 Markdown 布局][doc:design.ei.cognition.context]。两个观测端口连接到同一个 Observations 实例，纯文本推理可省略图像连线。连接 `memory` 后，Environment 等待 Memory 和可用快照，然后发布 `turn` 和相应的模型 `request`。反馈带来新的恢复标识且有观测批次到达时进入下一轮。操作员文本按到达顺序排队。没有 Mission 反馈时，当前观测的变化可产生只读 `observation`。图像与模型文本分别发布，并保留源样本标识与摘要。Stop 关闭发布并清除待处理值。
 
+`autonomous_turns` 默认为 true，Mission 可持续推理。设为 false 后，由新的操作员指令发起轮次，仅在该指令的计划仍活动时继续。这些轮次的输出可出现在 Chat 中，包括结束任务的轮次。
+
 ### ei.cognition.context.part@v0.2
 
 为每个所选机器人逻辑部件配置一个实例。输入 `status` 使用 `part_status@v0.1`，输出 `section` 使用 `context_section@v0.1`。构建器检查配置的部件与来源身份、来源时间、新鲜度、严格递增序号和最近消息身份，再按键排序将 `status` 渲染为紧凑 JSON 文本；来源元数据原样保留。它不推断额外语义、不轮询硬件，也不截断超限状态。 默认大小上限由共享的分段契约规定。将 `max_text_bytes` 设为正值可施加更严格的 UTF-8 字节预算。默认值 `0` 只应用共享上限。
@@ -321,6 +323,7 @@ Stop 取消观测轮询、关闭准入并阻断发布。节点设置规定本地
 | --- | --- | --- | --- | --- |
 | `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 | `retained_events` | integer | `4096` | false | 1..65536 |
+| `autonomous_turns` | boolean | `true` | false | — |
 
 <!-- ei-node:ei.cognition.context.environment@v0.2:settings:end -->
 

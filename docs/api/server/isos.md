@@ -81,6 +81,10 @@ Returns the selected EOS or EI owner setup catalog for the saved graph without p
 
 <a id="http_cores--post-apiisosv1coressetuprolevalidate"></a>
 
+### POST /api/isos/v1/model-credentials
+
+Accepts JSON with `base_url` and optional `api_key` through the standard loopback Host and Origin checks. The manager stores both values in a private `.env.<reference>` file and returns `data.api_key_ref`. Save only the reference in OpenAI node settings. Invalid input returns 400 and an unavailable store returns 503.
+
 ### POST /api/isos/v1/cores/setup/{role}/options
 
 Accepts `{schema_version:"0.1.0",graph}` and returns the selected owner's setup options for the supplied draft. Only `eos` and `ei` roles are accepted. Unknown roles/operations return 404, missing graph or schema mismatch returns 400, and an unavailable selected owner returns 503. This preview does not publish configuration.
@@ -991,9 +995,11 @@ Invalid submission fields return `400 node_event_invalid`, an oversized body `41
 
 When the active run uses an older saved revision, the endpoint returns `graph_fence_stale` (409). IsosUI keeps the monitor empty until that run is stopped or recovered and the saved graph is run.
 
-`GET /api/isos/v1/monitor/text` returns `{run_id,revision,monitors}`. Each admitted [text monitor][doc:node.isos-ui.text] contributes `{monitor_path,source_path,messages}`. `monitor_path` identifies the `hear_text` node and `source_path` identifies EOS Speak. The graph edge `speak_text → text` carries a plain string. Polling returns a `text_message@v0.1` array with source and message IDs for deduplication. An unavailable or stale owner reply yields `messages:null`. An unavailable run or stale graph revision rejects the read.
+`GET /api/isos/v1/monitor/text` returns `{run_id,revision,monitors}`. Each admitted text monitor contributes `{monitor_path,source_path,available,speech}`. The latest speaker output is `speech:{sequence,text}`, or `speech:null` before the first output. `available:false` indicates the owner read failed or was stale. Unavailable runs and stale graph revisions reject the read.
 
 `GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. The transfer takes `info` directly from the model. It accepts `result` directly from the same model. The reported `source_path` identifies the original model. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
+
+Pass `trace_monitor` with the monitor path and `request_id` together to request a bounded preview of that inference request. The selected entry adds `request` containing ordered text and image markers, or `null` when the matching run-local request is unavailable. Image bytes and provider credentials are excluded.
 
 `GET /api/isos/v1/monitor/mission` reads committed records for the deployment served by this manager, including after Stop. The snapshot contains the current UTF-8 Mission document, journal runs, the selected run's latest plan, finished task summaries, and a timeline. Without `run_id`, the latest saved run is selected. `revision` optionally restricts run and event reads to an exact applied graph digest. Mission Monitor requires a journal with run identity.
 

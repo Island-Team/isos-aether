@@ -190,18 +190,18 @@ fn markdown(
       literal(&row["description"])
     )?;
   }
-  doc.push_str("\n## Observations\n");
+  doc.push_str("\n## Observation sources\n");
   for row in observations {
+    schema_for(row, types)?;
     writeln!(
       doc,
-      "\n### {} / {}\n\nSource {} port {}. Type {}.",
+      "- {}/{} uses {} from {} port {}.",
       code(&row["owner"]),
       code(&row["id"]),
+      code(&row["data_type"]),
       code(&row["source"]),
-      code(&row["port"]),
-      code(&row["data_type"])
+      code(&row["port"])
     )?;
-    describe_fields(&mut doc, "", schema_for(row, types)?)?;
   }
   doc.push_str("\n## Controls\n");
   if controls.is_empty() {

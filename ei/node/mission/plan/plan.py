@@ -23,18 +23,28 @@ def identifier(value: Any) -> str:
 
 
 def plan_view(tasks: dict) -> dict:
-  return {
-    "current_task": next(iter(tasks), None),
+  current_task = next(iter(tasks), None)
+  view = {
+    "current_task": current_task,
     "task_order": list(tasks),
     "tasks": {
       task_id: {**task, "step_order": list(task["steps"])}
       for task_id, task in tasks.items()
     },
   }
+  if current_task is not None and "operator_order_id" in tasks[current_task]:
+    view["operator_order_id"] = tasks[current_task]["operator_order_id"]
+  return view
 
 
-def apply_edits(tasks: dict, edits: list[dict]) -> tuple[dict, list, str | None]:
+def apply_edits(
+  tasks: dict, edits: list[dict], *, operator_order_id: str | None = None
+) -> tuple[dict, list, str | None]:
   """Apply an ordered batch wholly or leave the current plan intact."""
+  if operator_order_id is not None and (
+    not isinstance(operator_order_id, str) or not operator_order_id.strip()
+  ):
+    raise ValueError("Operator order identity must be a nonempty string.")
   updated = deepcopy(tasks)
   finished: list[dict] = []
   mission = None
@@ -52,6 +62,8 @@ def apply_edits(tasks: dict, edits: list[dict]) -> tuple[dict, list, str | None]
         updated[task_id] = {"instance_id": new_id(), "steps": {}, "settled": 0}
       task = updated[task_id]
       task["text"] = text
+      if operator_order_id is not None:
+        task["operator_order_id"] = operator_order_id
       updated = {task_id: updated.pop(task_id), **updated}
       continue
     if task_id not in updated:
@@ -83,6 +95,8 @@ def apply_edits(tasks: dict, edits: list[dict]) -> tuple[dict, list, str | None]
         raise ValueError(f"Step {step_id!r} already exists in this task.")
     elif prior is None or prior["status"] != "pending":
       raise ValueError("Only a pending step can be changed.")
+    if operator_order_id is not None:
+      task["operator_order_id"] = operator_order_id
     if op == "remove_step":
       del task["steps"][step_id]
       continue
@@ -158,10 +172,13 @@ class Plan(Node):
     if self._active is not None:
       return
     error = cell["error"]
+    operator_order_id = cell.get("operator_order_id")
     edits = []
     if not error:
       try:
-        tasks, finished, mission = apply_edits(self._tasks, cell["edits"])
+        tasks, finished, mission = apply_edits(
+          self._tasks, cell["edits"], operator_order_id=operator_order_id
+        )
         if mission is not None:
           self.current.publish(
             event(
@@ -189,7 +206,7 @@ class Plan(Node):
         },
       )
     )
-    current = self._select_step() if not error else None
+    current = self._select_step(operator_order_id) if not error else None
     self._publish_plan(resume=cell["request_id"] if self._active is None else None)
     if current is not None:
       assert self._execution is not None
@@ -248,18 +265,24 @@ class Plan(Node):
       self.current.publish(event("step_result", receipt))
     self._publish_plan(resume=receipt["dispatch_id"])
 
-  def _select_step(self) -> dict | None:
+  def _select_step(self, operator_order_id: str | None) -> dict | None:
     if not self._tasks or getattr(self, "_execution", None) is None:
       return None
     task_id = next(iter(self._tasks))
-    for step_id, step in self._tasks[task_id]["steps"].items():
+    task = self._tasks[task_id]
+    if (
+      operator_order_id is not None
+      and task.get("operator_order_id") != operator_order_id
+    ):
+      return None
+    for step_id, step in task["steps"].items():
       if step["status"] == "pending":
         dispatch_id = new_id()
         self._active = (task_id, step_id, dispatch_id)
         step.update(status="running", dispatch_id=dispatch_id)
         return {
           "task_id": task_id,
-          "task_instance_id": self._tasks[task_id]["instance_id"],
+          "task_instance_id": task["instance_id"],
           "step_id": step_id,
           "dispatch_id": dispatch_id,
           "actions": step["actions"],

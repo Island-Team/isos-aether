@@ -4216,7 +4216,7 @@ fn lifecycle(
     return json!({"ok":false,"error":"debug_output_unsupported"});
   }
   if op == "text-monitor" {
-    use eos_builtin_nodes::hardware::speech::speak::{HISTORY_PORT, HISTORY_TYPE};
+    use eos_builtin_nodes::hardware::speech::speak::{OUTPUT_PORT, OUTPUT_TYPE};
 
     const FIELDS: [&str; 6] = ["schema_version", "core", "op", "run_id", "revision", "node"];
     if request.as_object().is_none_or(|value| {
@@ -4229,16 +4229,16 @@ fn lifecycle(
       || !source_live
       || state
         .native_outputs
-        .get(&(node.into(), HISTORY_PORT.into()))
+        .get(&(node.into(), OUTPUT_PORT.into()))
         .map(String::as_str)
-        != Some(HISTORY_TYPE)
+        != Some(OUTPUT_TYPE)
     {
       return json!({"ok":false,"error":"text_monitor_unavailable"});
     }
     let Ok(reply) = native_data_exchange(
       state,
       &json!({"op":"latest_output","run_id":run_id,"revision":revision,
-        "node":node,"port":HISTORY_PORT,"after_sequence":0}),
+        "node":node,"port":OUTPUT_PORT,"after_sequence":0}),
     ) else {
       return json!({"ok":false,"error":"text_monitor_unavailable"});
     };
@@ -4246,22 +4246,23 @@ fn lifecycle(
       return json!({"ok":false,"error":"text_monitor_unavailable"});
     }
     let sample = &reply["sample"];
-    let messages = if sample.is_null() {
-      json!([])
+    let speech = if sample.is_null() {
+      Value::Null
     } else {
       let output = &sample["output"];
       if sample["node"] != node
-        || output["port"] != HISTORY_PORT
+        || sample["sequence"].as_u64().is_none()
+        || output["port"] != OUTPUT_PORT
         || registry
-          .validate_data_payload(HISTORY_TYPE, &output["payload"])
+          .validate_data_payload(OUTPUT_TYPE, &output["payload"])
           .is_err()
       {
         return json!({"ok":false,"error":"invalid_text_monitor_payload"});
       }
-      output["payload"]["messages"].clone()
+      json!({"sequence":sample["sequence"],"text":output["payload"]})
     };
     return json!({"schema_version":1,"core":"eos","ok":true,"run_id":run_id,
-      "revision":revision,"node":node,"messages":messages});
+      "revision":revision,"node":node,"speech":speech});
   }
   if op == "latest_output" {
     let transfer = request["transfer_path"].as_str().unwrap_or("");

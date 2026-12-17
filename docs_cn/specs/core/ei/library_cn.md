@@ -160,7 +160,9 @@ PYTHONPATH=. ei/.venv/bin/python -m pytest tests/ei/ei/test_sdk_library_example.
 | `max_response_bytes` | integer / 字节 | `16777216` | 正数；每个响应累计读取。 |
 | `max_line_bytes` | integer / 字节 | `1048576` | 正数；迭代时每行上限，也计入响应总预算。 |
 
-`HttpCall(limits=DEFAULT_HTTP_LIMITS, *, clock=SYSTEM_CLOCK)` 记录一个本地单调时钟截止时间。I/O 前必须且只能进入一次上下文。`open(url, *, method="GET", body=None, headers=None)` 返回带 `status`、`headers`、有界 `read(size=-1)` 与有界字节行迭代的 `HttpResponse`。响应上下文只关闭响应，外层调用上下文清理 watchdog 与连接。连续 `open` 关闭前个响应并共享最初截止时间。调用/读取顺序执行，仅取消设计为可从另一线程调用。
+显式传入 `None` 可关闭单项 HTTP 限制。省略独立连接超时时，TCP 和 TLS 使用已配置的整次调用时限，且在建立连接期间即登记 socket 以支持取消。
+
+`HttpCall(limits=DEFAULT_HTTP_LIMITS, *, clock=SYSTEM_CLOCK)` 在启用时限时记录本地单调时钟截止时间。I/O 前必须且只能进入一次上下文。`open(url, *, method="GET", body=None, headers=None)` 返回带 `status`、`headers`、有界 `read(size=-1)` 与有界字节行迭代的 `HttpResponse`。响应上下文只关闭响应，外层调用上下文清理 watchdog 与连接。连续 `open` 关闭前个响应并共享最初截止时间。调用/读取顺序执行，仅取消设计为可从另一线程调用。
 
 ```python
 import json

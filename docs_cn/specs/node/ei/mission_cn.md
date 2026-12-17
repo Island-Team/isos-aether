@@ -4,7 +4,7 @@
 
 [English][doc:nodes.ei.mission:en] | [系统架构][doc:system.overview] > EI Mission
 
-Mission 持续追求部署中实时 `config/mission.md` 的目标。文件为空时，模型根据当前上下文选择有用的任务。启用 Mission 的图在 Memory 就绪并收到首个新鲜 EOS 观测后即可行动。操作员可通过 Workbench Chat 为后续轮次提供指令。
+Mission 持续追求部署中实时 `config/mission.md` 的目标。启用自主轮次后，Mission 图在 Memory 就绪并收到首个新鲜 EOS 观测时即可行动，文件为空时也一样。MuJoCo 示例由操作员通过 Workbench Chat 发送指令来发起工作。
 
 | 层级 | 职责 |
 | --- | --- |

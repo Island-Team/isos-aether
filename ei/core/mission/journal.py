@@ -251,18 +251,22 @@ class MissionMemory:
       except (OSError, UnicodeError):
         raise MissionMemoryError("Could not read EI Mission context") from None
 
-  def _history(self, budget: int) -> list[dict[str, Any]]:
+  def _history(
+    self, budget: int, *, kinds: tuple[str, ...] | None = None
+  ) -> list[dict[str, Any]]:
     history = []
     if budget < 2:
       return history
     remaining = budget - 2  # Array delimiters.
+    selected_kinds = None if kinds is None else json.dumps(kinds)
     cursor = self._connection().execute(
       """SELECT sequence, kind,
           CASE WHEN length(coalesce(summary, body)) <= ?
                THEN coalesce(summary, body) END
         FROM events WHERE epoch = ? AND kind NOT IN ('run_started', 'run_stopped')
+          AND (? IS NULL OR kind IN (SELECT value FROM json_each(?)))
         ORDER BY sequence DESC""",
-      (remaining, self._epoch),
+      (remaining, self._epoch, selected_kinds, selected_kinds),
     )
     for sequence, kind, raw in cursor:
       item = {"sequence": sequence, "kind": kind, "omitted": True}
@@ -277,6 +281,36 @@ class MissionMemory:
       remaining -= size
     history.reverse()
     return history
+
+  def recent_history(
+    self, *, kinds: tuple[str, ...], history_bytes: int
+  ) -> list[dict[str, Any]]:
+    """Read selected event kinds within the active epoch and existing byte bound."""
+    with self._lock:
+      try:
+        return self._history(history_bytes, kinds=kinds)
+      except (sqlite3.Error, ValueError, RecursionError):
+        raise MissionMemoryError("Could not read EI Mission context") from None
+
+  def latest_operator_goal(self) -> str:
+    """Read the newest operator goal in the active Memory epoch."""
+    with self._lock:
+      try:
+        result = (
+          self._connection()
+          .execute(
+            """SELECT json_extract(CAST(body AS TEXT), '$.goal.text') AS goal
+             FROM events
+             WHERE epoch = ? AND kind = 'context' AND encoding = 'json'
+               AND typeof(goal) = 'text' AND goal != ''
+             ORDER BY sequence DESC LIMIT 1""",
+            (self._epoch,),
+          )
+          .fetchone()
+        )
+      except sqlite3.Error:
+        raise MissionMemoryError("Could not read EI Mission context") from None
+    return result[0] if result else ""
 
   def read(self, *, history_bytes: int = _DEFAULT_HISTORY_BYTES) -> dict[str, Any]:
     """Return exact Mission text and a byte-bounded oldest-to-newest projection."""

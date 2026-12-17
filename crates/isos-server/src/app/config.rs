@@ -731,7 +731,17 @@ pub fn load_runtime_config() -> Result<()> {
 }
 
 fn load_runtime_config_inner() -> Result<()> {
-  let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"));
+  let dev_launcher = std::env::var_os("ISOS_CLI_LAUNCHER")
+    .filter(|_| std::env::var("ISOS_MODE").as_deref() == Ok("dev"));
+  let source_crate = dev_launcher
+    .as_deref()
+    .map(Path::new)
+    .filter(|path| path.is_absolute())
+    .and_then(Path::parent)
+    .map(|root| root.join("crates/isos-server"));
+  let crate_root = source_crate
+    .as_deref()
+    .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")));
   let override_path = std::env::var_os("ISOS_CONFIG");
   let path = runtime_config_path(override_path.as_deref())?;
   let source = merged_config_source(&path, override_path.is_some())?;
@@ -739,14 +749,11 @@ fn load_runtime_config_inner() -> Result<()> {
     toml::from_str(&source).with_context(|| format!("parse {}", path.display()))?;
   // The checkout launcher can select a custom Cargo target. Keep the EOS
   // default beside its manager binary and let explicit TOML and env paths win.
-  if config.paths.aether_bin_dir.is_none()
-    && std::env::var("ISOS_MODE").as_deref() == Ok("dev")
-    && std::env::var_os("ISOS_CLI_LAUNCHER").is_some()
-  {
+  if config.paths.aether_bin_dir.is_none() && dev_launcher.is_some() {
     config.paths.aether_bin_dir = std::env::current_exe()?.parent().map(Path::to_path_buf);
   }
   apply_process_overrides(&mut config)?;
-  let values = config_values_from(config, repo_root)
+  let values = config_values_from(config, crate_root)
     .with_context(|| format!("validate {}", path.display()))?;
   validate_effective_values(&values)?;
   for (key, value) in config_without_env_overrides(values, |key| std::env::var_os(key).is_some()) {

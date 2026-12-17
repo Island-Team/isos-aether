@@ -1,7 +1,8 @@
 use std::{env, path::PathBuf, process::Command};
 
 fn main() {
-  let crate_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+  let crate_root =
+    PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo manifest directory"));
   let root = crate_root.join("../..");
   let generator = root.join("scripts/generate_client_contracts.mjs");
   for input in [

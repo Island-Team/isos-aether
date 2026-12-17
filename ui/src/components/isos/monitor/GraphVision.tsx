@@ -473,16 +473,28 @@ export function GraphVision({
   const selectedRun = graphRunForRevision(status, revision, 'monitor');
   const observedRun = observing ? selectedRun : null;
   const hasMemory = all.some((entry) => entry.node.node_type === 'ei.mission.memory.history@v0.2');
-  const hasModel = all.some((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');
+  const models = all.filter((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');
+  const contextMonitors = models.filter((entry) => entry.node.settings?.view === 'context');
+  const statusPaths = models
+    .filter((entry) => entry.node.settings?.view !== 'context')
+    .map((entry) => entry.path);
   const storageKey = monitorStorageKey(graph?.robot.id);
   const [localWindows, setLocalWindows] = useState<Record<string, boolean>>({});
   const bindings = chatBindings(all);
   const cn = lang === 'cn';
+  const hasChat = bindings.senders.length > 0 || bindings.receivers.length > 0;
+  const missingBinding = (en: string, chinese: string): React.ReactElement => (
+    <p className="monitor-readout" role="status">
+      {cn ? chinese : en}
+    </p>
+  );
   const windowVisible = (id: string): boolean =>
     id === 'model'
       ? preferences.monitorModel
       : ((windowSettings ?? localWindows)[id] ??
-        !['process', 'diagnostics', 'mission'].includes(id));
+        (!['process', 'diagnostics', 'mission', 'camera'].includes(id) &&
+          (id !== 'model-context' || contextMonitors.length > 0) &&
+          (id !== 'chat' || hasChat)));
   const toggleWindow = (id: string, checked: boolean): void => {
     if (id === 'model') onChange({ monitorModel: checked });
     else if (onToggleWindows) onToggleWindows(id, checked);
@@ -495,40 +507,66 @@ export function GraphVision({
       initial: { x: 312, y: 48, width: 560, height: 440 },
       content: <IsosLogsPanel lang={lang} visible={tabVisible} />,
     },
-    ...(hasMemory
-      ? [
+    {
+      id: 'mission',
+      title: cn ? '使命' : 'Mission',
+      initial: { x: 340, y: 72, width: 520, height: 460 },
+      content: hasMemory ? (
+        <MissionMonitor
+          lang={lang}
+          visible={historyVisible && tabVisible}
+          activeRunId={
+            status?.state === 'running' || status?.state === 'degraded' ? status.run_id : null
+          }
+        />
+      ) : (
+        missingBinding('This graph has no Mission Memory node.', '当前图没有 Mission Memory 节点。')
+      ),
+    },
+    {
+      id: 'model',
+      title: cn ? '模型状态' : 'Model status',
+      content: statusPaths.length ? (
+        <ModelMonitor
+          lang={lang}
+          runId={observedRun?.runId}
+          revision={revision}
+          visible={!!observedRun}
+          monitorPaths={statusPaths}
+        />
+      ) : (
+        missingBinding(
+          'This graph has no Model status monitor node.',
+          '当前图没有模型状态监视节点。',
+        )
+      ),
+    },
+    ...(contextMonitors.length
+      ? contextMonitors.map((entry, index) => ({
+          id: index === 0 ? 'model-context' : `model-context:${entry.path}`,
+          title: entry.node.label || (cn ? '模型请求上下文' : 'Model request context'),
+          initial: { x: 336 + index * 36, y: 88 + index * 36, width: 540, height: 430 },
+          content: (
+            <ModelMonitor
+              lang={lang}
+              runId={observedRun?.runId}
+              revision={revision}
+              visible={!!observedRun}
+              monitorPaths={[entry.path]}
+              contextOnly
+            />
+          ),
+        }))
+      : [
           {
-            id: 'mission',
-            title: cn ? '使命' : 'Mission',
-            initial: { x: 340, y: 72, width: 520, height: 460 },
-            content: (
-              <MissionMonitor
-                lang={lang}
-                visible={historyVisible && tabVisible}
-                activeRunId={
-                  status?.state === 'running' || status?.state === 'degraded' ? status.run_id : null
-                }
-              />
+            id: 'model-context',
+            title: cn ? '模型请求上下文' : 'Model request context',
+            content: missingBinding(
+              'This graph has no Model request context monitor node.',
+              '当前图没有模型请求上下文监视节点。',
             ),
           },
-        ]
-      : []),
-    ...(hasModel
-      ? [
-          {
-            id: 'model',
-            title: cn ? '模型状态' : 'Model status',
-            content: (
-              <ModelMonitor
-                lang={lang}
-                runId={observedRun?.runId}
-                revision={revision}
-                visible={!!observedRun}
-              />
-            ),
-          },
-        ]
-      : []),
+        ]),
     {
       id: 'process',
       title: cn ? '进程状态' : 'Process status',
@@ -573,22 +611,44 @@ export function GraphVision({
         </div>
       ),
     },
-    ...monitors.map((monitor, index) => ({
-      id: `camera:${monitor.path}`,
-      title: monitor.label,
-      initial: { x: 180 + (index % 3) * 56, y: 24 + (index % 6) * 48, width: 480, height: 340 },
-      content: (
-        <VisionNodeView
-          lang={lang}
-          monitor={monitor}
-          run={observedRun}
-          stopped={status?.state === 'stopped'}
-          visible={observing}
-        />
-      ),
-    })),
+    ...(monitors.length
+      ? monitors.map((monitor, index) => ({
+          id: `camera:${monitor.path}`,
+          title: monitor.label,
+          initial: { x: 180 + (index % 3) * 56, y: 24 + (index % 6) * 48, width: 480, height: 340 },
+          content: (
+            <VisionNodeView
+              lang={lang}
+              monitor={monitor}
+              run={observedRun}
+              stopped={status?.state === 'stopped'}
+              visible={observing}
+            />
+          ),
+        }))
+      : [
+          {
+            id: 'camera',
+            title: cn ? '相机' : 'Camera',
+            content: missingBinding(
+              'This graph has no camera monitor node.',
+              '当前图没有相机监视节点。',
+            ),
+          },
+        ]),
+    ...(!hasChat
+      ? [
+          {
+            id: 'chat',
+            title: cn ? '聊天' : 'Chat',
+            content: missingBinding(
+              'This graph has no bound chat input or output.',
+              '当前图未绑定聊天输入或输出。',
+            ),
+          },
+        ]
+      : []),
   ];
-  const hasChat = bindings.senders.length > 0 || bindings.receivers.length > 0;
   const toggles = hasChat ? [...windows, { id: 'chat', title: cn ? '聊天' : 'Chat' }] : windows;
   return (
     <VisionCanvas

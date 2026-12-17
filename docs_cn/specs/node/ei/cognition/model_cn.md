@@ -239,13 +239,19 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 **请求准入。** 通过 `{owner:"ei",id:"model-input",version:"1"}` 连接[模型输入][doc:types.cognition]，显式配置模型别名。请求共用标识、媒体和取消检查。每个请求只走一个输入。HTTP 请求须符合 `max_request_bytes`，生成文本须符合输出数据类型以及显式设置的 `max_text_bytes`。
 
-不再设置独立输入 token 上限。`context_window_tokens` 默认且最多为 131,072 tokens（128K，可向下配置至 2），表示获准的客户端窗口上限，不是后端实测值。输出预留大于或等于窗口时，配置直接拒绝。Check 前须删除此前的 `input_token_budget` 设置，并替换旧的 262,144-token 窗口覆盖值。推理前使用同一服务、模型及选项的 `/apply-template` 和 `/tokenize`，统计模板处理后的文字 token，不统计传输 JSON 转义。计数接口缺失或返回无效结果时，在生成前拒绝；走此端口的 OpenAI 兼容服务也须提供这些 llama 兼容接口，Anthropic 占位节点仍不可用。不回退到字符估算。输入加上 `max_tokens` 输出预留不得超过窗口；默认 `max_tokens:1024` 时，可用输入额度为 130,048 tokens。图片按显式 `image_token_reserve` 每张预留，默认 8,192（1–262,144），加在实测文字 token 上；这不是精确视觉 token 计数，须针对所选模型验证。发布答案前再次检查后端报告的输入用量。不自动截断能力或观测。
+不再设置独立输入 token 上限。`context_window_tokens` 默认且最多为 131,072 tokens（128K，可向下配置至 2），表示获准的客户端窗口上限，不是后端实测值。输出预留大于或等于窗口时，配置直接拒绝。Check 前须删除此前的 `input_token_budget` 设置，并替换旧的 262,144-token 窗口覆盖值。推理前使用同一服务、模型及选项的 `/apply-template` 和 `/tokenize`，统计模板处理后的文字 token，不统计传输 JSON 转义。计数接口缺失或返回无效结果时，在生成前拒绝。不回退到字符估算。输入加上 `max_tokens` 输出预留不得超过窗口；默认 `max_tokens:1024` 时，可用输入额度为 130,048 tokens。图片按显式 `image_token_reserve` 每张预留，默认 8,192（1–262,144），加在实测文字 token 上；这不是精确视觉 token 计数，须针对所选模型验证。发布答案前再次检查后端报告的输入用量。不自动截断能力或观测。
 
 模型状态的 `budget` 显示请求身份、窗口上限及派生的 `available_input_tokens`、输出／图片预留、可用时的实测文字／输入计数及后端报告用量。`error` 区分 `token_count_unavailable` 和 `context_token_budget_exceeded`；请求／结果契约不变，分别沿用 `backend_unavailable` 和 `request_too_large`。HTTP 和节点字节拒绝仍属传输错误。诊断不包含提示正文或图片。计数与生成共用可取消 HTTP 生命周期及整次调用时限。相同保留请求复用结果；预算配置变更需要新的节点 Run。
 
 ### `ei.cognition.model.openai@v0.2`
 
-OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `info` 端口。它调用 `/v1/chat/completions`，省略 llama 的思考扩展字段。可配置 IP 地址（或 localhost）、端口、HTTP／HTTPS、模型别名、可选凭据环境变量引用 `api_key_env` 和模态 `modalities`（`text` 或 `text_image`）。Bearer 凭据要求 HTTPS 或本机回环 HTTP。Stop 关闭本地推理 I/O。
+在 Workbench 的 OpenAI 节点输入服务提供方的 **基础 URL** 及可选的 **API 密钥**，选择**保存连接**，然后 Apply 保存引用。管理器将两个值写入凭据目录中的私有 `.env.<引用>` 文件。图配置保存不透明引用。手工编写图配置时仍可使用 `base_url` 和 `api_key_env`。基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。
+
+在 `reasoning_options` 中逐行输入服务支持的值，再从列表选择 `reasoning_effort`。留空可使用服务默认值。`temperature` 默认为 1.0。设置 `stream: true` 以接收 SSE 响应。节点将助手正文和用量合并为一个最终图结果。[OpenAI Chat Completions 参数](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+
+`request_limit: 0` 表示每个 Run 接受的请求数不限。正值统计已接受的文本、请求和观测输入，包括随后被替换的排队观测。`max_tokens: 0` 使用服务的生成限制，正值发送 `max_completion_tokens`。`timeout_seconds: 0` 关闭请求时限，正值覆盖整次调用，包括需要时的模型发现。Cancel 和 Stop 仍会中断本地 HTTP I/O。
+
+由服务提供方校验上下文。节点不另设 HTTP 请求正文或图像上传上限。共享 HTTP 响应预算限制缓冲区占用，输入和输出遵守共享图数据类型的限制。默认输入队列可容纳一帧达到数据类型上限的图像。节点直接向兼容服务发送请求，无需 llama 模板或分词接口。
 
 两个节点都使用 `model_input/1`。文本信封标识必须匹配请求标识。引用图像时，声明的来源、帧元数据和解码后 JPEG 的 SHA-256 必须匹配。节点在后台处理前冻结图像字节。引用为空时不发送图像。无效绑定在 HTTP 调用前拒绝。纯文本配置拒绝图像连线。回答超限时，两个监视输出均报告 `failed` 和 `response_too_large`，不发布文本。
 
@@ -269,16 +275,16 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `i
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
-| `address` | string | `"127.0.0.1"` | false | — |
-| `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
 | `temperature` | number | `0.3` | false | 0..2 |
 | `enable_thinking` | boolean | `false` | false | — |
 | `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
-| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
-| `retained_results` | integer | `16` | false | 1..256 |
 | `max_request_bytes` | integer | `524288` | false | 1024..524288 |
 | `max_image_bytes` | integer | `262144` | false | 1..262144 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
@@ -293,16 +299,16 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `i
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
-| `address` | string | `"127.0.0.1"` | false | — |
-| `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
 | `temperature` | number | `0.3` | false | 0..2 |
 | `enable_thinking` | boolean | `false` | false | — |
 | `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
-| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
-| `retained_results` | integer | `16` | false | 1..256 |
 | `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
 | `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
@@ -323,16 +329,16 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `i
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
-| `address` | string | `"127.0.0.1"` | false | — |
-| `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
 | `temperature` | number | `0.3` | false | 0..2 |
 | `enable_thinking` | boolean | `false` | false | — |
 | `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
-| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
-| `retained_results` | integer | `16` | false | 1..256 |
 | `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
 | `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
@@ -352,28 +358,22 @@ OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `i
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
-| `address` | string | `"127.0.0.1"` | false | — |
-| `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
-| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
-| `max_tokens` | integer | `1024` | false | 1..8192 |
-| `temperature` | number | `0.3` | false | 0..2 |
-| `enable_thinking` | boolean | `false` | false | — |
-| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `timeout_seconds` | number | `0.0` | false | 0..— |
+| `max_tokens` | integer | `0` | false | 0..— |
 | `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
 | `retained_results` | integer | `16` | false | 1..256 |
-| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
-| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
-| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
-| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
-| `input_protocol` | string | `"model_input/1"` | false | — |
-| `max_text_bytes` | integer | — | false | — |
-| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
-| `context_window_tokens` | integer | `131072` | false | 2..131072 |
-| `image_token_reserve` | integer | `8192` | false | 1..262144 |
-| `scheme` | string | `"http"` | false | — |
+| `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
 | `api_key_env` | string | — | false | — |
+| `api_key_ref` | string | — | false | — |
+| `reasoning_options` | array | `["none", "minimal", "low", "medium", "high", "xhigh", "max"]` | false | — |
+| `reasoning_effort` | string | — | false | — |
+| `temperature` | number | `1.0` | false | — |
+| `stream` | boolean | `false` | false | — |
+| `request_limit` | integer | `0` | false | 0..— |
+| `input_protocol` | string | `"model_input/1"` | false | — |
 | `modalities` | string | `"text_image"` | false | — |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..— |
 | `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.model.openai@v0.2:settings:end -->

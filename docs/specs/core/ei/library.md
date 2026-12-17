@@ -162,7 +162,9 @@ The runnable example starts an HTTP health service on a dynamically assigned loo
 | `max_response_bytes` | integer / bytes | `16777216` | Positive; cumulative per-response reads. |
 | `max_line_bytes` | integer / bytes | `1048576` | Positive; bounds each line during iteration, also counted toward the response budget. |
 
-`HttpCall(limits=DEFAULT_HTTP_LIMITS, *, clock=SYSTEM_CLOCK)` records one local monotonic deadline. Enter it once as a context manager before I/O. `open(url, *, method="GET", body=None, headers=None)` returns an `HttpResponse` with `status`, `headers`, bounded `read(size=-1)` and bounded byte-line iteration. A response context closes that response; the outer call context closes its watchdog and connection. Sequential `open` calls close the previous response and share the original deadline. Calls and response reads are sequential; only cancellation is designed for another thread.
+Pass `None` explicitly to disable an individual HTTP limit. With no separate connect timeout, TCP and TLS use the whole-call deadline when configured, and their sockets are registered for cancellation during connection setup.
+
+`HttpCall(limits=DEFAULT_HTTP_LIMITS, *, clock=SYSTEM_CLOCK)` records a local monotonic deadline when configured. Enter it once as a context manager before I/O. `open(url, *, method="GET", body=None, headers=None)` returns an `HttpResponse` with `status`, `headers`, bounded `read(size=-1)` and bounded byte-line iteration. A response context closes that response; the outer call context closes its watchdog and connection. Sequential `open` calls close the previous response and share the original deadline. Calls and response reads are sequential; only cancellation is designed for another thread.
 
 ```python
 import json
@@ -176,7 +178,7 @@ with HttpCall(limits) as call:
     health = json.loads(response.read())
 ```
 
-`cancel(reason="cancelled")` interrupts the active socket; supported reasons are `cancelled` and `timeout`, with the first cause preserved in `reason`. Deadline expiry uses the same path. Cancellation during connection setup is rechecked before sending a request. Close and join the calling worker before claiming local quiescence; socket closure cannot prove remote computation stopped. Use IP literals when a bounded resolver lifetime is required: operating-system DNS resolution cannot be interrupted by socket shutdown. HTTPS handshake time is covered by the connect timeout; established socket I/O and slow responses are also bounded by the whole-call watchdog.
+`cancel(reason="cancelled")` interrupts the active socket; supported reasons are `cancelled` and `timeout`, with the first cause preserved in `reason`. Deadline expiry uses the same path. Cancellation during connection setup is rechecked before sending a request. Close and join the calling worker before claiming local quiescence; socket closure cannot prove remote computation stopped. Use IP literals when a bounded resolver lifetime is required: operating-system DNS resolution cannot be interrupted by socket shutdown. A configured connect timeout covers the HTTPS handshake. A configured whole-call watchdog also bounds established socket I/O and slow responses.
 
 `HttpError.code` is one of `invalid_url`, `invalid_request`, `request_too_large`, `response_too_large`, `line_too_large`, `transport_unavailable`, `timeout`, `cancelled`, or lifecycle misuse (`call_not_started`, `call_already_used`, `call_closed`). Userinfo, unsupported schemes and URL fragments reject. Non-200 status remains an ordinary response for the protocol client to interpret. No error text contains the URL, header values or response body.
 

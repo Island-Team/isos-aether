@@ -115,16 +115,28 @@ describe('edge input diagnostics', () => {
     ];
     expect(
       edgeInputDiagnostics(
-        { source: 'camera_a', target, inputPort: 'frame', inputIndex: 0, inputCount: 2 },
+        {
+          source: 'camera_a',
+          target,
+          inputPort: 'frame',
+          inputIndex: 0,
+          inputCount: 2,
+        },
         diagnostics,
       ),
-    ).toEqual([diagnostics[0]]);
+    ).toEqual([diagnostics[0], diagnostics[3]]);
     expect(
       edgeInputDiagnostics(
-        { source: 'camera_b', target, inputPort: 'frame', inputIndex: 1, inputCount: 2 },
+        {
+          source: 'camera_b',
+          target,
+          inputPort: 'frame',
+          inputIndex: 1,
+          inputCount: 2,
+        },
         diagnostics,
       ),
-    ).toEqual([diagnostics[1]]);
+    ).toEqual([diagnostics[1], diagnostics[3]]);
   });
   it('matches a flat node input diagnostic', () => {
     const target = 'eos/primary/dispatcher/parts/control';

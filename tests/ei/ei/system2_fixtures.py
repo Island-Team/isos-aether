@@ -8,9 +8,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
-from ei.node.cognition.model.compact import parse, render
+from ei.node.cognition.model.compact import render
 
 
 def goal(text="move"):
@@ -107,11 +108,10 @@ def model():
       state["requests"].append(request)
       content = request["messages"][-1]["content"]
       body = content[0]["text"] if isinstance(content, list) else content
-      data = parse(body)
       entered.set()
       if state["mode"] == "wait":
         release.wait(2)
-      action = state["reply"](data)
+      action = state["reply"](body)
       raw = json.dumps(
         {
           "model": "test",

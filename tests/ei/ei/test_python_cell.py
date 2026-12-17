@@ -7,11 +7,15 @@ import subprocess
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from ei.lib.node import NodeContext, Runtime, compile_node
 from ei.node.mission.decision import runner
+from ei.node.mission.decision.mission import Mission
+from ei.node.mission.mission import event
 
 
 @pytest.fixture(scope="module")
@@ -54,7 +58,7 @@ def test_python_cell_runs_functions_and_shows_multiple_outputs(sandbox: None) ->
   source = """\
 from math import sqrt
 
-set_task("measure", "Check distances")
+task_id = set_task("measure", "Check distances")
 replace_mission("# Keep exploring\\n")
 
 def make_actions():
@@ -65,10 +69,10 @@ def make_actions():
 def main():
     print("Preparing a step")
     action = make_actions()
-    append_step("measure", "before", action)
-    replace_step("measure", "before", action)
-    remove_step("measure", "before")
-    finish_task("measure", "checked")
+    append_step(task_id, "before", action)
+    replace_step(task_id, "before", action)
+    remove_step(task_id, "before")
+    finish_task(task_id, "checked")
     action["arguments"]["count"] = 50
     return {"purpose": context["purpose"]}
 """
@@ -126,6 +130,116 @@ def main():
   )
 
 
+def _mission_output(result: dict[str, Any], *, wait_for: str = "cell") -> dict:
+  received = threading.Event()
+  outputs = {}
+
+  def emit(output: dict) -> None:
+    outputs[output["port"]] = output["payload"]
+    if output["port"] == wait_for:
+      received.set()
+
+  instance = {"settings": {}}
+  runtime = Runtime(
+    Mission,
+    compile_node(Mission),
+    NodeContext(instance, "run", "revision"),
+    emit,
+  )
+  assert isinstance(runtime.node, Mission)
+  runtime.node._bind_owner(
+    SimpleNamespace(mission_profile={"profile_raw": {"controls": []}}),
+    runtime,
+    instance,
+    "ei/mission/decision/mission",
+  )
+  runtime.start()
+  try:
+    runtime.input(
+      {
+        "port": "turn",
+        "payload": event(
+          "turn",
+          {
+            "request_id": "request",
+            "operator": True,
+            "context": {"mission_digest": "digest"},
+          },
+        ),
+      }
+    )
+    runtime.input(
+      {
+        "port": "result",
+        "payload": {
+          "request_id": "request",
+          "run_id": "run",
+          "revision": "revision",
+          "model": "fixture",
+          **result,
+        },
+      }
+    )
+    assert received.wait(timeout=5)
+  finally:
+    runtime.stop()
+  return outputs
+
+
+@pytest.mark.parametrize(
+  ("prefix", "suffix", "accepted"),
+  [
+    ("", "", True),
+    ("```python\n", "\n```", True),
+    ("\n~~~Py\r\n", "\r\n~~~\n", True),
+    ("Here is the answer:\n```python\n", "\n```", False),
+    ("```python\n", "\n```\nAn explanation.", False),
+    ("```python\n", "\n```\n```python\npass\n```", False),
+  ],
+)
+def test_mission_runs_raw_python_or_one_whole_python_fence(
+  sandbox: None, prefix: str, suffix: str, accepted: bool
+) -> None:
+  source = 'set_task("check", "Check state")\ndisplay("Ready")'
+  output = _mission_output(
+    {
+      "status": "completed",
+      "finish_reason": "stop",
+      "text": prefix + source + suffix,
+    },
+  )
+  cell = output["cell"]["data"]
+  if accepted:
+    assert cell["error"] is None
+    assert cell["edits"] == [{"op": "set_task", "id": "check", "text": "Check state"}]
+    assert cell["outputs"] == ["Ready"]
+    assert "speech" not in output
+  else:
+    assert cell["error"].startswith("SyntaxError")
+    assert cell["edits"] == []
+    assert cell["outputs"] == []
+    assert "speech" not in output
+
+
+def test_mission_reports_provider_status_without_running_output() -> None:
+  output = _mission_output(
+    {
+      "status": "failed",
+      "error_code": "backend_http_error",
+      "http_status": 400,
+      "text": "provider details",
+    }
+  )
+  assert output["cell"]["data"] == {
+    "edits": [],
+    "outputs": [],
+    "error": "Model inference did not return Python (failed, backend_http_error, HTTP 400).",
+    "request_id": "request",
+    "mission_digest": "digest",
+  }
+  assert "speech" not in output
+
+
 def test_isolation_hides_host_state_and_denies_child_processes(
   sandbox: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -158,7 +272,10 @@ display(os.environ.get("MISSION_TEST_PRIVATE"))
 display(os.path.exists("/proc/self"))
 """
     reply = runner.run_cell(
-      source, {"operator_path": str(marker), "descriptor": fd}, [], threading.Event()
+      source,
+      {"operator_path": str(marker), "descriptor": fd},
+      [],
+      threading.Event(),
     )
   assert reply == {
     "edits": [],

@@ -4,6 +4,7 @@
     "ei/mission/command/execute": false,
     "ei/system/transfer/model_monitor": false,
     "eos/primary/dispatcher/parts/control": false,
+    "isos/ui/model/context": false,
     "isos/ui/model/monitor": false
   },
   "planes": {
@@ -133,6 +134,10 @@
     "eos/primary/pool/vision/spectator_0": {
       "x": -2180,
       "y": 2860
+    },
+    "isos/ui/model/context": {
+      "x": -560,
+      "y": 1840
     },
     "isos/ui/model/monitor": {
       "x": -880,

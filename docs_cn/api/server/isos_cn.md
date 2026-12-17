@@ -81,6 +81,10 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 <a id="http_cores--post-apiisosv1coressetuprolevalidate"></a>
 
+### POST /api/isos/v1/model-credentials
+
+通过标准的环回 Host 和 Origin 检查后，接收包含 `base_url` 和可选 `api_key` 的 JSON。管理器将两个值保存到私有 `.env.<引用>` 文件，并返回 `data.api_key_ref`。OpenAI 节点设置只保存该引用。输入无效时返回 400，存储不可用时返回 503。
+
 ### POST /api/isos/v1/cores/setup/{role}/options
 
 接受 `{schema_version:"0.1.0",graph}`，返回所选 owner 针对草稿的设置选项。仅支持 `eos`、`ei`；未知角色或操作返回 404，缺少图或版本不匹配返回 400，所选 owner 不可用返回 503。预览不发布配置。
@@ -993,9 +997,11 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 活动运行使用旧版保存修订时，接口返回 `graph_fence_stale`（409）。IsosUI 保持监视为空，直到旧运行停止或恢复并运行已保存的图。
 
-`GET /api/isos/v1/monitor/text` 返回 `{run_id,revision,monitors}`。每个已准入的 [文本监控节点][doc:node.isos-ui.text] 对应 `{monitor_path,source_path,messages}`，`monitor_path` 指向 `hear_text` 节点，`source_path` 指向 EOS Speak。图中 `speak_text → text` 只传递字符串。轮询响应中的 `messages` 为 `text_message@v0.1` 数组，包含来源和消息 ID，便于客户端去重。归属方不可用或回复过期时为 `null`。运行不可用或修订过期时拒绝读取。
+`GET /api/isos/v1/monitor/text` 返回 `{run_id,revision,monitors}`。每个准入的文本监控节点提供 `{monitor_path,source_path,available,speech}`。最新扬声器输出为 `speech:{sequence,text}`，首次输出前为 `speech:null`。`available:false` 表示归属方读取失败或回复过期。运行不可用或修订过期时拒绝读取。
 
 `GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
+
+同时传入 `trace_monitor` 监视器路径和 `request_id`，可读取该推理请求的有界预览。选中的条目增加 `request` 字段，包含按顺序排列的文本及图像标记。同一运行内对应请求不可用时返回 `null`。预览不含图像字节或服务凭据。
 
 `GET /api/isos/v1/monitor/mission` 读取此管理器所服务部署的已提交记录，停止后仍可查看。快照包含当前 UTF-8 使命文档、运行记录、所选运行的最新计划、已完成任务摘要和时间线。省略 `run_id` 时选择最近保存的运行。`revision` 可将运行和事件限定到指定的已应用图摘要。使命监控需要带运行标识的日志。
 

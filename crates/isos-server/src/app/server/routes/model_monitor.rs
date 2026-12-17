@@ -72,13 +72,17 @@ async fn active_run(
   })
 }
 
-fn speech_messages(mut reply: Value, run_id: &str, revision: &str, speaker: &str) -> Option<Value> {
+fn speech_sample(mut reply: Value, run_id: &str, revision: &str, speaker: &str) -> Option<Value> {
   (reply["ok"] == true
     && reply["run_id"] == run_id
     && reply["revision"] == revision
     && reply["node"] == speaker
-    && isos_builtin_nodes::ui::text::valid_speech(&reply["messages"]))
-  .then(|| reply["messages"].take())
+    && reply.get("speech").is_some_and(|sample| {
+      sample.is_null()
+        || (sample["sequence"].as_u64().is_some()
+          && isos_builtin_nodes::ui::text::valid_speech(&sample["text"]))
+    }))
+  .then(|| reply["speech"].take())
 }
 
 fn speech_owner(speaker: &str) -> Option<(String, String)> {
@@ -134,54 +138,76 @@ pub(crate) async fn text(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
       continue;
     };
     let request = json!({"core":"eos","op":"text-monitor","run_id":run_id,"revision":revision,"node":local_node});
-    let messages = tokio::task::spawn_blocking(move || {
+    let speech = tokio::task::spawn_blocking(move || {
       owner_services::setup_active(&paths, &deployment, &service, &request)
     })
     .await
     .ok()
     .and_then(Result::ok)
-    .and_then(|reply| speech_messages(reply, &run_id, &revision, &local_node));
-    if let Some(messages) = messages.as_ref().and_then(Value::as_array)
+    .and_then(|reply| speech_sample(reply, &run_id, &revision, &local_node));
+    if let Some(sequence) = speech
+      .as_ref()
+      .and_then(|sample| sample["sequence"].as_u64())
       && let Some(log) = NodeLog::open(&app.paths, &app.deployment, &run_id, &edge.target)
     {
-      for message in messages {
-        if let Some(sequence) = message["sequence"].as_u64() {
-          log.count_port(
-            &app.paths,
-            &app.deployment,
-            &revision,
-            "input",
-            "text",
-            Some(PortObservation::Sequence(sequence)),
-          );
-        }
-      }
+      log.count_port(
+        &app.paths,
+        &app.deployment,
+        &revision,
+        "input",
+        "text",
+        Some(PortObservation::Sequence(sequence)),
+      );
     }
-    monitors
-      .push(json!({"monitor_path":edge.target,"source_path":edge.source,"messages":messages}));
+    monitors.push(json!({"monitor_path":edge.target,"source_path":edge.source,
+      "speech":speech,"available":speech.is_some()}));
   }
   ok(json!({"run_id":run_id,"revision":revision,"monitors":monitors}))
 }
 
 /// Resolve one model that supplies both monitor inputs directly.
-fn inference_source<'a>(graph: &'a Value, transfer: &'a Value) -> Option<&'a str> {
-  let info = source(&transfer["inputs"]["info"]);
-  let path = info["node"].as_str()?;
-  let model = node(graph, path)?;
-  if info["output"] != "info"
-    || !model["package"].is_null()
-    || !matches!(
-      model["node_type"].as_str(),
-      Some("ei.cognition.model.infer@v0.2" | "ei.cognition.model.llama@v0.2")
-    )
-  {
-    return None;
-  }
-  let result = source(&transfer["inputs"]["result"]);
-  (result["node"] == path && result["output"] == "result").then_some(path)
+fn inference_source<'a>(
+  transfer_path: &str,
+  transfer: &'a Value,
+  edges: &[edge_admission::Edge],
+) -> Option<&'a str> {
+  let path = source(&transfer["inputs"]["info"])["node"].as_str()?;
+  ["result", "info"]
+    .iter()
+    .all(|port| {
+      let binding = source(&transfer["inputs"][port]);
+      binding["node"] == path
+        && edges.iter().any(|edge| {
+          edge.source == path
+            && edge.target == transfer_path
+            && binding["output"] == edge.output
+            && edge.input == *port
+            && edge.routed
+            && edge.data_type == "model_result@v0.2"
+            && edge.transport == "in_process"
+            && edge.delivery_mode == "event"
+        })
+    })
+    .then_some(path)
 }
 
-pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult {
+#[derive(Deserialize)]
+pub(crate) struct MonitorTraceQuery {
+  trace_monitor: Option<String>,
+  request_id: Option<String>,
+}
+
+pub(crate) async fn snapshots(
+  State(app): State<Arc<App>>,
+  headers: HeaderMap,
+  Query(query): Query<MonitorTraceQuery>,
+) -> ApiResult {
+  if query.trace_monitor.is_some() != query.request_id.is_some() {
+    return Err(err(
+      StatusCode::BAD_REQUEST,
+      "Model trace needs a monitor and request ID",
+    ));
+  }
   let MonitorRun {
     run_id,
     revision,
@@ -212,10 +238,10 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
           "Model transfer is missing",
         )
       })?;
-      let infer_path = inference_source(&graph.value, transfer).ok_or_else(|| {
+      let infer_path = inference_source(transfer_path, transfer, &edges).ok_or_else(|| {
         err(
           StatusCode::UNPROCESSABLE_ENTITY,
-          "Model monitor requires result and info from one inference source",
+          "Model monitor requires admitted result and info routes from one EI source",
         )
       })?;
       let valid = transfer["node_type"] == "ei.system.transfer.model_monitor@v0.2"
@@ -243,7 +269,11 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
       let log_path = monitor_path.clone();
       let requested_run = run_id.clone();
       let requested_revision = revision.clone();
-      let request = json!({"core":"ei","op":"model-monitor","run_id":run_id,"revision":revision,"node":transfer_path});
+      let mut request = json!({"core":"ei","op":"model-monitor","run_id":run_id,"revision":revision,"node":transfer_path});
+      let trace_requested = query.trace_monitor.as_deref() == Some(&monitor_path);
+      if trace_requested {
+        request["trace_request_id"] = json!(query.request_id);
+      }
       let reply = tokio::task::spawn_blocking(move || {
         let reply = owner_services::setup_active(&paths, &deployment, "ei", &request)
           .ok()
@@ -281,6 +311,10 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
       .await
       .ok()
       .flatten();
+      let trace = reply
+        .as_ref()
+        .and_then(|reply| reply.get("request"))
+        .cloned();
       let (result, info) = reply.map_or_else(
         || {
           (
@@ -290,7 +324,11 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
         },
         |reply| (reply["result"].clone(), reply["info"].clone()),
       );
-      monitors.push(json!({"monitor_path":monitor_path,"source_path":infer_path,"label":monitor["label"].as_str().unwrap_or(id),"result":result,"info":info}));
+      let mut entry = json!({"monitor_path":monitor_path,"source_path":infer_path,"label":monitor["label"].as_str().unwrap_or(id),"result":result,"info":info});
+      if trace_requested {
+        entry["request"] = trace.unwrap_or(Value::Null);
+      }
+      monitors.push(entry);
     }
   }
   ok(json!({"run_id":run_id,"revision":revision,"monitors":monitors}))
@@ -302,20 +340,69 @@ mod tests {
 
   #[test]
   fn model_monitor_requires_result_and_info_from_one_model() {
-    let path = "ei/cognition/model/test";
-    let mut graph = json!({"cores":{}});
-    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["test"] =
-      json!({"node_type":"ei.cognition.model.llama@v0.2"});
+    use edge_admission::{Edge, EdgeReference, NodeReference, PortDirection, PortReference};
+
+    let path = "ei/cognition/model/openai";
+    let carrier = "ei/system/transfer/model_monitor";
+    let edges = ["result", "info"].map(|port| {
+      let reference = |path: &str, node_type: &str, direction| PortReference {
+        node: NodeReference {
+          path: path.into(),
+          node_type: node_type.into(),
+        },
+        direction,
+        port: port.into(),
+        data_type: "model_result@v0.2".into(),
+      };
+      Edge {
+        reference: EdgeReference {
+          output: reference(
+            path,
+            "ei.cognition.model.openai@v0.2",
+            PortDirection::Output,
+          ),
+          input: reference(
+            carrier,
+            "ei.system.transfer.model_monitor@v0.2",
+            PortDirection::Input,
+          ),
+        },
+        path: port.into(),
+        source: path.into(),
+        output: port.into(),
+        target: carrier.into(),
+        input: port.into(),
+        route_class: "ei_local",
+        fixed: false,
+        qos_eligible: false,
+        routed: true,
+        priority: 0,
+        data_type: "model_result@v0.2".into(),
+        transport: "in_process".into(),
+        delivery_mode: "event".into(),
+      }
+    });
     let direct = json!({"node":path, "output":"result"});
     let mut transfer = json!({"inputs":{"info":{"node":path,"output":"info"},"result":direct}});
-    assert_eq!(inference_source(&graph, &transfer), Some(path));
+    assert_eq!(inference_source(carrier, &transfer, &edges), Some(path));
+    assert!(inference_source(carrier, &transfer, &edges[..1]).is_none());
+    let mut wrong_datatype = edges.clone();
+    wrong_datatype[0].data_type = "text_message@v0.1".into();
+    assert!(inference_source(carrier, &transfer, &wrong_datatype).is_none());
+    let mut renamed_output = edges.clone();
+    renamed_output[0].output = "completion".into();
+    transfer["inputs"]["result"]["output"] = json!("completion");
+    assert_eq!(
+      inference_source(carrier, &transfer, &renamed_output),
+      Some(path)
+    );
     for invalid in [
       json!({"node":path,"output":"info"}),
       json!({"node":"ei/cognition/model/other","output":"result"}),
       json!([direct, direct]),
     ] {
       transfer["inputs"]["result"] = invalid;
-      assert!(inference_source(&graph, &transfer).is_none());
+      assert!(inference_source(carrier, &transfer, &edges).is_none());
     }
   }
 
@@ -347,17 +434,17 @@ mod tests {
 
   #[test]
   fn text_monitor_checks_owner_identity_and_typed_payloads() {
-    let message = json!({"source_id":"speaker","message_id":"one","sequence":0,"source_time":"2026-12-13T00:00:00Z","text":"Hello"});
+    let sample = json!({"sequence": 1, "text": "Hello"});
     let mut reply =
-      json!({"ok":true,"node":"speaker","run_id":"run","revision":"rev","messages":[message]});
-    let read = |reply: Value| speech_messages(reply, "run", "rev", "speaker");
-    assert_eq!(read(reply.clone()), Some(json!([message])));
-    for key in ["ok", "node", "run_id", "revision", "messages"] {
+      json!({"ok":true,"node":"speaker","run_id":"run","revision":"rev","speech":sample});
+    let read = |reply: Value| speech_sample(reply, "run", "rev", "speaker");
+    assert_eq!(read(reply.clone()), Some(sample));
+    for key in ["ok", "node", "run_id", "revision"] {
       let mut stale = reply.clone();
       stale[key] = Value::Null;
       assert!(read(stale).is_none());
     }
-    reply["messages"][0]["text"] = json!(123);
+    reply["speech"]["text"] = json!(123);
     assert!(read(reply).is_none());
   }
 

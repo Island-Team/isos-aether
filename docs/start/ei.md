@@ -20,7 +20,7 @@ Use IsOS status and logs to inspect the exact Run and graph revision. Stop throu
 
 [Speak][doc:node.ei-bridge.output] displays string outputs from Chat turns. For movement results, inspect [Execute][doc:nodes.ei.bridge.command] and the matching Dispatcher receipt. [Memory][doc:node.ei-mission.memory] supplies the current goal, plan and recent results to each later turn. Use `isos deployment stop` and check owner confirmation when finished.
 
-**Task context budget.** Connect Environment `request` to model `request`, choose an explicit model alias and use `model_input/1`. The input plus reserved output must fit the configured model context window. The Mission cell and transport also have byte budgets. See the [model node][doc:nodes.ei.cognition.model] and [Mission Python execution][doc:design.ei.mission.decision] for settings and diagnostics.
+**Task context budget.** Connect Environment `request` to model `request`, choose an explicit model alias and use `model_input/1`. Llama checks the input and output reservation against its configured context window. For OpenAI-compatible inference, set the API `base_url` and the EI credential reference `api_key_env`. The provider checks the model context. Mission and graph transport retain their datatype bounds. See the [model node][doc:nodes.ei.cognition.model] and [Mission Python execution][doc:design.ei.mission.decision] for settings and diagnostics.
 
 <a id="ei-command-reference"></a>
 

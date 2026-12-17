@@ -209,7 +209,7 @@ export function SettingEditor({
                   : 'Owner-managed endpoint; edit the owning configuration.'}
               </small>
             </>
-          ) : choices?.length ? (
+          ) : choices ? (
             <select
               aria-describedby={helpId}
               value={draft}

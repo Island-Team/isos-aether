@@ -30,6 +30,8 @@ Reject missing or duplicate required profile nodes, invalid host placement, unre
 
 ## Raw profile and generated programming reference
 
+The Markdown reference lists observation sources and datatype IDs. It spells out callable control arguments and their deployment constraints. Full observation schemas remain in the raw profile.
+
 The raw output uses `robot_profile@v0.1`. The Markdown string uses `robot_profile_markdown@v0.1`. Each view has a 32,768-byte encoded JSON limit.
 
 | Section | Content |

@@ -4,13 +4,34 @@ export type {
   ArmMonitorObservation,
   ArmMonitorSnapshot,
 } from '../../../../contract/isos/client/isos.v0.1.10';
-import type { TextMonitorSnapshot } from '../../../../contract/isos/client/text-monitor.v0.2.0';
+import type { TextMonitorSnapshot } from '../../../../contract/isos/client/text-monitor.v0.3.0';
+import type { ModelRequestTrace } from '../../../../contract/isos/client/model-request-trace.v0.1.0';
 import type { ModelMonitorSnapshot } from '../../../../contract/isos/client/monitor.v0.2.0';
 import { request } from './api-client';
 
-export async function getModelMonitorSnapshot(): Promise<ModelMonitorSnapshot> {
-  return request<ModelMonitorSnapshot>('/monitor/models');
+export type ModelMonitorView = Omit<ModelMonitorSnapshot, 'monitors'> & {
+  monitors: (ModelMonitorSnapshot['monitors'][number] & { request?: ModelRequestTrace | null })[];
+};
+
+let pendingModelSnapshot: Promise<ModelMonitorView> | undefined;
+
+export function getModelMonitorSnapshot(
+  trace?: { monitorPath: string; requestId: string },
+  signal?: AbortSignal,
+): Promise<ModelMonitorView> {
+  if (trace) {
+    const query = new URLSearchParams({
+      trace_monitor: trace.monitorPath,
+      request_id: trace.requestId,
+    });
+    return request<ModelMonitorView>('/monitor/models?' + query, 'GET', undefined, signal);
+  }
+  pendingModelSnapshot ??= request<ModelMonitorView>('/monitor/models').finally(() => {
+    pendingModelSnapshot = undefined;
+  });
+  return pendingModelSnapshot;
 }
+
 export function getTextMonitorSnapshot(signal: AbortSignal): Promise<TextMonitorSnapshot> {
   return request<TextMonitorSnapshot>('/monitor/text', 'GET', undefined, signal);
 }

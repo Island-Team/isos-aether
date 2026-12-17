@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import type { TextMonitorSnapshot } from '../../../contract/isos/client/text-monitor.v0.2.0';
+import type { TextMonitorSnapshot } from '../../../contract/isos/client/text-monitor.v0.3.0';
 import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.10';
 import {
   logLevelColor,
@@ -385,13 +385,7 @@ function App({
             speech.monitors.map((item) => (
               <Box key={item.monitor_path} flexDirection="column">
                 <Text bold>{visible(item.monitor_path)}</Text>
-                {item.messages?.length ? (
-                  item.messages
-                    .slice(-8)
-                    .map((message) => <Text key={message.message_id}>{visible(message.text)}</Text>)
-                ) : (
-                  <Text>{item.messages ? copy.waiting : copy.unavailable}</Text>
-                )}
+                <Text>{item.speech ? visible(item.speech.text) : item.available ? copy.waiting : copy.unavailable}</Text>
               </Box>
             ))
           ) : (

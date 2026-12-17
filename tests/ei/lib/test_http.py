@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import socket
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+
 from ei.core.cognition.model.client import ChatMessage, VLMClient
 from ei.lib.http import HttpCall, HttpError, HttpLimits
 
@@ -137,6 +139,36 @@ def test_explicit_cancellation_interrupts_pending_headers(service):
   thread.join(1)
   assert not thread.is_alive()
   assert outcomes == ["cancelled"]
+
+
+def test_cancellation_interrupts_tls_handshake_without_a_deadline():
+  call = HttpCall(HttpLimits(timeout_seconds=None, connect_timeout_seconds=None))
+  outcomes = []
+  with socket.create_server(("127.0.0.1", 0)) as listener:
+    listener.settimeout(2)
+    url = f"https://127.0.0.1:{listener.getsockname()[1]}"
+
+    def worker():
+      with call:
+        try:
+          call.open(url)
+        except HttpError as error:
+          outcomes.append(error.code)
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    try:
+      peer, _ = listener.accept()
+      with peer:
+        peer.settimeout(2)
+        assert peer.recv(1)
+        call.cancel()
+        thread.join(1)
+        assert not thread.is_alive()
+        assert outcomes == ["cancelled"]
+    finally:
+      call.cancel()
+      thread.join(2)
 
 
 @pytest.mark.parametrize(

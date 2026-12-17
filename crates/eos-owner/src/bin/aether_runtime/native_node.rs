@@ -1898,7 +1898,8 @@ impl NativeGraph {
       .output_types
       .get(&(node.into(), port.into()))
       .map(String::as_str)
-      == Some(eos_builtin_nodes::hardware::speech::speak::HISTORY_TYPE)
+      == Some(eos_builtin_nodes::hardware::speech::speak::OUTPUT_TYPE)
+      && port == eos_builtin_nodes::hardware::speech::speak::OUTPUT_PORT
     {
       Duration::MAX
     } else {
@@ -5647,8 +5648,8 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
     assert!(edge.admit(start + Duration::from_secs(1)));
   }
   #[test]
-  fn eos_speech_graph_retains_run_scoped_text() {
-    use eos_builtin_nodes::hardware::speech::speak::{HISTORY_PORT, HISTORY_TYPE, TYPE_ID};
+  fn eos_speech_graph_exposes_latest_output() {
+    use eos_builtin_nodes::hardware::speech::speak::{OUTPUT_PORT, OUTPUT_TYPE, TYPE_ID};
 
     let speaker = "eos/hardware/speech/voice";
     let revision = "a".repeat(64);
@@ -5658,12 +5659,11 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
       }}],
       "edges":[],"data_types":[],
       "output_types":[
-        {"node":speaker,"port":"speak_text","data_type":"string@v0.1"},
-        {"node":speaker,"port":HISTORY_PORT,"data_type":HISTORY_TYPE}
+        {"node":speaker,"port":OUTPUT_PORT,"data_type":OUTPUT_TYPE}
       ]
     });
     let mut graph = NativeGraph::open(&config).unwrap();
-    assert!(graph.latest_output(speaker, HISTORY_PORT).is_none());
+    assert!(graph.latest_output(speaker, OUTPUT_PORT).is_none());
     let request = json!({"node":speaker,"port":"text","payload":{
       "message_id":"goal-1","source_id":"ei/cognition/model/llama",
       "source_time":"2026-12-15T00:00:00Z","sequence":0,"text":"Ready."
@@ -5673,13 +5673,10 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
       .iter()
       .any(|output| output["output"]["port"] == "speak_text"
         && output["output"]["payload"] == "Ready."));
-    let snapshot = graph.latest_output(speaker, HISTORY_PORT).unwrap();
-    assert_eq!(
-      snapshot["output"]["payload"]["messages"][0]["text"],
-      "Ready."
-    );
+    let snapshot = graph.latest_output(speaker, OUTPUT_PORT).unwrap();
+    assert_eq!(snapshot["output"]["payload"], "Ready.");
     assert!(graph.stop());
-    assert!(graph.latest_output(speaker, HISTORY_PORT).is_none());
+    assert!(graph.latest_output(speaker, OUTPUT_PORT).is_none());
   }
   #[test]
   fn direct_sdk_request_preserves_dispatcher_target_stop_and_byte_bound() {
