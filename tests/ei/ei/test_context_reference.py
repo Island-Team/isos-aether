@@ -50,7 +50,11 @@ def test_demo_model_reference_preserves_commands_without_hardware_inventory():
   }
   reference = model_reference(profile)
 
-  assert reference.startswith("# Robot controls\n")
+  assert reference.splitlines()[:3] == [
+    "Put the control program in the final fenced code block tagged isos-python.",
+    "",
+    "# Robot controls",
+  ]
   assert "`control_primary__arm_2d0(arguments)`" in reference
   assert "`axes` {`dpitch`" in reference
   assert "`dyaw`, `dz` each number [-1, 1]" in reference
@@ -96,4 +100,7 @@ def test_reference_preserves_registered_constraints_without_legacy_profile():
   assert "`frequency` number at least 1 Hz" in reference
   assert "`retries` optional integer at most 3" in reference
   assert "no extra fields" in reference
-  assert model_reference({"profile_markdown": "legacy"}) == "legacy"
+  legacy = model_reference({"profile_markdown": "legacy"})
+  assert legacy.splitlines()[0] == reference.splitlines()[0]
+  assert legacy.endswith("\n\nlegacy")
+  assert model_reference({}) == ""

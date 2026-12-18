@@ -11,11 +11,14 @@
 | `turn` | 输入，单一来源 | `mission_event@v0.1` | 接收 Environment 提供的请求标识和有大小预算的上下文。 |
 | `result` | 输入，单一来源 | `model_result@v0.2` | 接收匹配 Run、修订和请求的模型终态结果。 |
 | `cell` | 输出 | `mission_event@v0.1` | 向 Plan 发送拟议编辑、有序输出值和错误。 |
-| `speech` | 输出，Unix 套接字 | `text_message@v0.1` | 将 Chat 轮次的字符串输出拼接后发送到所选 EOS Speak 输入，遵守载荷预算。 |
 
 Mission 声明 `mission_python_v1` 与 `applied_robot_profile_v1` 归属方依赖。所选已应用配置档提供生成的控制函数名。运行时等待匹配当前 `turn` 的终态结果，并忽略无关结果。未完整结束的推理产生错误结果，编辑列表为空。
 
-使用 `set_task(id, text)` 新建任务或更新描述并将它设为当前任务。该函数返回任务 ID 字符串。用 `append_step(task_id, step_id, *actions)` 新增步骤，用 `replace_step(task_id, step_id, *actions)` 或 `remove_step(task_id, step_id)` 修改待执行步骤，并在步骤结束后调用 `finish_task(task_id, result)`。硬件参考提供动作构造函数，例如已应用图选择的夹爪函数。`replace_mission(markdown)` 请求 [Memory][doc:node.ei-mission.memory] 按模型所见版本替换实时文件的完整内容。
+`set_task(id, text)` 新建或更新任务，将其设为当前任务并返回 ID。单独调用时新增零个步骤、提交零条动作。新指令缺少必要读数时，登记完整指令并等待。已有任务在等待且无需编辑时，返回 `pass`。
+
+必要读数齐备且仍有效后，用新的步骤 ID 调用 `append_step(task_id, step_id, *actions)` 提交动作提案。新登记的任务用 `set_task` 返回的 ID，已有任务直接用计划中的 ID。把各控制构造函数的返回值作为位置参数传入。
+
+使用 `replace_step(task_id, step_id, *actions)` 或 `remove_step(task_id, step_id)` 修改待执行步骤。证据确认指令要求的效果，以及所要求的报告已送达后，在零动作的轮次调用 `finish_task(task_id, result)`。`replace_mission(markdown)` 请求 [Memory][doc:node.ei-mission.memory] 按模型所见版本替换实时文件的完整内容。
 
 使用 `append_step(task_id, step_id, speak("Hello"))` 发出语音回复。语音使用独立步骤，并将 Execute 的 `speech` 输出连接到 EOS Speak。`display` 和 `print` 将单元结果记录到 Memory。
 

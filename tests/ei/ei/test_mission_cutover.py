@@ -198,7 +198,11 @@ raise RuntimeError("try again")
       wait_until(journal_committed, 10)
       first, second = (call["messages"] for call in state["requests"][:2])
       assert first[:2] == second[:2]
-      assert first[0]["content"].startswith("# Robot controls")
+      assert first[0]["role"] == "system"
+      assert first[0]["content"].startswith(
+        "Put the control program in the final fenced code block tagged isos-python."
+        "\n\n# Robot controls"
+      )
       assert "control_primary__lift" in first[0]["content"]
       assert first[0]["content"] != _profile()["profile_markdown"]
       assert all(message["role"] == "user" for message in first[2:])

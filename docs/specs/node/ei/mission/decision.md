@@ -11,11 +11,14 @@
 | `turn` | Input, one source | `mission_event@v0.1` | Receive Environment's request identity and bounded context. |
 | `result` | Input, one source | `model_result@v0.2` | Receive the terminal model result for that Run, revision and request. |
 | `cell` | Output | `mission_event@v0.1` | Send proposed edits, ordered output values and any error to Plan. |
-| `speech` | Output, Unix socket | `text_message@v0.1` | Send the joined string outputs of a Chat turn to the selected EOS Speak input when they fit its payload budget. |
 
 Mission uses the `mission_python_v1` and `applied_robot_profile_v1` owner dependencies. The selected applied profile supplies generated control callable names. The runtime waits for a terminal result matching the current `turn` and ignores unrelated results. Incomplete inference produces an error result with an empty edit list.
 
-Use `set_task(id, text)` to open or update a task and make it current. It returns the task ID string. Use `append_step(task_id, step_id, *actions)` to add a step, `replace_step(task_id, step_id, *actions)` or `remove_step(task_id, step_id)` to revise a pending step, and `finish_task(task_id, result)` after its steps settle. The hardware reference supplies action constructors, for example the exact gripper function chosen by the applied graph. `replace_mission(markdown)` asks [Memory][doc:node.ei-mission.memory] to replace the exact live file for the version seen by the model.
+`set_task(id, text)` opens or updates a task, makes it current, and returns its ID. Calling it by itself adds zero steps and issues zero actions. When a new order lacks a required reading, register the full order and wait. If an existing task is waiting and has no edits, return `pass`.
+
+To propose an action once the required readings are current, call `append_step(task_id, step_id, *actions)` with a new step ID. Use the ID returned by `set_task` for a newly registered task or the ID already in the plan for an existing task. Pass the value returned by each generated control constructor as a positional action argument.
+
+Use `replace_step(task_id, step_id, *actions)` or `remove_step(task_id, step_id)` to revise a pending step. After evidence confirms the ordered effects and delivery of any requested report, use `finish_task(task_id, result)` on a turn with zero actions. `replace_mission(markdown)` asks [Memory][doc:node.ei-mission.memory] to replace the exact live file for the version seen by the model.
 
 Use `append_step(task_id, step_id, speak("Hello"))` for a spoken reply. Give speech its own step and connect Execute’s `speech` output to EOS Speak. `display` and `print` record cell findings in Memory.
 
