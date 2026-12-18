@@ -18,6 +18,14 @@ Stop 关闭 SQLite 日志。下次 Run 可以读取最新的实时目标和当�
 
 下列记忆存储和巩固算法适用于直接调用 EI 库。
 
+**技能库。** [SkillLibrary 接口与示例][doc:sdk.ei.library.memory-stores-recall]供 Python 调用方查找可复用的操作说明。每次加载先验证全部文档，再按名称注册为独立快照。调用方在加载成功后替换原实例，失败时仍可查询旧实例。小型目录直接扫描元数据，无需向量扩展。技能正文只供读取。该库不接入 History、模型提示词或技能执行。
+
+**验证技能库。** 在启用 EI 开发依赖的 Python 3.12 环境中，从仓库根目录运行以下命令。单元测试和示例目录冒烟测试均已通过，覆盖中英文检索、非法输入和加载失败后的恢复。
+
+```bash
+python -m pytest -q tests/ei/ei/test_skill_library.py
+```
+
 <a id="目录"></a>
 
 [架构](memory_cn.md#架构) · [设计](memory_cn.md#设计)

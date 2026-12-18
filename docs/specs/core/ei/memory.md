@@ -18,6 +18,14 @@ Stop closes the SQLite journal. The latest live goal and eligible history are av
 
 The remaining memory stores and consolidation algorithms describe direct EI library use.
 
+**Skill library.** The [SkillLibrary interface and examples][doc:sdk.ei.library.memory-stores-recall] let Python callers find reusable instructions. Each load validates all documents before returning a self-contained snapshot indexed by name. Replace the previous instance only on success so it remains usable after a failed refresh. Small catalogs scan metadata directly without a vector extension. Instructions are read-only. The library has no connection to History, model prompts or skill execution.
+
+**Verify the skill library.** Run the following command from the repository root with the EI development dependencies active on Python 3.12. Unit tests and the example catalog smoke test passed for English and Chinese lookup, invalid inputs and recovery after a failed load.
+
+```bash
+python -m pytest -q tests/ei/ei/test_skill_library.py
+```
+
 <a id="contents"></a>
 
 [Architecture](memory.md#architecture) · [Design](memory.md#design)

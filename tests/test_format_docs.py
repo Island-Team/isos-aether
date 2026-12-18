@@ -8,12 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import check_doc_links
-from scripts import format_docs
-from scripts import update_doc_navigation
-from scripts.format import commands
-
 from ei.core.system.builtins import definitions
+from scripts import check_doc_links, format_docs, update_doc_navigation
+from scripts.format import commands
 
 
 class DocumentationFormatTests(unittest.TestCase):
@@ -40,14 +37,21 @@ class DocumentationFormatTests(unittest.TestCase):
             prompt.parent.mkdir()
             authored = "# EI prompts\n\nVersion: 4\nToken budget: 32768\n"
             prompt.write_text(authored)
+            skill = root / "examples/skills/inspect/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            fields = (
+                "---\nname: inspect\ndescription: Inspect a scene.\n---\nObserve.\n"
+            )
+            skill.write_text(fields)
             for check in (False, True):
                 self.assertEqual(
                     format_docs.format_tree(
-                        root, check=check, nodes={}, files=[prompt]
+                        root, check=check, nodes={}, files=[prompt, skill]
                     ),
                     0,
                 )
                 self.assertEqual(prompt.read_text(), authored)
+                self.assertEqual(skill.read_text(), fields)
 
     def test_generated_tables_are_idempotent_and_preserve_prose(self):
         marker = "ei-node:ei.cognition.model.infer@v0.2:settings"

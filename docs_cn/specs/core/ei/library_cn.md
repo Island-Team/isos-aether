@@ -361,6 +361,31 @@ missions.mark_running(mission)
 
 ## 记忆存储与召回
 
+### SkillLibrary (skills.py)
+
+从仓库根目录用 EI Python 环境读取[示例技能](../../../../examples/skills/inspect-scene/SKILL.md)。调用方指定可信、稳定的本地目录，访问权限由操作系统决定。同步加载没有独立超时。修改文件后重新加载，实例无需关闭。
+
+```python
+from ei.core.mission.memory import SkillLibrary
+
+library = SkillLibrary.load("examples/skills")
+match = library.search("观察场景", limit=1)[0]
+assert match.name == "inspect-scene"
+print(library.get_skill(match.name).content)
+```
+
+**文件格式 v1。** 每个直接子目录提供一个 UTF-8 普通文件 `<name>/SKILL.md`，上限 1 MiB。文件首行和头部结束行均为 `---`。中间每行写一个 `键: 值`，仅支持下列单行字段，禁止重复和未知字段。正文为非空 Markdown 字符串，去除首尾空白。库不解析通用 YAML，也不执行文档或附带脚本。
+
+| 字段 | 类型与约束 |
+| --- | --- |
+| `name` | 必填字符串，与目录同名。1 至 64 个小写 ASCII 字母或数字及分隔词组的单个连字符。 |
+| `description` | 必填纯文本，1 至 1024 个字符，说明何时使用。 |
+| `tags` | 可选 JSON 字符串数组，每项非空。省略时为空元组。 |
+
+`SkillLibrary.load(root)` 接受字符串或 Path。空目录返回空库，忽略根目录中的普通文件。目录或文件为符号链接、路径不可读、文档缺失或格式错误时整批抛出 `SkillLibraryError`。名称绑定目录，无法重复注册。该 Python 接口随 EI 源码版本演进。
+
+`list_skills()` 按名称返回只读元数据元组，每项含上述三个字段。`exists(name)` 返回布尔值。`get_skill(name)` 精确查找并返回含元数据和 `content` 的记录，未知名称抛出 `KeyError`。`search(query, limit=5)` 对查询按空白拆词、去重，忽略大小写，按命中元数据的子串词数降序排列，同分按名称排序。返回最多 limit 条元数据，空查询、无命中或非正上限返回空元组。正文不参与检索。
+
 <a id="services-episodicstore-storepy"></a><a id="episodicstore-storepy"></a>
 
 ### EpisodicStore (store.py)

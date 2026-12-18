@@ -365,6 +365,31 @@ missions.mark_running(mission)
 
 ## Memory stores / recall
 
+### SkillLibrary (skills.py)
+
+Read the [example skill](../../../../examples/skills/inspect-scene/SKILL.md) from the repository root with EI Python. The caller supplies a trusted, stable local directory under OS file permissions. Loading is synchronous without a separate timeout. Reload after file edits. Instances need no close operation.
+
+```python
+from ei.core.mission.memory import SkillLibrary
+
+library = SkillLibrary.load("examples/skills")
+match = library.search("观察场景", limit=1)[0]
+assert match.name == "inspect-scene"
+print(library.get_skill(match.name).content)
+```
+
+**File format v1.** Each immediate subdirectory supplies a regular UTF-8 file `<name>/SKILL.md` up to 1 MiB. The first line and the end of the header are both `---`. Use one `key: value` per line between them. Only the single-line fields below are supported, once each. The body is nonempty Markdown text with surrounding whitespace stripped. The library neither parses general YAML nor executes documents or adjacent scripts.
+
+| Field | Type and constraints |
+| --- | --- |
+| `name` | Required string matching its directory. Use 1 to 64 lowercase ASCII letters or digits with single hyphens between groups. |
+| `description` | Required plain text of 1 to 1024 characters describing when to use the skill. |
+| `tags` | Optional JSON array of nonempty strings. Defaults to an empty tuple. |
+
+`SkillLibrary.load(root)` accepts a string or Path. An empty directory yields an empty catalog. Regular files at the root are ignored. A symlinked directory or file, unreadable path, missing or malformed document rejects the whole load with `SkillLibraryError`. Binding names to directories prevents duplicate registration. The Python interface follows the EI source version.
+
+`list_skills()` returns a tuple of immutable metadata entries in name order, each with the three fields above. `exists(name)` returns a boolean. `get_skill(name)` returns the exact record with metadata and `content`, raising `KeyError` for an unknown name. `search(query, limit=5)` ranks metadata by descending count of distinct whitespace-separated query terms matching case-insensitive substrings, then by name. It returns up to limit metadata entries in a tuple. Blank queries, misses and nonpositive limits yield an empty tuple. Search excludes bodies.
+
 <a id="services-episodicstore-storepy"></a><a id="episodicstore-storepy"></a>
 
 ### EpisodicStore (store.py)

@@ -17,7 +17,7 @@ The [architecture][doc:system.overview.ei] defines system boundaries, [first use
 
 - **[Mission scheduling][doc:design.ei.mission.missions].** Admission, priority, documents and lifecycle.
 - **[Plan progression and execution][doc:design.ei.mission.decision].** Plans, execution progression and optional coordination.
-- **[Memory consolidation and recall][doc:design.ei.mission.memory].** Durable records, consolidation, keyword and optional vector recall.
+- **[Memory consolidation and recall][doc:design.ei.mission.memory].** Durable records, consolidation, keyword and optional vector recall. Direct callers can also query a local Markdown skill library.
 
 **Bridge.** The external boundary serves discovery, observation and operation exchange.
 

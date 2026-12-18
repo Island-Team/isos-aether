@@ -17,7 +17,7 @@
 
 - **[Mission 调度][doc:design.ei.mission.missions]。** 准入、优先级、文档与生命周期。
 - **[计划推进与执行][doc:design.ei.mission.decision]。** Plan、执行推进与可选协调。
-- **[记忆整合与召回][doc:design.ei.mission.memory]。** 持久记录、整合、关键词及可选向量召回。
+- **[记忆整合与召回][doc:design.ei.mission.memory]。** 持久记录、整合、关键词及可选向量召回。 还可直接查询本地 Markdown 技能库。
 
 **Bridge。** 外部边界负责发现、观测和操作交换。
 
