@@ -61,7 +61,7 @@ isos --version
 
 ### 从源码构建
 
-准备完整源码目录及 Rust Cargo、CPython 3.10 至 3.14、`protoc`、uv、Node 22 系列的 22.15 或更高版本，以及 npm 10。系统构建配置支持 x86_64 和 aarch64 架构上的 Ubuntu 22.04 至 26.10。macOS 预留为占位配置。Mission 与软件包 Check 沙盒要求由 root 管理、无 setuid 位且支持 `--disable-userns` 的 `/usr/bin/bwrap`；Ubuntu 22.04 原有的 bubblewrap 软件包需要升级。源码开发将配置保存至 `data/isos/system-platform.json`。在目标 Ubuntu 环境执行 `./install.sh --python-path /绝对路径/python --bundle-output /绝对路径/归档.tar.gz` 可构建发行包。发行工作流在 Ubuntu 22.04、24.04 和 26.04 的两种架构上验证五个 Python 次版本。
+准备完整源码目录及 Rust Cargo、CPython 3.10 至 3.14、`protoc`、uv、Node 22 系列的 22.15 或更高版本，以及 npm 10。系统构建配置支持 x86_64 和 aarch64 架构上的 Ubuntu 22.04 至 26.10。macOS 预留为占位配置。Mission 与软件包 Check 沙盒要求由 root 管理、无 setuid 位且支持 `--disable-userns` 的 `/usr/bin/bwrap`；Ubuntu 22.04 原有的 bubblewrap 软件包需要升级。 沙盒不可用时开发构建发出警告并继续，在系统配置中记录沙盒状态。Mission 和软件包 Check 仍在运行时强制执行沙盒要求。源码开发将配置保存至 `data/isos/system-platform.json`。 后续开发构建复用该解释器，除非通过 `--python-path`、`EI_PYTHON` 或 `EI_PYTHON_VERSION` 显式选择其他解释器。在目标 Ubuntu 环境执行 `./install.sh --python-path /绝对路径/python --bundle-output /绝对路径/归档.tar.gz` 可构建发行包。发行工作流在 Ubuntu 22.04、24.04 和 26.04 的两种架构上验证五个 Python 次版本。
 
 ```sh
 ./install_dev.sh

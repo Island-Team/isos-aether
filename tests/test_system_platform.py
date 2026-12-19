@@ -1,5 +1,7 @@
 import hashlib
 import json
+import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -39,6 +41,54 @@ class SystemPlatformTest(unittest.TestCase):
         self.assertFalse(result["supported"])
         self.assertEqual(result["os"], "macos")
         self.assertEqual(result["architecture"], "aarch64")
+
+    def test_dev_build_warns_and_reuses_saved_interpreter(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shutil.copy(ROOT / "install_dev.sh", root / "install_dev.sh")
+            tools = root / "tools"
+            tools.mkdir()
+            for name, script in {
+                "cargo": "#!/bin/sh\necho reached-build >&2\nexit 37\n",
+                "uv": "#!/bin/sh\nexit 0\n",
+                "protoc": "#!/bin/sh\nexit 0\n",
+            }.items():
+                path = tools / name
+                path.write_text(script)
+                path.chmod(0o755)
+            profile = root / "data/isos/system-platform.json"
+            profile.parent.mkdir(parents=True)
+            profile.write_text(json.dumps({"python_executable": "/saved/python3.12"}))
+            helper = root / "scripts/system_platform.py"
+            helper.parent.mkdir()
+            helper.write_text(
+                "import json, sys\n"
+                "assert '--warn-bubblewrap' in sys.argv\n"
+                "print('sandbox unavailable', file=sys.stderr)\n"
+                "print(json.dumps({'python_executable': sys.argv[2], 'bubblewrap_compatible': False}))\n"
+                "print(sys.argv[2], file=sys.stderr)\n"
+            )
+            environment = {
+                **os.environ,
+                "PATH": f"{tools}:{os.environ['PATH']}",
+            }
+            environment.pop("EI_PYTHON", None)
+            environment.pop("EI_PYTHON_VERSION", None)
+            for args, expected in [
+                ([], "/saved/python3.12"),
+                (["--python-path", "/explicit/python3.14"], "/explicit/python3.14"),
+            ]:
+                result = subprocess.run(
+                    ["bash", str(root / "install_dev.sh"), "--python", *args],
+                    cwd=root,
+                    env=environment,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 37, result.stderr)
+                self.assertIn(expected, result.stderr)
+                self.assertIn("sandbox unavailable", result.stderr)
+                self.assertIn("reached-build", result.stderr)
 
     def test_bundle_matches_selected_python_and_persists_profile(self):
         profile = system_platform.detect(sys.executable)
