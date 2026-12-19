@@ -547,6 +547,11 @@ const RELEASE_COPY = {
     compatible: 'Host asset available',
     version: 'Requires a different IsOS version',
     noAsset: 'No matching host asset',
+    pythonVersion: 'Requires a different Python version',
+    systemProfile: 'Requires a different system profile',
+    pythonVersions: 'Supported Python versions',
+    testedPython: 'Tested Python versions',
+    systemProfiles: 'Supported system profiles',
     unknown: 'Host availability unknown',
     unsupported: 'Release metadata is unsupported',
     incompatible: 'Host incompatible',
@@ -566,6 +571,11 @@ const RELEASE_COPY = {
     compatible: '有适用的主机构件',
     version: '需要其他 IsOS 版本',
     noAsset: '没有适用的主机构件',
+    pythonVersion: '需要其他 Python 版本',
+    systemProfile: '需要其他系统配置',
+    pythonVersions: '支持的 Python 版本',
+    testedPython: '已测试的 Python 版本',
+    systemProfiles: '支持的系统配置',
     unknown: '主机可用性未知',
     unsupported: '不支持此发行版的元数据',
     incompatible: '与主机不兼容',
@@ -585,6 +595,8 @@ function packageAvailabilityLabel(
     case 'incompatible':
       if (value.reason === 'incompatible_isos_version') return copy.version;
       if (value.reason === 'no_matching_asset') return copy.noAsset;
+      if (value.reason === 'incompatible_python_version') return copy.pythonVersion;
+      if (value.reason === 'incompatible_system_profile') return copy.systemProfile;
       return copy.incompatible;
     default:
       return undefined;
@@ -690,6 +702,9 @@ function PackageReleaseDetails({
 
   const properties: [string, string[]][] = [
     [copy.platforms, assets],
+    [copy.pythonVersions, labels(release.compatibility?.python_versions, (version) => version)],
+    [copy.testedPython, labels(release.compatibility?.python_tested_versions, (version) => version)],
+    [copy.systemProfiles, labels(release.compatibility?.system_profiles, (profile) => profile)],
     [copy.dependencies, dependencies],
   ];
   if (center)

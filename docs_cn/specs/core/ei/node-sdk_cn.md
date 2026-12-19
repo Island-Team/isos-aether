@@ -20,7 +20,7 @@ EI Build 从 EOS 线协议源码生成 Python Protobuf 绑定，写入 `data/gen
 
 ## 运行并检查一个文件
 
-使用[贡献指南][doc:contributing.verify-the-changed-boundary]所述的 Python 3.12+ 环境。先将[示例 README][doc:ei.examples.singlefilepy] 中完整 `single_file.py` 代码块复制到忽略目录 `data/test/sdk-examples/single_file.py`，再从仓库根目录运行：
+使用[贡献指南][doc:contributing.verify-the-changed-boundary]所述的 Python 3.10–3.14 环境。先将[示例 README][doc:ei.examples.singlefilepy] 中完整 `single_file.py` 代码块复制到忽略目录 `data/test/sdk-examples/single_file.py`，再从仓库根目录运行：
 
 ```sh
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/single_file.py
@@ -32,7 +32,7 @@ PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node export si
 
 `inspect` 导入明确选择的可信模块，打印确定性元数据，不调用 `on_start`。模块导入和声明仍执行 Python，所以不得在其中进行 I/O。`export` 将可审阅的目录、设置 schema、节点配置、内联载荷 schema 和带哈希清单写入指定本地目录，绝不写入根 `contract/`。重复相同导出不修改文件；已存在 SDK 管理导出有变化时，需要审阅后使用 `--update`。非托管文件和带符号链接的输出路径会被拒绝。导出不安装或发布软件包、不注册图实例，也不发布共享契约。
 
-使用已安装的 IsOS 发行包和 `PATH` 上的 CPython 3.12，生成独立打包的 EI 工作进程模板。从源码运行 IsOS 时，请先在同一检出目录准备 EI 环境。
+使用已安装的 IsOS 发行包和 已选定的 CPython 3.10–3.14 解释器，生成独立打包的 EI 工作进程模板。从源码运行 IsOS 时，请先在同一检出目录准备 EI 环境。
 
 ```sh
 isos pkg new example/echo --interface ei.owner.stage.v1

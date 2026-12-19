@@ -14,6 +14,7 @@ import pytest
 from ei.core.system.node_runtime import ExternalNode
 from ei.lib.node import Node, Payload, compile_node, node
 from ei.lib.node.diagnostics import NodeLogSink
+from ei.lib.node.package import declared_python_versions, syntax_python_versions
 from ei.lib.node.worker import Worker
 
 
@@ -289,3 +290,19 @@ def test_sdk_external_worker_retries_only_explicit_stop(sdk_module):
     assert worker._process.poll() == 0
   finally:
     _cleanup(worker)
+
+
+def test_package_python_declaration_reports_whole_minor_series(tmp_path):
+  manifest = tmp_path / "pyproject.toml"
+  assert declared_python_versions(tmp_path) is None
+  manifest.write_text('[project]\nrequires-python = ">=3.10,<3.15"\n')
+  assert declared_python_versions(tmp_path) == ["3.10", "3.11", "3.12", "3.13", "3.14"]
+  manifest.write_text('[project]\nrequires-python = ">=3.10,<3.15,!=3.10.1"\n')
+  assert declared_python_versions(tmp_path) == ["3.11", "3.12", "3.13", "3.14"]
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="type statement requires CPython 3.12 grammar")
+def test_package_worker_syntax_filters_older_python_versions(tmp_path):
+  module = tmp_path / "worker.py"
+  module.write_text("type WorkerId = str\n")
+  assert syntax_python_versions(module) == ["3.12", "3.13", "3.14"]

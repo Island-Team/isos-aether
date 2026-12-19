@@ -481,16 +481,40 @@ fn validate_factory_root(factory: &Path, prefix: &Path) -> Result<(), Diagnostic
 }
 
 fn resolve_interpreter(prefix: &Path, source_mode: bool) -> Result<PathBuf, Diagnostic> {
-  let selected = std::env::var_os("EI_PYTHON")
-    .or_else(|| std::env::var_os("ISLAND_PYTHON"))
+  let profile_path = std::env::var_os("ISOS_SYSTEM_PLATFORM_PROFILE")
     .map(PathBuf::from)
     .unwrap_or_else(|| {
       if source_mode {
-        prefix.join(".venv/bin/python")
+        prefix.join("../data/isos/system-platform.json")
       } else {
-        PathBuf::from("python3.12")
+        prefix.join("../../../SYSTEM-PLATFORM.json")
       }
     });
+  let selected = if profile_path.is_file() {
+    if source_mode {
+      prefix.join(".venv/bin/python")
+    } else {
+      let profile: serde_json::Value =
+        serde_json::from_slice(&fs::read(profile_path).map_err(|_| missing("binary"))?)
+          .map_err(|_| unsafe_path("binary"))?;
+      profile["python_executable"]
+        .as_str()
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .ok_or_else(|| unsafe_path("binary"))?
+    }
+  } else {
+    std::env::var_os("EI_PYTHON")
+      .or_else(|| std::env::var_os("ISLAND_PYTHON"))
+      .map(PathBuf::from)
+      .unwrap_or_else(|| {
+        if source_mode {
+          prefix.join(".venv/bin/python")
+        } else {
+          PathBuf::from("python3.12")
+        }
+      })
+  };
   let absolute = if selected.is_absolute() {
     selected
   } else if selected.components().count() == 1 {

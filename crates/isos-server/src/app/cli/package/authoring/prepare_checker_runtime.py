@@ -16,7 +16,7 @@ def copy_linked_libraries(interpreter: Path, library: Path) -> Path:
         ["ldd", str(interpreter)], check=True, capture_output=True, text=True
     ).stdout
     loader = library / "loader.so"
-    seen = {loader.name, "python312.zip"}
+    seen = {loader.name, f"python3{sys.version_info.minor}.zip"}
     for line in dependencies.splitlines():
         line = line.strip()
         if re.fullmatch(r"linux-(vdso|gate)\.so(?:\.\d+)? \(0x[\da-fA-F]+\)", line):
@@ -53,18 +53,18 @@ def prepare(root: Path) -> None:
     if (
         sys.platform != "linux"
         or sys.implementation.name != "cpython"
-        or sys.version_info[:2] != (3, 12)
+        or not (3, 10) <= sys.version_info[:2] <= (3, 14)
     ):
-        raise ValueError("checker preparation requires Linux CPython 3.12")
+        raise ValueError("checker preparation requires Linux CPython 3.10–3.14")
     interpreter = Path(sys.executable).resolve(strict=True)
-    binary = root / "bin/python3.12"
+    binary = root / f"bin/python3.{sys.version_info.minor}"
     library = root / "lib"
     binary.parent.mkdir(parents=True)
     library.mkdir()
     shutil.copyfile(interpreter, binary)
     binary.chmod(0o700)
     loader = copy_linked_libraries(interpreter, library)
-    archive_standard_library(library / "python312.zip")
+    archive_standard_library(library / f"python3{sys.version_info.minor}.zip")
     # Use the staged loader and library, with the same Python flags as Check.
     subprocess.run(
         [
@@ -72,7 +72,7 @@ def prepare(root: Path) -> None:
             "--library-path",
             str(library),
             str(binary),
-            "-P",
+            *(["-P"] if sys.version_info >= (3, 11) else []),
             "-s",
             "-S",
             "-B",

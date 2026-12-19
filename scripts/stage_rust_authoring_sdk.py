@@ -8,7 +8,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import tomllib
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
 
 CRATES = ("island-foundation", "island-node-sdk", "isos-node-interface")
 PAYLOAD_CATALOG = Path("contract/foundation/schemas/node/payloads.json")

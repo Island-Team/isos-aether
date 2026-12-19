@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import tomllib
 
 DEFAULT_INSTALL_PREFIX = "~/.local/isos"
 
@@ -26,6 +25,13 @@ SHARED_SECTIONS = {
 
 
 def read_config(path: Path) -> dict[str, Any]:
+    try:
+        import tomllib
+    except ImportError:
+        try:
+            import tomli as tomllib
+        except ImportError as error:
+            raise ValueError("Python 3.10 TOML configuration requires tomli; set an absolute --prefix or provide tomli") from error
     with path.open("rb") as source:
         document = tomllib.load(source)
     unknown = set(document) - SHARED_SECTIONS

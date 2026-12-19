@@ -29,24 +29,42 @@ PREFIX="${ISOS_INSTALL_ROOT:-}"
 BUILD=1
 BUNDLE=''
 BUNDLE_OUTPUT=''
-usage() { echo 'usage: ./install.sh [--prefix /absolute/path] [--no-build] [--bundle /absolute/archive.tar.gz] [--bundle-output /absolute/archive.tar.gz]'; }
+PYTHON_PATH=''
+usage() { echo 'usage: ./install.sh [--prefix /absolute/path] [--no-build] [--bundle /absolute/archive.tar.gz] [--bundle-output /absolute/archive.tar.gz] [--python-path /absolute/path/to/python]'; }
 while (( $# )); do
   case "$1" in
     --prefix) (( $# >= 2 )) || { usage >&2; exit 2; }; PREFIX="$2"; shift 2 ;;
     --no-build) BUILD=0; shift ;;
+    --python-path)
+      [[ "${2:-}" == /* ]] || { echo 'install: --python-path requires an absolute path' >&2; exit 2; }
+      PYTHON_PATH="$2"; shift 2 ;;
     --bundle) (( $# >= 2 )) || { usage >&2; exit 2; }; BUNDLE="$2"; shift 2 ;;
     --bundle-output) (( $# >= 2 )) || { usage >&2; exit 2; }; BUNDLE_OUTPUT="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
 done
+request="${PYTHON_PATH:-${EI_PYTHON:-${EI_PYTHON_VERSION:-$(command -v python3)}}}"
+if [[ "$request" != /* ]]; then
+  request="$(uv python find --no-python-downloads "$request")"
+fi
+ISOS_SYSTEM_PROFILE_JSON="$(python3 "$ROOT/scripts/system_platform.py" --python "$request" --require-supported --warn-bubblewrap)"
+EI_PYTHON="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["python_executable"])' <<<"$ISOS_SYSTEM_PROFILE_JSON")"
+export ISOS_SYSTEM_PROFILE_JSON EI_PYTHON
+export UV_PYTHON_DOWNLOADS=never
+# CPython 3.10 uses tomli for tooling that reads TOML. The runtime lock
+# includes tomli too, but source tools also run before the EI environment exists.
+PYTHON_TOOLS=("$EI_PYTHON")
+if [[ -z "$BUNDLE" ]] && ! "$EI_PYTHON" -c 'import importlib.util, sys; sys.exit(not (importlib.util.find_spec("tomllib") or importlib.util.find_spec("tomli")))' 2>/dev/null; then
+  PYTHON_TOOLS=(uv run --no-project --python "$EI_PYTHON" --with tomli==2.5.0 python)
+fi
 if [[ "${ISOS_INSTALL_CONFIG+x}" == x ]]; then
   [[ "$ISOS_INSTALL_CONFIG" == /* && -f "$ISOS_INSTALL_CONFIG" ]] || {
     echo 'ISOS_INSTALL_CONFIG must name an existing absolute file' >&2; exit 2;
   }
 fi
 if [[ -z "$PREFIX" ]]; then
-  PREFIX="$(python3 "$ROOT/scripts/install_config.py" "$ROOT")"
+  PREFIX="$("${PYTHON_TOOLS[@]}" "$ROOT/scripts/install_config.py" "$ROOT")"
 fi
 [[ "$PREFIX" == /* ]] || { echo 'install prefix must be absolute' >&2; exit 2; }
 [[ -z "$BUNDLE" || "$BUNDLE" == /* ]] || { echo 'bundle path must be absolute' >&2; exit 2; }
@@ -56,7 +74,7 @@ if [[ -z "$BUNDLE" ]]; then
     echo 'install.sh requires a complete IsOS checkout' >&2; exit 2;
   }
 fi
-for command_name in python3.12 sha256sum; do
+for command_name in sha256sum; do
   command -v "$command_name" >/dev/null || { echo "missing build tool: $command_name" >&2; exit 127; }
 done
 if [[ -z "$BUNDLE" ]]; then
@@ -94,11 +112,11 @@ if [[ -z "$BUNDLE" ]] && (( BUILD )); then
     python3 "$ROOT/scripts/rust_build_cache.py" release write
   fi
   log_install info build_ei
-  if python3 "$ROOT/scripts/ei_build_cache.py" check; then
+  if "${PYTHON_TOOLS[@]}" "$ROOT/scripts/ei_build_cache.py" check; then
     log_install info build_ei_unchanged
   else
     "$ROOT/scripts/ei/platform/dispatch.sh" build 2>&1 | log_build_output
-    python3 "$ROOT/scripts/ei_build_cache.py" write
+    "${PYTHON_TOOLS[@]}" "$ROOT/scripts/ei_build_cache.py" write
   fi
   log_install info build_ui
   if python3 "$ROOT/scripts/ui_build_cache.py" release check && ( cd "$ROOT/ui" && node scripts/verify-bundles.mjs >/dev/null ); then
@@ -115,15 +133,15 @@ if [[ -z "$BUNDLE" ]]; then
   if (( BUILD )); then
     node "$ROOT/scripts/generate_client_contracts.mjs" --output "$CONTRACT_SCHEMAS/isos"
     if [[ ! -x "$ROOT/ei/.venv/bin/python" ]]; then
-      uv sync --project "$ROOT/ei" --locked --all-extras --no-install-project
+      uv sync --project "$ROOT/ei" --python "$EI_PYTHON" --locked --all-extras --no-install-project
     fi
-    uv run --project "$ROOT/ei" --no-sync \
+    uv run --project "$ROOT/ei" --python "$EI_PYTHON" --no-sync \
       python "$ROOT/scripts/generate_eos_contracts.py" --output "$CONTRACT_SCHEMAS"
-    uv run --project "$ROOT/ei" --no-sync \
+    uv run --project "$ROOT/ei" --python "$EI_PYTHON" --no-sync \
       python "$ROOT/scripts/generate_north_http_openapi.py" --runtime-root "$CONTRACT_SCHEMAS" \
       --output "$CONTRACT_SCHEMAS/north-http.openapi.json"
   fi
-  python3.12 "$ROOT/scripts/contract_manifest.py" --root "$CONTRACT_SCHEMAS" \
+  "$EI_PYTHON" "$ROOT/scripts/contract_manifest.py" --root "$CONTRACT_SCHEMAS" \
     --output "$CONTRACT_SCHEMAS/eos.manifest.json" \
     --lock "$ROOT/contract/manifest.lock.json" --check
 fi
@@ -167,6 +185,7 @@ PY
   VERSION="$(cat "$STAGE/VERSION")"
   python3 - "$STAGE/RELEASE.json" "$VERSION" <<'PY'
 import json
+import os
 import pathlib
 import platform
 import sys
@@ -176,8 +195,20 @@ if manifest.get("schema_version") != "1" or manifest.get("product_version") != s
   raise SystemExit("bundle release identity mismatch")
 if manifest.get("os") != "linux" or manifest.get("architecture") != platform.machine():
   raise SystemExit("bundle platform does not match this host")
+profile = json.loads(os.environ["ISOS_SYSTEM_PROFILE_JSON"])
+python_version = manifest.get("python_version", "3.12")
+if python_version != profile["python_version"]:
+    raise SystemExit(
+        f"bundle requires CPython {python_version}, selected {profile['python_version']}; "
+        "select a matching Python with --python-path or use a matching bundle"
+    )
+if "distribution_version" in manifest and (
+    manifest.get("distribution") != profile["distribution"]
+    or manifest["distribution_version"] != profile["distribution_version"]
+):
+    raise SystemExit("bundle Ubuntu profile does not match the selected host")
 PY
-  python3.12 "$ROOT/scripts/authoring_sdk_inventory.py" verify "$STAGE"
+  "$EI_PYTHON" "$ROOT/scripts/authoring_sdk_inventory.py" verify "$STAGE"
 else
   [[ -x "$TARGET_DIR/release/isos" && -f "$ROOT/ui/dist/local/index.html" ]] || {
     echo 'IsOS binary or Web UI build is missing' >&2; exit 1;
@@ -194,16 +225,16 @@ done
 cp "$TARGET_DIR/release/libaether_runtime.so" "$STAGE/libexec/libaether_runtime.so"
 cp -a "$ROOT/ui/dist/local" "$STAGE/share/isos/ui/web"
 cp -a "$ROOT/ui/dist/tui" "$STAGE/share/isos/ui/tui"
-python3.12 "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" \
+"$EI_PYTHON" "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" \
   --generated-schemas "$CONTRACT_SCHEMAS" --output "$STAGE/share/isos/contract"
 SDK="$STAGE/share/isos/sdk"
 "$STAGE/libexec/isos" build-official-bindings --output "$SDK"
 mkdir -p "$SDK/include"
 cp "$ROOT/crates/eos-node-interface/include/"{isos_node_v1.hpp,isos_node_json.hpp} \
   "$ROOT/contract/node/isos_node_v1.h" "$SDK/include/"
-python3.12 "$ROOT/scripts/stage_rust_authoring_sdk.py" --source "$ROOT" --cargo "$CARGO_BIN" --output "$SDK/rust"
+"${PYTHON_TOOLS[@]}" "$ROOT/scripts/stage_rust_authoring_sdk.py" --source "$ROOT" --cargo "$CARGO_BIN" --output "$SDK/rust"
 SOURCE_COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
-python3.12 "$ROOT/scripts/authoring_sdk_inventory.py" create "$SDK" --version "$VERSION" --commit "$SOURCE_COMMIT"
+"$EI_PYTHON" "$ROOT/scripts/authoring_sdk_inventory.py" create "$SDK" --version "$VERSION" --commit "$SOURCE_COMMIT"
 SDK_SHA256="$(sha256sum "$SDK/SDK.json" | cut -d' ' -f1)"
 # Stage shipped configuration only; active checkout overrides never enter bundles.
 CANONICAL="$ROOT/config"
@@ -227,7 +258,7 @@ cp "$ROOT/LICENSE" "$STAGE/share/isos/LICENSE"
 cp "$ROOT/install.sh" "$STAGE/share/isos/install.sh"
 mkdir -p "$STAGE/share/isos/scripts"
 cp "$ROOT/scripts/install_config.py" "$ROOT/scripts/jsonl_log.py" "$ROOT/scripts/log_directory.py" "$STAGE/share/isos/scripts/"
-cp "$ROOT/scripts/authoring_sdk_inventory.py" "$STAGE/share/isos/scripts/"
+cp "$ROOT/scripts/authoring_sdk_inventory.py" "$ROOT/scripts/system_platform.py" "$STAGE/share/isos/scripts/"
 cp -a "$ROOT/ei/bin" "$STAGE/share/isos/ei/bin"
 cp -a "$ROOT/ei/package" "$STAGE/share/isos/ei/pkg"
 shopt -s nullglob
@@ -246,7 +277,7 @@ if (( ${#FOUNDATION_WHEELS[@]} != 1 )); then
   exit 1
 fi
 # Resolve the runtime from the reviewed lock, then add the two matching local wheels.
-EI_INTERPRETER="$(command -v python3.12)"
+EI_INTERPRETER="$EI_PYTHON"
 EI_REQUIREMENTS="$STAGE/.ei-runtime-requirements.txt"
 uv export --project "$ROOT/ei" --locked --format requirements-txt --no-dev \
   --no-emit-project --no-emit-package isos-foundation --output-file "$EI_REQUIREMENTS" --quiet
@@ -271,12 +302,21 @@ if (( ! PROFILE_REQUEST )) && [[ -z "${ISOS_HOME:-}" && "${ISLAND_MODE:-}" != sy
   if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -d "$WORKSPACE_ROOT/crates/isos-server" ]]; then
     WORKSPACE_CHECKOUT=1
     export ISOS_SOURCE_ROOT="$WORKSPACE_ROOT"
+    if [[ -f "$WORKSPACE_ROOT/data/isos/system-platform.json" ]]; then
+      export ISOS_SYSTEM_PLATFORM_PROFILE="$WORKSPACE_ROOT/data/isos/system-platform.json"
+    fi
   fi
 fi
 export ISOS_MODE="${ISOS_MODE:-product}"
 if [[ "$WORKSPACE_CHECKOUT" == 1 ]]; then
   export ISOSUI_TUI_ENTRY="${ISOSUI_TUI_ENTRY:-$WORKSPACE_ROOT/ui/dist/tui/index.js}"
 else
+  if [[ -f "$RELEASE_ROOT/SYSTEM-PLATFORM.json" ]]; then
+    export ISOS_SYSTEM_PLATFORM_PROFILE="$RELEASE_ROOT/SYSTEM-PLATFORM.json"
+    python_path="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["python_executable"])' "$ISOS_SYSTEM_PLATFORM_PROFILE")"
+    export EI_PYTHON="$python_path"
+    unset ISLAND_PYTHON
+  fi
   export ISOSUI_DIST_DIR="${ISOSUI_DIST_DIR:-$RELEASE_ROOT/share/isos/ui/web}"
   export ISOSUI_TUI_ENTRY="${ISOSUI_TUI_ENTRY:-$RELEASE_ROOT/share/isos/ui/tui/index.js}"
   export ISOS_AETHER_BIN_DIR="${ISOS_AETHER_BIN_DIR:-$RELEASE_ROOT/libexec}"
@@ -290,6 +330,7 @@ chmod 755 "$STAGE/bin/isos"
 printf '%s\n' "$VERSION" > "$STAGE/VERSION"
 python3 - "$STAGE/RELEASE.json" "$VERSION" "$SOURCE_COMMIT" "$SDK_SHA256" <<'PY'
 import json
+import os
 import pathlib
 import platform
 import sys
@@ -300,19 +341,24 @@ pathlib.Path(path).write_text(json.dumps({
   "product_version": version,
   "os": "linux",
   "architecture": platform.machine(),
+  "distribution": json.loads(os.environ["ISOS_SYSTEM_PROFILE_JSON"])["distribution"],
+  "distribution_version": json.loads(os.environ["ISOS_SYSTEM_PROFILE_JSON"])["distribution_version"],
+  "python_version": json.loads(os.environ["ISOS_SYSTEM_PROFILE_JSON"])["python_version"],
   "source_commit": commit or None,
   "authoring_sdk_sha256": sdk_sha256,
 }, sort_keys=True) + "\n")
 PY
 ( cd "$STAGE" && find bin libexec share VERSION RELEASE.json -type f -print0 | sort -z | xargs -0 sha256sum ) > "$STAGE/MANIFEST.sha256"
 ( cd "$STAGE" && sha256sum -c MANIFEST.sha256 >/dev/null )
-python3.12 "$ROOT/scripts/authoring_sdk_inventory.py" verify "$STAGE"
+"$EI_PYTHON" "$ROOT/scripts/authoring_sdk_inventory.py" verify "$STAGE"
 fi
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'invalid IsOS version' >&2; exit 1; }
 if [[ -n "$BUNDLE_OUTPUT" ]]; then
   ( cd "$STAGE" && tar -czf "$BUNDLE_OUTPUT" bin libexec share VERSION RELEASE.json MANIFEST.sha256 )
   ( cd "$(dirname "$BUNDLE_OUTPUT")" && sha256sum "$(basename "$BUNDLE_OUTPUT")" > "$(basename "$BUNDLE_OUTPUT").sha256" )
 fi
+# Host-specific absolute paths are installation state, outside the portable bundle.
+printf '%s\n' "$ISOS_SYSTEM_PROFILE_JSON" > "$STAGE/SYSTEM-PLATFORM.json"
 RELEASE="${VERSION}-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 FINAL="$PREFIX/releases/$RELEASE"
 mv -- "$STAGE" "$FINAL"

@@ -15,7 +15,7 @@ def build(root: Path, helper: Path) -> None:
     library = root / "lib"
     (root / "bin").mkdir(parents=True)
     library.mkdir()
-    shutil.copyfile(interpreter, root / "bin/python3.12")
+    shutil.copyfile(interpreter, root / f"bin/python3.{sys.version_info.minor}")
     dependencies = subprocess.check_output(["ldd", interpreter], text=True)
     for line in dependencies.splitlines():
         if "=>" in line:
@@ -29,7 +29,7 @@ def build(root: Path, helper: Path) -> None:
             shutil.copyfile(loader, library / "loader.so")
 
     stdlib = Path(sysconfig.get_path("stdlib"))
-    with ZipFile(library / "python312.zip", "w", compression=ZIP_STORED) as archive:
+    with ZipFile(library / f"python3{sys.version_info.minor}.zip", "w", compression=ZIP_STORED) as archive:
         for path in sorted(stdlib.rglob("*.py")):
             relative = path.relative_to(stdlib)
             if not {"site-packages", "dist-packages", "test", "tests"}.intersection(
@@ -50,6 +50,6 @@ def build(root: Path, helper: Path) -> None:
 
 
 if __name__ == "__main__":
-    if sys.version_info[:2] != (3, 12):
-        raise SystemExit("test fixture requires CPython 3.12")
+    if not (3, 10) <= sys.version_info[:2] <= (3, 14):
+        raise SystemExit("test fixture requires CPython 3.10–3.14")
     build(Path(sys.argv[1]), Path(sys.argv[2]))

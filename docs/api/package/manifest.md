@@ -68,6 +68,8 @@ The MuJoCo checkout used here builds through its own `build.sh`, which calls `to
 - `compatibility.isos_min_inclusive` is the inclusive lower SemVer bound as a string.
 - `compatibility.isos_max_exclusive` is the exclusive upper SemVer bound as a string.
 - `compatibility.required_owner_capabilities[]` contains unique `{owner,capability}` pairs. The `owner` is `isos`, `ei`, or `eos` and must advertise the named `capability` before launch.
+- `compatibility.python_versions[]` lists unique supported CPython minor versions from `3.10` through `3.14`. An omitted field preserves legacy compatibility. `compatibility.python_tested_versions[]` lists the subset exercised by the authoring SDK export.
+- `compatibility.system_profiles[]` lists unique supported Ubuntu release profiles (`ubuntu-22.04` through `ubuntu-26.10`) or the reserved `macos` placeholder. The selected host must match a declared profile. macOS execution remains unavailable.
 - `node_contributions` is the [contribution object][doc:sdk.package.contributions] used for Apply and Run. IsOS validates its structure and ownership.
 - `node_contributions.node_types[].id` identifies a registered type. A selected type needs a full declaration in the verified release before Apply, Run, or Restart. Historical releases remain readable, with verified type declarations required for Apply.
 - `node_contributions.libraries[].path` names a package-relative shared library.

@@ -24,7 +24,7 @@ def test_ei_build_recipe_uses_synchronized_environment(
   uv = commands / "uv"
   uv.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\n")
   uv.chmod(0o755)
-  environment = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}"}
+  environment = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}", "EI_PYTHON": "/usr/bin/python3"}
   subprocess.run(
     [str(root.parent / "scripts/ei/platform/dispatch.sh"), "build"],
     cwd=tmp_path,
@@ -33,12 +33,12 @@ def test_ei_build_recipe_uses_synchronized_environment(
   )
   assert log.read_text().splitlines() == [
     (
-      f"build {root}/../crates/island-foundation "
+      f"build {root}/../crates/island-foundation --python /usr/bin/python3 "
       f"--out-dir {root}/../crates/island-foundation/dist --wheel"
     ),
-    "sync --locked --python 3.12 --all-extras --no-install-project",
-    "sync --locked --python 3.12 --all-extras --no-build-isolation",
-    "build --wheel --no-build-isolation",
+    "sync --locked --python /usr/bin/python3 --all-extras --no-install-project",
+    "sync --locked --python /usr/bin/python3 --all-extras --no-build-isolation",
+    "build --python /usr/bin/python3 --wheel --no-build-isolation",
   ]
 
 

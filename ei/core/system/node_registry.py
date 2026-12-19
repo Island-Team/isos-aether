@@ -218,9 +218,9 @@ def load_registry(packages: Any) -> dict[str, dict[str, Any]]:
             raise NodeRegistryError(
               "invalid EI Python worker entrypoint or dependencies"
             )
-          if sys.implementation.name != "cpython" or sys.version_info < (3, 12):
+          if sys.implementation.name != "cpython" or not (3, 10) <= sys.version_info[:2] <= (3, 14):
             raise NodeRegistryError(
-              "EI Python package workers require the owner CPython 3.12+"
+              "EI Python package workers require the owner CPython 3.10-3.14"
             )
         metadata["_entrypoint"] = entrypoint
       registry[node_id] = {**node, **metadata}

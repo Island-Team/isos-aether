@@ -17,7 +17,10 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib
 
 
 def free_port() -> str:
@@ -250,7 +253,10 @@ def install_external_ei(
         kit, sha256 = checker_kit
         command(*preparation, "--kit", str(kit), "--sha256", sha256)
         with kit.open("rb") as archive:
-            actual = hashlib.file_digest(archive, "sha256").hexdigest()
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: archive.read(1048576), b""):
+                digest.update(chunk)
+            actual = digest.hexdigest()
         assert actual == sha256.lower(), "checker kit digest changed after import"
         record(
             "external-checker-kit", {"sha256": actual, "size_bytes": kit.stat().st_size}
@@ -383,7 +389,9 @@ def exercise_installed_checker(
     assert descriptor["schema_version"] == "0.4.0", descriptor
     runtime = descriptor["check"]["python"]
     files = {item["path"] for item in runtime["files"]}
-    assert {"bin/python3.12", "lib/loader.so", "lib/python312.zip"} <= files, runtime
+    minors = [minor for minor in range(10, 15) if f"bin/python3.{minor}" in files]
+    assert len(minors) == 1, runtime
+    assert {"lib/loader.so", f"lib/python3{minors[0]}.zip"} <= files, runtime
     record("external-checker-descriptor", descriptor)
 
     saved = command("pkg", "config", "show", EI_PIN).stdout

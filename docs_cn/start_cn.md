@@ -32,7 +32,7 @@
 
 ### 安装发行版
 
-从配置的发布仓库下载匹配主机架构的归档及相邻 `.sha256`。默认使用 [IsOS GitHub Releases](https://github.com/Island-Team/isos-aether/releases)。在下载目录验证归档，再解包其中的安装器及配套脚本。归档安装需要系统 `python3.12` 和 `sha256sum`。
+从配置的发布仓库下载匹配 Ubuntu 版本、主机架构和所选 CPython 3.10 至 3.14 版本的归档及相邻 `.sha256`。默认使用 [IsOS GitHub Releases](https://github.com/Island-Team/isos-aether/releases)。在下载目录验证归档，再解包其中的安装器及配套脚本。归档安装需要匹配的 CPython 解释器和 `sha256sum`。Mission 与软件包 Check 沙盒还要求支持 `--disable-userns` 且无 setuid 位的 `/usr/bin/bwrap`。
 
 ```sh
 # 将文件名替换为实际下载的归档。
@@ -45,13 +45,13 @@ export PATH="$HOME/.local/isos/bin:$PATH"
 isos --version
 ```
 
-安装脚本检查内部清单和主机架构后才切换 `current`；损坏归档不改变现有安装。接入硬件前，先完成下文的首次部署配置。
+安装脚本检查内部清单、主机架构、Ubuntu 配置和 Python 次版本后才切换 `current`。可使用 `--python-path /绝对路径/python` 指定其他已安装的解释器。IsOS 将系统配置和解释器路径保存至 `current/SYSTEM-PLATFORM.json`，并通过 `isos doctor` 显示。损坏或不兼容的归档不改变现有安装。发行包文件名包含 `linux-ARCH-ubuntu-VERSION-python-MINOR`；历史格式 `linux-ARCH` 表示 Ubuntu 24.04 与 Python 3.12。接入硬件前，先完成下文的首次部署配置。
 
 发行包也包含[软件包编写 SDK][doc:sdk.package]。使用本地 Rust 工具链，作者可利用随产品交付的 Cargo 依赖离线生成脚手架并构建软件包。
 
 **`isos update`。** 列出可用版本，不修改文件。
 
-**`isos upgrade [version]`。** 从配置的 GitHub 仓库下载平台包与校验值，经验证后用同一安装脚本暂存。
+**`isos upgrade [version]`。** 从配置的 GitHub 仓库下载匹配的系统和 Python 发行包与校验值，经验证后用同一安装脚本暂存。
 
 切换到采用图格式 0.2.2 的版本前，使用原 IsOS manager 确认所有活动部署均已 Stop。若新 manager 启动时发现旧格式的活动运行记录，请用原 manager 完成 Stop。
 
@@ -61,7 +61,7 @@ isos --version
 
 ### 从源码构建
 
-准备完整源码目录及 Rust Cargo、系统 `python3.12` 与 `protoc`、uv、Node 22 系列的 22.15 或更高版本，以及 npm 10。
+准备完整源码目录及 Rust Cargo、CPython 3.10 至 3.14、`protoc`、uv、Node 22 系列的 22.15 或更高版本，以及 npm 10。系统构建配置支持 x86_64 和 aarch64 架构上的 Ubuntu 22.04 至 26.10。macOS 预留为占位配置。Mission 与软件包 Check 沙盒要求由 root 管理、无 setuid 位且支持 `--disable-userns` 的 `/usr/bin/bwrap`；Ubuntu 22.04 原有的 bubblewrap 软件包需要升级。 沙盒不可用时开发构建发出警告并继续，在系统配置中记录沙盒状态。Mission 和软件包 Check 仍在运行时强制执行沙盒要求。 开发模式的 `isos doctor` 报告 Mission 沙盒探测失败后继续执行系统诊断。源码开发将配置保存至 `data/isos/system-platform.json`。 后续开发构建复用该解释器，除非通过 `--python-path`、`EI_PYTHON` 或 `EI_PYTHON_VERSION` 显式选择其他解释器。在目标 Ubuntu 环境执行 `./install.sh --python-path /绝对路径/python --bundle-output /绝对路径/归档.tar.gz` 可构建发行包。发行工作流在 Ubuntu 22.04、24.04 和 26.04 的两种架构上验证五个 Python 次版本。
 
 ```sh
 ./install_dev.sh

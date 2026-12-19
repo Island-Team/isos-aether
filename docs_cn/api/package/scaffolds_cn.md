@@ -138,12 +138,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## 软件包源码入口
 
-[TOML v1 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。下方显式选择的 EI 工作进程示例中的 UUID 仅供说明，请保留命令为你的软件包生成的唯一值。
+[TOML v2 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v2.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。 仍可读取版本 1 的源码入口。在源码入口中声明 Python 版本或系统配置需要版本 2。下方显式选择的 EI 工作进程示例中的 UUID 仅供说明，请保留命令为你的软件包生成的唯一值。
 
 ```toml
 package = { id = "vendor/counter", version = "0.2.0", uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15", kind = "component" }
 nodes = [{ interface = "ei.owner.stage.v1", target = "worker" }]
-format_version = 1
+format_version = 2
 ```
 
 ### 软件包身份
@@ -181,7 +181,7 @@ format_version = 1
 以下源码入口通过 `node.json` 补充目录声明，通过 `launch.json` 声明包级运行服务。文件名由作者选择，两条路径均相对于检出根目录。空的 `[package_config]` 表选择标准描述符及 TOML 模板。
 
 ```toml
-format_version = 1
+format_version = 2
 contributions = "node.json"
 launch = "launch.json"
 files = ["bin/camera-service"]
@@ -283,7 +283,7 @@ package_config = { descriptor = "config/descriptor.json", template = "config/pac
 
 构建器为 TOML 中已有节内缺失的字段填入已声明的默认值，显式值优先。示例检查器接受 1280 像素，并拒绝虽在声明范围内但无法被 32 整除的 1000 像素。
 
-**准备 Python 检查器运行时。** 在使用 glibc 的 Linux 上，从脚手架检出目录运行此命令，使用可信的本地 CPython 3.12。准备过程会运行所选解释器，将解释器二进制文件、ELF 加载器和所需共享库复制到新目录，并将纯 Python 标准库写入不压缩的 ZIP。此过程可离线执行。
+**准备 Python 检查器运行时。** 在使用 glibc 的 Linux 上，从脚手架检出目录运行此命令，使用可信的本地 CPython 3.10–3.14。准备过程会运行所选解释器，将解释器二进制文件、ELF 加载器和所需共享库复制到新目录，并将纯 Python 标准库写入不压缩的 ZIP。此过程可离线执行。
 
 ```sh
 isos pkg new vendor/camera --interface ei.owner.stage.v1 --with-check
@@ -295,7 +295,7 @@ isos pkg add-path .
 isos pkg config check vendor/camera@source
 ```
 
-默认从 `PATH` 查找 `python3.12`，并在当前目录创建 `checker-runtime/`。使用 `--python PATH` 可选择其他可信的本地安装，使用 `--output PATH` 可指定其他尚不存在的目标目录。让 `package_config.checker.runtime` 指向该目录相对于检出目录的路径。`pkg build` 会将检查器和运行时文件的摘要封存到归档元数据中。Check 在管理器的沙箱中运行随包提供的解释器。在目标架构上准备运行时，并在分发前于目标 Linux 环境中验证已安装归档。
+默认使用系统平台配置中选定的 Python，未设置时从 `PATH` 查找 `python3`，并在当前目录创建 `checker-runtime/`。使用 `--python PATH` 可选择其他可信的本地安装，使用 `--output PATH` 可指定其他尚不存在的目标目录。让 `package_config.checker.runtime` 指向该目录相对于检出目录的路径。`pkg build` 会将检查器和运行时文件的摘要封存到归档元数据中。Check 在管理器的沙箱中运行随包提供的解释器。在目标架构上准备运行时，并在分发前于目标 Linux 环境中验证已安装归档。
 
 **复用 Python 检查器运行时套件。** 导入适合 Linux x86_64 或 aarch64 构建主机的本地归档。请使用可信的可执行代码发布者提供的 SHA-256。此命令无需主机 Python 解释器或网络连接。
 
@@ -306,7 +306,7 @@ isos pkg prepare-checker-runtime --kit /absolute/checker-kit.tar.gz \
   --sha256 "$KIT_SHA256"
 ```
 
-套件是 gzip 压缩的 TAR 归档，包含一个 `runtime/` 目录，布局与本地准备一致。常规文件包括 `bin/python3.12`、`lib/loader.so` 和 `lib/python312.zip`。导入程序核对归档摘要、布局、文件限制以及解释器和加载器的架构，随后写入新的输出目录。导入期间不运行套件中的可执行文件。软件包构建与沙箱 Check 使用同一套接口读取导入目录或本地准备的目录。
+套件是 gzip 压缩的 TAR 归档，包含一个 `runtime/` 目录，布局与本地准备一致。对于选定的次版本号 N，常规文件包括 `bin/python3.N`、`lib/loader.so` 和 `lib/python3N.zip`。导入程序核对归档摘要、布局、文件限制以及解释器和加载器的架构，随后写入新的输出目录。导入期间不运行套件中的可执行文件。软件包构建与沙箱 Check 使用同一套接口读取导入目录或本地准备的目录。
 
 若要为选定的目标架构准备私有套件，可用普通 TAR 文件和目录条目打包本地准备的运行时。共享摘要，并在该平台验证已安装的检查器。
 
@@ -339,6 +339,8 @@ isos_max_exclusive = "0.3.0"
 ```
 
 保留自己脚手架生成的 UUID 和节点目标。`kind` 默认为 `component`。软件包中心接受不超过 1,000 个 UTF-8 字节的非空描述和不超过 128 个字节的非空许可证。IsOS 从仓库与精确的 `v<version>` 标签派生发行 URL 和 `payload.tar.gz` 下载 URL。`--version` 为两个 URL 指定同一版本。公开软件包默认兼容范围从构建器当前的 IsOS 版本开始，到下一个次版本之前。Python 软件包会在显式声明的能力之外保留必需的 EI 工作进程能力。
+
+**Python 与系统兼容性。** 对于 Python 工作节点，Build 读取源码 `pyproject.toml` 的 `[project].requires-python`（若存在）并映射到受支持的完整 Python 次版本。也可在 `isos-package.toml` 的 `[compatibility]` 中直接指定 `python_versions`；Build 根据项目要求与可检查的源码语法，确认所选 SDK 解释器包含在列表中。若未声明列表或项目要求，仅公布实际 SDK 解释器的次版本。Build 从成功的 SDK 导出生成 `python_tested_versions`。已声明的版本并不代表依赖与运行时已完成资格验证。在同一表中设置 `system_profiles`，公布受支持的 Ubuntu 发行版本。若安装系统配置可用，Build 默认使用该配置并检查显式选择。清单会将兼容性元数据传入软件包中心的发行流程。 Package Check 也在报告和资格证明中记录所选 Python 次版本与系统配置，并通过清单摘要绑定声明的支持范围。
 
 仅本地使用的脚手架构建可省略 `source_url`。占位下载 URL 可用于显式提供资产的本地归档验证和安装。公开元数据使清单可用于受检查的发行。上述干净源码、不可变标签、回放与资格门槛仍然适用。
 

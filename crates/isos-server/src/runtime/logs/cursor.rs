@@ -340,6 +340,8 @@ fn typed_package_failure(code: &str) -> bool {
       | "package_invalid_manifest"
       | "package_changed"
       | "package_platform_mismatch"
+      | "incompatible_python_version"
+      | "incompatible_system_profile"
       | "package_invalid_sidecar"
       | "package_version_exists"
       | "package_digest_mismatch"

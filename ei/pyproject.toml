@@ -16,6 +16,7 @@ dependencies = [
   "isos-foundation==0.2.2",
   "structlog>=24.1",
   "pydantic>=2.6",
+  "packaging>=23",
   "websockets>=14.0",
   "starlette>=0.40",
   "uvicorn>=0.30",
@@ -71,7 +72,7 @@ indent-style = "space"
 
 [tool.pyright]
 typeCheckingMode = "standard"
-pythonVersion = "3.12"
+pythonVersion = "3.10"
 venvPath = "."
 venv = ".venv"
 include = ["__init__.py", "*.py", "core", "generated", "lib", "package", "node"]

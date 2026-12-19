@@ -10,7 +10,7 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 日常使用请[安装已验证的发行包][doc:isos.production]并使用随附的 EI 运行时，开发时可从源码构建。在图中配置模型、Context 和 Bridge 节点，并检查生效设置。按首次部署通过 IsOS 执行 Check、Apply 和 Run。首次运行请使用纯软件演示。对于硬件工作流，在所选配置中设置外部 EOS 端点。
 
-**开发环境解释器。** 在 Linux 上，`./install_dev.sh --python` 默认使用已有的 `/usr/bin/python3`。可运行 `./install_dev.sh --python --python-path /绝对路径/python` 指定已安装的 CPython 3.10 至 3.14。显式路径优先于原有的 EI_PYTHON 和 EI_PYTHON_VERSION 构建设置。安装脚本先探测 Mission 沙盒，再准备环境，并将已验证的绑定记录在 `ei/.venv/isos-mission-python.json`。重建环境前先停止部署。开发模式下运行 `./isos doctor` 可重复自检。绑定变化时用相同选项重新构建。外部 EI Python 软件包工作进程仍要求 CPython 3.12 或以上版本。发行包和检查器套件保留各自的运行时要求。
+**开发环境解释器。** 在 Linux 上，`./install_dev.sh --python` 默认使用 `PATH` 中的系统 `python3`。可运行 `./install_dev.sh --python --python-path /绝对路径/python` 指定已安装的 CPython 3.10 至 3.14。显式路径优先于原有的 EI_PYTHON 和 EI_PYTHON_VERSION 构建设置。安装脚本先探测 Mission 沙盒，再准备环境，并将已验证的绑定记录在 `ei/.venv/isos-mission-python.json`。重建环境前先停止部署。开发模式下运行 `./isos doctor` 可重复自检。绑定变化时用相同选项重新构建。所选解释器也记录在 `data/isos/system-platform.json` 中，并通过 `./isos doctor` 显示。EI Python 软件包工作进程支持 CPython 3.10 至 3.14，并使用所选 EI 环境。发行包与软件包检查器声明各自的 Python 要求。
 
 **排查 `Mission Python sandbox unavailable`。** 在启动工作台的同一源码目录执行 `./isos doctor`。先核对显示的解释器和标准库路径。出现 `Mission sandbox: OK` 表示隔离进程已成功执行 `display(21)`。探测结果写入标准错误，管理器报告以 JSON 写入标准输出。若自检失败，检查所选解释器、`/usr/bin/bwrap`、用户命名空间和 libseccomp。若显示 `Python binding changed`，先确认部署已停止，再用上面的命令重新绑定并复查。不要通过关闭隔离来绕过错误。
 

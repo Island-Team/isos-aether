@@ -54,6 +54,10 @@ if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/__init__.py" ]]; then
   export PYTHONPATH="$ROOT/../crates/island-foundation/python:$ROOT/..:$ROOT/package${PYTHONPATH:+:$PYTHONPATH}"
   export EI_ETC="${EI_ETC:-${ISLAND_ETC:-$ROOT/../config}/ei}"
 else
+  PROFILE="${ISOS_SYSTEM_PLATFORM_PROFILE:-$ROOT/../../../SYSTEM-PLATFORM.json}"
+  if [[ -f "$PROFILE" ]]; then
+    EI_PYTHON="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["python_executable"])' "$PROFILE")"
+  fi
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-python3.12}}"
   export ISLAND_PREFIX="${ISLAND_PREFIX:-$ROOT}"
   if [[ -d "$ROOT/contract" && -d "$ROOT/pkg" ]]; then

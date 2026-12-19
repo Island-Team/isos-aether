@@ -32,7 +32,7 @@ Install a verified bundle for regular use, or build from a complete checkout for
 
 ### Install a release
 
-Download the host-architecture bundle and adjacent `.sha256` from the configured release repository. The default is [IsOS GitHub Releases](https://github.com/Island-Team/isos-aether/releases). Verify the archive in the download directory, then extract its installer and supporting scripts. Bundle installation needs system `python3.12` and `sha256sum`.
+Download the bundle matching your Ubuntu release, architecture, and selected CPython 3.10–3.14 version and adjacent `.sha256` from the configured release repository. The default is [IsOS GitHub Releases](https://github.com/Island-Team/isos-aether/releases). Verify the archive in the download directory, then extract its installer and supporting scripts. Bundle installation needs the matching CPython interpreter and `sha256sum`. Mission and package-check sandboxes require a non-setuid `/usr/bin/bwrap` with `--disable-userns` support.
 
 ```sh
 # Replace this filename with the archive you downloaded.
@@ -45,13 +45,13 @@ export PATH="$HOME/.local/isos/bin:$PATH"
 isos --version
 ```
 
-The installer checks the internal manifest and host architecture before switching `current`; corrupt bundles leave the installation unchanged. Configure the first deployment before connecting hardware.
+The installer checks the internal manifest, host architecture, Ubuntu profile, and Python minor version before switching `current`. Specify `--python-path /absolute/path/to/python` to select a different installed interpreter. IsOS records the selected executable and system profile in `current/SYSTEM-PLATFORM.json`; `isos doctor` displays the profile. Corrupt or incompatible bundles leave the installation unchanged. Release filenames include `linux-ARCH-ubuntu-VERSION-python-MINOR`; the historical `linux-ARCH` filename identifies Ubuntu 24.04 with Python 3.12. Configure the first deployment before connecting hardware.
 
 The release also includes the [package authoring SDK][doc:sdk.package]. With a local Rust toolchain, an author can scaffold and build a package offline from the shipped Cargo dependencies.
 
 **`isos update`.** List available releases without modifying local files.
 
-**`isos upgrade [version]`.** Download the platform bundle and checksum from the configured GitHub repository, verify and stage through the same installer.
+**`isos upgrade [version]`.** Download the matching system and Python bundle and checksum from the configured GitHub repository, verify and stage through the same installer.
 
 Before switching to the graph 0.2.2 release, confirm Stop for every active deployment with the previous IsOS manager. If startup finds an active receipt from the previous format, use that manager to finish Stop.
 
@@ -61,7 +61,7 @@ Restart existing servers and deployments explicitly to use new executables.
 
 ### Build from source
 
-Use a complete checkout with Rust Cargo, system `python3.12` and `protoc`, uv, Node 22.15 or later in the Node 22 series, and npm 10.
+Use a complete checkout with Rust Cargo, CPython 3.10–3.14, `protoc`, uv, Node 22.15 or later in the Node 22 series, and npm 10. The system build profile supports Ubuntu 22.04 through 26.10 on x86_64 and aarch64. macOS is reserved as a placeholder. The Mission and package-check sandboxes require a root-managed, non-setuid `/usr/bin/bwrap` with `--disable-userns`; Ubuntu 22.04's original bubblewrap package needs an upgrade. Developer builds warn and continue when the sandbox is unavailable, recording its status in the system profile. Mission and package Check still enforce their sandbox requirements at runtime. Development-mode `isos doctor` reports a failed Mission sandbox probe and continues with system diagnostics. Source development records the profile in `data/isos/system-platform.json`. Subsequent developer builds reuse its interpreter unless `--python-path`, `EI_PYTHON` or `EI_PYTHON_VERSION` explicitly selects another. For a production bundle, run `./install.sh --python-path /absolute/path/to/python --bundle-output /absolute/path/to/archive.tar.gz` on the intended Ubuntu profile. The release workflow qualifies the five Python minors on Ubuntu 22.04, 24.04 and 26.04 per architecture.
 
 ```sh
 ./install_dev.sh

@@ -8,6 +8,22 @@ mod ei_qualification;
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
+fn test_system_profile(root: &Path, python: &str) -> (std::path::PathBuf, String) {
+  let version_output = Command::new(python)
+    .args(["-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"])
+    .output()
+    .unwrap();
+  assert!(version_output.status.success());
+  let python_version = String::from_utf8(version_output.stdout).unwrap().trim().to_owned();
+  let profile_path = root.join("system-platform.json");
+  fs::write(&profile_path, serde_json::to_vec(&serde_json::json!({
+    "schema_version":"1", "os": "linux", "distribution":"ubuntu", "distribution_version":"22.04",
+    "architecture": std::env::consts::ARCH, "python_version":python_version,
+    "python_executable":python, "supported":true
+  })).unwrap()).unwrap();
+  (profile_path, python_version)
+}
+
 #[test]
 fn explicit_python_scaffold_needs_no_home_or_sdk_path() {
   let fixture = tempfile::tempdir().unwrap();
@@ -51,6 +67,7 @@ fn python_sdk_package_installs_offline_and_completes_owner_lifecycle() {
     .canonicalize()
     .unwrap();
   let python = std::env::var("ISOS_EI_TEST_PYTHON").unwrap();
+  let (profile_path, python_version) = test_system_profile(temp.path(), &python);
   let home = temp.path().join("home");
   let binary = env!("CARGO_BIN_EXE_isos");
   let invoke = |args: &[&str]| {
@@ -59,6 +76,7 @@ fn python_sdk_package_installs_offline_and_completes_owner_lifecycle() {
       .args(args)
       .current_dir(temp.path())
       .env("ISOS_HOME", &home)
+      .env("ISOS_SYSTEM_PLATFORM_PROFILE", &profile_path)
       .env("PYTHONPATH", &repo)
       .env_remove("ISOS_CONFIG")
       .env_remove("ISOS_PROFILE")
@@ -115,6 +133,12 @@ owner = "ei"
 capability = "node-extensions-v1"
 "#,
   );
+  fs::write(
+    checkout.join("pyproject.toml"),
+    r#"[project]
+requires-python = ">=3.10,<3.15"
+"#,
+  ).unwrap();
   let source_commit = authoring_metadata::commit(&checkout);
   let outside = temp.path().join("outside-probe.json");
   fs::rename(&probe_path, &outside).unwrap();
@@ -145,6 +169,9 @@ capability = "node-extensions-v1"
   let release: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
   authoring_metadata::assert_metadata(&release, "0.2.0", &source_commit);
   assert_eq!(release["compatibility"]["isos_min_inclusive"], "0.2.1");
+  assert_eq!(release["compatibility"]["python_versions"], serde_json::json!(["3.10","3.11","3.12","3.13","3.14"]));
+  assert_eq!(release["compatibility"]["python_tested_versions"], serde_json::json!([python_version]));
+  assert_eq!(release["compatibility"]["system_profiles"], serde_json::json!(["ubuntu-22.04"]));
   assert_eq!(release["compatibility"]["isos_max_exclusive"], "0.4.0");
   assert_eq!(
     release["node_contributions"]["processes"][0]["entrypoint"],
@@ -257,12 +284,14 @@ fn plain_package_ports_select_payloads_and_run_from_the_verified_archive() {
     .join("../..")
     .canonicalize()
     .unwrap();
+  let (profile_path, _) = test_system_profile(root, &python);
   let home = root.join("home");
   let run = |args: &[&str]| {
     Command::new(env!("CARGO_BIN_EXE_isos"))
       .args(args)
       .current_dir(root)
       .env("ISOS_HOME", &home)
+      .env("ISOS_SYSTEM_PLATFORM_PROFILE", &profile_path)
       .env("PYTHONPATH", &repo)
       .env_remove("ISOS_CONFIG")
       .env_remove("ISOS_MODE")

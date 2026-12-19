@@ -135,7 +135,14 @@ pub(super) fn export(
       "Python worker interpreter must name an absolute file"
     );
     let mut exporter = Command::new(interpreter);
-    exporter.args(["-P", "-s", "-B", "-m", "ei.lib.node", "package-inspect"]);
+    exporter.args(["-s", "-B", "-c", r#"
+import sys
+if sys.path and sys.path[0] == "":
+    del sys.path[0]
+import runpy
+sys.argv.pop(1)
+runpy.run_module("ei.lib.node", run_name="__main__", alter_sys=True)
+"#, "ei.lib.node", "package-inspect"]);
     exporter
   } else {
     sdk_command("package-inspect")?

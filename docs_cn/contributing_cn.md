@@ -105,9 +105,9 @@ Foundation C ABI 身份独立演进：不兼容变更同步更新规范头文件
 
 修改签名软件包更新时，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos-server --test package_index_cli signed_updates`。验证连续补丁候选、同来源授权、精确配置引用，以及索引缺失或过期时的行为。比较查看更新前已有图、具名配置和安装回执的字节。运行 `npm --prefix ui test -- IsosHome.package.test.tsx` 验证预览拒绝及显式下载批准。
 
-修改软件包检查器时，运行 `cargo test --locked -p island-node-sdk package_check`、`cargo test --locked -p isos-server --bin isos domain::packages::package_check` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_package_check_sdk.py`。使用 `c++ -std=c++17 -Wall -Wextra -Werror -static -I crates/eos-node-interface/include tests/rust/aether-node-sdk/package_check.cpp -o /tmp/isos-cpp-check-test` 构建并运行 C++ 协议夹具。在配备 bubblewrap、静态 C++17 工具链和 CPython 3.12 的 Linux 上，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos-server --test package_check_files_cli -- --ignored`，验证原生链接、Python 归档安装、Check 和实时选择状态。仅改变文件字节，确认已保存的 TOML 修订保持不变且结果变为未检查。还应验证 Python 运行时字节变更会阻止安装，Run 会拒绝输入已变化的已应用版本。
+修改软件包检查器时，运行 `cargo test --locked -p island-node-sdk package_check`、`cargo test --locked -p isos-server --bin isos domain::packages::package_check` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_package_check_sdk.py`。使用 `c++ -std=c++17 -Wall -Wextra -Werror -static -I crates/eos-node-interface/include tests/rust/aether-node-sdk/package_check.cpp -o /tmp/isos-cpp-check-test` 构建并运行 C++ 协议夹具。在配备 bubblewrap、静态 C++17 工具链和 CPython 3.10–3.14 的 Linux 上，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos-server --test package_check_files_cli -- --ignored`，验证原生链接、Python 归档安装、Check 和实时选择状态。仅改变文件字节，确认已保存的 TOML 修订保持不变且结果变为未检查。还应验证 Python 运行时字节变更会阻止安装，Run 会拒绝输入已变化的已应用版本。
 
-修改检查器编写流程时，运行 `cargo test --locked -p isos-server --test package_checker_authoring_cli`。在具备相同工具和 Cargo 依赖缓存且仅有环回接口的 Linux 命名空间中，把 `ISOS_EI_TEST_PYTHON` 设置为 EI SDK 解释器的绝对路径，并用 `-- --ignored --test-threads=1` 运行同一目标。测试构建并验证每种脚手架，安装归档，移除检出目录，然后分别验证通过和拒绝的配置。Python 引导流程测试使用默认目标目录，确认再次准备到同一目录时会被拒绝，且目录原有字节保持不变。显式路径测试还会检查另行指定的输出目录。在使用 glibc 的 Linux 上验证某个特定的本地 CPython 3.12 安装时，将 `ISOS_TEST_CPYTHON` 设为该可信解释器的路径。CLI 步骤见[软件包编写流程][doc:sdk.package.scaffolds]。
+修改检查器编写流程时，运行 `cargo test --locked -p isos-server --test package_checker_authoring_cli`。在具备相同工具和 Cargo 依赖缓存且仅有环回接口的 Linux 命名空间中，把 `ISOS_EI_TEST_PYTHON` 设置为 EI SDK 解释器的绝对路径，并用 `-- --ignored --test-threads=1` 运行同一目标。测试构建并验证每种脚手架，安装归档，移除检出目录，然后分别验证通过和拒绝的配置。Python 引导流程测试使用默认目标目录，确认再次准备到同一目录时会被拒绝，且目录原有字节保持不变。显式路径测试还会检查另行指定的输出目录。在使用 glibc 的 Linux 上验证某个特定的本地 CPython 3.10–3.14 安装时，将 `ISOS_TEST_CPYTHON` 设为该可信解释器的路径。CLI 步骤见[软件包编写流程][doc:sdk.package.scaffolds]。
 
 验证套件导入时，检查摘要不符和不安全条目均被拒绝，并保留已存在的目标目录。将目标解释器准备的套件导入到 PATH 无 Python 的环境中，比对运行时文件，再移除套件和检出目录，对已安装的软件包检查可通过与应拒绝的设置。若仅将套件解释器替换为其他架构版本，导入时应失败。
 
@@ -126,7 +126,7 @@ cargo test --locked -p isos-server --test package_index_cli -- \
 
 验证发行包时，将精确归档重新安装到空前缀，并使用 `--product-prefix PREFIX` 运行同一生命周期。已安装的启动器选择配套归属方及配置。请一并保留安装发行身份、doctor 结果及相互匹配的 Run 回执和 Stop 证据。
 
-为 `--product-prefix PREFIX` 添加 `--external-ei-package`，使用已安装的 CLI 和随包 EI SDK 准备 Python 检查器运行环境并构建回显夹具。使用受信任的本地 CPython 3.12 和可用的 Linux Bubblewrap。移除编写源码，再按获批的离线计划安装精确归档。检查器必须接受随包设置、拒绝符合 schema 的草稿，并接受精确的已保存图选择。已安装的归属方必须返回类型化结果、拒绝无效和过期请求，并在软件包 worker 退出后确认 Stop。随 Run 证据保存夹具归档、清单、回执、Check 结果和探测结果。
+为 `--product-prefix PREFIX` 添加 `--external-ei-package`，使用已安装的 CLI 和随包 EI SDK 准备 Python 检查器运行环境并构建回显夹具。使用受信任的本地 CPython 3.10–3.14 和可用的 Linux Bubblewrap。移除编写源码，再按获批的离线计划安装精确归档。检查器必须接受随包设置、拒绝符合 schema 的草稿，并接受精确的已保存图选择。已安装的归属方必须返回类型化结果、拒绝无效和过期请求，并在软件包 worker 退出后确认 Stop。随 Run 证据保存夹具归档、清单、回执、Check 结果和探测结果。
 
 已安装 SDK 的资格验证在隐藏检出目录、仅开放环回接口且 Cargo 主目录为空的环境中执行 `installed_offline_sdk.py`，并传入工具链实际的 Cargo 程序。保留已安装 SDK 身份、规范描述符、各语言检查和经批准的归档安装证据。夹具构建默认 Rust 脚手架，检查完整的官方数据类型索引，并在 Rust、Python 和 C++ 中验证规范记录和对象映射。
 

@@ -133,6 +133,11 @@ case "$MODE" in
     BIN="$BIN/debug/isos"
     [[ -x "$BIN" ]] || { echo "Local IsOS build missing at $BIN; run cargo build --workspace" >&2; exit 127; }
     export ISOS_MODE=dev
+    if [[ -f "$ROOT/data/isos/system-platform.json" ]]; then
+      export ISOS_SYSTEM_PLATFORM_PROFILE="$ROOT/data/isos/system-platform.json"
+      export EI_PYTHON="$ROOT/ei/.venv/bin/python"
+      unset ISLAND_PYTHON
+    fi
     if (( ! PROFILE_REQUEST )) && [[ "${ISLAND_MODE:-}" != system && -z "${ISOS_HOME:-}" ]]; then
       export ISOS_SOURCE_ROOT="$ROOT"
     fi
@@ -140,7 +145,9 @@ case "$MODE" in
     log_launcher info "launcher_exec mode=dev binary=$BIN" bootstrap
     if [[ "$LAUNCH_COMMAND" == doctor ]]; then
       selected="${EI_PYTHON:-${ISLAND_PYTHON:-$ROOT/ei/.venv/bin/python}}"
-      "$selected" -I -B "$ROOT/ei/node/mission/decision/runner.py"
+      if ! "$selected" -I -B "$ROOT/ei/node/mission/decision/runner.py"; then
+        echo 'isos doctor: Mission sandbox unavailable; continuing with system diagnostics. Mission execution and package Check still require a compatible sandbox.' >&2
+      fi
     fi
     run_native "$BIN" "$@"
     exit $?
@@ -151,11 +158,11 @@ esac
 PREFIX="${ISOS_INSTALL_ROOT:-}"
 if [[ -z "$PREFIX" ]]; then
   if (( STOP_REQUEST )); then
-    if ! PREFIX="$(python3 "$ROOT/scripts/install_config.py" "$ROOT" 2>/dev/null)"; then
+    if ! PREFIX="$("$BOOTSTRAP" "$ROOT/scripts/install_config.py" "$ROOT" 2>/dev/null)"; then
       PREFIX="$HOME/.local/isos"
     fi
   else
-    PREFIX="$(python3 "$ROOT/scripts/install_config.py" "$ROOT")"
+    PREFIX="$("$BOOTSTRAP" "$ROOT/scripts/install_config.py" "$ROOT")"
   fi
 fi
 if [[ "$PREFIX" != /* ]]; then

@@ -524,7 +524,8 @@
         "shared-contracts"
       ],
       "paths": [
-        "foundation/schemas/package/package-source-toml.v1.json"
+        "foundation/schemas/package/package-source-toml.v1.json",
+        "foundation/schemas/package/package-source-toml.v2.json"
       ],
       "purpose": "IsOS package authoring entry schemas.",
       "origin": "authored"

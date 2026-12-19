@@ -23,19 +23,20 @@ case "$(dpkg --print-architecture)" in
   arm64) primary=https://ports.ubuntu.com/ubuntu-ports; security=$primary ;;
   *) echo 'checker kit source capture requires Ubuntu amd64 or arm64' >&2; exit 2 ;;
 esac
+codename=$("$python" -c 'import json, sys; print(json.load(open(sys.argv[1]))["distribution"]["version_codename"])' "$work/inventory/runtime-inventory.json")
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 mkdir -p "$work/apt/lists/partial" "$work/apt/cache/archives/partial" "$work/apt/empty"
 touch "$work/apt/empty.conf"
 cat > "$work/apt/ubuntu.sources" <<EOF
 Types: deb-src
 URIs: $primary
-Suites: noble noble-updates
+Suites: $codename $codename-updates
 Components: main
 Signed-By: $keyring
 
 Types: deb-src
 URIs: $security
-Suites: noble-security
+Suites: $codename-security
 Components: main
 Signed-By: $keyring
 EOF
