@@ -145,7 +145,9 @@ case "$MODE" in
     log_launcher info "launcher_exec mode=dev binary=$BIN" bootstrap
     if [[ "$LAUNCH_COMMAND" == doctor ]]; then
       selected="${EI_PYTHON:-${ISLAND_PYTHON:-$ROOT/ei/.venv/bin/python}}"
-      "$selected" -I -B "$ROOT/ei/node/mission/decision/runner.py"
+      if ! "$selected" -I -B "$ROOT/ei/node/mission/decision/runner.py"; then
+        echo 'isos doctor: Mission sandbox unavailable; continuing with system diagnostics. Mission execution and package Check still require a compatible sandbox.' >&2
+      fi
     fi
     run_native "$BIN" "$@"
     exit $?
