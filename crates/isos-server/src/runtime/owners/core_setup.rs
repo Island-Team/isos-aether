@@ -23,6 +23,7 @@ const MAX_REPLY: usize = 4 * 1024 * 1024;
 const MAX_FILES: usize = 32;
 const MAX_FILE: usize = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
+const EI_CATALOG_TIMEOUT: Duration = Duration::from_secs(30);
 const SETUP_SCHEMA_VERSION: u32 = 3;
 pub(crate) const EI_NORTHBOUND_PORT: u16 = 17001;
 
@@ -362,6 +363,15 @@ fn invoke(program: &Path, request: &Value) -> Result<Value> {
   invoke_with_env(program, request, None)
 }
 
+fn setup_timeout(request: &Value) -> Duration {
+  match request["op"].as_str() {
+    Some("identity") => Duration::from_secs(5),
+    // A cold EI subprocess imports the full declaration catalog.
+    Some("catalog") if request["core"] == "ei" => EI_CATALOG_TIMEOUT,
+    _ => TIMEOUT,
+  }
+}
+
 fn invoke_with_env(
   program: &Path,
   request: &Value,
@@ -369,11 +379,7 @@ fn invoke_with_env(
 ) -> Result<Value> {
   let identity = request["op"] == "identity";
   let reply_limit = if identity { 64 * 1024 } else { MAX_REPLY };
-  let timeout = if identity {
-    Duration::from_secs(5)
-  } else {
-    TIMEOUT
-  };
+  let timeout = setup_timeout(request);
   let mut command = Command::new(program);
   command.args(["setup", "--json"]);
   if let Some(environment) = environment {
@@ -1309,6 +1315,29 @@ fn verify_rendered_snapshot_inner(
 
 #[cfg(test)]
 mod tests {
+
+  #[test]
+  fn cold_ei_catalog_has_a_separate_deadline() {
+    assert_eq!(
+      setup_timeout(&json!({"core":"ei","op":"catalog"})),
+      Duration::from_secs(30)
+    );
+    assert_eq!(
+      setup_timeout(&json!({"core":"ei","op":"identity"})),
+      Duration::from_secs(5)
+    );
+    for operation in ["validate", "render", "options"] {
+      assert_eq!(
+        setup_timeout(&json!({"core":"ei","op":operation})),
+        Duration::from_secs(10)
+      );
+    }
+    assert_eq!(
+      setup_timeout(&json!({"core":"eos","op":"catalog"})),
+      Duration::from_secs(10)
+    );
+  }
+
   use super::*;
   use std::os::unix::fs::PermissionsExt;
 
