@@ -56,7 +56,7 @@ if [[ $(id -u) != "$runner_uid" || $(id -g) != "$runner_gid" ]]; then
   as_runner+=(--reuid "$runner_uid" --regid "$runner_gid" --clear-groups)
 fi
 cd "$stage"
-clean_env=(env -i "PATH=$(dirname -- "$python"):/usr/bin:/bin" "HOME=$stage/home" LANG=C.UTF-8)
+clean_env=(env -i "PATH=$(dirname -- "$python"):/usr/bin:/bin" "HOME=$stage/home" "PYTHONPATH=$product/current/share/isos/ei/pkg" LANG=C.UTF-8)
 
 ip -j link | "${as_runner[@]}" "${clean_env[@]}" "$python" -c '
 import json
