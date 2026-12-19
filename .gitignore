@@ -69,7 +69,16 @@ dist/
 /ei/build/
 /ei/generated/eos
 /ei/dist/
-/data/
+# Keep runtime data ignored except saved graph and Workbench layout JSON.
+/data/*
+!/data/isos/
+/data/isos/*
+!/data/isos/config/
+/data/isos/config/*
+!/data/isos/config/graph-pool/
+/data/isos/config/graph-pool/*
+!/data/isos/config/graph-pool/*.nodes.json
+!/data/isos/config/graph-pool/web-ui-*.json
 /config/deployments/
 /config/auth.json
 /config/package-sources.json
@@ -98,13 +107,10 @@ secrets.toml
 /config/ei/profiles/*.toml
 /config/ei/custom/
 
-# Local graph-pool drafts; keep shared demos and layouts tracked.
+# Track every graph and Workbench layout, including newly added demos.
 /config/graph-pool/*
-!/config/graph-pool/demo.nodes.json
-!/config/graph-pool/demo-mujoco.nodes.json
-!/config/graph-pool/web-ui-demo-mujoco.json
-!/config/graph-pool/demo-mujoco-openai.nodes.json
-!/config/graph-pool/web-ui-demo-mujoco-openai.json
+!/config/graph-pool/*.nodes.json
+!/config/graph-pool/web-ui-*.json
 !/config/graph-pool/README.md
 !/config/graph-pool/README_cn.md
 
