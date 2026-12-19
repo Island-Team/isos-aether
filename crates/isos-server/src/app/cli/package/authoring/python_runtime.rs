@@ -50,10 +50,24 @@ pub(super) fn prepare(
 }
 
 fn prepare_local(python: Option<&Path>, staging: &Path) -> Result<()> {
-  let interpreter = python
-    .map(std::path::absolute)
-    .transpose()?
-    .unwrap_or_else(|| PathBuf::from("python3.12"));
+  let interpreter = if let Some(path) = python {
+    std::path::absolute(path)?
+  } else if let Some(profile) = env::var_os("ISOS_SYSTEM_PLATFORM_PROFILE") {
+    let profile: serde_json::Value =
+      serde_json::from_slice(&fs::read(profile).context("read system platform profile")?)?;
+    let path = PathBuf::from(
+      profile["python_executable"]
+        .as_str()
+        .context("system profile has no Python executable")?,
+    );
+    ensure!(
+      path.is_absolute(),
+      "system profile Python executable must be absolute"
+    );
+    path
+  } else {
+    PathBuf::from("python3")
+  };
   let search = env::var_os("PATH").unwrap_or_default();
   let path = env::join_paths(env::split_paths(&search).filter(|directory| directory.is_absolute()))
     .context("resolve the checker preparation tool path")?;

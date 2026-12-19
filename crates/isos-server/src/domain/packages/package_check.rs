@@ -307,7 +307,7 @@ fn execute(
   }
   command.args(["--remount-ro", "/", "--"]);
   match python {
-    Some((runtime, _)) => runtime.invoke(&mut command),
+    Some((runtime, _)) => runtime.invoke(&mut command).context(Failure::Unavailable)?,
     None => {
       command.arg("/check");
     }

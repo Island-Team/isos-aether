@@ -2,7 +2,7 @@ use super::*;
 use std::io::Write;
 
 #[test]
-#[ignore = "requires bubblewrap user namespaces and a local CPython 3.12 runtime for the fixture"]
+#[ignore = "requires bubblewrap user namespaces and a local CPython 3.10–3.14 runtime for the fixture"]
 fn python_checker_installs_from_an_offline_archive_and_uses_only_pinned_runtime() {
   let temp = tempfile::tempdir().unwrap();
   let home = temp.path();
@@ -19,7 +19,7 @@ from isos_package_check import Reply, serve_stdio
 def check(request):
     assert sys.prefix == "/python"
     assert not os.path.exists("/etc/passwd")
-    assert not os.path.exists("/usr/bin/python3.12")
+    assert not os.path.exists("/usr/bin/python3")
     with open(request.inputs["sample"].path, "rb") as sample:
         accepted = sample.read() == b"approved fixture\n"
     if accepted:
@@ -31,7 +31,7 @@ serve_stdio(check)
   )
   .unwrap();
   let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-  let fixture_python = std::env::var_os("ISOS_TEST_CPYTHON").unwrap_or("python3.12".into());
+  let fixture_python = std::env::var_os("ISOS_TEST_CPYTHON").unwrap_or("python3".into());
   let files: Vec<String> = serde_json::from_slice(&success(
     Command::new(fixture_python)
       .arg(repository.join("tests/rust/isos/fixtures/package_check_python.py"))
@@ -96,7 +96,11 @@ serve_stdio(check)
     release["assets"][0]["sha256"] = json!(digest(contents));
     fs::write(&manifest, release.to_string()).unwrap();
   };
-  let stdlib = bundle.join("python-runtime/lib/python312.zip");
+  let stdlib_path = files
+    .iter()
+    .find(|path| path.starts_with("lib/python3") && path.ends_with(".zip"))
+    .unwrap();
+  let stdlib = bundle.join("python-runtime").join(stdlib_path);
   let original = fs::read(&stdlib).unwrap();
   fs::OpenOptions::new()
     .append(true)
@@ -155,8 +159,9 @@ serve_stdio(check)
   );
   assert_eq!(rejected["package_check"]["path"], "/host/reference");
 
-  let installed =
-    home.join("data/isos/state/packages/test/reference/1.0.0/python-runtime/lib/python312.zip");
+  let installed = home
+    .join("data/isos/state/packages/test/reference/1.0.0/python-runtime")
+    .join(stdlib_path);
   fs::OpenOptions::new()
     .append(true)
     .open(installed)

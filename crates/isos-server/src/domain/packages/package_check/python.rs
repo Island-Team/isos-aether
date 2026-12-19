@@ -12,11 +12,13 @@ use std::{
   process::Command,
 };
 
+#[cfg(test)]
 const INTERPRETER: &str = "bin/python3.12";
+#[cfg(test)]
 const STANDARD_LIBRARY: &str = "lib/python312.zip";
 const LOADER: &str = "lib/loader.so";
 const AUTHOR_MODULES: &str = "lib/checker.zip";
-const EXTENSIONS: &str = "lib/python3.12/lib-dynload/";
+const PYTHON_MINORS: [&str; 5] = ["10", "11", "12", "13", "14"];
 const MAX_FILES: usize = 128;
 const MAX_RUNTIME_BYTES: u64 = 64 * 1_048_576;
 const MAX_KIT_BYTES: u64 = MAX_RUNTIME_BYTES + 2 * 1_048_576;
@@ -94,8 +96,9 @@ impl PythonRuntime {
       only.is_some_and(|entry| entry.file_name() == "runtime") && roots.next().is_none(),
       "checker runtime kit must contain only the runtime directory"
     );
-    Self::stage_source(&extracted, "runtime", staging, "verified")?;
-    for path in [INTERPRETER, LOADER] {
+    let runtime = Self::stage_source(&extracted, "runtime", staging, "verified")?;
+    let interpreter = format!("bin/python3.{}", runtime.python_minor()?);
+    for path in [interpreter.as_str(), LOADER] {
       verify_kit_architecture(&staging.join("verified").join(path))?;
     }
     Ok(())
@@ -142,16 +145,17 @@ impl PythonRuntime {
         let kind = entry.file_type()?;
         if kind.is_dir() {
           ensure!(
-            matches!(
-              path.as_str(),
-              "bin" | "lib" | "lib/python3.12" | "lib/python3.12/lib-dynload"
-            ),
+            matches!(path.as_str(), "bin" | "lib")
+              || PYTHON_MINORS.iter().any(|minor| {
+                path == format!("lib/python3.{minor}")
+                  || path == format!("lib/python3.{minor}/lib-dynload")
+              }),
             "unsupported Python checker runtime directory {path}"
           );
           directories.push(path);
         } else {
           ensure!(
-            kind.is_file() && runtime_path(&path),
+            kind.is_file() && PYTHON_MINORS.iter().any(|minor| runtime_path(&path, minor)),
             "unsupported Python checker runtime file {path}"
           );
           ensure!(
@@ -201,10 +205,11 @@ impl PythonRuntime {
       self.files.len() <= MAX_FILES,
       "Python checker runtime exceeds its file count limit"
     );
+    let minor = self.python_minor()?;
     let mut paths = BTreeSet::new();
     for file in &self.files {
       ensure!(
-        runtime_path(&file.path) && paths.insert(file.path.as_str()),
+        runtime_path(&file.path, minor) && paths.insert(file.path.as_str()),
         "invalid or duplicate Python checker runtime path"
       );
       ensure!(
@@ -213,10 +218,25 @@ impl PythonRuntime {
       );
     }
     ensure!(
-      paths.contains(INTERPRETER) && paths.contains(STANDARD_LIBRARY),
-      "Python checker runtime requires bin/python3.12 and lib/python312.zip"
+      paths.contains(format!("lib/python3{minor}.zip").as_str()),
+      "Python checker runtime requires matching interpreter and standard-library ZIP"
     );
     Ok(())
+  }
+
+  /// The exact runtime minor version is bound by the declared interpreter path.
+  pub(crate) fn python_minor(&self) -> Result<&'static str> {
+    let mut versions = PYTHON_MINORS
+      .into_iter()
+      .filter(|minor| self.has(&format!("bin/python3.{minor}")));
+    let minor = versions
+      .next()
+      .context("Python checker runtime requires CPython 3.10–3.14")?;
+    ensure!(
+      versions.next().is_none(),
+      "Python checker runtime must have exactly one interpreter"
+    );
+    Ok(minor)
   }
 
   pub(super) fn verify(&self, package: &Path) -> Result<()> {
@@ -236,20 +256,21 @@ impl PythonRuntime {
     Ok(())
   }
 
-  pub(super) fn invoke(&self, command: &mut Command) {
+  pub(super) fn invoke(&self, command: &mut Command) -> Result<()> {
+    let minor = self.python_minor()?;
     if self.has(LOADER) {
       command.args(["/python/lib/loader.so", "--library-path", "/python/lib"]);
     }
-    command.args([
-      "/python/bin/python3.12",
-      "-P",
-      "-s",
-      "-S",
-      "-B",
-      "-X",
-      "utf8",
-      "/check",
-    ]);
+    command.arg(format!("/python/bin/python3.{minor}"));
+    command.args(["-s", "-S", "-B", "-X", "utf8"]);
+    if minor == "10" {
+      // Python 3.10 predates -P. Remove the implicit current-directory entry
+      // before executing the verified checker in its normal __main__ namespace.
+      command.args(["-c", "import sys; sys.path.pop(0); __file__ = '/check'; sys.argv[:] = ['/check']; exec(compile(open(__file__, 'rb').read(), __file__, 'exec'))"]);
+    } else {
+      command.args(["-P", "/check"]);
+    }
+    Ok(())
   }
 
   fn has(&self, path: &str) -> bool {
@@ -264,11 +285,12 @@ impl PythonRuntime {
       let mut destination: Box<dyn Write> = if let Some(directory) = staged {
         let path = directory.join(&file.path);
         fs::create_dir_all(path.parent().context("Python runtime file has no parent")?)?;
-        let mode = if matches!(file.path.as_str(), INTERPRETER | LOADER) {
-          0o500
-        } else {
-          0o400
-        };
+        let mode =
+          if file.path == LOADER || file.path == format!("bin/python3.{}", self.python_minor()?) {
+            0o500
+          } else {
+            0o400
+          };
         Box::new(
           fs::OpenOptions::new()
             .write(true)
@@ -320,11 +342,13 @@ fn valid_root(root: &str) -> bool {
     .all(|part| !matches!(part, "" | "." | "..") && !part.chars().any(char::is_control))
 }
 
-fn runtime_path(path: &str) -> bool {
-  matches!(
-    path,
-    INTERPRETER | STANDARD_LIBRARY | LOADER | AUTHOR_MODULES
-  ) || path.strip_prefix(EXTENSIONS).is_some_and(shared_object)
+fn runtime_path(path: &str, minor: &str) -> bool {
+  matches!(path, LOADER | AUTHOR_MODULES)
+    || path == format!("bin/python3.{minor}")
+    || path == format!("lib/python3{minor}.zip")
+    || path
+      .strip_prefix(format!("lib/python3.{minor}/lib-dynload/").as_str())
+      .is_some_and(shared_object)
     || path.strip_prefix("lib/").is_some_and(shared_object)
 }
 
@@ -371,6 +395,35 @@ mod tests {
     }
     runtime.root = "../runtime".into();
     assert!(runtime.validate().is_err());
+  }
+
+  #[test]
+  fn accepts_each_supported_interpreter_with_its_matching_library() {
+    for minor in PYTHON_MINORS {
+      let entry = |path: String| RuntimeFile {
+        path,
+        sha256: "0".repeat(64),
+      };
+      let mut runtime = PythonRuntime {
+        root: "runtime".into(),
+        files: vec![
+          entry(format!("bin/python3.{minor}")),
+          entry(format!("lib/python3{minor}.zip")),
+          entry(format!("lib/python3.{minor}/lib-dynload/example.so")),
+        ],
+      };
+      assert_eq!(runtime.python_minor().unwrap(), minor);
+      assert!(runtime.validate().is_ok());
+      let mut command = Command::new("bwrap");
+      runtime.invoke(&mut command).unwrap();
+      assert!(
+        command
+          .get_args()
+          .any(|arg| arg == format!("/python/bin/python3.{minor}").as_str())
+      );
+      runtime.files[1].path = "lib/python39.zip".into();
+      assert!(runtime.validate().is_err());
+    }
   }
 
   #[test]

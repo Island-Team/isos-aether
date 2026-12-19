@@ -19,7 +19,6 @@ from pathlib import Path
 SYSTEM_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 ARCHITECTURES = {"amd64": "x86_64", "arm64": "aarch64"}
 MAX_RUNTIME_BYTES = 64 * 1024 * 1024
-UBUNTU_STDLIB = Path("/usr/lib/python3.12")
 STDLIB_EXCLUDED = {"site-packages", "dist-packages", "test", "tests", "__pycache__"}
 COMMON_LICENSE = re.compile(rb"/usr/share/common-licenses/([A-Za-z0-9_.+-]+)")
 PACKAGE_FIELDS = (
@@ -147,15 +146,15 @@ def ubuntu() -> dict[str, str]:
             release[key.lower()] = shlex.split(value)[0]
     check(release.get("id") == "ubuntu", "checker kit inventory requires Ubuntu")
     check(
-        release.get("version_id") == "24.04"
-        and release.get("version_codename") == "noble",
-        "checker kit inventory requires Ubuntu Noble",
+        bool(re.fullmatch(r"2[2-6]\.(04|10)", release.get("version_id", "")))
+        and bool(re.fullmatch(r"[a-z]+", release.get("version_codename", ""))),
+        "checker kit inventory requires Ubuntu 22–26",
     )
     return release
 
 
-def linked_files(interpreter: Path) -> dict[str, Path]:
-    sources = {"bin/python3.12": interpreter}
+def linked_files(interpreter: Path, minor: str) -> dict[str, Path]:
+    sources = {f"bin/python3.{minor}": interpreter}
     for line in run("/usr/bin/ldd", str(interpreter)).splitlines():
         line = line.strip()
         if re.fullmatch(r"linux-(vdso|gate)\.so(?:\.\d+)? \(0x[\da-fA-F]+\)", line):
@@ -170,10 +169,21 @@ def linked_files(interpreter: Path) -> dict[str, Path]:
             name, path = "loader.so", loader[1]
         relative = f"lib/{name}"
         check(
-            relative not in sources and name != "python312.zip",
+            relative not in sources and name != f"python3{minor}.zip",
             f"duplicate interpreter dependency {name}",
         )
-        sources[relative] = Path(path).resolve(strict=True)
+        resolved = Path(path).resolve(strict=True)
+        # On usrmerged Ubuntu, dpkg may retain the pre-merge /lib file key.
+        if resolved.is_relative_to("/usr/lib"):
+            legacy = Path("/") / resolved.relative_to("/usr")
+            if legacy.exists() and legacy.resolve(strict=True) == resolved:
+                try:
+                    owners({legacy})
+                except ValueError:
+                    pass
+                else:
+                    resolved = legacy
+        sources[relative] = resolved
     check(
         {"lib/loader.so", "lib/libc.so.6"} <= sources.keys(),
         "CPython must use a dynamically linked glibc runtime",
@@ -206,6 +216,20 @@ def runtime_paths(runtime: Path) -> set[str]:
     return files
 
 
+def owns_stdlib_module(binary: Package, python: Package, name: str) -> bool:
+    if binary.source() == python.source():
+        return True
+    # Jammy ships these pure-stdlib modules from a separate Ubuntu source.
+    minor = python.name.removeprefix("python").removesuffix("-minimal")
+    module = name.split("/", 1)[0]
+    return (
+        module in {"distutils", "lib2to3", "tkinter"}
+        and binary.name == ("python3-tk" if module == "tkinter" else f"python3-{module}")
+        and binary.source_name == "python3-stdlib-extensions"
+        and binary.source_version.startswith(f"{minor}.")
+    )
+
+
 def verify_stdlib(
     archive: bytes, stdlib: Path, python: Package
 ) -> tuple[list[dict], set[str]]:
@@ -230,7 +254,8 @@ def verify_stdlib(
             link_owner = owner_by_path[entries[name]]
             binary = package(owner)
             check(
-                binary.source() == python.source() == package(link_owner).source(),
+                owns_stdlib_module(binary, python, name)
+                and owns_stdlib_module(package(link_owner), python, name),
                 f"standard-library input does not belong to the selected Python source: {name}",
             )
             verified = verified_bytes(resolved[name], owner)
@@ -299,15 +324,17 @@ def inventory(
     )
 
     interpreter = python.resolve(strict=True)
+    minor = run(str(interpreter), "-I", "-c", 'import sys; assert sys.implementation.name == "cpython"; print(sys.version_info.minor)').strip()
+    check(minor in {"10", "11", "12", "13", "14"}, "checker kit requires CPython 3.10–3.14")
     interpreter_owner = owners({interpreter})[interpreter]
     interpreter_package = package(interpreter_owner)
     check(
-        interpreter_package.name == "python3.12-minimal",
-        "checker interpreter must come from Ubuntu python3.12-minimal",
+        interpreter_package.name == f"python3.{minor}-minimal",
+        f"checker interpreter must come from Ubuntu python3.{minor}-minimal",
     )
     verified_bytes(interpreter, interpreter_owner)
-    sources = linked_files(interpreter)
-    archive_name = "lib/python312.zip"
+    sources = linked_files(interpreter, minor)
+    archive_name = f"lib/python3{minor}.zip"
     check(
         runtime_paths(runtime) == {*sources, archive_name},
         "runtime layout differs from the prepared interpreter, linked libraries, and stdlib",
@@ -333,7 +360,7 @@ def inventory(
     with (runtime / archive_name).open("rb") as source:
         archive = source.read(MAX_RUNTIME_BYTES + 1)
     check(len(archive) <= MAX_RUNTIME_BYTES, "standard-library ZIP exceeds 64 MiB")
-    entries, stdlib_owners = verify_stdlib(archive, UBUNTU_STDLIB, interpreter_package)
+    entries, stdlib_owners = verify_stdlib(archive, Path(f"/usr/lib/python3.{minor}"), interpreter_package)
     files.append(file_record(archive_name, archive))
     binary_owners = set(owner_by_path.values()) | stdlib_owners
     packages = [package(owner) for owner in sorted(binary_owners)]

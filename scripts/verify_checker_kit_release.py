@@ -23,12 +23,19 @@ from seal_checker_kit import (
     SHA256,
     file_record,
     inventory_records,
+    runtime_members,
 )
 
 MAX_METADATA_BYTES = 4 * 1024 * 1024
 ELF_MACHINES = {"x86_64": 62, "aarch64": 183}
-KIT_EXECUTABLES = {"runtime/bin/python3.12", "runtime/lib/loader.so"}
 OWNERS = {"ei", "eos-primary"}
+
+
+def stream_sha256(stream: BinaryIO, prefix: bytes = b"") -> str:
+    digest = hashlib.sha256(prefix)
+    for chunk in iter(lambda: stream.read(1048576), b""):
+        digest.update(chunk)
+    return digest.hexdigest()
 
 
 def require(condition: bool, message: str) -> None:
@@ -90,7 +97,7 @@ def elf_digest(stream: BinaryIO, arch: str, name: str) -> str:
         and int.from_bytes(header[18:20], "little") == ELF_MACHINES[arch],
         f"ELF architecture differs from {arch}: {name}",
     )
-    return hashlib.file_digest(stream, lambda: hashlib.sha256(header)).hexdigest()
+    return stream_sha256(stream, header)
 
 
 def inspect_archive(
@@ -129,7 +136,8 @@ def inspect_archive(
                     data = stream.read()
                     contents[member.name] = data
                     digest = hashlib.sha256(data).hexdigest()
-                elif runtime_arch is not None and member.name in KIT_EXECUTABLES:
+                elif runtime_arch is not None and (member.name == "runtime/lib/loader.so"
+                    or re.fullmatch(r"runtime/bin/python3\.1[0-4]", member.name)):
                     digest = elf_digest(stream, runtime_arch, member.name)
                 elif source_stage is not None and relative.parts[0] == "sources":
                     require(len(relative.parts) == 3, f"invalid source path {relative}")
@@ -139,7 +147,7 @@ def inspect_archive(
                         shutil.copyfileobj(stream, sink)
                     digest = file_record(destination, member.name)["sha256"]
                 else:
-                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                    digest = stream_sha256(stream)
             entries[member.name] = (member.size, digest)
     expected_dirs = {
         parent
@@ -156,15 +164,17 @@ def inspect_archive(
 
 
 def verify_runtime(path: Path, inventory: dict, arch: str) -> dict[str, str]:
+    interpreter, library = runtime_members(set(inventory_records(inventory["runtime_files"])))
+    library = f"runtime/{library}"
     files, metadata_files = inspect_archive(
         path,
         MAX_RUNTIME_BYTES,
-        {"runtime/lib/python312.zip": MAX_RUNTIME_BYTES},
+        {library: MAX_RUNTIME_BYTES},
         runtime_arch=arch,
     )
     expected_runtime = facts(inventory["runtime_files"], "runtime/")
     require(
-        {"runtime/bin/python3.12", "runtime/lib/loader.so", "runtime/lib/python312.zip"}
+        {f"runtime/{interpreter}", "runtime/lib/loader.so", library}
         <= files.keys()
         and files == expected_runtime,
         "checker kit bytes differ from the runtime inventory",
@@ -172,7 +182,7 @@ def verify_runtime(path: Path, inventory: dict, arch: str) -> dict[str, str]:
     expected_stdlib = facts(inventory["stdlib_entries"])
     actual = {}
     with zipfile.ZipFile(
-        io.BytesIO(metadata_files["runtime/lib/python312.zip"])
+        io.BytesIO(metadata_files[library])
     ) as archive:
         for entry in archive.infolist():
             safe_path(entry.filename)
@@ -188,7 +198,7 @@ def verify_runtime(path: Path, inventory: dict, arch: str) -> dict[str, str]:
             with archive.open(entry) as stream:
                 actual[entry.filename] = (
                     entry.file_size,
-                    hashlib.file_digest(stream, "sha256").hexdigest(),
+                    stream_sha256(stream),
                 )
     require(
         bool(actual) and actual == expected_stdlib,

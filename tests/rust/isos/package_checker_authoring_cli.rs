@@ -217,14 +217,24 @@ fn assert_check(output: &Output, accepted: bool) {
   }
 }
 
+fn runtime_minor(runtime: &Path) -> &str {
+  let versions: Vec<_> = ["10", "11", "12", "13", "14"]
+    .into_iter()
+    .filter(|minor| runtime.join(format!("bin/python3.{minor}")).is_file())
+    .collect();
+  assert_eq!(versions.len(), 1, "expected one supported interpreter");
+  versions[0]
+}
+
 fn assert_prepared_runtime(runtime: &Path) {
+  let minor = runtime_minor(runtime);
   for (name, magic) in [
-    ("bin/python3.12", b"\x7fELF"),
-    ("lib/loader.so", b"\x7fELF"),
-    ("lib/python312.zip", b"PK\x03\x04"),
+    (format!("bin/python3.{minor}"), b"\x7fELF"),
+    ("lib/loader.so".to_owned(), b"\x7fELF"),
+    (format!("lib/python3{minor}.zip"), b"PK\x03\x04"),
   ] {
     assert!(
-      fs::read(runtime.join(name)).unwrap().starts_with(magic),
+      fs::read(runtime.join(&name)).unwrap().starts_with(magic),
       "{name}"
     );
   }
@@ -517,7 +527,7 @@ isos-node-interface = {{ path = {sdk:?} }}
 }
 
 #[test]
-#[ignore = "requires bubblewrap user namespaces, ISOS_EI_TEST_PYTHON and local CPython 3.12"]
+#[ignore = "requires bubblewrap user namespaces, ISOS_EI_TEST_PYTHON and local CPython 3.10–3.14"]
 fn guided_python_checker_runs_from_its_installed_runtime() {
   let fixture = Fixture::new();
   let python = std::env::var_os("ISOS_EI_TEST_PYTHON").expect("prepared EI SDK interpreter");
@@ -556,7 +566,7 @@ fn guided_python_checker_runs_from_its_installed_runtime() {
   assert_prepared_runtime(&runtime);
 
   let own_file = runtime.join("keep.txt");
-  let standard_library = runtime.join("lib/python312.zip");
+  let standard_library = runtime.join(format!("lib/python3{}.zip", runtime_minor(&runtime)));
   let original = fs::read(&standard_library).unwrap();
   fs::write(&own_file, b"author-owned runtime data").unwrap();
   let duplicate = fixture.prepare_python_runtime(&args);
@@ -573,10 +583,10 @@ fn guided_python_checker_runs_from_its_installed_runtime() {
 }
 
 #[test]
-#[ignore = "requires a local glibc CPython 3.12 interpreter"]
+#[ignore = "requires a local glibc CPython 3.10–3.14 interpreter"]
 fn checker_runtime_preparation_accepts_an_explicit_interpreter_and_output() {
   let fixture = Fixture::new();
-  let python = std::env::var("ISOS_TEST_CPYTHON").unwrap_or_else(|_| "/usr/bin/python3.12".into());
+  let python = std::env::var("ISOS_TEST_CPYTHON").unwrap_or_else(|_| "/usr/bin/python3".into());
   success(fixture.prepare_python_runtime(&["--python", &python, "--output", "explicit-runtime"]));
   assert_prepared_runtime(&fixture.directory.path().join("explicit-runtime"));
   assert!(!fixture.directory.path().join("checker-runtime").exists());
@@ -747,12 +757,12 @@ fn checker_kit_rejects_rehashed_corrupt_or_nonzero_gzip_tails() {
 }
 
 #[test]
-#[ignore = "requires bubblewrap user namespaces, ISOS_EI_TEST_PYTHON and local glibc CPython 3.12"]
+#[ignore = "requires bubblewrap user namespaces, ISOS_EI_TEST_PYTHON and local glibc CPython 3.10–3.14"]
 fn imported_python_checker_kit_runs_from_its_installed_archive() {
   let fixture = Fixture::new();
   let work = fixture.directory.path();
   let interpreter =
-    std::env::var("ISOS_TEST_CPYTHON").unwrap_or_else(|_| "/usr/bin/python3.12".into());
+    std::env::var("ISOS_TEST_CPYTHON").unwrap_or_else(|_| "/usr/bin/python3".into());
   success(fixture.prepare_python_runtime(&[
     "--python",
     &interpreter,
@@ -797,7 +807,10 @@ fn imported_python_checker_kit_runs_from_its_installed_archive() {
   assert_eq!(fs::read(&keep).unwrap(), b"existing operator data");
   fs::remove_file(keep).unwrap();
 
-  for executable in ["bin/python3.12", "lib/loader.so"] {
+  for executable in [
+    format!("bin/python3.{}", runtime_minor(&prepared)),
+    "lib/loader.so".to_owned(),
+  ] {
     let binary_path = prepared.join(executable);
     let original = fs::read(&binary_path).unwrap();
     let mut other_arch = original.clone();

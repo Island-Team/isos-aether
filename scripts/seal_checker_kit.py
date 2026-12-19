@@ -31,7 +31,10 @@ def index_record(path: Path, relative: str) -> tuple[dict, dict]:
 
 def file_record(path: Path, relative: str) -> dict:
     with path.open("rb") as source:
-        digest = hashlib.file_digest(source, "sha256").hexdigest()
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: source.read(1048576), b""):
+            digest.update(chunk)
+        digest = digest.hexdigest()
     return {"path": relative, "size_bytes": path.stat().st_size, "sha256": digest}
 
 
@@ -104,6 +107,17 @@ def archive(
                 tar.addfile(header, snapshot)
 
 
+def runtime_members(paths: set[str]) -> tuple[str, str]:
+    interpreters = {path for path in paths if re.fullmatch(r"bin/python3\.1[0-4]", path)}
+    if len(interpreters) != 1:
+        raise ValueError("checker kit requires exactly one CPython 3.10–3.14 interpreter")
+    interpreter = interpreters.pop()
+    library = f"lib/python3{interpreter.rsplit('.', 1)[1]}.zip"
+    if not {interpreter, library, "lib/loader.so"} <= paths:
+        raise ValueError("incomplete checker kit runtime inventory")
+    return interpreter, library
+
+
 def seal(
     release_path: Path, runtime: Path, inventory_path: Path, sources: Path, output: Path
 ) -> None:
@@ -143,11 +157,7 @@ def seal(
         )
 
     runtime_files = inventory_records(inventory["runtime_files"])
-    if (
-        not {"bin/python3.12", "lib/loader.so", "lib/python312.zip"}
-        <= runtime_files.keys()
-    ):
-        raise ValueError("incomplete checker kit runtime inventory")
+    runtime_members(set(runtime_files))
     runtime_assets = {
         f"runtime/{name}": (runtime / name, record)
         for name, record in runtime_files.items()

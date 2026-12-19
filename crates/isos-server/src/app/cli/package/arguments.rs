@@ -167,9 +167,9 @@ pub(crate) enum PackageCommand {
     #[arg(long)]
     version: Option<String>,
   },
-  /// Prepare a Python checker runtime from local CPython 3.12 or a verified Linux kit.
+  /// Prepare a Python checker runtime from local CPython 3.10–3.14 or a verified Linux kit.
   PrepareCheckerRuntime {
-    /// Explicit interpreter path. By default, use python3.12 on PATH.
+    /// Explicit interpreter path. By default, use the system profile Python or python3 on PATH.
     #[arg(long, conflicts_with = "kit")]
     python: Option<PathBuf>,
     /// Local checker runtime kit archive.

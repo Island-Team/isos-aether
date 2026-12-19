@@ -100,7 +100,10 @@ def descriptor_fields(descriptor: Path) -> dict[str, list[str]]:
 
 def file_facts(path: Path) -> tuple[int, str]:
     with path.open("rb") as source:
-        digest = hashlib.file_digest(source, "sha256").hexdigest()
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: source.read(1048576), b""):
+            digest.update(chunk)
+        digest = digest.hexdigest()
         return os.fstat(source.fileno()).st_size, digest
 
 
