@@ -138,12 +138,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## 软件包源码入口
 
-[TOML v1 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。下方显式选择的 EI 工作进程示例中的 UUID 仅供说明，请保留命令为你的软件包生成的唯一值。
+[TOML v2 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v2.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。 仍可读取版本 1 的源码入口。在源码入口中声明 Python 版本或系统配置需要版本 2。下方显式选择的 EI 工作进程示例中的 UUID 仅供说明，请保留命令为你的软件包生成的唯一值。
 
 ```toml
 package = { id = "vendor/counter", version = "0.2.0", uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15", kind = "component" }
 nodes = [{ interface = "ei.owner.stage.v1", target = "worker" }]
-format_version = 1
+format_version = 2
 ```
 
 ### 软件包身份
@@ -181,7 +181,7 @@ format_version = 1
 以下源码入口通过 `node.json` 补充目录声明，通过 `launch.json` 声明包级运行服务。文件名由作者选择，两条路径均相对于检出根目录。空的 `[package_config]` 表选择标准描述符及 TOML 模板。
 
 ```toml
-format_version = 1
+format_version = 2
 contributions = "node.json"
 launch = "launch.json"
 files = ["bin/camera-service"]

@@ -138,12 +138,12 @@ Use `--interface ei.owner.stage.v1` for the Python EI echo worker or `--interfac
 
 ## Package source entry
 
-The [TOML v1 source entry schema](../../../contract/foundation/schemas/package/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. The explicit EI worker example below uses an example UUID. Keep the unique value generated for your package.
+The [TOML v2 source entry schema](../../../contract/foundation/schemas/package/package-source-toml.v2.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. Version 1 source entries remain readable. Declaring Python versions or system profiles in a source entry requires version 2. The explicit EI worker example below uses an example UUID. Keep the unique value generated for your package.
 
 ```toml
 package = { id = "vendor/counter", version = "0.2.0", uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15", kind = "component" }
 nodes = [{ interface = "ei.owner.stage.v1", target = "worker" }]
-format_version = 1
+format_version = 2
 ```
 
 ### Package identity
@@ -181,7 +181,7 @@ Add the entries below when the package needs more than the default target. Keep 
 This source entry uses `node.json` for additional catalog declarations and `launch.json` for package-level runtime services. The author chooses the filenames, and both paths are relative to the checkout root. Its empty `[package_config]` table selects the standard descriptor and TOML template.
 
 ```toml
-format_version = 1
+format_version = 2
 contributions = "node.json"
 launch = "launch.json"
 files = ["bin/camera-service"]

@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "fd27038d751f8ac67d2bb4e8e5f7df712ec04eff26163821c9ce807e117f8fbe",
+  "catalog_sha256": "13fdf2c5f4eb4486f993e5f2ff8b0e1b63a94845ea027a0910bcee63b259a5ad",
   "artifacts": [
     {
       "path": "foundation/fixtures/conformance.json",
@@ -671,6 +671,11 @@
       "path": "foundation/schemas/package/package-source-toml.v1.json",
       "catalog": "isos-package-source-schema",
       "sha256": "840f06ad023bbc214e7800043f724da3a132186466e937e24b2a959bc7d0a260"
+    },
+    {
+      "path": "foundation/schemas/package/package-source-toml.v2.json",
+      "catalog": "isos-package-source-schema",
+      "sha256": "b957f4f0b9094a3478d312a2a9448f350537d4037b5fe409458a1a31a67e5243"
     },
     {
       "path": "foundation/schemas/package/profile-selections.v1.json",
@@ -1390,7 +1395,7 @@
     {
       "path": "schemas/north-http.openapi.json",
       "catalog": "north-http-description",
-      "sha256": "4c0749bfa89d1761e6db817c34179de95af2625aae0830223722639e9ba5c7e1"
+      "sha256": "097eb5c5b0fe6c70dfe7d6256535c77ea265700865ed2e4d60fca3029b1f5801"
     },
     {
       "path": "schemas/world/arm.v1.json",
@@ -2742,6 +2747,13 @@
       "sha256": "840f06ad023bbc214e7800043f724da3a132186466e937e24b2a959bc7d0a260",
       "locations": [
         "foundation/schemas/package/package-source-toml.v1.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/package/source-toml.v2.json",
+      "sha256": "b957f4f0b9094a3478d312a2a9448f350537d4037b5fe409458a1a31a67e5243",
+      "locations": [
+        "foundation/schemas/package/package-source-toml.v2.json#"
       ]
     },
     {

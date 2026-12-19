@@ -365,11 +365,26 @@ fn toml_source_links_configuration_datatypes_and_service_dependencies() {
   assert!(!fixture.checkout.join("build.sh").exists());
   let mut spec = fixture.read_source();
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/foundation/schemas/package/package-source-toml.v1.json"
+    "../../../contract/foundation/schemas/package/package-source-toml.v2.json"
   ))
   .unwrap();
   let validator = jsonschema::validator_for(&schema).unwrap();
   assert!(validator.is_valid(&spec));
+  let v1: Value = serde_json::from_str(include_str!(
+    "../../../contract/foundation/schemas/package/package-source-toml.v1.json"
+  ))
+  .unwrap();
+  let v1_validator = jsonschema::validator_for(&v1).unwrap();
+  let mut versioned = spec.clone();
+  versioned["format_version"] = json!(1);
+  assert!(v1_validator.is_valid(&versioned));
+  versioned["compatibility"] = json!({
+    "isos_min_inclusive":"0.2.2", "isos_max_exclusive":"0.3.0",
+    "python_versions":["3.10","3.14"], "system_profiles":["ubuntu-22.04"]
+  });
+  assert!(!v1_validator.is_valid(&versioned));
+  versioned["format_version"] = json!(2);
+  assert!(validator.is_valid(&versioned));
   let mut legacy = spec.clone();
   let target = legacy["nodes"][0].as_object_mut().unwrap();
   target.remove("interface");

@@ -1896,8 +1896,8 @@ fn dependency_authoring_records_the_signed_exact_pin_without_installing() {
   .unwrap();
   let manifest = project.join("isos-package.toml");
   let original = fs::read_to_string(&manifest).unwrap().replace(
-    "format_version = 1",
-    "# Keep dependency guidance.\ndependencies = [] # Retain this comment.\nformat_version = 1",
+    "format_version = 2",
+    "# Keep dependency guidance.\ndependencies = [] # Retain this comment.\nformat_version = 2",
   );
   fs::write(&manifest, &original).unwrap();
   let mut source: Value = toml::from_str(&fs::read_to_string(&manifest).unwrap()).unwrap();
