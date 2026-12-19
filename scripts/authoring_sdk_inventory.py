@@ -11,7 +11,10 @@ INVENTORY = "SDK.json"
 
 def digest(path: Path) -> str:
     with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
+        result = hashlib.sha256()
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            result.update(chunk)
+        return result.hexdigest()
 
 
 def files(root: Path) -> dict[str, str]:

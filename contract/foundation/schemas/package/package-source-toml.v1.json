@@ -232,6 +232,16 @@
           "type": "string",
           "description": "Exact semantic version."
         },
+        "python_versions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["3.10", "3.11", "3.12", "3.13", "3.14"]}
+        },
+        "system_profiles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["ubuntu-22.04", "ubuntu-22.10", "ubuntu-23.04", "ubuntu-23.10", "ubuntu-24.04", "ubuntu-24.10", "ubuntu-25.04", "ubuntu-25.10", "ubuntu-26.04", "ubuntu-26.10", "macos"]}
+        },
         "required_owner_capabilities": {
           "type": "array",
           "items": {

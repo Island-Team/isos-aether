@@ -127,7 +127,12 @@ export interface CatalogRelease extends CatalogPin {
   dependencies?: (CatalogPin & { uuid?: string })[];
   source_url?: string;
   release_url?: string;
-  compatibility?: { required_owner_capabilities?: { owner: string; capability: string }[] };
+  compatibility?: {
+    required_owner_capabilities?: { owner: string; capability: string }[];
+    python_versions?: string[];
+    python_tested_versions?: string[];
+    system_profiles?: string[];
+  };
   node_contributions?: {
     node_types?: { id: string }[];
     data_types?: { id: string; version?: string }[];

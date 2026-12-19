@@ -123,6 +123,14 @@ pub struct Compatibility {
   pub isos_max_exclusive: String,
   #[serde(default)]
   pub required_owner_capabilities: Vec<OwnerCapability>,
+  /// Declared CPython minor versions supported by the package owner.
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub python_versions: Vec<String>,
+  /// Versions exercised by the package authoring SDK.
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub python_tested_versions: Vec<String>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub system_profiles: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -454,11 +462,23 @@ pub struct Asset {
 
 #[derive(Debug, Clone)]
 pub struct Platform {
+  pub python_version: Option<String>,
+  pub system_profile: Option<String>,
   pub os: String,
   pub arch: String,
   pub libc: Option<String>,
   pub gpu: Option<String>,
   pub ros: Option<String>,
+}
+
+fn valid_system_profile(profile: &str) -> bool {
+  if profile == "macos" {
+    return true;
+  }
+  let Some(version) = profile.strip_prefix("ubuntu-") else {
+    return false;
+  };
+  matches!(version, "22.04" | "22.10" | "23.04" | "23.10" | "24.04" | "24.10" | "25.04" | "25.10" | "26.04" | "26.10")
 }
 
 fn valid_slug(s: &str) -> bool {
@@ -549,6 +569,25 @@ impl Release {
       ensure!(
         current >= minimum && current < maximum,
         "incompatible IsOS version"
+      );
+      let supported_python = ["3.10", "3.11", "3.12", "3.13", "3.14"];
+      let mut versions = BTreeSet::new();
+      ensure!(
+        compatibility.python_versions.iter().all(|version|
+          supported_python.contains(&version.as_str()) && versions.insert(version)),
+        "invalid or duplicate package Python version"
+      );
+      let mut tested = BTreeSet::new();
+      ensure!(
+        compatibility.python_tested_versions.iter().all(|version|
+          versions.contains(version) && tested.insert(version)),
+        "tested package Python versions must be unique and supported"
+      );
+      let mut profiles = BTreeSet::new();
+      ensure!(
+        compatibility.system_profiles.iter().all(|profile|
+          valid_system_profile(profile) && profiles.insert(profile)),
+        "invalid or duplicate package system profile"
       );
       let mut capabilities = std::collections::BTreeSet::new();
       for required in &compatibility.required_owner_capabilities {
@@ -1188,6 +1227,13 @@ impl Release {
     &'a self,
     host: &Platform,
   ) -> Result<&'a Asset> {
+    if let Some(reason) = self.host_profile_mismatch(host) {
+      anyhow::bail!("{reason}");
+    }
+    self.select_platform_asset(host)
+  }
+
+  pub(crate) fn select_platform_asset<'a>(&'a self, host: &Platform) -> Result<&'a Asset> {
     self
       .assets
       .iter()
@@ -1219,6 +1265,29 @@ impl Release {
   }
 }
 
+impl Release {
+  pub(crate) fn host_profile_mismatch(&self, host: &Platform) -> Option<&'static str> {
+    let compatibility = self.compatibility.as_ref()?;
+    if !compatibility.python_versions.is_empty()
+      && !host
+        .python_version
+        .as_ref()
+        .is_some_and(|version| compatibility.python_versions.contains(version))
+    {
+      return Some("incompatible_python_version");
+    }
+    if !compatibility.system_profiles.is_empty()
+      && !host
+        .system_profile
+        .as_ref()
+        .is_some_and(|profile| compatibility.system_profiles.contains(profile))
+    {
+      return Some("incompatible_system_profile");
+    }
+    None
+  }
+}
+
 impl Platform {
   pub fn current() -> Self {
     let arch = match std::env::consts::ARCH {
@@ -1227,20 +1296,57 @@ impl Platform {
       other => other,
     }
     .to_string();
-    let libc = if cfg!(target_os = "linux") {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    let libc = unsafe {
       // glibc exposes this as a static NUL-terminated string.
-      unsafe {
-        let ptr = libc::gnu_get_libc_version();
-        if ptr.is_null() {
-          None
-        } else {
-          Some(std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned())
-        }
+      let ptr = libc::gnu_get_libc_version();
+      if ptr.is_null() {
+        None
+      } else {
+        Some(std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned())
       }
-    } else {
-      None
     };
+    #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+    let libc = None;
+    let profile_path = std::env::var_os("ISOS_SYSTEM_PLATFORM_PROFILE")
+      .map(std::path::PathBuf::from)
+      .or_else(|| {
+        let exe = std::env::current_exe().ok()?;
+        let prefix = exe.parent()?.parent()?;
+        if exe.ends_with("libexec/isos") {
+          Some(prefix.join("SYSTEM-PLATFORM.json"))
+        } else {
+          let checkout = Path::new(env!("CARGO_MANIFEST_DIR")).parent()?.parent()?;
+          exe
+            .starts_with(checkout)
+            .then(|| checkout.join("data/isos/system-platform.json"))
+        }
+      });
+    let profile = profile_path
+      .and_then(|path| std::fs::read(path).ok())
+      .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+      .filter(|profile| {
+        profile["schema_version"] == "1"
+          && profile["supported"] == true
+          && profile["os"] == std::env::consts::OS
+          && profile["architecture"] == arch
+      });
+    let python_version = profile
+      .as_ref()
+      .and_then(|profile| profile["python_version"].as_str())
+      .filter(|version| matches!(*version, "3.10" | "3.11" | "3.12" | "3.13" | "3.14"))
+      .map(String::from);
+    let system_profile = profile.as_ref().and_then(|profile| {
+      let id = format!(
+        "{}-{}",
+        profile["distribution"].as_str()?,
+        profile["distribution_version"].as_str()?
+      );
+      valid_system_profile(&id).then_some(id)
+    });
     Self {
+      python_version,
+      system_profile,
       os: std::env::consts::OS.into(),
       arch,
       libc,
@@ -1737,6 +1843,8 @@ mod tests {
     assert!(
       release
         .select_asset(&Platform {
+          python_version: None,
+          system_profile: None,
           os: "linux".into(),
           arch: "x86_64".into(),
           libc: Some("2.39".into()),
@@ -1748,6 +1856,8 @@ mod tests {
     assert!(
       release
         .select_asset(&Platform {
+          python_version: None,
+          system_profile: None,
           os: "linux".into(),
           arch: "x86_64".into(),
           libc: Some("2.31".into()),
@@ -1786,6 +1896,8 @@ mod tests {
   fn selects_matching_asset() {
     let release: Release = serde_json::from_str(&format!(r#"{{"contract":"isos.package@v1","schema_version":"0.2.0","id":"island/eos","kind":"component","version":"2.0.0","source_commit":"{}","node_contributions":{{}},"assets":[{{"os":"linux","arch":"x86_64","libc":"glibc>=2.35","url":"https://github.com/Island-Team/Aether-EOS-R/releases/download/v2.0.0/eos.tar.gz","size_bytes":10,"sha256":"{}"}}]}}"#, "a".repeat(40), "b".repeat(64))).unwrap();
     let host = Platform {
+      python_version: None,
+      system_profile: None,
       os: "linux".into(),
       arch: "x86_64".into(),
       libc: Some("2.39".into()),

@@ -1,8 +1,16 @@
-use crate::{app::config, domain::version};
+use crate::{
+  app::config,
+  domain::{registry::release::Platform, version},
+};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use serde_json::json;
-use std::{fs, os::unix::net::UnixStream, path::Path, process::Command};
+use std::{
+  fs,
+  os::unix::net::UnixStream,
+  path::{Path, PathBuf},
+  process::Command,
+};
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -152,6 +160,36 @@ pub(crate) fn update() -> Result<()> {
   Ok(())
 }
 
+fn system_profile() -> Option<serde_json::Value> {
+  let path = std::env::var_os("ISOS_SYSTEM_PLATFORM_PROFILE")
+    .map(PathBuf::from)
+    .or_else(|| {
+      let executable = std::env::current_exe().ok()?.canonicalize().ok()?;
+      if executable.ends_with("libexec/isos") {
+        Some(executable.parent()?.parent()?.join("SYSTEM-PLATFORM.json"))
+      } else {
+        let checkout = Path::new(env!("CARGO_MANIFEST_DIR")).parent()?.parent()?;
+        executable
+          .starts_with(checkout)
+          .then(|| checkout.join("data/isos/system-platform.json"))
+      }
+    })?;
+  serde_json::from_slice(&fs::read(path).ok()?).ok()
+}
+
+fn bundle_name(version: &str, arch: &str, host: &Platform) -> Result<String> {
+  match (&host.system_profile, &host.python_version) {
+    (None, None) => Ok(format!("isos-{version}-linux-{arch}.tar.gz")),
+    (Some(system), Some(python)) if system == "ubuntu-24.04" && python == "3.12" => {
+      Ok(format!("isos-{version}-linux-{arch}.tar.gz"))
+    }
+    (Some(system), Some(python)) => Ok(format!(
+      "isos-{version}-linux-{arch}-{system}-python-{python}.tar.gz"
+    )),
+    _ => bail!("system platform profile is incomplete; re-run the installer"),
+  }
+}
+
 pub(crate) fn upgrade(version: Option<&str>) -> Result<()> {
   let entries = releases()?;
   let installed = semver::Version::parse(env!("CARGO_PKG_VERSION"))?;
@@ -182,16 +220,14 @@ pub(crate) fn upgrade(version: Option<&str>) -> Result<()> {
     "aarch64" => "aarch64",
     other => bail!("unsupported architecture: {other}"),
   };
-  let bundle_name = format!(
-    "isos-{}-linux-{arch}.tar.gz",
-    chosen.tag_name.trim_start_matches('v')
-  );
+  let host = Platform::current();
+  let bundle_name = bundle_name(chosen.tag_name.trim_start_matches('v'), arch, &host)?;
   let checksum_name = format!("{bundle_name}.sha256");
   let bundle = chosen
     .assets
     .iter()
     .find(|asset| asset.name == bundle_name)
-    .context("release bundle missing")?;
+    .with_context(|| format!("release bundle missing for selected platform: {bundle_name}"))?;
   let checksum = chosen
     .assets
     .iter()
@@ -234,19 +270,26 @@ pub(crate) fn upgrade(version: Option<&str>) -> Result<()> {
     source.is_file(),
     "root installer unavailable; use source install"
   );
-  let status = Command::new("bash")
-    .arg(source)
-    .arg("--bundle")
-    .arg(&archive)
-    .args(
-      executable
-        .ancestors()
-        .nth(4)
-        .filter(|prefix| prefix.join("releases").is_dir())
-        .map(|prefix| vec!["--prefix".into(), prefix.as_os_str().to_os_string()])
-        .unwrap_or_default(),
-    )
-    .status()?;
+  let mut installer = Command::new("bash");
+  installer.arg(source).arg("--bundle").arg(&archive).args(
+    executable
+      .ancestors()
+      .nth(4)
+      .filter(|prefix| prefix.join("releases").is_dir())
+      .map(|prefix| vec!["--prefix".into(), prefix.as_os_str().to_os_string()])
+      .unwrap_or_default(),
+  );
+  if let Some(profile) = system_profile() {
+    let python = profile["python_executable"]
+      .as_str()
+      .context("system platform profile is missing its Python executable")?;
+    ensure!(
+      Path::new(python).is_absolute(),
+      "invalid Python executable in system platform profile"
+    );
+    installer.arg("--python-path").arg(python);
+  }
+  let status = installer.status()?;
   ensure!(status.success(), "release upgrade failed: {status}");
   Ok(())
 }
@@ -276,6 +319,7 @@ pub(crate) fn doctor(paths: &config::Paths, _deployment: &str) -> Result<()> {
       "isos_version": env!("CARGO_PKG_VERSION"),
       "manager": manager,
       "mode": paths.mode()?,
+      "system_platform": system_profile(),
       "interfaces": support,
       "ui_settings": {"default_interface": ui_settings.default_interface, "locale": ui_settings.locale},
       "assets": {"ui": ui_ready, "eos": eos_ready, "ei": ei_ready}

@@ -214,7 +214,11 @@ pub struct PackageFailure {
 
 impl std::fmt::Display for PackageFailure {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-    write!(f, "Reinstall or relink {}@{}", self.id, self.version)
+    match self.code {
+      "incompatible_python_version" => write!(f, "Python version does not match {}@{}", self.id, self.version),
+      "incompatible_system_profile" => write!(f, "System profile does not match {}@{}", self.id, self.version),
+      _ => write!(f, "Reinstall or relink {}@{}", self.id, self.version),
+    }
   }
 }
 impl std::error::Error for PackageFailure {}
@@ -239,6 +243,15 @@ fn failure(id: &str, version: &str, code: &'static str, stage: &'static str) -> 
     path: String::new(),
   }
   .into()
+}
+
+fn platform_failure(id: &str, version: &str, error: anyhow::Error) -> anyhow::Error {
+  let code = match error.to_string().as_str() {
+    "incompatible_python_version" => "incompatible_python_version",
+    "incompatible_system_profile" => "incompatible_system_profile",
+    _ => "package_platform_mismatch",
+  };
+  failure(id, version, code, "asset")
 }
 
 fn descriptor_failure(id: &str, version: &str, error: &anyhow::Error) -> anyhow::Error {
@@ -753,7 +766,7 @@ fn verify_at(
   }
   let asset = release
     .select_asset(&release::Platform::current())
-    .map_err(|_| failure(id, version, "package_platform_mismatch", "asset"))?;
+    .map_err(|error| platform_failure(id, version, error))?;
   if (receipt.source_kind.as_deref() == Some("local_source")) != receipt.source_checkout.is_some()
     || (receipt.center.is_some() && receipt.source_kind.as_deref() != Some("approved_catalog"))
   {
@@ -1023,14 +1036,7 @@ pub fn inspect_link_candidate(source: &Path, manifest: &Path) -> Result<Release>
     })?;
   release
     .select_asset(&release::Platform::current())
-    .map_err(|_| {
-      failure(
-        &release.id,
-        &release.version,
-        "package_platform_mismatch",
-        "asset",
-      )
-    })?;
+    .map_err(|error| platform_failure(&release.id, &release.version, error))?;
   let source = if source.is_absolute() {
     source.to_path_buf()
   } else {
@@ -1070,7 +1076,8 @@ pub fn inspect_link_candidate(source: &Path, manifest: &Path) -> Result<Release>
 }
 
 pub(crate) fn validate_authored_archive(release: &Release, archive: &Path) -> Result<()> {
-  let asset = release.select_asset(&release::Platform::current())?;
+  release.validate()?;
+  let asset = release.select_platform_asset(&release::Platform::current())?;
   release::verify_file(asset, archive)?;
   let staged = tempfile::tempdir()?;
   unpack_archive_bounded(archive, staged.path(), asset.unpacked_size_bytes)?;
@@ -1275,14 +1282,7 @@ fn install_archive(
   }
   let asset = release
     .select_asset(&release::Platform::current())
-    .map_err(|_| {
-      failure(
-        &release.id,
-        &release.version,
-        "package_platform_mismatch",
-        "asset",
-      )
-    })?;
+    .map_err(|error| platform_failure(&release.id, &release.version, error))?;
   let destination = identity_uuid
     .zip(center)
     .map(|(uuid, origin)| {
@@ -2200,6 +2200,11 @@ pub fn check_source(
     !output.exists() || fs::read_dir(output)?.next().is_none(),
     "check output directory must be empty"
   );
+  let host = release::Platform::current();
+  let platform_evidence = serde_json::json!({
+    "os": host.os, "arch": host.arch,
+    "python_version": host.python_version, "system_profile": host.system_profile
+  });
   let graph_sources: Vec<PathBuf> = graphs
     .iter()
     .map(fs::canonicalize)
@@ -2402,6 +2407,7 @@ pub fn check_source(
       "graph_sha256": graph_hashes,
       "package_config_sha256": config_sha256,
       "replay_evidence_sha256": evidence_hashes,
+      "platform": platform_evidence,
       "isos_version": env!("CARGO_PKG_VERSION"),
       "isos_build_sha256": digest(&fs::read(std::env::current_exe()?)?),
       "eos_profile_sha256": digest(&fs::read(crate::runtime::process::core_bins::resolve("aether-profile")?)?),
@@ -2436,7 +2442,8 @@ pub fn check_source(
     "asset_sha256": digest(&fs::read(&archive)?),
     "asset_name": archive.file_name().and_then(|name| name.to_str()),
     "approval": preview.approval,
-    "platform": {"os": std::env::consts::OS, "arch": std::env::consts::ARCH},
+    "platform": platform_evidence,
+    "compatibility": release.compatibility,
     "isos_version": env!("CARGO_PKG_VERSION"),
     "static_verification": "passed",
     "native_abi": native_abi,
@@ -2654,7 +2661,8 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
       && attestation["version"] == release.version
       && attestation["manifest_sha256"] == report["manifest_sha256"]
       && attestation["asset_sha256"] == report["asset_sha256"]
-      && attestation["source_commit"] == report["source_commit"],
+      && attestation["source_commit"] == report["source_commit"]
+      && (attestation.get("platform").is_none() || attestation["platform"] == report["platform"]),
     "qualification attestation differs from checked source"
   );
   let source = report["source"]
@@ -2711,6 +2719,13 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
   }
   let mut binary_hashes_match =
     attestation["isos_build_sha256"] == digest(&fs::read(std::env::current_exe()?)?);
+  if let Some(platform) = attestation.get("platform") {
+    let host = release::Platform::current();
+    binary_hashes_match &= *platform == serde_json::json!({
+      "os": host.os, "arch": host.arch,
+      "python_version": host.python_version, "system_profile": host.system_profile
+    });
+  }
   for (field, binary) in [
     ("eos_profile_sha256", "aether-profile"),
     ("eos_runtime_sha256", "aether-runtime"),
@@ -3196,7 +3211,7 @@ pub fn link_with_manifest(
   }
   release
     .select_asset(&release::Platform::current())
-    .map_err(|_| failure(id, version, "package_platform_mismatch", "asset"))?;
+    .map_err(|error| platform_failure(id, version, error))?;
   let target = package_path(paths, id, version)?;
   if target.exists() {
     return Err(failure(id, version, "package_version_exists", "admission"));

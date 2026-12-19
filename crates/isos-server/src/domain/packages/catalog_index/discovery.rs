@@ -103,7 +103,9 @@ impl DiscoveryHost {
     if parsed.validate().is_err() {
       return (unknown, None);
     }
-    let availability = if parsed
+    let availability = if let Some(reason) = parsed.host_profile_mismatch(&self.platform) {
+      Availability::Incompatible { reason }
+    } else if parsed
       .select_asset_from_validated_manifest(&self.platform)
       .is_ok()
     {
@@ -197,6 +199,9 @@ impl IndexedRelease {
     summary["owners"] = json!(self.owners());
     summary["contributions"] = json!(self.contributions());
     summary["availability"] = json!(availability);
+    if let Some(compatibility) = self.fields.get("compatibility") {
+      summary["compatibility"] = compatibility.clone();
+    }
     summary
   }
 }
@@ -286,6 +291,8 @@ mod tests {
   fn host_availability_distinguishes_unknown_and_incompatible() {
     let host = DiscoveryHost {
       platform: Platform {
+        python_version: Some("3.12".into()),
+        system_profile: Some("ubuntu-24.04".into()),
         os: "linux".to_owned(),
         arch: "x86_64".to_owned(),
         libc: None,
@@ -318,6 +325,17 @@ mod tests {
       availability(&manifest)["reason"],
       "incompatible_isos_version"
     );
+    manifest["assets"][0]["arch"] = json!("x86_64");
+    manifest["compatibility"] = json!({
+      "isos_min_inclusive":"0.2.0","isos_max_exclusive":"0.3.0",
+      "python_versions":["3.10","3.14"],"system_profiles":["ubuntu-24.04"]
+    });
+    assert_eq!(availability(&manifest)["reason"], "incompatible_python_version");
+    manifest["compatibility"]["python_versions"] = json!(["3.12"]);
+    manifest["compatibility"]["system_profiles"] = json!(["ubuntu-22.04"]);
+    assert_eq!(availability(&manifest)["reason"], "incompatible_system_profile");
+    manifest["compatibility"]["system_profiles"] = json!(["ubuntu-24.04"]);
+    assert_eq!(availability(&manifest), json!({"state":"compatible"}));
     let legacy = json!({"id":"lab/camera","version":"1.0.0"});
     assert_eq!(
       availability(&legacy),

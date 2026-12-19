@@ -228,8 +228,8 @@ class ExternalNode:
     entry = _safe_file(Path(root), entrypoint)
     command = [str(entry)]
     if adapter == PYTHON_WORKER:
-      if sys.implementation.name != "cpython" or sys.version_info < (3, 12):
-        raise ValueError("EI Python package workers require the owner CPython 3.12+")
+      if sys.implementation.name != "cpython" or not (3, 10) <= sys.version_info[:2] <= (3, 14):
+        raise ValueError("EI Python package workers require the owner CPython 3.10-3.14")
       sdk_root = Path(__file__).resolve().parents[3]
       command = [
         sys.executable,

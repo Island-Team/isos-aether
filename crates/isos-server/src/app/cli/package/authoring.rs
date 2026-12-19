@@ -352,7 +352,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   let has_python = targets
     .values()
     .any(|target| target.interface == TargetInterface::EiWorker);
-  let metadata = ReleaseMetadata::resolve(
+  let mut metadata = ReleaseMetadata::resolve(
     &source,
     &spec.package,
     version,
@@ -432,11 +432,9 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
           prepared.as_ref().map(|types| types.types_path.as_path()),
         )?;
         let entrypoint = format!("workers/{name}.py");
-        inventory.add_worker(
-          target,
-          &entrypoint,
-          serde_json::from_reader(File::open(output.join("inventory/inventory.json"))?)?,
-        )?;
+        let worker_inventory = serde_json::from_reader(File::open(output.join("inventory/inventory.json"))?)?;
+        metadata.observe_python_inventory(&worker_inventory)?;
+        inventory.add_worker(target, &entrypoint, worker_inventory)?;
         archive.append_path_with_name(&binary, entrypoint)?;
       }
       TargetInterface::EosNative => {

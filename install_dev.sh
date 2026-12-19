@@ -10,7 +10,7 @@ Usage: ./install_dev.sh [--ui] [--rust] [--python] [--python-path PATH] [--packa
   --ui          Build the local Web and TUI bundles.
   --rust        Build the Rust workspace.
   --python      Prepare EI and build its native library dependencies and bindings.
-  --python-path PATH  Bind a local CPython 3.10–3.14 executable (default /usr/bin/python3).
+  --python-path PATH  Bind a local CPython 3.10–3.14 executable (default current system python3).
   --packages    Rebuild installed @source packages from registered checkouts.
   --build-only  Reuse the prepared npm and EI environments without npm ci or uv sync.
   -h, --help    Show this help.
@@ -63,17 +63,32 @@ if (( BUILD_PYTHON )); then
     exit 2
   fi
   if (( ! BUILD_ONLY )); then
-    request="${PYTHON_PATH:-${EI_PYTHON:-${EI_PYTHON_VERSION:-/usr/bin/python3}}}"
+    request="${PYTHON_PATH:-${EI_PYTHON:-${EI_PYTHON_VERSION:-$(command -v python3)}}}"
     if [[ "$request" != /* ]]; then
       request="$(uv python find --no-python-downloads "$request")"
     fi
-    if [[ ! -x "$request" ]] || ! "$request" -I -S -c 'import sys; sys.exit(not (sys.implementation.name == "cpython" and (3,10) <= sys.version_info[:2] <= (3,14)))'; then
-      echo 'install_dev: specify a compatible interpreter with --python-path /absolute/path/to/python (CPython 3.10–3.14)' >&2
-      exit 2
-    fi
-    PYTHON_PATH="$(readlink -f "$request")"
+    SYSTEM_PROFILE_JSON="$(python3 "$ROOT/scripts/system_platform.py" --python "$request" --require-supported --require-bubblewrap)"
+    PYTHON_PATH="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["python_executable"])' <<<"$SYSTEM_PROFILE_JSON")"
     export UV_PYTHON_DOWNLOADS=never
     "$PYTHON_PATH" -I -B "$ROOT/ei/node/mission/decision/runner.py"
+  else
+    [[ -x "$ROOT/ei/.venv/bin/python" ]] || {
+      echo 'install_dev: --build-only requires the EI environment. Run ./install_dev.sh --python first.' >&2
+      exit 1
+    }
+    profile="$ROOT/data/isos/system-platform.json"
+    if [[ -f "$profile" ]]; then
+      SYSTEM_PROFILE_JSON="$(cat "$profile")"
+    else
+      request="$("$ROOT/ei/.venv/bin/python" -c 'import sys; print(sys._base_executable)')"
+      SYSTEM_PROFILE_JSON="$(python3 "$ROOT/scripts/system_platform.py" --python "$request" --require-supported --require-bubblewrap)"
+    fi
+    selected_minor="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["python_version"])' <<<"$SYSTEM_PROFILE_JSON")"
+    environment_minor="$("$ROOT/ei/.venv/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+    [[ "$selected_minor" == "$environment_minor" ]] || {
+      echo 'install_dev: stored platform profile disagrees with the EI environment; re-run ./install_dev.sh --python' >&2
+      exit 2
+    }
   fi
 fi
 
@@ -188,6 +203,9 @@ if (( BUILD_PYTHON )); then
   # Prepare ignored EOS schema resources explicitly during Build.
   "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_eos_contracts.py"
   "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_north_http_openapi.py"
+  mkdir -p "$ROOT/data/isos"
+  printf '%s\n' "$SYSTEM_PROFILE_JSON" > "$ROOT/data/isos/.system-platform.$$.json"
+  mv -f "$ROOT/data/isos/.system-platform.$$.json" "$ROOT/data/isos/system-platform.json"
 fi
 if (( BUILD_PYTHON && (BUILD_RUST || BUILD_UI) )); then
   "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/check_contract_catalog.py" >/dev/null

@@ -7,7 +7,10 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tomllib
+try:
+  import tomllib
+except ImportError:
+  import tomli as tomllib
 
 from rust_build_cache import generated_foundation_artifact, output_fingerprint, target_dir
 
@@ -26,8 +29,9 @@ def wheel(project: Path) -> Path | None:
 
 def fingerprint() -> str:
   digest = hashlib.sha256()
-  python_request = os.environ.get("EI_PYTHON", os.environ.get("EI_PYTHON_VERSION", "3.12"))
+  python_request = os.environ.get("EI_PYTHON", os.environ.get("EI_PYTHON_VERSION", sys.executable))
   digest.update(python_request.encode())
+  digest.update(os.environ.get("ISOS_SYSTEM_PROFILE_JSON", "").encode())
   digest.update(subprocess.check_output(["uv", "--version"]))
   digest.update(subprocess.check_output(["uv", "python", "find", python_request], stderr=subprocess.STDOUT))
   paths = [path for directory in (EI, FOUNDATION, ROOT / "crates/island-node-sdk", ROOT / "scripts/ei", ROOT / "contract/node", ROOT / "contract/proto") for path in directory.rglob("*")
