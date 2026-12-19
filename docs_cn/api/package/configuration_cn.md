@@ -28,7 +28,7 @@ Apply 选中声明检查器的软件包时，请求使用 `scope:"selection"`、
 
 **C++ 检查器。** 使用 C++ 脚手架 `sdk/` 中的 `isos_package_check.hpp` 及配套的 `isos_node_json.hpp`，也可从 [SDK 源码](../../../crates/eos-node-interface/include/isos_package_check.hpp)获取同一头文件。为发行目标链接自包含的 C++17 可执行文件，例如 `c++ -std=c++17 -static -I sdk check.cpp -o check`。程序以 `isos::package_check::serve_stdio(check)` 的返回值作为退出状态。回调接收 `const Request&`，返回包含状态 `Status::Ok` 或 `Status::Error`、消息及可选字段指针的 `Reply`。可通过 `request.at("/host/field")` 读取字段的 JSON 值。
 
-**Python 检查器。** 使用描述符架构 `0.4.0`。把包内脚本相对路径写入 `check.entrypoint`，其 SHA-256 写入 `check.sha256`，并通过 `check.python.root` 和 `check.python.files[]` 声明运行时。数组里的每项包含相对于运行时根目录的 `path` 及 `sha256`。必须包含 `bin/python3.12` 与标准库 ZIP `lib/python312.zip`。如果运行时仅包含基础解释器和纯 Python 标准库，使用不压缩的 ZIP。使用动态链接运行时时，将加载器放到 `lib/loader.so`，并以链接器所用名称将依赖的共享库放到 `lib/`。所需的 CPython 扩展模块放到 `lib/python3.12/lib-dynload/`。经验证的运行时上限为 128 个文件、64 MiB。脚本接收 v2 请求，未激活任何文件输入时其中的 `inputs` 为空对象。
+**Python 检查器。** 使用描述符架构 `0.4.0`。把包内脚本相对路径写入 `check.entrypoint`，其 SHA-256 写入 `check.sha256`，并通过 `check.python.root` 和 `check.python.files[]` 声明运行时。数组里的每项包含相对于运行时根目录的 `path` 及 `sha256`。选择 10 至 14 中的一个次版本号 N。必须包含 `bin/python3.N` 与标准库 ZIP `lib/python3N.zip`。如果运行时仅包含基础解释器和纯 Python 标准库，使用不压缩的 ZIP。使用动态链接运行时时，将加载器放到 `lib/loader.so`，并以链接器所用名称将依赖的共享库放到 `lib/`。所需的 CPython 扩展模块放到 `lib/python3.N/lib-dynload/`。经验证的运行时上限为 128 个文件、64 MiB。脚本接收 v2 请求，未激活任何文件输入时其中的 `inputs` 为空对象。
 
 若使用可选的 [Python 辅助函数](../../../ei/lib/node/package_check.py)，将文件以 `isos_package_check.py` 的名称放入经验证的运行时成员 `lib/checker.zip`。检查器使用的其他纯 Python 模块也可放入该 ZIP。沙箱只接收经验证的软件包脚本、已声明的运行时文件和已声明的输入快照。源码部署和安装部署均使用这个随包提供的解释器。
 

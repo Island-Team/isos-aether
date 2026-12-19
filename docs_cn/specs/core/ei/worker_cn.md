@@ -32,7 +32,7 @@ EI 原样携带 `{event_id,kind:"activate"}`。所有者检查选定运行、修
 
 宿主与 Python 工作进程适配器通过 [IsOS foundation][doc:sdk.foundation] 共享有界流 I/O。宿主连接、写入和读取共用一个截止时间。适配器分别限制请求组装和响应写入的时间，回调执行仍由归属方控制。
 
-Python 工作进程使用 `lifecycle_adapter: "ei-python-worker-v1"` 和 `interface: "ei.owner.stage.v1"`，并要求 EI 所属方能力 `ei-python-worker-v1`。进程声明指定经验证的包内相对路径 `<module>.py`，参数、资源声明和主机输入为空。所属方使用自身的 CPython 3.12 或更新版本及已安装的 EI SDK 启动精确的源文件，并禁用用户目录及环境变量给出的导入路径。可使用标准库以及所选 EI 环境提供的依赖。安装软件包时无需运行 Python 或获取 Python 依赖。Run 校验进程的启动回复，导入缺失或加载失败时不会进入就绪状态。SDK 导出器只接受具有直接 EI 本地输入和同步输出的单个装饰器节点。
+Python 工作进程使用 `lifecycle_adapter: "ei-python-worker-v1"` 和 `interface: "ei.owner.stage.v1"`，并要求 EI 所属方能力 `ei-python-worker-v1`。进程声明指定经验证的包内相对路径 `<module>.py`，参数、资源声明和主机输入为空。所属方使用自身的 已选定的 CPython 3.10–3.14及已安装的 EI SDK 启动精确的源文件，并禁用用户目录及环境变量给出的导入路径。可使用标准库以及所选 EI 环境提供的依赖。安装软件包时无需运行 Python 或获取 Python 依赖。Run 校验进程的启动回复，导入缺失或加载失败时不会进入就绪状态。SDK 导出器只接受具有直接 EI 本地输入和同步输出的单个装饰器节点。
 
 所属方边界测试在可执行文件搜索路径为空的情况下构建并安装归档，验证缺少能力时拒绝，然后验证就绪、类型输入拒绝、有效回复和 Stop 确认。请在仓库根目录使用准备好的 EI 环境运行。
 

@@ -26,6 +26,8 @@ IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的�
 
 ### 构建
 
+**支持的构建配置。** x86_64 与 aarch64 上的 Ubuntu 22.04–26.10 与 CPython 3.10–3.14。已发布归档要求精确的已验证配置；macOS 为占位配置。参见[发行支持][doc:release]。
+
 <a id="setup-from-release"></a><a id="生产模式使用发布版"></a>
 
 **已验证的发行版。** 按[发布版安装指南][doc:isos.production]验证并安装平台归档，然后在终端检查安装。
@@ -189,6 +191,7 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 [doc:packages]: <docs_cn/start/packages_cn.md>
 [doc:project.deployment-lifecycle]: <#部署生命周期>
 [doc:project:en]: <README.md>
+[doc:release]: <docs_cn/release_cn.md>
 [doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
 [doc:versions.current-version-identities]: <#版本>

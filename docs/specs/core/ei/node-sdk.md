@@ -20,7 +20,7 @@ Use `ei.lib.node` for the SDK types used in declarations and composition. `Node`
 
 ## Run and inspect one file
 
-Use the prepared Python 3.12+ environment from [contributing][doc:contributing.verify-the-changed-boundary]. Copy the complete `single_file.py` code block from the [example README][doc:ei.examples.singlefilepy] into ignored `data/test/sdk-examples/single_file.py`, then run from the repository root:
+Use the prepared Python 3.10–3.14 environment from [contributing][doc:contributing.verify-the-changed-boundary]. Copy the complete `single_file.py` code block from the [example README][doc:ei.examples.singlefilepy] into ignored `data/test/sdk-examples/single_file.py`, then run from the repository root:
 
 ```sh
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/single_file.py
@@ -32,7 +32,7 @@ The single-file example is the runnable starting point. The [context example][do
 
 `inspect` imports the explicitly selected trusted module and prints deterministic metadata without calling `on_start`. Module import and declaration code still execute Python, so keep them free of I/O. `export` writes a reviewable catalog, settings schema, node configuration, schemas for inline payloads and a hashed manifest to the requested local directory. It never writes root `contract/`. Repeating an identical export is a no-op; changing an existing SDK-managed export requires review and `--update`. Unmanaged entries and symlinked output paths reject. Export does not install or release a package, register a graph instance, or publish a shared contract.
 
-Scaffold an independently packaged EI worker with the installed IsOS bundle and CPython 3.12 on `PATH`. When running IsOS from source, prepare the EI environment in its checkout before building.
+Scaffold an independently packaged EI worker with the installed IsOS bundle and the selected CPython 3.10–3.14 interpreter. When running IsOS from source, prepare the EI environment in its checkout before building.
 
 ```sh
 isos pkg new example/echo --interface ei.owner.stage.v1

@@ -283,7 +283,7 @@ package_config = { descriptor = "config/descriptor.json", template = "config/pac
 
 The builder fills missing fields in TOML sections that are present with the declared defaults. Explicit values take precedence. The sample checker accepts 1280 pixels and rejects the in-range value 1000 because it is indivisible by 32.
 
-**Prepare a Python checker runtime.** On Linux with glibc, run the command from the scaffold checkout using a trusted local CPython 3.12 installation. Preparation runs the selected interpreter and copies its binary, ELF loader, and required shared libraries into a new directory, with the pure Python standard library in an uncompressed ZIP. It works offline.
+**Prepare a Python checker runtime.** On Linux with glibc, run the command from the scaffold checkout using a trusted local CPython 3.10–3.14 installation. Preparation runs the selected interpreter and copies its binary, ELF loader, and required shared libraries into a new directory, with the pure Python standard library in an uncompressed ZIP. It works offline.
 
 ```sh
 isos pkg new vendor/camera --interface ei.owner.stage.v1 --with-check
@@ -295,7 +295,7 @@ isos pkg add-path .
 isos pkg config check vendor/camera@source
 ```
 
-By default, preparation resolves `python3.12` on `PATH` and writes `checker-runtime/` in the current directory. Set `--python PATH` to select another trusted installation or `--output PATH` to select a different destination that does not exist yet. Keep `package_config.checker.runtime` pointed at that directory relative to the checkout. `pkg build` seals the checker and runtime file digests in the archive metadata. Check runs the packaged interpreter in the manager's sandbox. Prepare on the target architecture and verify the installed archive on the target Linux environment before distribution.
+By default, preparation uses the system platform profile's selected Python, falling back to `python3` on `PATH` and writes `checker-runtime/` in the current directory. Set `--python PATH` to select another trusted installation or `--output PATH` to select a different destination that does not exist yet. Keep `package_config.checker.runtime` pointed at that directory relative to the checkout. `pkg build` seals the checker and runtime file digests in the archive metadata. Check runs the packaged interpreter in the manager's sandbox. Prepare on the target architecture and verify the installed archive on the target Linux environment before distribution.
 
 **Reuse a Python checker runtime kit.** Import a local archive for your Linux x86_64 or aarch64 build host. Use the SHA-256 supplied by the publisher you trust to provide executable code. This command needs neither a host Python interpreter nor network access.
 
@@ -306,7 +306,7 @@ isos pkg prepare-checker-runtime --kit /absolute/checker-kit.tar.gz \
   --sha256 "$KIT_SHA256"
 ```
 
-The kit is a gzip-compressed TAR with one `runtime/` directory containing the same layout as local preparation. Its regular files include `bin/python3.12`, `lib/loader.so` and `lib/python312.zip`. The importer checks the archive checksum, layout, file limits and interpreter and loader architecture before writing the fresh output directory. Import leaves the kit executables idle. Package build and sandboxed Check use the resulting directory through the same interfaces as local preparation.
+The kit is a gzip-compressed TAR with one `runtime/` directory containing the same layout as local preparation. For the selected minor version N, its regular files include `bin/python3.N`, `lib/loader.so` and `lib/python3N.zip`. The importer checks the archive checksum, layout, file limits and interpreter and loader architecture before writing the fresh output directory. Import leaves the kit executables idle. Package build and sandboxed Check use the resulting directory through the same interfaces as local preparation.
 
 To prepare a private kit on the selected target architecture, package the locally prepared runtime with ordinary TAR file and directory entries. Share the digest and verify the installed checker on that platform.
 
@@ -339,6 +339,8 @@ isos_max_exclusive = "0.3.0"
 ```
 
 Keep the UUID and node targets from your own scaffold. `kind` defaults to `component`. The Package Center accepts a nonblank description up to 1,000 UTF-8 bytes and a nonblank license up to 128 bytes. IsOS derives the release URL and `payload.tar.gz` download URL from the repository and the exact `v<version>` tag. A build with `--version` uses the selected version for both URLs. The default public compatibility range starts at the builder's current IsOS version and ends before the next minor. Python packages include the required EI worker capability alongside any declared capabilities.
+
+**Python and system compatibility.** For Python workers, Build reads `[project].requires-python` in a source `pyproject.toml`, if present, and projects it onto complete supported Python minor series. You can set `python_versions` explicitly in `[compatibility]` in `isos-package.toml`; Build checks that the selected SDK interpreter is included, against the project requirement and available source grammar checks. Without an explicit list or project requirement, only the actual SDK interpreter's minor version is advertised. Build generates `python_tested_versions` from the successful SDK export. A declared version does not imply that its dependencies or runtime have completed qualification. Set `system_profiles` in the same compatibility table to advertise supported Ubuntu releases. When an installation system profile is available, Build defaults to that profile and checks explicit selections. The manifest carries this compatibility metadata into the Package Center publication. Package Check also records the selected Python minor and system profile in its report and qualification attestation, with the manifest digest binding the declared support.
 
 Omit `source_url` for a local-only scaffold build. Its placeholder download URL remains suitable for local archive verification and installation with explicit assets. Public metadata prepares the manifest for checked publication. The clean-source, immutable tag, replay and qualification gates above still apply.
 

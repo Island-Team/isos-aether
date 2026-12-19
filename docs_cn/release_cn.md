@@ -4,12 +4,26 @@
 
 IsOS 交付一个带版本的产品发行包。通过资格验证的发行包包含管理器、EOS 程序及其调用的适配器、EI 程序及其依赖，以及 Web 和终端客户端。发布流程将 EI 和 EOS 作为发行包的组成部分进行验证。源码版本、图格式、HTTP 模式、protobuf 服务、节点类型 ID 和外部软件包身份各自独立版本化。发布和精确锁定外部软件包时，遵循[软件包发行契约][doc:sdk.package.package-release-contract]。
 
+## 平台与 Python 支持
+
+系统构建配置将产品绑定到一个 CPython 次版本、解释器可执行文件、Ubuntu 发行版与 CPU 架构。
+
+| 系统 | CPython | CPU 架构 | 分发方式 |
+| --- | --- | --- | --- |
+| Ubuntu 22.04、24.04、26.04 LTS | 3.10、3.11、3.12、3.13、3.14 | x86_64、aarch64 | 30 个发行资格验证作业 |
+| Ubuntu 22.10、23.04、23.10、24.10、25.04、25.10、26.10 | 3.10–3.14 | x86_64、aarch64 | 源码构建配置，需本地验证 |
+| macOS | 预留 | 预留 | 占位配置，暂不提供构建与运行 |
+
+只有对应作业在精确源码提交上通过后，该组合才取得资格。源码构建需要已选解释器、工具链与系统库。Mission 和软件包 Check 要求由 root 管理、无 setuid 位且支持 `--disable-userns` 的 Bubblewrap；Ubuntu 22.04 原有软件包需要升级。
+
+产品归档包含对应 Python ABI 的原生依赖。安装器将主机配置记录到 `current/SYSTEM-PLATFORM.json`，源码构建使用 `data/isos/system-platform.json`。`isos doctor` 显示该配置。参见[安装指南][doc:isos.production]和[软件包发行契约][doc:sdk.package.package-release-contract]。
+
 ## 准备候选版本
 
 从选择候选版本到发布与安装，资格验证始终对应同一个精确提交。
 
 1. 选择准确的候选提交。
-2. [在两个目标架构上验证候选版本](#qualify-candidate)。
+2. [在平台矩阵上验证候选版本](#qualify-candidate)。
 3. [发布带标签的产品](#publish-tagged-product)。
 4. [安装并验证已发布包](#doc-release-install-and-verify-a-published-bundle)。
 
@@ -64,29 +78,28 @@ gh workflow run release-isos.yml --repo "$REPOSITORY" --ref "$CANDIDATE_REF" \
   --raw-field mode=candidate --raw-field "source_sha=$SOURCE_SHA"
 ```
 
-若完整 SHA 与所选分支触发运行时的提交不一致，工作流会拒绝。两个运行器都检出该提交，构建对应的包，并将包重新安装到全新前缀。候选模式上传 Actions 产物，跳过发布作业。审查前生成的证据只适用于该精确提交，仍须进行独立审查，并对最终带标签的提交执行发布门禁。
+若完整 SHA 与所选分支触发运行时的提交不一致，工作流会拒绝。全部 30 个矩阵作业检出该提交，构建对应的包，并将包重新安装到全新前缀。候选模式上传 Actions 产物，跳过发布作业。审查前生成的证据只适用于该精确提交，仍须进行独立审查，并对最终带标签的提交执行发布门禁。
 
-从本次运行的 Actions URL 取得 `RUN_ID`。核对运行的 `headSha` 与 `SOURCE_SHA`，确认两个平台作业均已通过，并在产物过期前下载。
+从本次运行的 Actions URL 取得 `RUN_ID`。核对运行的 `headSha` 与 `SOURCE_SHA`，确认全部 30 个矩阵作业均已通过，并在产物过期前下载。
 
 ```sh
 RUN_ID=RUN_ID_FROM_ACTIONS_URL
 gh run view "$RUN_ID" --repo "$REPOSITORY" --json headSha,conclusion,jobs,url
 gh run download "$RUN_ID" --repo "$REPOSITORY" --dir "data/test/$RUN_ID" \
-  --name isos-x86_64 --name isos-aarch64 \
-  --name qualification-x86_64 --name qualification-aarch64
-for arch in x86_64 aarch64; do
-  (cd "data/test/$RUN_ID/isos-$arch" && sha256sum -c -- *.sha256) || exit 1
+  --pattern 'isos-*' --pattern 'qualification-*'
+for bundle in "data/test/$RUN_ID"/isos-*; do
+  (cd "$bundle" && sha256sum -c -- *.sha256) || exit 1
 done
 ```
 
-`isos-x86_64` 和 `isos-aarch64` 各包含对应平台的安装包与相邻的 `.sha256` 文件。在对应的 `qualification-x86_64` 或 `qualification-aarch64` 产物中，将 `installed-release.json` 与所选 SHA 和平台对照。保留 `commands.log`、记录的校验和及 `network.json`。安装态测试屏蔽源码检出目录，并在仅启用环回接口的网络命名空间中运行。测试失败也会尝试上传证据。工作流产物保留七天。
+每个 `isos-ARCH-ubuntu-VERSION-python-MINOR` 产物包含对应安装包及校验和；Ubuntu 24.04 / Python 3.12 作业保留名称 `isos-x86_64` 与 `isos-aarch64`。在对应的 `qualification-*` 产物中核对 `installed-release.json` 的 SHA、架构、Ubuntu 发行版及 Python 次版本。保留 `commands.log`、记录的校验和及 `network.json`。安装态测试屏蔽源码检出目录，并在仅启用环回接口的网络命名空间中运行。测试失败也会尝试上传证据。工作流产物保留七天。
 
 - **Mock 资格验证夹具。** 检查 `doctor.json`、`arm-observation.json` 中记录的机械臂观测，以及 Check、Apply 和 Run 命令记录。对照 `running.json` 和 `owner-run.json` 的修订及运行 ID，再核对 `stop.json` 中确认的 Stop 是否属于同一运行。
 - **外部 EI 软件包。** 将 `external-package/external-checker-kit.json` 与任务的 `checker-kit.sha256` 对照，验证该平台的验证套件已离线导入。在 `external-package/` 内，将 `external-install-plan.json` 和 `external-package.json` 中经验证的回执与 `owner-run.json` 的运行清单对照。在 `external-checker-*.json` 中检查草稿及图选择结果。工作进程与探测记录显示随包提供的 EI 进程、类型化输出，以及对无效请求和旧修订请求的拒绝。在 `stop.json` 中核对同一运行的 Stop 确认，再在 `external-stopped-processes.json` 和 `external-probe-after-stop.json` 中检查工作进程退出与请求隔离。
 
 ### 捕获检查器套件候选产物
 
-若要审查检查器套件，在触发候选工作流时添加 `--raw-field checker_kit_assets=true`。各运行器记录提供运行时文件及标准库 ZIP 成员的 Ubuntu 软件包，并在隔离的 APT 目录中从 Ubuntu 签名源码索引下载精确对应的源码软件包版本。版本缺失、运行时字节无归属或校验和不符都会使捕获失败。
+若要审查检查器套件，在触发候选工作流时添加 `--raw-field checker_kit_assets=true`。两种架构上的 Ubuntu 24.04 / CPython 3.12 作业记录提供运行时文件及标准库 ZIP 成员的 Ubuntu 软件包，并在隔离的 APT 目录中从 Ubuntu 签名源码索引下载精确对应的源码软件包版本。版本缺失、运行时字节无归属或校验和不符都会使捕获失败。
 
 只读验证作业通过后，下载 `verified-checker-kits`。该作业将 `checker-kit-x86_64` 和 `checker-kit-aarch64` 中的两个运行时归档及各自的源码归档与对应产品和安装态资格验证对照。将 `external-package/external-checker-kit.json` 中的套件摘要与 `*-provenance.json` 中的运行时归档对照，并将该清单的提交与架构同 `installed-release.json` 对照。独立源码归档包含运行时清单、许可声明及精确的 Ubuntu 源码描述符和对应文件。审查时将两个归档、相邻校验和及来源清单一并保留。
 
@@ -96,11 +109,11 @@ done
 
 ### 发布带标签的产品
 
-在 `release` 模式下提供已有的 `vMAJOR.MINOR.PATCH` 标签，并将 `source_sha` 留空。工作流要求标签、检出的提交和远端 `master` 一致。Rust、EI 和 UI 源码版本必须与标签匹配。两个平台作业使用[根安装脚本](../install.sh)构建，并对精确的标签源码执行上述安装态资格验证。两个作业均通过后才开始发布。发布步骤下载两个安装包产物，核对校验和，并拒绝覆盖已有的 GitHub 发布。在公开仓库中调度发布。
+在 `release` 模式下提供已有的 `vMAJOR.MINOR.PATCH` 标签，并将 `source_sha` 留空。工作流要求标签、检出的提交和远端 `master` 一致。Rust、EI 和 UI 源码版本必须与标签匹配。全部 30 个平台与 Python 作业使用[根安装脚本](../install.sh)构建，并对精确的标签源码执行上述安装态资格验证。全部作业通过后才开始发布。发布步骤下载 30 个安装包产物，核对校验和，并拒绝覆盖已有的 GitHub 发布。在公开仓库中调度发布。
 
 审查套件源码与许可声明后，设置 `checker_kit_assets=true`，将检查器套件随该标签发布。标签工作流重新捕获套件，并使用精确标签产品归档和安装态资格证据验证两个平台。任一平台缺失或不匹配都会阻止所请求的发布。默认仍发布产品安装包。若要本地检查下载的候选产物，运行 `python3 scripts/verify_checker_kit_release.py --artifacts DIR --commit SHA --version VERSION --output FRESH_DIR`。
 
-每个发布包包含记录产品版本、源码提交、操作系统和架构的 `RELEASE.json`，以及覆盖已安装文件和发布身份的 `MANIFEST.sha256`。在发布凭据中记录经过审查的清单与外部校验和。不得为了勾选检查表而给未取得资格的开发快照打标签或发布。
+每个发布包包含记录产品版本、源码提交、操作系统、架构、Ubuntu 发行版和 Python 次版本的 `RELEASE.json`，以及覆盖已安装文件和发布身份的 `MANIFEST.sha256`。在发布凭据中记录经过审查的清单与外部校验和。不得为了勾选检查表而给未取得资格的开发快照打标签或发布。
 
 IsosUI 构建本地浏览器包、托管浏览器包和终端客户端。产品归档包含本地浏览器包与终端客户端。IsOS 在 `/en/isos` 和 `/cn/isos` 提供本地包，并通过 `/isosui-runtime.json` 提供 API 地址；两个客户端都连接到 IsOS 服务。托管包供另行管理的网站使用，不是第二个产品安装程序。UI 资源沿用 `RELEASE.json` 中的产品版本和源码提交。
 
@@ -143,9 +156,9 @@ isos doctor # 然后验证已安装 Web 与 TUI 的连接。
 ```sh
 # 替换为已取得资格的版本、目标架构及绝对输出路径。
 PRODUCT_VERSION="REPLACE_WITH_QUALIFIED_VERSION"
-PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
-./install.sh --bundle-output \
-  "/absolute/isos-${PRODUCT_VERSION}-linux-${PRODUCT_ARCH}.tar.gz"
+PRODUCT_ARCH="$(uname -m)" # 示例：Ubuntu 22.04 与 Python 3.10。
+./install.sh --python-path /usr/bin/python3.10 --bundle-output \
+  "/absolute/isos-${PRODUCT_VERSION}-linux-${PRODUCT_ARCH}-ubuntu-22.04-python-3.10.tar.gz"
 ```
 
 在全新安装前缀中，对已发布字节运行 `isos doctor` 并完成 [Apply → Run → Stop 回放][doc:isos.first-deployment]，将所选发布身份与完整结果保存在发布回执中。确认损坏归档被拒绝时不会改变当前安装。

@@ -157,7 +157,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg new <id> [--interface <interface>]` | 默认创建外部服务目录，或生成所选归属方 SDK 示例。 |
 | `isos pkg build --source <dir> --output <dir>` | 构建目标并导出可验证的发行布局。 |
 | `isos proto generate --source <dir> [--export <symbol>] [--write-lock\|--check]` | 生成软件包模式或审阅 Protobuf 锁。 |
-| `isos pkg prepare-checker-runtime [--python <path>] [--output <dir>]` | 在使用 glibc 的 Linux 上，用受信任的本地 CPython 3.12 准备软件包检查器运行环境。 |
+| `isos pkg prepare-checker-runtime [--python <path>] [--output <dir>]` | 在使用 glibc 的 Linux 上，用受信任的本地 CPython 3.10–3.14 准备软件包检查器运行环境。 |
 | `isos pkg prepare-checker-runtime --kit <archive> --sha256 <digest> [--output <dir>]` | 在 Linux x86_64 或 aarch64 上离线导入由摘要锁定的检查器运行时套件。 |
 | `isos pkg dep add <id-or-uuid> --version <version> --center <source>` | 在源码清单中记录经过签名验证的精确依赖。 |
 | `isos pkg bindings <descriptor> --output <dir> [--check]` | 为受支持的封闭 JSON 记录生成或比对软件包自有的 Rust、Python 和 C++ 绑定。 |

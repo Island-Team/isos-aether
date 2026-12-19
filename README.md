@@ -26,6 +26,8 @@ Follow the [deployment lifecycle][doc:project.deployment-lifecycle] with the bun
 
 ### Build
 
+**Supported build profiles.** Ubuntu 22.04–26.10 on x86_64 and aarch64 with CPython 3.10–3.14. Published bundles require their exact qualified profile; macOS is a placeholder. See [release support][doc:release].
+
 <a id="setup-from-release"></a><a id="production-mode-use-a-release"></a>
 
 **Verified release.** Verify and install a platform bundle following the [release installation guide][doc:isos.production]. Then check the installation from your terminal.
@@ -189,6 +191,7 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 [doc:packages]: <docs/start/packages.md>
 [doc:project.deployment-lifecycle]: <#deployment-lifecycle>
 [doc:project:zh]: <README_cn.md>
+[doc:release]: <docs/release.md>
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
 [doc:system.overview]: <docs/architecture.md>
 [doc:versions.current-version-identities]: <#versions>

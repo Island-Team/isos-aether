@@ -68,6 +68,8 @@ IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并�
 - `compatibility.isos_min_inclusive` 为包含下界的 SemVer 字符串。
 - `compatibility.isos_max_exclusive` 为排除上界的 SemVer 字符串。
 - `compatibility.required_owner_capabilities[]` 为唯一的 `{owner,capability}` 对。 `owner` 为 `isos`、`ei` 或 `eos`，所选归属方必须在启动前声明相应的 `capability`。
+- `compatibility.python_versions[]` 列出软件包支持的 CPython 次版本（`3.10` 至 `3.14`），不得重复。省略时保持旧版兼容规则。`compatibility.python_tested_versions[]` 指明由 SDK 导出实际验证的子集。
+- `compatibility.system_profiles[]` 列出软件包支持的系统配置（`ubuntu-22.04` 至 `ubuntu-26.10`，或保留的 `macos` 占位项），不得重复。选定主机必须匹配已声明的配置。macOS 运行仍不可用。
 - `node_contributions` 为 Apply 和 Run 所用的[贡献声明][doc:sdk.package.contributions]对象。IsOS 验证其结构与归属。
 - `node_contributions.node_types[].id` 标识注册节点类型。选中的类型在 Apply、Run 或 Restart 前必须出现在已验证发行版的完整声明中。历史发行版仍可读取，Apply 要求实际的已验证类型声明。
 - `node_contributions.libraries[].path` 是共享库的包内相对路径。
