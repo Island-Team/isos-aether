@@ -23,7 +23,7 @@ const MAX_REPLY: usize = 4 * 1024 * 1024;
 const MAX_FILES: usize = 32;
 const MAX_FILE: usize = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
-const EI_CATALOG_TIMEOUT: Duration = Duration::from_secs(30);
+const EI_SETUP_TIMEOUT: Duration = Duration::from_secs(30);
 const SETUP_SCHEMA_VERSION: u32 = 3;
 pub(crate) const EI_NORTHBOUND_PORT: u16 = 17001;
 
@@ -364,11 +364,13 @@ fn invoke(program: &Path, request: &Value) -> Result<Value> {
 }
 
 fn setup_timeout(request: &Value) -> Duration {
-  match request["op"].as_str() {
-    Some("identity") => Duration::from_secs(5),
-    // A cold EI subprocess imports the full declaration catalog.
-    Some("catalog") if request["core"] == "ei" => EI_CATALOG_TIMEOUT,
-    _ => TIMEOUT,
+  if request["core"] == "ei" {
+    // Every direct EI subprocess imports the owner declarations at startup.
+    EI_SETUP_TIMEOUT
+  } else if request["op"] == "identity" {
+    Duration::from_secs(5)
+  } else {
+    TIMEOUT
   }
 }
 
@@ -1315,31 +1317,28 @@ fn verify_rendered_snapshot_inner(
 
 #[cfg(test)]
 mod tests {
+  use super::*;
+  use std::os::unix::fs::PermissionsExt;
 
   #[test]
-  fn cold_ei_catalog_has_a_separate_deadline() {
-    assert_eq!(
-      setup_timeout(&json!({"core":"ei","op":"catalog"})),
-      Duration::from_secs(30)
-    );
-    assert_eq!(
-      setup_timeout(&json!({"core":"ei","op":"identity"})),
-      Duration::from_secs(5)
-    );
-    for operation in ["validate", "render", "options"] {
+  fn direct_ei_adapters_have_a_cold_start_deadline() {
+    for operation in ["identity", "catalog", "validate", "render", "options"] {
       assert_eq!(
         setup_timeout(&json!({"core":"ei","op":operation})),
-        Duration::from_secs(10)
+        Duration::from_secs(30)
       );
     }
     assert_eq!(
-      setup_timeout(&json!({"core":"eos","op":"catalog"})),
-      Duration::from_secs(10)
+      setup_timeout(&json!({"core":"eos","op":"identity"})),
+      Duration::from_secs(5)
     );
+    for operation in ["catalog", "validate", "render", "options"] {
+      assert_eq!(
+        setup_timeout(&json!({"core":"eos","op":operation})),
+        Duration::from_secs(10)
+      );
+    }
   }
-
-  use super::*;
-  use std::os::unix::fs::PermissionsExt;
 
   fn extension_package(core: &str) -> packages::VerifiedPackage {
     packages::VerifiedPackage {
