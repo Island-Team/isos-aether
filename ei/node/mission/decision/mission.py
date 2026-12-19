@@ -20,11 +20,13 @@ from ei.node.mission.mission import (
 
 RESULT_CONTRACT = {"owner": "ei", "id": "result-local", "version": "1"}
 _PYTHON_FENCE = re.compile(r"(`{3,}|~{3,})(?:python|py)[ \t\r]*", re.IGNORECASE)
+_FENCE_LINE = re.compile(r"^[ \t]*(`{3,}|~{3,})([^\r\n]*)\r?$", re.MULTILINE)
 
 
 def _python_source(reply: str) -> str:
-  """Unwrap one complete Python fence without searching the reply for code."""
-  opening, _, remainder = reply.strip(" \t\r\n").partition("\n")
+  """Select the explicitly marked final cell or unwrap a standalone Python fence."""
+  text = reply.strip(" \t\r\n")
+  opening, _, remainder = text.partition("\n")
   fence = _PYTHON_FENCE.fullmatch(opening)
   if fence:
     marker = fence[1]
@@ -33,6 +35,18 @@ def _python_source(reply: str) -> str:
       separator
       and closing.lstrip(" \t") == marker
       and all(not line.lstrip(" \t").startswith(marker) for line in body.split("\n"))
+    ):
+      return body
+  fences = list(_FENCE_LINE.finditer(text))
+  if len(fences) == 2:
+    start, end = fences
+    body = text[start.end() + 1 : end.start()].rstrip("\r\n")
+    if (
+      start[2].strip().lower() == "isos-python"
+      and end[2].strip() == ""
+      and start[1] == end[1]
+      and end.end() == len(text)
+      and body.strip()
     ):
       return body
   return reply

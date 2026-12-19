@@ -400,11 +400,26 @@ def test_environment_order_and_data_isolation(tmp_path: Path, etc_root: Path):
     "user",
   ]
   assert [item["content"] for item in verified[1:]] == list(inputs.values())
-  assert "Return one executable Python cell" in verified[0]["content"]
-  assert "Check the live observations and typed receipts" in verified[0]["content"]
+  assert (
+    "three backticks immediately followed by `isos-python`" in verified[0]["content"]
+  )
+  assert (
+    "Any analysis or explanation goes before the opening fence."
+    in verified[0]["content"]
+  )
+  assert (
+    "Use the latest Python, plan, or action validation diagnostic"
+    in verified[0]["content"]
+  )
+  assert "For a new task, submit only `set_task(id, text)`" in verified[0]["content"]
+  assert "It submits zero steps and zero actions on its own." in verified[0]["content"]
+  assert (
+    "For an existing task, call `append_step` with the ID from the plan."
+    in verified[0]["content"]
+  )
   observing = prompt.messages(**inputs, observing=True)
   assert "Never issue commands" in observing[0]["content"]
-  assert "Return one executable Python cell" not in observing[0]["content"]
+  assert "`isos-python`" not in observing[0]["content"]
 
 
 def test_applied_environment_reference_is_the_identical_first_message(etc_root: Path):

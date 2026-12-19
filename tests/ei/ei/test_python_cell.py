@@ -193,11 +193,23 @@ def _mission_output(result: dict[str, Any], *, wait_for: str = "cell") -> dict:
     ("```python\n", "\n```", True),
     ("\n~~~Py\r\n", "\r\n~~~\n", True),
     ("Here is the answer:\n```python\n", "\n```", False),
+    ("Here is the answer:\n", "", False),
     ("```python\n", "\n```\nAn explanation.", False),
     ("```python\n", "\n```\n```python\npass\n```", False),
+    ("```isos-python\n", "\n```", True),
+    (
+      'Analysis: I could call set_task("decoy", "Do not run").\n```isos-python\n',
+      "\n```",
+      True,
+    ),
+    ("<think>Assess the evidence.</think>\r\n~~~isos-python\r\n", "\r\n~~~", True),
+    ("```isos-python\n", "\n```\nFurther text.", False),
+    ("```python\npass\n```\n```isos-python\n", "\n```", False),
+    ("```isos-python\n", "\n```\n```isos-python\npass\n```", False),
+    ("```isos-python\n", "", False),
   ],
 )
-def test_mission_runs_raw_python_or_one_whole_python_fence(
+def test_mission_selects_explicit_final_cell_or_standalone_python(
   sandbox: None, prefix: str, suffix: str, accepted: bool
 ) -> None:
   source = 'set_task("check", "Check state")\ndisplay("Ready")'
