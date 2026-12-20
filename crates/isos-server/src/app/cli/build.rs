@@ -112,7 +112,7 @@ pub(in crate::app) fn run(paths: &Paths) -> Result<()> {
 }
 
 fn saved_graph_names(paths: &Paths) -> Result<Vec<String>> {
-  let pool = paths.config.join("graph-pool");
+  let pool = paths.graph_pool_dir();
   match fs::symlink_metadata(&pool) {
     Ok(metadata) => ensure!(metadata.file_type().is_dir(), "unsafe graph pool directory"),
     Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),

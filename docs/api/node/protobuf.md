@@ -10,16 +10,24 @@ Use an EI build environment with `protobuf` and `grpcio-tools`. From the source 
 
 ```sh
 ei/.venv/bin/python -m ei.lib.node.proto \
-  --proto-root examples/eos-capability/proto --include contract/proto \
+  --proto-root tests/fixtures/proto_capabilities --include contract/proto \
   --output data/build/posture-contracts posture.proto
 ei/.venv/bin/python -m ei.lib.node.proto \
-  --proto-root examples/eos-capability/proto --include contract/proto \
+  --proto-root tests/fixtures/proto_capabilities --include contract/proto \
   --output data/build/posture-contracts --check posture.proto
 ```
 
 `--proto-root`, one or more source paths and `--output` are required. Repeat `--include` for import roots. Build emits `contracts.pb` with transitive imports and `data_types.json`, an array suitable for the package sidecar's existing `data_types` member. Include these generated artifacts in the verified package build, alongside its implementation; do not hand-edit or commit the example's output. `--check` compares both complete outputs and exits nonzero when either is absent or stale. Generation fails before writing outputs if a source cannot be projected. No package installation, network call, Run or movement occurs.
 
-The shared options come from [capability.proto](../../../contract/proto/options/capability.proto). The [posture example][doc:examples.eos-capability] shows one parameter type supporting both standing and prone. Additional compatible actions change the package implementation and Proto declaration, then require a new Build and Apply. A declaration never supplies an absent driver.
+The shared options come from [capability.proto](../../../contract/proto/options/capability.proto). The [posture fixture](../../../tests/fixtures/proto_capabilities/posture.proto) shows one parameter type supporting both standing and prone. Additional compatible actions change the package implementation and Proto declaration, then require a new Build and Apply. A declaration never supplies an absent driver.
+
+## Hardware command example
+
+**Adapter.** An adapter package includes the generated descriptor array in its sidecar and implements an exact typed command input. Follow [EOS command registration][doc:sdk.eos.hardware.protobuf-commands] to select the command carrier, safety adapter, Dispatcher part and snapshot binding. Its measured posture output must expose the same posture strings through the resource alias declared by its completion check. A new enum value requires a new datatype identity; editing an existing registered schema in place rejects.
+
+**Integration checks.** The repository tests compile this source, register the result through EOS profile admission, derive the model view from the selected command port and exercise both posture values through the EI Context/Bridge with simulated observations. Adapter-owned predicates override a deliberately incorrect model predicate. These are mock integration checks, not hardware qualification. Reproducible verification belongs to [Contributing][doc:contributing.verify-the-changed-boundary].
+
+**Gait.** [gait.proto](../../../tests/fixtures/proto_capabilities/gait.proto) adds the independent `robot.gait.set` example with illustrative walk/trot choices through the same generator and runtime interfaces. It does not claim a particular robot supports those choices. The real EOS owner/worker integration test builds a temporary native v2 adapter, exercises both postures through Dispatcher, rejects conflicting IDs and invalid arguments, inspects the generated snapshot and requires a base Stop proof.
 
 ## Type and constraint options
 
@@ -71,7 +79,7 @@ The deployment sequence is **Build → configure and Check → Apply → Run →
 Shared EOS action, body and world schemas use the separate [shared EOS source projection][doc:sdk.eos.contract-source-map] and its structured `options/schema.proto` rules. Their embedded `json_schema` string option has been removed while their published JSON schema identities and validation meanings are preserved. The shared projection's types and compatibility rules do not enlarge this package command subset. The existing `CapabilityService` Proto is not made into a new online execution service by this tool.
 
 <!-- doc-links:start -->
-[doc:examples.eos-capability]: <../../../examples/eos-capability/README.md>
+[doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-contract-source-map>

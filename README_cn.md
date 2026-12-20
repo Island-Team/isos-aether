@@ -4,6 +4,10 @@
 
 IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的图描述模型、设备适配器和操作控件如何在同一部署中协作。部署分为两个阶段。初始化依次完成构建 → 应用 → 启动，启动确认就绪后进入运行阶段。
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/isos-lockup-dark.png"><img src="docs/assets/isos-lockup.png" width="480" alt="IsOS"></picture></p>
+
+[![源码版本](https://img.shields.io/badge/source-0.2.2-175c79)](Cargo.toml) [![发布状态](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![图格式](https://img.shields.io/badge/graph-0.2.2-467b65)][doc:versions.current-version-identities] [![许可证](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
+
 [English][doc:project:en] | [文档][doc:docs]
 
 <a id="doc-project-deployment-lifecycle"></a><a id="初始化阶段"></a>
@@ -16,21 +20,21 @@ IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的�
 
 **运行。** 启动确认就绪后，归属方执行图，管理器跟踪本次运行。操作者查看状态和日志，并通过 Stop 结束部署。[系统架构][doc:system.overview]
 
-<p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS 连接感知、智能、受控执行与机械臂"></p>
-
 <a id="构建apply-与启动"></a>
 
 ## 开始使用
 
 使用随附的 `demo` 图实践[部署生命周期][doc:project.deployment-lifecycle]。此演示无需硬件、仿真器、外部软件包或软件包中心账号。[首次部署指南][doc:isos.first-deployment]提供详细步骤。
 
-### 构建
+<a id="构建"></a>
 
 **支持的构建配置。** x86_64 与 aarch64 上的 Ubuntu 22.04–26.10 与 CPython 3.10–3.14。已发布归档要求精确的已验证配置；macOS 为占位配置。参见[发行支持][doc:release]。
 
 <a id="setup-from-release"></a><a id="生产模式使用发布版"></a>
 
-**已验证的发行版。** 按[发布版安装指南][doc:isos.production]验证并安装平台归档，然后在终端检查安装。
+### 从发行版安装
+
+日常使用请选择与系统、架构和 Python 版本匹配的发行归档。按[发布版安装指南][doc:isos.production]下载、验证并安装归档，然后在终端检查安装。
 
 ```sh
 export PATH="$HOME/.local/isos/bin:$PATH"
@@ -39,32 +43,44 @@ isos doctor
 
 <a id="setup-from-source"></a><a id="开发模式从源码运行"></a>
 
-**源码目录。** 准备源码开发前提，在仓库根目录运行以下命令。
+### 从源码安装
+
+开发时请使用完整仓库，按[源码构建指南][doc:isos.development]准备依赖，在仓库根目录运行以下命令。
 
 ```sh
 ./install_dev.sh
 ./isos doctor
 ```
 
-执行下文命令时用 `./isos`。修改组件后先重新构建，再重启管理器。[源码构建选项][doc:isos.development]
-
-**准备图所需的软件包。** 准备好开发构建或安装产品后，每次修改已保存的图或其软件包需求时运行 `isos build`。Build 列出每张图所需的精确软件包版本，估算额外磁盘空间，并在输入 `y` 后安装缺失的发行版。Workbench 使用当前打开的图对应的软件包档案。[软件包准备][doc:packages]
+修改组件后先重新构建，再重启管理器。
 
 <a id="run-the-demo"></a><a id="配置并运行演示"></a>
 
 ### 应用并启动演示
 
-使用 `isos web` 打开工作台。选择已保存的图，选择 Apply 保存并检查草稿，再选择 **Launch** 启动。
+安装完成后运行以下命令。Build 列出每张图所需的精确软件包版本，估算额外磁盘空间，并在输入 `y` 后安装缺失的发行版。每次修改已保存的图或软件包需求后重新 Build。Workbench 使用当前打开的图对应的软件包档案。[软件包准备][doc:packages]
 
-```bash
+**发行版。**
+
+```sh
 isos build &&
   isos apply demo &&
   isos launch
 ```
 
+**源码目录。**
+
+```sh
+./isos build &&
+  ./isos apply demo &&
+  ./isos launch
+```
+
+也可使用 `isos web`（源码目录中使用 `./isos web`）打开工作台，选择已保存的图，选择 **Apply** 保存并检查草稿，再选择 **Launch** 启动。
+
 ### 在运行阶段监控和停止
 
-在工作台中，部署就绪后打开 **Monitor**，体验结束后选择 **Stop**。在终端中可查看部署状态和当前运行日志。
+在工作台中，部署就绪后打开 **Monitor**，体验结束后选择 **Stop**。在终端中可查看部署状态和当前运行日志。 源码目录中的下列命令使用 `./isos`。
 
 ```sh
 isos status
@@ -112,8 +128,6 @@ isos deployment stop
 
 ## 版本
 
-[![源码版本](https://img.shields.io/badge/source-0.2.2-175c79)](Cargo.toml) [![发布状态](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![图格式](https://img.shields.io/badge/graph-0.2.2-467b65)][doc:versions.current-version-identities] [![许可证](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
-
 IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产品、保存图格式、选中的软件包和所用接口。
 
 | 身份 | 当前源码值 | 权威与含义 |
@@ -143,7 +157,7 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 
 ### 演示模板
 
-图池提供随附的软件演示和外部仿真器集成图。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 用于集成外部安装的 MuJoCo 软件包及服务。
+图池提供随附的软件演示和外部仿真器集成图。默认的 [`demo`](data/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](data/graph-pool/demo-mujoco.nodes.json) 使用 OpenAI 推理，集成外部安装的 MuJoCo 软件包及服务。[图设置与限制][doc:start.graph-pool]
 
 **构建。** 从软件包中心安装仿真软件包。
 
@@ -171,7 +185,7 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 
 ### 理解与扩展
 
-阅读[系统架构][doc:system.overview]了解初始化与运行的职责，使用[首次使用指南][doc:isos.first-use]操作部署，或通过[公开接口][doc:interfaces]和[示例][doc:examples]扩展部署。
+阅读[系统架构][doc:system.overview]了解初始化与运行的职责，使用[首次使用指南][doc:isos.first-use]操作部署，或通过[公开接口][doc:interfaces]扩展部署。
 
 ### 参与贡献
 
@@ -180,7 +194,6 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 <!-- doc-links:start -->
 [doc:contributing]: <docs_cn/contributing_cn.md>
 [doc:docs]: <docs_cn/architecture_cn.md#doc-documentation-map>
-[doc:examples]: <examples/README_cn.md>
 [doc:interfaces]: <docs_cn/api_cn.md>
 [doc:isos.commands]: <docs_cn/start_cn.md#doc-start-cli>
 [doc:isos.development]: <docs_cn/start_cn.md#doc-isos-development>
@@ -193,6 +206,7 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 [doc:project:en]: <README.md>
 [doc:release]: <docs_cn/release_cn.md>
 [doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
+[doc:start.graph-pool]: <data/graph-pool/README_cn.md>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
 [doc:versions.current-version-identities]: <#版本>
 <!-- doc-links:end -->

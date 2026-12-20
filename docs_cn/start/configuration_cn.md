@@ -17,6 +17,7 @@
 #   EI 运行时：ei/bin
 #   UI 资源：ui/dist/local
 # 配置：data/isos/config；ISOS_CONFIG / ISOSUI_CONFIG 可显式覆盖。
+# 图和布局：data/graph-pool/；使用 ISOS_HOME 选择独立主目录。
 # 数据：从任意工作目录使用工作区 data/；ISOS_HOME 可显式覆盖。
 ```
 
@@ -101,7 +102,7 @@ ISOS_MODE=product ./isos web
 
 **私有覆盖。** 私有设置放入被忽略的 `config/custom/` 或检出目录外，并以 `ISOS_CONFIG` 选择绝对路径文件。缺失字段使用内置默认值。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 优先于各自消费者的共享选择器；字段环境变量优先，安装器 `--prefix` 拥有最高前缀优先级。选择器要求存在的绝对路径文件；畸形来源和未知节被拒绝。每个消费者验证共享文件中自己拥有的节。
 
-退役的本地启动／安装／UI 文件已先归档再移除。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 仍可显式选择标准五份文件外的私有文件。不要把凭据、私有端点或机器路径写入受版本管理的可移植文件。源码包包含注释参考和作者定义的提示／资源数据，排除被忽略的私有覆盖。私有图草稿继续忽略，两份共享演示图保持可移植。EOS 设置仍归节点／软件包配置。[EI 首次使用][doc:ei.first-use]拥有 EI 覆盖与凭据说明。
+退役的本地启动／安装／UI 文件已先归档再移除。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 仍可显式选择标准五份文件外的私有文件。不要把凭据、私有端点或机器路径写入受版本管理的可移植文件。源码包包含注释参考和作者定义的提示／资源数据，排除被忽略的私有覆盖。保存的图和 Workbench 布局 JSON 在工作区唯一的 `data/graph-pool/` 目录内一同由 Git 跟踪。将节点私有值保留在[私有设置配置契约][doc:sdk.node.private-settings]所述的忽略本地命名文件中。EOS 设置仍归节点／软件包配置。[EI 首次使用][doc:ei.first-use]拥有 EI 覆盖与凭据说明。
 
 **保存持久设置。** 大多数设置无需条目。在参考文件中取消对应表与键的注释，或选择仅包含差异的私有文件。例如：
 
@@ -113,7 +114,7 @@ replace = false # Keep one folder per manager launch.
 
 移除覆盖即可恢复默认值。完整日志配置、边界与保留策略见[日志设计][doc:design.isos.logger]。
 
-**分开归属方配置。** 在当前配置目录内，EI 设置位于 `ei.toml`，可编辑图位于 `graph-pool/`，部署绑定位于 `deployments/`。原先位于 `deployments/<name>.nodes.json` 的图文件会保留在原处。若要使用这些文件，先按当前格式准备图，保存到图库，再按其精确修订执行 Apply。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
+**分开归属方配置。** 在当前配置目录内，EI 设置位于 `ei.toml`，部署绑定位于 `deployments/`。可编辑图及 Workbench 布局位于选定的图池中。原先位于 `deployments/<name>.nodes.json` 的图文件会保留在原处。若要使用这些文件，先按当前格式准备图，保存到图库，再按其精确修订执行 Apply。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
 
 **选择本地覆盖。** 使用绝对路径。IsOS 从选定的配置目录读取管理器和界面配置，缺少文件时使用包内默认值。在开发模式下，`./isos` 以启动器所在源码目录中的 `crates/isos-server` 为基准解析管理器 `[paths]` 中的相对路径。
 
@@ -125,11 +126,12 @@ export ISOSUI_CONFIG=/absolute/path/to/ui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**选择存储。** 使用同一个主目录存放配置、状态和诊断数据。工作区配置目录为 `data/isos/config/`。安装版用户配置目录默认为 `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`。
+**选择存储。** 使用同一个主目录存放配置、状态和诊断数据。工作区配置目录为 `data/isos/config/`。安装版用户配置目录默认为 `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`。图池是随主目录选择的独立目录。
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # 便携式主目录
 # config/；data/<owner>/；data/isos/run/
+# 图和布局：data/graph-pool/
 # IsOS 记录／日志：data/isos/state/、data/isos/log/
 # EOS 日志／socket：data/eos/state/journal/、data/eos/run/
 # EI 状态：data/ei/state/
@@ -137,10 +139,14 @@ export ISOS_HOME=/absolute/path/to/isolated-isos-home # 便携式主目录
 # 未设置 ISOS_HOME 时，用户模式使用：
 # ${XDG_DATA_HOME:-~/.local/share}/island/isos/config
 # ${XDG_DATA_HOME:-~/.local/share}/island/<owner>
+# 图和布局：${XDG_DATA_HOME:-~/.local/share}/island/graph-pool/
 # ${XDG_RUNTIME_DIR:-/run/user/<uid>}/island/isos
 # 系统模式：ISLAND_MODE=system 选择 /etc/island/isos、
 # /var/lib/island/<owner> 和 /run/island/<owner>。
+# 图和布局：/var/lib/island/graph-pool/
 ```
+
+初始化会将旧 `<config-root>/graph-pool/` 目录中的已识别图文件和 Workbench 布局文件迁移到选定图池。图和布局的字节保持不变，因此修订值也不变。同名文件发生冲突时，初始化会被拒绝；无关文件保留原处。
 
 Apply 报 `generated_invalid_default` 时，将 EI 出厂设置路径改为源码目录下的 `config`，重建 IsOS 并重启管理器。
 
@@ -207,5 +213,6 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 [doc:sdk.ei.library.settings]: <../specs/core/ei/library_cn.md#doc-sdk-ei-library-settings>
 [doc:sdk.eos.library.resource-map]: <../specs/core/eos/library_cn.md#doc-sdk-eos-library-resource-map>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk_cn.md>
+[doc:sdk.node.private-settings]: <../api/node/declaration_cn.md#doc-sdk-node-private-settings>
 [doc:start.cli.configuration:en]: <../../docs/start/configuration.md>
 <!-- doc-links:end -->

@@ -25,14 +25,15 @@ The three cores share the node profile schema. A profile describes one saved nod
 | Files | Source checkout | Prebuilt user installation |
 | --- | --- | --- |
 | Shared node schemas and canonical datatype definitions | `contract/node/` and `contract/foundation/schemas/node/` at the repository root | `<release>/share/isos/contract/` with the same relative paths |
-| Shipped service settings and starter graphs | `config/*.toml` and checked-in starters in `config/graph-pool/` | `<release>/share/isos/config/` for shipped settings, starter graphs embedded in the manager |
+| Shipped service settings and starter graphs | `config/*.toml` and checked-in starters in `data/graph-pool/` | `<release>/share/isos/config/` for shipped settings, starter graphs embedded in the manager |
 | Build outputs | Owner binaries and compiled Rust registries in `target/` by default, EI and UI outputs in their respective build trees | `<release>/libexec/` and owner resources under `<release>/share/isos/` |
-| Saved graphs and deployment bindings | `<config-root>/graph-pool/` and `<config-root>/deployments/` | `<config-root>/graph-pool/` and `<config-root>/deployments/` |
+| Saved graphs and Workbench layouts | `data/graph-pool/` | `${XDG_DATA_HOME:-~/.local/share}/island/graph-pool/` |
+| Deployment bindings | `<config-root>/deployments/` | `<config-root>/deployments/` |
 | Verified external packages | `<data-root>/state/packages/` | `<data-root>/state/packages/` |
 | Saved package configuration | `<data-root>/state/package-config/<deployment>/` | `<data-root>/state/package-config/<deployment>/` |
 | Generated owner configuration | `<data-root>/state/generated/<deployment>/` | `<data-root>/state/generated/<deployment>/` |
 
-The default installed `<release>` is the release selected by `~/.local/isos/current`. `<data-root>` is `data/isos/` in a source checkout and `${XDG_DATA_HOME:-~/.local/share}/island/isos` for an installed user. Both use `<data-root>/config/` by default. Named profiles keep their own saved graphs, package configuration, and generated state, and can share the verified store. See [launch and data roots][doc:start.cli.configuration] and [named profiles][doc:packages.profiles] for overrides and system paths.
+The default installed `<release>` is the release selected by `~/.local/isos/current`. `<data-root>` is `data/isos/` in a source checkout and `${XDG_DATA_HOME:-~/.local/share}/island/isos` for an installed user. Both use `<data-root>/config/` by default. The workspace graph pool supplies the checked-in starter graphs and saved development graphs. Named profiles keep their own saved graphs, package configuration, and generated state, and can share the verified store. See [launch and data roots][doc:start.cli.configuration] and [named profiles][doc:packages.profiles] for overrides and system paths.
 
 #### Manager defaults
 

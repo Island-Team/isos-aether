@@ -22,6 +22,7 @@ from ei.lib.node.models import (
   shared_payload,
 )
 from ei.lib.node.package_types import package_payload
+from ei.lib.node.private_settings import PrivateSettings
 from ei.lib.node.runtime import Node, Publisher, Reject, Retry, Runtime
 from ei.lib.node.types import Emit, NodeContext
 from ei.lib.node.types import Node as NodeLifecycle
@@ -40,6 +41,7 @@ __all__ = [
   "NodeContext",
   "NodeLifecycle",
   "Payload",
+  "PrivateSettings",
   "Publisher",
   "Reject",
   "Retry",
@@ -68,7 +70,11 @@ def start(
 ) -> Runtime:
   """Start one locally owned instance; this does not grant deployment authority."""
   spec = compile_node(node_class)
-  values = settings.model_dump() if isinstance(settings, BaseModel) else settings
+  values = (
+    settings.model_dump(exclude_unset=isinstance(settings, PrivateSettings))
+    if isinstance(settings, BaseModel)
+    else settings
+  )
   if values is not None and not isinstance(values, dict):
     raise TypeError("SDK settings must be a model or object")
   context = NodeContext(

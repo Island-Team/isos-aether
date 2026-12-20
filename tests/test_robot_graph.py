@@ -124,6 +124,15 @@ class RobotGraphTest(unittest.TestCase):
             {"input_protocol": "model_input/1", "model": "local-model", "port": 1234},
         )
         self.assertNotIn("eos/primary/", json.dumps(nodes))
+        self.assertNotIn("ei/cognition/model/openai_1", json.dumps(nodes))
+        self.assertEqual(
+            nodes["ei/cognition/model/llama"]["node_type"],
+            "ei.cognition.model.llama@v0.2",
+        )
+        self.assertEqual(
+            nodes["ei/cognition/context/observations"]["settings"],
+            {"poll_interval_seconds": 0.1, "refresh_snapshot_each_poll": True},
+        )
         self.assertEqual(
             nodes["isos/ui/text/hear_text"]["inputs"]["text"]["node"],
             "eos/other/hardware/speech/speak",
@@ -138,18 +147,28 @@ class RobotGraphTest(unittest.TestCase):
         demo = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo-mujoco.nodes.json"
+                / "data/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
         from graphlib import TopologicalSorter
 
+        self.assertEqual(
+            demo["ei/cognition/model/openai_1"]["node_type"],
+            "ei.cognition.model.openai@v0.2",
+        )
+        self.assertEqual(
+            demo["ei/cognition/model/openai_1"]["settings"]["private_profile"],
+            "mujoco-openai",
+        )
         context = "ei/cognition/context/environment"
-        model = "ei/cognition/model/llama"
         mission = "ei/mission/decision/mission"
         memory = "ei/mission/memory/history"
         plan = "ei/mission/plan/plan"
         execute = "ei/mission/command/execute"
-        for nodes in (demo, generated):
+        for nodes, model in (
+            (demo, "ei/cognition/model/openai_1"),
+            (generated, "ei/cognition/model/llama"),
+        ):
             context_inputs = nodes[context]["inputs"]
             self.assertEqual(
                 set(context_inputs), {"snapshot", "image", "hear_text", "memory"}
@@ -164,7 +183,11 @@ class RobotGraphTest(unittest.TestCase):
             self.assertEqual(
                 nodes[mission]["inputs"],
                 {
-                    "result": {"node": model, "output": "result"},
+                    "result": (
+                        [{"node": model, "output": "result"}]
+                        if nodes is demo
+                        else {"node": model, "output": "result"}
+                    ),
                     "turn": {"node": context, "output": "turn"},
                 },
             )
@@ -178,7 +201,7 @@ class RobotGraphTest(unittest.TestCase):
             self.assertNotIn("next", nodes[execute]["inputs"])
             self.assertEqual(
                 nodes["eos/primary/hardware/speech/speak"]["inputs"]["text"],
-                {"node": mission, "output": "speech"},
+                {"node": execute, "output": "speech"},
             )
             self.assertEqual(
                 nodes["eos/primary/dispatcher/parts/control"]["inputs"]["step"],
@@ -358,25 +381,22 @@ class RobotGraphTest(unittest.TestCase):
     def test_mujoco_body_observation_rates(self):
         path = (
             Path(__file__).resolve().parents[1]
-            / "config/graph-pool/demo-mujoco.nodes.json"
+            / "data/graph-pool/demo-mujoco.nodes.json"
         )
         nodes = json.loads(path.read_text())["nodes"]
-        settings = nodes["ei/cognition/context/observations"]["settings"]
-        self.assertTrue(settings["refresh_snapshot_each_poll"])
-        self.assertEqual(settings["poll_interval_seconds"], 0.1)
         dispatcher = nodes["eos/primary/dispatcher/parts/control"]
         for binding in dispatcher["settings"]["parts"]:
             with self.subTest(part=binding["port"]):
                 node = nodes[binding["hardware_node"]]
                 hz = node["adapter"]["settings"]["frequency_hz"]
-                self.assertEqual(hz, 45)
+                self.assertEqual(hz, 10)
                 self.assertLessEqual(hz, node["observation"]["max_rate_hz"])
 
     def test_committed_demo_connects_monitor_to_pooled_vision(self):
         nodes = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo-mujoco.nodes.json"
+                / "data/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
         monitor = nodes["isos/ui/monitor/camera_0"]
@@ -392,7 +412,7 @@ class RobotGraphTest(unittest.TestCase):
         demo = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo-mujoco.nodes.json"
+                / "data/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
         for nodes in (generated, demo):

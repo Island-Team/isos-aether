@@ -95,6 +95,13 @@ def policy_excludes(relative: str) -> bool:
             return True
         if path.parent == PurePosixPath("config/ei/profiles"):
             return True
+    # The unified development graph pool contains reviewed graphs, layouts and its guide.
+    if path.parent == PurePosixPath("data/graph-pool") and (
+        name in {"readme.md", "readme_cn.md"}
+        or re.fullmatch(r"[a-z0-9_-]{1,48}\.nodes\.json", name)
+        or re.fullmatch(r"web-ui-[a-z0-9_-]{1,48}\.json", name)
+    ):
+        return False
     if any(
         part in {"data", ".venv", ".worktrees", ".zcode", ".vscode"} for part in parts
     ):

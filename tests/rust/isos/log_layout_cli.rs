@@ -161,12 +161,12 @@ fn launch(home: &Path, replace: bool, number: u8) -> (Manager, PathBuf) {
   let config = home.join("config/isos.toml");
   fs::create_dir_all(config.parent().unwrap()).unwrap();
   fs::write(&config,format!("[launch]\nmode='dev'\n[server]\nhttp_port={port}\nui_port={ui_port}\n[logging]\nreplace={replace}\nlevel='info'\n")).unwrap();
-  let graph = home.join("config/graph-pool/demo-mujoco.nodes.json");
+  let graph = home.join("data/graph-pool/demo-mujoco.nodes.json");
   if !graph.exists() {
     fs::create_dir_all(graph.parent().unwrap()).unwrap();
     fs::write(
       &graph,
-      include_bytes!("../../../config/graph-pool/demo-mujoco.nodes.json"),
+      include_bytes!("../../../data/graph-pool/demo-mujoco.nodes.json"),
     )
     .unwrap();
   }
@@ -282,7 +282,7 @@ fn launch(home: &Path, replace: bool, number: u8) -> (Manager, PathBuf) {
       .status(),
     reqwest::StatusCode::FORBIDDEN
   );
-  let graph = home.join("config/graph-pool/demo-mujoco.nodes.json");
+  let graph = home.join("data/graph-pool/demo-mujoco.nodes.json");
   let original = fs::read(&graph).unwrap();
   fs::write(&graph, b"{}").unwrap();
   let rejected = client

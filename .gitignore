@@ -71,14 +71,12 @@ dist/
 /ei/dist/
 # Keep runtime data ignored except saved graph and Workbench layout JSON.
 /data/*
-!/data/isos/
-/data/isos/*
-!/data/isos/config/
-/data/isos/config/*
-!/data/isos/config/graph-pool/
-/data/isos/config/graph-pool/*
-!/data/isos/config/graph-pool/*.nodes.json
-!/data/isos/config/graph-pool/web-ui-*.json
+!/data/graph-pool/
+/data/graph-pool/*
+!/data/graph-pool/*.nodes.json
+!/data/graph-pool/web-ui-*.json
+!/data/graph-pool/README.md
+!/data/graph-pool/README_cn.md
 /config/deployments/
 /config/auth.json
 /config/package-sources.json
@@ -106,13 +104,6 @@ secrets.toml
 /config/ei/prompt.md
 /config/ei/profiles/*.toml
 /config/ei/custom/
-
-# Track every graph and Workbench layout, including newly added demos.
-/config/graph-pool/*
-!/config/graph-pool/*.nodes.json
-!/config/graph-pool/web-ui-*.json
-!/config/graph-pool/README.md
-!/config/graph-pool/README_cn.md
 
 # Shared foundation Python/native build artifacts
 /crates/island-foundation/build/

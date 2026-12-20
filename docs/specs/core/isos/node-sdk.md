@@ -10,7 +10,7 @@ Use the Rust `isos-node-interface` crate to declare typed settings, payloads, po
 
 Repository UI nodes live in `crates/isos-builtin-nodes/<layer>/<group>/<node>.rs`. Source and installed builds run the compiled declaration through the same IsOS server. Use the [execution guides][doc:develop.node-execution] for other owners and verified external package interfaces.
 
-The IsOS UI node profile selects a registered type and settings through the standard saved graph. An IsOS UI event node has `implementation.kind: "built_in"`, `interface: "isos.ui.node.v1"`, and `version: "1"`. Its presentation extension has ID `isos.ui.component`, version `1`, kind `presentation`, and a `config` with a supported component and event. This metadata selects an installed Workbench component. Server admission determines whether the event can reach the node.
+The IsOS UI node profile selects a registered type and settings through the standard saved graph. The shared [private settings profile contract][doc:sdk.node.private-settings] and `island_node_sdk::private_settings` provide reusable profile representation, encoding, decoding and declaration validation. IsOS server-owned UI node runtime support requires separate owner qualification. An IsOS UI event node has `implementation.kind: "built_in"`, `interface: "isos.ui.node.v1"`, and `version: "1"`. Its presentation extension has ID `isos.ui.component`, version `1`, kind `presentation`, and a `config` with a supported component and event. This metadata selects an installed Workbench component. Server admission determines whether the event can reach the node.
 
 | Component | Event | Owning server path |
 | --- | --- | --- |
@@ -106,4 +106,5 @@ The current IsOS route checks input and run/revision fences, then returns 503 be
 [doc:interfaces.server.isos.text-input]: <../../../api/server/isos.md#doc-interfaces-server-isos-text-input>
 [doc:sdk.isos:zh]: <../../../../docs_cn/specs/core/isos/node-sdk_cn.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors.md#doc-sdk-node-node-data-types>
+[doc:sdk.node.private-settings]: <../../../api/node/declaration.md#doc-sdk-node-private-settings>
 <!-- doc-links:end -->

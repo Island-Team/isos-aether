@@ -3,37 +3,35 @@
 from __future__ import annotations
 
 import ipaddress
-import json
-import os
-import stat
-from pathlib import Path
+import unicodedata
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from pydantic import ConfigDict, Field, field_validator, model_validator
+from pydantic import ConfigDict, Field, SecretStr, field_validator, model_validator
 
 from ei.lib.contracts import descriptor
 from ei.lib.node import ExecutionSettings, node
 from ei.node.cognition.model.infer import InferenceExecutionSettings
 from ei.node.cognition.model.infer.client import OpenAICompatibleClient
+from ei.node.cognition.model.legacy_connection import LegacyModelConnectionSettings
 from ei.node.cognition.model.llama import GraphInference
 
 IMAGE_QUEUE_BYTES: int = descriptor("image_frame@v0.2")["max_payload_bytes"]
 
 
-class OpenAISettings(InferenceExecutionSettings):
+class OpenAISettings(InferenceExecutionSettings, LegacyModelConnectionSettings):
   model_config = ConfigDict(hide_input_in_errors=True)
 
   base_url: str = Field(
     default="http://127.0.0.1:8080/v1",
     description="Chat Completions API base URL, including its version or gateway prefix.",
+    json_schema_extra={"private": True},
   )
-  api_key_env: str | None = Field(
+  api_key: SecretStr | None = Field(
     default=None,
-    pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,127}$",
-    description="Name of the EI environment variable containing the API key.",
+    description="API key supplied through the private settings profile.",
+    json_schema_extra={"private": True, "secret": True},
   )
-  api_key_ref: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
   reasoning_options: list[str] = Field(
     default_factory=lambda: [
       "none",
@@ -86,8 +84,15 @@ class OpenAISettings(InferenceExecutionSettings):
       raise ValueError(
         "base_url must be an HTTP(S) API base without credentials, query or fragment"
       ) from None
-    if self.api_key_env and self.api_key_ref:
-      raise ValueError("select one API key source")
+    if self.private_profile and (
+      len((self.model or "").encode("utf-8")) > 1024
+      or len(self.base_url.encode("utf-8")) > 4096
+      or any(
+        unicodedata.category(char) == "Cc"
+        for char in (self.model or "") + self.base_url
+      )
+    ):
+      raise ValueError("profile requires a bounded model and base URL")
     if any(
       not option.strip() or not option.isprintable()
       for option in self.reasoning_options
@@ -100,7 +105,10 @@ class OpenAISettings(InferenceExecutionSettings):
       and self.reasoning_effort not in self.reasoning_options
     ):
       raise ValueError("selected reasoning effort is not in reasoning_options")
-    if (self.api_key_env or self.api_key_ref) and endpoint.scheme == "http":
+    key = self.api_key.get_secret_value() if self.api_key is not None else ""
+    if key and any(not 33 <= ord(char) <= 126 for char in key):
+      raise ValueError("configured model credential is missing or invalid")
+    if (self.legacy_requires_secure_transport() or key) and endpoint.scheme == "http":
       loopback = host == "localhost"
       if not loopback:
         try:
@@ -122,91 +130,13 @@ class OpenAISettings(InferenceExecutionSettings):
   stop_timeout="stop_timeout_seconds",
 )
 class OpenAIInference(GraphInference[OpenAISettings]):
-  def _connection(self) -> tuple[str, str]:
-    settings = self.settings
-    base_url = settings.base_url
-    private_env = False
-    if settings.api_key_ref:
-      try:
-        root = Path(os.environ["ISOS_EI_MODEL_CREDENTIAL_DIR"])
-        directory = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
-        try:
-          metadata = os.fstat(directory)
-          if stat.S_IMODE(metadata.st_mode) != 0o700 or metadata.st_uid != os.geteuid():
-            raise ValueError
-          flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-          try:
-            descriptor = os.open(
-              f".env.{settings.api_key_ref}", flags, dir_fd=directory
-            )
-            private_env = True
-          except FileNotFoundError:
-            descriptor = os.open(settings.api_key_ref, flags, dir_fd=directory)
-            private_env = False
-          with os.fdopen(descriptor, "rb") as source:
-            metadata = os.fstat(source.fileno())
-            if (
-              not stat.S_ISREG(metadata.st_mode)
-              or metadata.st_nlink != 1
-              or stat.S_IMODE(metadata.st_mode) != 0o600
-              or metadata.st_uid != os.geteuid()
-            ):
-              raise ValueError
-            raw = source.read(32769)
-            if len(raw) > 32768:
-              raise ValueError
-          if private_env:
-            values = {}
-            for line in raw.decode("utf-8").splitlines():
-              name, delimiter, value = line.partition("=")
-              if (
-                not delimiter
-                or name not in {"OPENAI_BASE_URL", "OPENAI_API_KEY"}
-                or name in values
-              ):
-                raise ValueError
-              values[name] = json.loads(value)
-            base_url = values["OPENAI_BASE_URL"]
-            secret = values["OPENAI_API_KEY"]
-            OpenAISettings(
-              base_url=base_url, api_key_ref=settings.api_key_ref if secret else None
-            )
-          else:
-            record = json.loads(raw)
-            if record["base_url"] != base_url.rstrip("/"):
-              raise ValueError
-            secret = record["api_key"]
-        finally:
-          os.close(directory)
-      except (OSError, ValueError, TypeError, KeyError):
-        raise ValueError(
-          "saved model credential is unavailable for this base URL"
-        ) from None
-    elif settings.api_key_env:
-      secret = os.environ.get(settings.api_key_env, "")
-    else:
-      return base_url, ""
-    if settings.api_key_ref and private_env and secret == "":
-      return base_url, ""
-    if (
-      not isinstance(secret, str)
-      or not secret
-      or any(not 33 <= ord(char) <= 126 for char in secret)
-    ):
-      raise ValueError("configured model credential is missing or invalid")
-    return base_url, secret
-
-  def _api_key(self) -> str:
-    return self._connection()[1]
-
   def _provider(self) -> OpenAICompatibleClient:
-    base_url, api_key = self._connection()
     return OpenAICompatibleClient(
-      base_url,
+      self.settings.base_url,
       self.settings.model,
       self.settings.max_tokens,
       self.settings.temperature,
-      api_key=api_key,
+      api_key=self.settings.api_key.get_secret_value() if self.settings.api_key else "",
       reasoning_effort=self.settings.reasoning_effort,
       stream=self.settings.stream,
     )

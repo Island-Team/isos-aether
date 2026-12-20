@@ -79,11 +79,28 @@ Returns the selected setup binary `path` and product `version` for `ei` or `eos`
 
 Returns the selected EOS or EI owner setup catalog for the saved graph without publishing configuration. The route accepts only `eos` or `ei`; an unavailable owner returns 503.
 
-<a id="http_cores--post-apiisosv1coressetuprolevalidate"></a>
+<a id="http_cores--post-apiisosv1coressetuprolevalidate"></a><a id="doc-interfaces-server-isos-private-settings"></a>
+
+### POST /api/isos/v1/private-settings
+
+Accepts a [private settings profile v1][doc:sdk.node.private-settings] containing `profile` and `values` through the standard loopback Host and Origin checks. The manager checks the profile and field names, scalar values and storage limits, then atomically creates or replaces the local file. The request body is bounded to 256 KiB. The response contains only `data.profile`. The operation does not read or write the saved graph. At Launch the owner verifies the complete profile against the selected node's declared fields and effective settings.
+
+```json
+{
+  "profile": "mujoco-openai",
+  "values": {
+    "base_url": "https://provider.example/v1",
+    "model": "replace-with-model-name",
+    "api_key": "replace-with-local-key"
+  }
+}
+```
+
+Invalid inputs return 400 and unavailable storage returns 503. Errors do not include submitted values. The manager does not offer a profile-value read endpoint.
 
 ### POST /api/isos/v1/model-credentials
 
-Accepts JSON with `base_url` and optional `api_key` through the standard loopback Host and Origin checks. The manager stores both values in a private `.env.<reference>` file and returns `data.api_key_ref`. Save only the reference in OpenAI node settings. Invalid input returns 400 and an unavailable store returns 503.
+Legacy compatibility for existing model clients. The original `base_url`, optional `api_key`, and optional paired `connection_profile` and `model` request still returns its original binding identifier (`data.api_key_ref` or `data.connection_profile`). New clients use the generic private-settings route.
 
 ### POST /api/isos/v1/cores/setup/{role}/options
 
@@ -231,7 +248,7 @@ An internal operation failure uses the same `correlation_id` in its HTTP respons
 
 [Active graph API](isos.md#http_graph)
 
-The graph pool is the workspace for graph files under the local IsOS configuration directory. A deployment binding records only the selected pool name; the graph bytes exist only in the pool. All routes use the same loopback Host and Origin checks as the graph API. Saving the bound file changes its saved revision, so generated configuration must be refreshed with `PUT /api/isos/v1/graph` before Run. Saving does not start or stop a process.
+The graph pool is the selected IsOS home’s editable graph directory. Its location is defined by the [configuration guide][doc:start.cli.configuration]. A deployment binding records only the selected pool name; the graph bytes exist only in the pool. All routes use the same loopback Host and Origin checks as the graph API. Saving the bound file changes its saved revision, so generated configuration must be refreshed with `PUT /api/isos/v1/graph` before Run. Saving does not start or stop a process.
 
 <a id="http_graph_pool--get-apiisosv1graph-pool"></a>
 
@@ -266,7 +283,7 @@ Send `{"schema_version":"0.1.0","revision":<saved revision>,"graph":<flat draft>
 
 ### GET /api/isos/v1/graph-pool/{name}/layout
 
-Reads visual geometry from config/graph-pool/web-ui-&lt;name&gt;.json, separately from the executable graph. The graph must exist; names use the same validation as graph-pool entries. Returns `data:{revision,layout}`. The revision is the layout file's exact-byte SHA-256, or an empty string when no layout file exists. Absent layouts return empty maps, including for `demo`; existing files are always read from disk without a bundled layout fallback. No file is created by GET. Missing graphs return 404; unsafe paths, invalid JSON or invalid stored layouts return 422. Normal graph API Host, Origin and authentication admission applies to both layout routes.
+Reads visual geometry from `web-ui-<name>.json` in the selected graph pool, separately from the executable graph. The graph must exist; names use the same validation as graph-pool entries. Returns `data:{revision,layout}`. The revision is the layout file's exact-byte SHA-256, or an empty string when no layout file exists. Absent layouts return empty maps, including for `demo`; existing files are always read from disk without a bundled layout fallback. No file is created by GET. Missing graphs return 404; unsafe paths, invalid JSON or invalid stored layouts return 422. Normal graph API Host, Origin and authentication admission applies to both layout routes.
 
 The layout requires `schema_version:"0.1.0"`, `positions` and `mirrors`. An optional `planes` map assigns canonical node paths to `memory`, `pool`, or a custom plane. Unlisted nodes belong to Main. The optional `custom_planes` list declares custom planes, including empty ones. The `positions` map also accepts editor projection IDs of the form `passage:<plane>:<wire ID>`. These IDs are at most 1536 UTF-8 bytes, use a declared plane and contain no control characters. Plane IDs begin with a lowercase ASCII letter and contain up to 48 lowercase ASCII letters, digits, underscores, or hyphens. A layout supports up to 128 planes including Main, Memory and Pool. Node maps accept 2048 entries each. Paths have four segments for IsOS/EI or five for instance-scoped EOS, are at most 512 UTF-8 bytes, and cannot contain empty, dot or parent segments. Each position has exactly finite numeric `x` and `y`, in canvas coordinates, each within ±1,000,000. Each mirror is a boolean; an absent mirror uses the editor default. Layouts are limited to 256 KiB. Entries do not grant node, routing or execution authority.
 
@@ -298,7 +315,7 @@ Send `{"schema_version":"0.1.0","revision":<layout revision>,"layout":<layout>}`
 
 IsOS owns the saved graph and its exact-byte SHA-256 revision. All `/api/isos/v1/*` routes require loopback Host and Origin admission. JSON mutations use `schema_version: "0.1.0"`. Successful responses use `{ "schema_version": "0.1.0", "ok": true, "data": ..., "error": null }`; failures set `ok: false` and return a stable error code, safe message, and correlation ID. A stale revision returns 409, and graph admission failure returns 422.
 
-`GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, the response includes an editable flat-node starter draft, an empty revision, and `missing_file:true`. Name it when applying. `GET /api/isos/v1/graph/new` reads `graph-pool/demo.nodes.json` in the selected configuration directory, or uses the compiled software demo when the file is absent. An unreadable, unsafe, invalid or conflicted file rejects.
+`GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, the response includes an editable flat-node starter draft, an empty revision, and `missing_file:true`. Name it when applying. `GET /api/isos/v1/graph/new` reads `demo.nodes.json` in the selected graph pool, or uses the compiled software demo when the file is absent. An unreadable, unsafe, invalid or conflicted file rejects.
 
 A draft remains readable and editable when packages or owners are unavailable. Apply returns diagnostics at the affected fields.
 
@@ -1155,10 +1172,12 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-generic-output-data-selection>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration.md#doc-sdk-node-node-ports>
+[doc:sdk.node.private-settings]: <../node/declaration.md#doc-sdk-node-private-settings>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../package/configuration.md>
 [doc:sdk.package.generic-package-resources]: <../package/contributions.md#doc-sdk-package-generic-package-resources>
 [doc:sdk.package.package-release-contract]: <../package/manifest.md#doc-sdk-package-package-release-contract>
+[doc:start.cli.configuration]: <../../start/configuration.md>
 <!-- doc-links:end -->

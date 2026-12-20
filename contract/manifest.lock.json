@@ -43,6 +43,11 @@
       "sha256": "cce14ed363a407a67ed40415e85099195a1c912f05ef18315d51ee31e6533e9a"
     },
     {
+      "path": "foundation/schemas/graph/private-settings.v1.schema.json",
+      "catalog": "node-interfaces",
+      "sha256": "4677c8248062a9542479e0bdde2cc082cb4f0b8b63231fa007e1d1aeeb0ef651"
+    },
+    {
       "path": "foundation/schemas/graph/saved-node-instance.v3.schema.json",
       "catalog": "node-interfaces",
       "sha256": "8353d69dc07d8bee1de89c4147d3de13226933e9610507b4d34557a88012eba1"
@@ -1395,7 +1400,7 @@
     {
       "path": "schemas/north-http.openapi.json",
       "catalog": "north-http-description",
-      "sha256": "097eb5c5b0fe6c70dfe7d6256535c77ea265700865ed2e4d60fca3029b1f5801"
+      "sha256": "4c0749bfa89d1761e6db817c34179de95af2625aae0830223722639e9ba5c7e1"
     },
     {
       "path": "schemas/world/arm.v1.json",
@@ -2726,6 +2731,13 @@
       "sha256": "cce14ed363a407a67ed40415e85099195a1c912f05ef18315d51ee31e6533e9a",
       "locations": [
         "foundation/schemas/graph/pools.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/node/private-settings.v1.schema.json",
+      "sha256": "4677c8248062a9542479e0bdde2cc082cb4f0b8b63231fa007e1d1aeeb0ef651",
+      "locations": [
+        "foundation/schemas/graph/private-settings.v1.schema.json#"
       ]
     },
     {

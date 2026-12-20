@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island.team/isos/contracts/node/private-settings.v1.schema.json",
+  "title": "Local private node settings profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile", "values"],
+  "properties": {
+    "profile": {
+      "$ref": "#/$defs/profileName"
+    },
+    "values": {
+      "$ref": "#/$defs/privateValues"
+    }
+  },
+  "$defs": {
+    "profileName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+    },
+    "fieldName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+    },
+    "scalar": {
+      "type": ["string", "number", "boolean", "null"],
+      "maxLength": 8192
+    },
+    "privateValues": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": {
+        "$ref": "#/$defs/fieldName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/scalar"
+      }
+    },
+    "privateFieldMetadata": {
+      "type": "object",
+      "required": ["private"],
+      "properties": {
+        "private": {
+          "const": true
+        },
+        "secret": {
+          "type": "boolean"
+        },
+        "nullable": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

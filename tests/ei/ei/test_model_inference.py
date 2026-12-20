@@ -45,7 +45,10 @@ def backend():
 
     def do_POST(self):
       calls.append(
-        (self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        (
+          self.path,
+          json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+        )
       )
       state["authorization"] = self.headers.get("Authorization")
       entered.set()
@@ -55,11 +58,18 @@ def backend():
         "model": "test-model",
         "choices": [
           {
-            "message": {"content": "19", "reasoning_content": "provider-private"},
+            "message": {
+              "content": "19",
+              "reasoning_content": "provider-private",
+            },
             "finish_reason": "stop",
           }
         ],
-        "usage": {"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20},
+        "usage": {
+          "prompt_tokens": 12,
+          "completion_tokens": 8,
+          "total_tokens": 20,
+        },
       }
       if state["mode"] == "length":
         body["choices"][0]["finish_reason"] = "length"
@@ -74,7 +84,11 @@ def backend():
       if state["mode"] == "large-result":
         body["choices"][0]["message"]["content"] = "x" * 65536
         raw = json.dumps(body).encode()
-      streaming = state["mode"] in {"stream", "truncated-stream", "oversized-stream"}
+      streaming = state["mode"] in {
+        "stream",
+        "truncated-stream",
+        "oversized-stream",
+      }
       if streaming:
         chunks = [
           {
@@ -82,7 +96,10 @@ def backend():
             "choices": [
               {
                 "index": 0,
-                "delta": {"content": fragment, "reasoning_content": "private"},
+                "delta": {
+                  "content": fragment,
+                  "reasoning_content": "private",
+                },
                 "finish_reason": finish,
               }
             ],
@@ -349,12 +366,15 @@ def test_openai_saved_credential_is_bound_to_the_exact_base_url(tmp_path, monkey
       "settings": {"base_url": base_url, "api_key_ref": credential},
     }
     return Runtime(
-      OpenAIInference, spec, NodeContext(instance, "run", "a" * 64), lambda _: None
+      OpenAIInference,
+      spec,
+      NodeContext(instance, "run", "a" * 64),
+      lambda _: None,
     ).start()
 
   runtime = launch(base + "/")
   try:
-    assert runtime.node._api_key() == "fixture-key"
+    assert runtime.node.settings.api_key.get_secret_value() == "fixture-key"
   finally:
     runtime.stop()
   with pytest.raises(ValueError, match="unavailable for this base URL"):
@@ -382,9 +402,187 @@ def test_private_openai_connection_resolves_url_and_key_from_dotenv(
     lambda _: None,
   ).start()
   try:
-    assert with_runtime.node._connection() == (base, key)
+    assert with_runtime.node.settings.base_url == base
+    assert with_runtime.node.settings.api_key.get_secret_value() == key
   finally:
     with_runtime.stop()
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_named_openai_connection_resolves_once_per_run_and_stays_out_of_graph(
+  tmp_path, monkeypatch, backend, legacy
+):
+  tmp_path.chmod(0o700)
+  path = tmp_path / (".env.profile.demo" if legacy else ".env.demo")
+  base = f"http://127.0.0.1:{backend[0]}/gateway/v1"
+  monkeypatch.setenv(
+    "ISOS_EI_MODEL_CREDENTIAL_DIR" if legacy else "ISOS_PRIVATE_SETTINGS_DIR",
+    str(tmp_path),
+  )
+  spec = compile_node(OpenAIInference)
+  selector = "connection_profile" if legacy else "private_profile"
+  instance = {"node_type": spec.id, "settings": {selector: "demo"}}
+
+  def write(key, model):
+    fields = {"base_url": base, "api_key": key, "model": model}
+    path.write_text(
+      "".join(
+        f"{('OPENAI_' + name.upper()) if legacy else name}={json.dumps(value, ensure_ascii=False)}\n"
+        for name, value in fields.items()
+      )
+    )
+    path.chmod(0o600)
+
+  def launch():
+    terminal = threading.Event()
+
+    def emit(event):
+      if event["port"] == "info" and event["payload"]["status"] != "running":
+        terminal.set()
+
+    runtime = Runtime(
+      OpenAIInference, spec, NodeContext(instance, "run", "a" * 64), emit
+    ).start()
+    return runtime, terminal
+
+  diagnostic = (
+    "local model connection profile" if legacy else "private settings profile"
+  )
+  with pytest.raises(ValueError, match=diagnostic):
+    launch()
+  write("fixture-key", "test-model")
+  runtime, terminal = launch()
+  try:
+    write("replacement-key", "another\u2028model")
+    runtime.input(model_input("profile-first"))
+    assert terminal.wait(2)
+    [(request_path, body)] = backend[1]
+    assert request_path == "/gateway/v1/chat/completions"
+    assert body["model"] == "test-model"
+    assert backend[2]["authorization"] == "Bearer fixture-key"
+    assert runtime.node.settings.model == "test-model"
+    assert instance["settings"] == {selector: "demo"}
+  finally:
+    runtime.stop()
+    assert not runtime.ready()
+  next_runtime, _ = launch()
+  try:
+    assert next_runtime.node.settings.base_url == base
+    assert next_runtime.node.settings.api_key.get_secret_value() == "replacement-key"
+    assert next_runtime.node._service.settings.model == "another\u2028model"
+  finally:
+    next_runtime.stop()
+    assert not next_runtime.ready()
+  path.chmod(0o644)
+  with pytest.raises(ValueError, match=diagnostic):
+    launch()
+
+
+@pytest.mark.parametrize(
+  "settings",
+  [
+    {"connection_profile": "../private"},
+    {"connection_profile": "demo", "model": "explicit"},
+    {"connection_profile": "demo", "api_key_env": "KEY"},
+    {"connection_profile": "demo", "base_url": "https://other.example/v1"},
+  ],
+)
+def test_named_connection_rejects_invalid_name_and_conflicting_sources(settings):
+  with pytest.raises(ValidationError):
+    OpenAISettings(**settings)
+
+
+def test_builtin_private_profile_preserves_model_specific_execution_defaults(
+  tmp_path, monkeypatch
+):
+  from ei.core.system.builtins import create, definitions
+  from ei.node.cognition.model.openai import IMAGE_QUEUE_BYTES
+
+  tmp_path.chmod(0o700)
+  path = tmp_path / ".env.local"
+  path.write_text('base_url="http://127.0.0.1:8080/v1"\nmodel=null\napi_key=""\n')
+  path.chmod(0o600)
+  monkeypatch.setenv("ISOS_PRIVATE_SETTINGS_DIR", str(tmp_path))
+  identifier = "ei.cognition.model.openai@v0.2"
+  authored = {"private_profile": "local", "execution": {"queue_capacity": 8}}
+  runtime = create(
+    definitions()[identifier],
+    NodeContext({"node_type": identifier, "settings": authored}, "run", "a" * 64),
+    lambda _: None,
+  )
+  try:
+    assert runtime.execution.queue_capacity == 8
+    assert runtime.execution.queue_bytes == IMAGE_QUEUE_BYTES
+    assert runtime.context.instance["settings"] == authored
+    assert runtime.node.settings.model is None
+  finally:
+    runtime.stop()
+
+
+@pytest.mark.parametrize("name", ["infer", "llama", "anthropic"])
+def test_inference_nodes_share_private_endpoint_settings(
+  tmp_path, monkeypatch, backend, name
+):
+  from ei.node.cognition.model.anthropic import AnthropicInference
+  from ei.node.cognition.model.infer import ModelInference
+  from ei.node.cognition.model.infer.client import LlamaClient
+  from ei.node.cognition.model.llama import LlamaInference
+
+  node_class = {
+    "infer": ModelInference,
+    "llama": LlamaInference,
+    "anthropic": AnthropicInference,
+  }[name]
+  spec = compile_node(node_class)
+  fields = {
+    item["name"] for item in spec.catalog()["settings_fields"] if item.get("private")
+  }
+  assert fields == {"address", "port", "model"}
+  tmp_path.chmod(0o700)
+  profile = tmp_path / ".env.local"
+  profile.write_text(f'address="127.0.0.1"\nport={backend[0]}\nmodel="test-model"\n')
+  profile.chmod(0o600)
+  monkeypatch.setenv("ISOS_PRIVATE_SETTINGS_DIR", str(tmp_path))
+  # The fixture is a real HTTP completion server. Its tokenizer surface is
+  # mocked independently for the budgeted graph node.
+  monkeypatch.setattr(LlamaClient, "count_prompt", lambda *_: 1)
+  settings = {"private_profile": "local"}
+  terminal = threading.Event()
+  outputs = []
+
+  def emit(event):
+    outputs.append(event)
+    if event["port"] == "info" and event["payload"]["status"] != "running":
+      terminal.set()
+
+  runtime = Runtime(
+    node_class,
+    spec,
+    NodeContext({"node_type": spec.id, "settings": settings}, "run", "a" * 64),
+    emit,
+  ).start()
+  try:
+    assert runtime.node.settings.address == "127.0.0.1"
+    assert runtime.node.settings.port == backend[0]
+    assert runtime.node.settings.model == "test-model"
+    if name == "infer":
+      submit(runtime)
+    else:
+      runtime.input(model_input())
+    assert terminal.wait(4)
+    result = [item["payload"] for item in outputs if item["port"] == "info"][-1]
+    if name == "anthropic":
+      assert result["status"] == "failed"
+      assert result["error_code"] == "backend_unavailable"
+      assert not backend[1]
+    else:
+      assert result["status"] == "completed"
+      [(path, body)] = backend[1]
+      assert path == "/v1/chat/completions"
+      assert body["model"] == "test-model"
+    assert settings == {"private_profile": "local"}
+  finally:
+    runtime.stop()
 
 
 def make_node(backend, **settings):
@@ -431,7 +629,12 @@ def graph(settings):
           "cognition": {
             "groups": {
               "model": {
-                "nodes": {"infer": {"node_type": NODE_TYPE, "settings": settings}}
+                "nodes": {
+                  "infer": {
+                    "node_type": NODE_TYPE,
+                    "settings": settings,
+                  }
+                }
               }
             }
           }
@@ -560,7 +763,10 @@ def test_invalid_settings_reject_at_setup(settings):
       {
         "role": "user",
         "content": [
-          {"type": "image_url", "image_url": {"url": "http://private/image.png"}}
+          {
+            "type": "image_url",
+            "image_url": {"url": "http://private/image.png"},
+          }
         ],
       }
     ],
@@ -939,7 +1145,9 @@ def test_infer_terminal_flows_through_declared_two_port_carrier(backend, mode, s
     connections.deliver("infer", value["port"], value["payload"])
 
   infer = start(
-    ModelInference, settings={"port": backend[0], "model": "test-model"}, emit=publish
+    ModelInference,
+    settings={"port": backend[0], "model": "test-model"},
+    emit=publish,
   )
   connections = Connections(
     {"infer": infer, "transfer": transfer},

@@ -17,6 +17,7 @@ Follow the [release installation guide][doc:isos.production] to install a publis
 #   EI runtime:   ei/bin
 #   UI assets:    ui/dist/local
 # Configuration: data/isos/config; override with ISOS_CONFIG / ISOSUI_CONFIG.
+# Graphs and layouts: data/graph-pool/; select a separate home with ISOS_HOME.
 # Data: checkout data/ from any working directory; override with ISOS_HOME.
 ```
 
@@ -101,7 +102,7 @@ Build manifests remain with their packages; version metadata lives in `contract/
 
 **Private overrides.** Keep private settings under ignored `config/custom/`, or outside the checkout, and select the absolute file with `ISOS_CONFIG`. Missing fields use built-in defaults. `ISOS_INSTALL_CONFIG` and `ISOSUI_CONFIG` override the shared selector for their respective consumers; field-specific environment values win, and installer `--prefix` has highest prefix precedence. Selectors require existing absolute files; malformed sources and unknown sections reject. Each consumer validates its owned sections of the shared file.
 
-Retired local launch/install/UI files were archived before removal. Explicit `ISOS_INSTALL_CONFIG` and `ISOSUI_CONFIG` still accept private files outside the canonical five. Never put credentials, private endpoints or machine paths into the tracked portable file. Source bundles include the commented references and authored prompt/resource data, and exclude ignored private overrides. Local graph drafts stay ignored; keep the two shared demo graphs portable. EOS settings remain node/package configuration. [EI first use][doc:ei.first-use] owns EI overlays and credentials.
+Retired local launch/install/UI files were archived before removal. Explicit `ISOS_INSTALL_CONFIG` and `ISOSUI_CONFIG` still accept private files outside the canonical five. Never put credentials, private endpoints or machine paths into the tracked portable file. Source bundles include the commented references and authored prompt/resource data, and exclude ignored private overrides. Saved graph and Workbench layout JSON are tracked together in the single workspace pool at `data/graph-pool/`. Keep private node values in the ignored named local files described by the [private settings profile contract][doc:sdk.node.private-settings]. EOS settings remain node/package configuration. [EI first use][doc:ei.first-use] owns EI overlays and credentials.
 
 **Set persistent options.** Most settings need no entry. Uncomment the matching table and key in the reference, or select a private file containing only the difference. For example:
 
@@ -113,7 +114,7 @@ replace = false # Keep one folder per manager launch.
 
 Restore a default by removing its override. See the [log design][doc:design.isos.logger] for the full logging configuration, bounds and retention behavior.
 
-**Keep owner configuration separate.** Within the active configuration root, EI settings live in `ei.toml`, editable graphs live in `graph-pool/` and deployment bindings live in `deployments/`. Graphs at the former `deployments/<name>.nodes.json` path stay in place. To use a graph from that path, prepare it in the current format, save it in the pool and Apply its exact revision. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
+**Keep owner configuration separate.** Within the active configuration root, EI settings live in `ei.toml` and deployment bindings live in `deployments/`. Editable graphs and Workbench layouts live in the selected graph pool. Graphs at the former `deployments/<name>.nodes.json` path stay in place. To use a graph from that path, prepare it in the current format, save it in the pool and Apply its exact revision. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
 
 **Select local overrides.** Use absolute paths. IsOS reads its manager and UI files from the selected configuration root and falls back to bundled defaults when the files are missing. In development mode, `./isos` resolves relative manager `[paths]` entries from `crates/isos-server` in the checkout containing the launcher.
 
@@ -125,11 +126,12 @@ export ISOSUI_CONFIG=/absolute/path/to/ui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**Choose storage.** Use one home for configuration, status and diagnostics. The workspace configuration root is `data/isos/config/`. An installed user home defaults to `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`.
+**Choose storage.** Use one home for configuration, status and diagnostics. The workspace configuration root is `data/isos/config/`. An installed user home defaults to `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`. The graph pool is a separate directory selected with that home.
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # Portable home
 # config/; data/<owner>/; data/isos/run/
+# Graphs and layouts: data/graph-pool/
 # IsOS records/logs: data/isos/state/, data/log/
 # EOS journal/socket: data/eos/state/journal/, data/eos/run/
 # EI state: data/ei/state/
@@ -137,10 +139,14 @@ export ISOS_HOME=/absolute/path/to/isolated-isos-home # Portable home
 # Without ISOS_HOME, user mode uses:
 # ${XDG_DATA_HOME:-~/.local/share}/island/isos/config
 # ${XDG_DATA_HOME:-~/.local/share}/island/<owner>
+# Graphs and layouts: ${XDG_DATA_HOME:-~/.local/share}/island/graph-pool/
 # ${XDG_RUNTIME_DIR:-/run/user/<uid>}/island/isos
 # System mode: ISLAND_MODE=system selects /etc/island/isos,
 # /var/lib/island/<owner> and /run/island/<owner>.
+# Graphs and layouts: /var/lib/island/graph-pool/
 ```
+
+Initialization migrates recognized graph and Workbench layout files from the legacy `<config-root>/graph-pool/` directory into the selected graph pool. Graph and layout bytes are preserved, so their revisions stay identical. Conflicting files with the same name reject initialization; unrelated files are left in place.
 
 For `generated_invalid_default` during Apply, set the EI factory path to the checkout’s `config` directory, rebuild IsOS and restart the manager.
 
@@ -207,5 +213,6 @@ Folders are created only when needed. A directory named `cache` is always rebuil
 [doc:sdk.ei.library.settings]: <../specs/core/ei/library.md#doc-sdk-ei-library-settings>
 [doc:sdk.eos.library.resource-map]: <../specs/core/eos/library.md#doc-sdk-eos-library-resource-map>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk.md>
+[doc:sdk.node.private-settings]: <../api/node/declaration.md#doc-sdk-node-private-settings>
 [doc:start.cli.configuration:zh]: <../../docs_cn/start/configuration_cn.md>
 <!-- doc-links:end -->

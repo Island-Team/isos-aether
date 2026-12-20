@@ -22,6 +22,7 @@ from ei.lib.clock import SYSTEM_CLOCK, Clock
 from ei.lib.node.diagnostics import NodeLogger, NodeMonitor
 from ei.lib.node.endpoints import Endpoints
 from ei.lib.node.models import ExecutionSettings, json_bytes
+from ei.lib.node.private_settings import resolve_settings
 from ei.lib.node.types import Emit, NodeContext
 
 if TYPE_CHECKING:
@@ -144,7 +145,7 @@ class Node(Generic[S]):
 
 
 class Runtime:
-  """Owner adapter for one typed node; construction is inert until start()."""
+  """Prepare typed settings; node lifecycle callbacks begin with start()."""
 
   def __init__(
     self,
@@ -199,8 +200,8 @@ class Runtime:
       "failures": 0,
     }
     self.node = object.__new__(node_class)
-    settings = compiled.settings_model.model_validate(
-      context.instance.get("settings", {})
+    settings = resolve_settings(
+      compiled.settings_model, context.instance.get("settings", {})
     )
     self.execution = cast(ExecutionSettings, cast(Any, settings).execution)
     unknown_inputs = set(self.execution.inputs) - set(compiled.inputs)

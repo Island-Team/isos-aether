@@ -78,6 +78,8 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
   }
   config::load_runtime_config()?;
   let paths = config::Paths::discover()?;
+  // Existing deployments must migrate before any CLI reads or writes their graph pool.
+  paths.prepare_legacy_graph_pool()?;
   let name = cli.deployment;
   let command = match cli.command {
     Some(command) => command,

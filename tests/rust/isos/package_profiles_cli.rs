@@ -107,7 +107,7 @@ fn custom_profile_paths_bind_graph_without_fetching_or_launching() {
     ],
   ));
   assert_eq!(
-    fs::read(home.join("config/graph-pool/profile.nodes.json")).unwrap(),
+    fs::read(home.join("data/graph-pool/profile.nodes.json")).unwrap(),
     fs::read(file).unwrap()
   );
   assert!(home.join("config/deployments/default.graph.json").exists());
@@ -334,8 +334,8 @@ fn cached_historical_generation_does_not_prevent_uninstall() {
   linked_package(root, "empty", "1.0.0");
   let home = Path::new(profile["home"].as_str().unwrap());
   let graph_file = graph(root, None);
-  fs::create_dir_all(home.join("config/graph-pool")).unwrap();
-  fs::copy(graph_file, home.join("config/graph-pool/demo.nodes.json")).unwrap();
+  fs::create_dir_all(home.join("data/graph-pool")).unwrap();
+  fs::copy(graph_file, home.join("data/graph-pool/demo.nodes.json")).unwrap();
   let generated = home.join("data/isos/state/generated/default");
   fs::create_dir_all(&generated).unwrap();
   let mut entries = serde_json::Map::new();
@@ -626,7 +626,7 @@ fn package_graph_registry_imports_verified_draft_without_overwriting_edits() {
     ],
   ));
   let destination =
-    Path::new(profile["home"].as_str().unwrap()).join("config/graph-pool/imported.nodes.json");
+    Path::new(profile["home"].as_str().unwrap()).join("data/graph-pool/imported.nodes.json");
   assert_eq!(fs::read(&destination).unwrap(), bytes);
   fs::write(&destination, b"user edits").unwrap();
   assert!(

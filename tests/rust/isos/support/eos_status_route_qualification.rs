@@ -63,7 +63,7 @@ fn author(root: &Path, run: impl Fn(&[&str]) -> Output) -> PathBuf {
 }
 
 fn graph(home: &Path) -> Value {
-  let mut graph = read_json(&home.join("config/graph-pool/demo.nodes.json"));
+  let mut graph = read_json(&home.join("data/graph-pool/demo.nodes.json"));
   assert_eq!(
     graph["nodes"][OBSERVER]["node_type"],
     "eos.hardware.mock.arm_observer@v0.2"

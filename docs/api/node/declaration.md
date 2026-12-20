@@ -119,6 +119,25 @@ IsosUI renders provider-backed choices from the declaration. Graph, package, and
 
 **Positive numeric settings:** `positive_number` accepts a finite integer or fractional number greater than zero. Its optional `min` and `max` may be fractional and are inclusive; the default must satisfy the same type and bounds. EOS registry admission retains integer-only values and bounds for integer setting aliases.
 
+<a id="doc-sdk-node-private-settings"></a>
+
+### Private settings profiles
+
+Private settings profiles version 1 provide reusable local values for settings explicitly declared by a node type. The graph carries a stable profile name in `settings.private_profile`. The verified catalog supplies the allowed fields and their types; the execution owner resolves and validates the values before starting the node. The current admitted runtime is the EI built-in node SDK. Other owners and external package workers require their own qualified resolution path before advertising this feature.
+
+| Declaration / value | Contract |
+| --- | --- |
+| `settings[].private: true` | A scalar setting may be supplied by a local profile. Its registered type and ordinary validation still govern the effective value. |
+| `settings[].secret: true` | A private field whose values must stay outside saved graph JSON. Workbench uses a masked input and never reads back the secret. A secret field also declares `private: true`. |
+| `settings[].nullable: true` | The private scalar may be null when the registered settings model accepts it. |
+| `settings.private_profile` | Optional profile name, 1–48 lowercase ASCII letters, digits, underscores or hyphens, starting with a letter. The node definition declares the selector and private fields. |
+
+Select a profile and omit all of its declared private values from the saved graph. Without a profile, the graph can supply ordinary nonsecret settings. The editor and manager admission reject directly authored secret values for known declarations. A draft that selects a private profile needs its qualified built-in declaration available from Build before it can be saved. A profile supplies the exact set of the node's declared private fields; unknown or missing fields and invalid values fail owner startup. A profile may be shared by nodes with compatible declarations. Local profile selection supplies settings within the node's existing permissions and routes.
+
+The manager stores profiles under the active IsOS home's ignored `data/isos/private-settings/.env.<profile>` directory. Select **Private settings profile** in Workbench, enter the fields declared by the selected type and save the private values. Saving a different set of local values under the same name does not edit the graph. A new profile name changes only the portable selection. Each node fixes its validated effective settings at startup and retains them for its Run.
+
+The [private-settings v1 schema](../../../contract/foundation/schemas/graph/private-settings.v1.schema.json) specifies profile names, field names and scalar values. A file contains one exact `field=JSON scalar` assignment per line, including JSON-quoted strings, numbers, booleans or null. Names begin with a lowercase ASCII letter followed by at most 47 lowercase ASCII letters, digits or underscores. Each profile has 1–32 distinct fields, strings of at most 8,192 UTF-8 bytes, and at most 32,768 bytes of serialized file content. The directory must be owned by the executing user with permissions 0700 and the regular file with permissions 0600; symlinks and hard-linked files reject. Profile values are local data and are never shell-expanded. The [manager API][doc:interfaces.server.isos.private-settings] writes only the local file and returns its name. Configuration inspection and diagnostics expose the binding and redacted failure reasons, with no profile values. Secret values never appear in node outputs. A registered output contract may explicitly carry a nonsecret effective value, such as a model alias. External package workers receive no profile-directory environment binding.
+
 <a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a>
 
 ## Versioned node extensions
@@ -208,6 +227,7 @@ The [graph API][doc:interfaces.server.isos.graph-api-v1] defines revision admiss
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
+[doc:interfaces.server.isos.private-settings]: <../server/isos.md#doc-interfaces-server-isos-private-settings>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>

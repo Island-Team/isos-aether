@@ -10,16 +10,24 @@
 
 ```sh
 ei/.venv/bin/python -m ei.lib.node.proto \
-  --proto-root examples/eos-capability/proto --include contract/proto \
+  --proto-root tests/fixtures/proto_capabilities --include contract/proto \
   --output data/build/posture-contracts posture.proto
 ei/.venv/bin/python -m ei.lib.node.proto \
-  --proto-root examples/eos-capability/proto --include contract/proto \
+  --proto-root tests/fixtures/proto_capabilities --include contract/proto \
   --output data/build/posture-contracts --check posture.proto
 ```
 
 必须提供 `--proto-root`、一个或多个源码路径和 `--output`；`--include` 可重复，用于指定导入根目录。Build 输出带完整依赖的 `contracts.pb`，以及可放入包 sidecar 既有 `data_types` 字段的数组 `data_types.json`。将这些生成产物与实现一起放进待验证的软件包；不要手改或提交示例输出。`--check` 比较两个完整输出，缺失或过期均以非零状态退出。源码无法投影时，在写输出前失败。构建不安装包、不调用网络、不启动 Run，也不产生动作。
 
-共享选项定义于 [capability.proto](../../../contract/proto/options/capability.proto)。[姿态示例][doc:examples.eos-capability]用一个参数类型表达站立和趴下。新增符合既有机制的动作时修改包实现与 Proto 声明，再重新 Build、Apply；声明不会补出尚不存在的驱动。
+共享选项定义于 [capability.proto](../../../contract/proto/options/capability.proto)。[姿态测试样例](../../../tests/fixtures/proto_capabilities/posture.proto)用一个参数类型表达站立和趴下。新增符合既有机制的动作时修改包实现与 Proto 声明，再重新 Build、Apply；声明不会补出尚不存在的驱动。
+
+## 硬件命令示例
+
+**适配器。** 适配器包将生成的描述符数组放入 sidecar，并实现准确类型化的命令输入。按 [EOS 命令注册][doc:sdk.eos.hardware.protobuf-commands]选择命令载体、安全适配器、Dispatcher part 和快照绑定。实测姿态输出必须通过完成检查声明的资源别名提供相同姿态字符串。新增枚举值需要新的数据类型身份；直接修改已注册 Schema 会拒绝。
+
+**集成验证。** 仓库测试编译该源码，经 EOS profile 准入注册结果，从所选命令端口生成模型视图，再以模拟观测通过 EI Context／Bridge 执行两种姿态。适配器拥有的检查会覆盖故意错误的模型检查。这些是模拟集成验证，不是实机资格证明。可复现验证命令归[贡献指南][doc:contributing.verify-the-changed-boundary]所有。
+
+**步态。** [gait.proto](../../../tests/fixtures/proto_capabilities/gait.proto)通过同一生成器与运行接口新增独立的 `robot.gait.set` 示例，使用示意的 walk／trot 选项，不表示某个实际机器人支持这些选项。真实 EOS owner／worker 集成测试构建临时 native v2 适配器，经 Dispatcher 执行两种姿态，拒绝冲突 ID 和错误参数，检查生成快照并要求 base Stop 证明。
 
 ## 类型与约束选项
 
@@ -71,7 +79,7 @@ ei/.venv/bin/python -m ei.lib.node.proto \
 共享 EOS action、body 和 world Schema 使用独立的[共享 EOS 源码投影][doc:sdk.eos.contract-source-map]及其 `options/schema.proto` 结构化规则。其内嵌 `json_schema` 字符串选项已删除，已发布 JSON Schema 的身份与校验语义保持不变。共享投影支持的类型及兼容规则不会扩大这里的软件包命令子集。工具也不会把现有 `CapabilityService` Proto 自动变成新的在线执行服务。
 
 <!-- doc-links:start -->
-[doc:examples.eos-capability]: <../../../examples/eos-capability/README_cn.md>
+[doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/mission/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-contract-source-map>

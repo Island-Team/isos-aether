@@ -8,6 +8,7 @@ pub(super) mod log_stream;
 pub(super) mod monitor_stream;
 pub(super) mod model_monitor;
 mod model_credentials;
+mod private_settings;
 pub(super) mod mission_monitor;
 pub(super) mod nodes;
 pub(super) mod node_debug;
@@ -29,6 +30,7 @@ pub(super) fn router(app: Arc<App>) -> Router {
       "/api/isos/v1/model-credentials",
       post(model_credentials::save).options(preflight),
     )
+    .route("/api/isos/v1/private-settings", private_settings::route())
     .route(
       "/api/isos/v1/nodes/debug",
       post(node_debug::handle).options(preflight),

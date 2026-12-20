@@ -40,6 +40,10 @@ def fingerprint(mode: str) -> str:
            ROOT / "scripts/generate_client_contracts.mjs", ROOT / "ui/package-lock.json"]
   paths += [path for directory in (ROOT / "crates", ROOT / "contract", ROOT / "templates", ROOT / ".cargo") if directory.exists()
             for path in directory.rglob("*") if path.is_file() and not generated_foundation_artifact(path) and not any(part in {"target", "__pycache__", ".git"} for part in path.parts)]
+  # These are embedded by the manager for first initialization of a fresh home.
+  paths += [ROOT / "data/graph-pool" / name for name in (
+      "demo.nodes.json", "demo-mujoco.nodes.json", "web-ui-demo-mujoco.json")
+    if (ROOT / "data/graph-pool" / name).is_file()]
   paths += [path for path in ROOT.glob("rust-toolchain*") if path.is_file()]
   for path in sorted(paths):
     digest.update(str(path.relative_to(ROOT)).encode() + b"\0")

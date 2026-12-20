@@ -269,7 +269,7 @@ cargo test --locked -p eos-profile
 (cd ui && npm test && npm run typecheck && npm run build:local && npm run build:tui)
 ```
 
-**Proto capability verification:** Build and check the [typed posture example][doc:examples.eos-capability] in an ignored output directory. The following mock/contract checks exercise typed generation, immutable identity, Apply binding rejection, Context/Bridge completion evidence and the existing owner/Dispatcher path; they do not qualify a physical driver.
+**Proto capability verification:** Build and check the [typed posture example][doc:sdk.node.protobuf] in an ignored output directory. The following mock/contract checks exercise typed generation, immutable identity, Apply binding rejection, Context/Bridge completion evidence and the existing owner/Dispatcher path; they do not qualify a physical driver.
 
 ```sh
 ei/.venv/bin/python -m pytest -q \
@@ -309,13 +309,13 @@ cargo test -p isos-server protobuf_capabilities_require_the_selected_owner_featu
 [doc:develop.node-execution]: <develop/node-execution.md>
 [doc:ei.first-use]: <start/ei.md>
 [doc:ei.tests.benchmarks]: <../tests/ei/benchmarks/README.md>
-[doc:examples.eos-capability]: <../examples/eos-capability/README.md>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
 [doc:project]: <../README.md>
 [doc:release]: <release.md>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.node]: <api.md#doc-api-nodes>
+[doc:sdk.node.protobuf]: <api/node/protobuf.md>
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.package]: <api.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings.md#doc-sdk-package-generated-payload-bindings>

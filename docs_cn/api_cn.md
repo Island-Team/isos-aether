@@ -216,7 +216,7 @@ flowchart LR
 
 外部类型通过 `package` 选择精确发行版。`resources` 与 `service_bindings` 选择归属方支持的资源及服务。`hardware_id` 与 `adapter` 选择机器人本地硬件及其[适配器][doc:sdk.eos.hardware]。`debug_inputs` 与 `debug_endpoints` 记录经[调试准入][doc:sdk.node.debug-input-admission]允许的输入和调用端点。
 
-**连接示例。** 以下两个条目取自 [纯软件演示图](../config/graph-pool/demo.nodes.json)，节选中省略了图的外层字段和其他节点。
+**连接示例。** 以下两个条目取自 [纯软件演示图](../data/graph-pool/demo.nodes.json)，节选中省略了图的外层字段和其他节点。
 
 ```json
 {

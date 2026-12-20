@@ -269,7 +269,7 @@ fn package_check_files_cli_preserves_only_the_exact_selected_file_receipt() {
       "packages":{"test/reference":"1.0.0"}}
   })
   .to_string();
-  let graph_pool = home.join("config/graph-pool");
+  let graph_pool = home.join("data/graph-pool");
   fs::create_dir_all(&graph_pool).unwrap();
   fs::write(graph_pool.join("file-check.nodes.json"), &graph).unwrap();
   let graph_revision = digest(&graph);

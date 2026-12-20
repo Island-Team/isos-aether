@@ -4,6 +4,10 @@
 
 IsOS (Island OS) is an open-source platform for building embodied AI harnesses. A saved graph describes how models, device adapters, and operator controls work together as one deployment. A deployment has two phases. Initialization follows Build → Apply → Launch, and runtime begins when Launch confirms readiness.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/isos-lockup-dark.png"><img src="docs/assets/isos-lockup.png" width="480" alt="IsOS"></picture></p>
+
+[![Source version](https://img.shields.io/badge/source-0.2.2-175c79)](Cargo.toml) [![Release status](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![Graph format](https://img.shields.io/badge/graph-0.2.2-467b65)][doc:versions.current-version-identities] [![License](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
+
 [中文][doc:project:zh] | [Documentation][doc:docs]
 
 <a id="doc-project-deployment-lifecycle"></a><a id="initialization"></a>
@@ -16,21 +20,21 @@ IsOS (Island OS) is an open-source platform for building embodied AI harnesses. 
 
 **Runtime.** After Launch confirms readiness, the owners execute the graph and the manager tracks the run. Operators monitor status and logs and use Stop to end the deployment. [System architecture][doc:system.overview]
 
-<p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS connecting sensing, intelligence, guarded execution, and a robot arm"></p>
-
 <a id="get-started"></a><a id="build-apply-and-launch"></a>
 
 ## Start
 
 Follow the [deployment lifecycle][doc:project.deployment-lifecycle] with the bundled `demo` graph. It runs without hardware, a simulator, external packages, or a Package Center account. The [first deployment guide][doc:isos.first-deployment] covers the full walkthrough.
 
-### Build
+<a id="build"></a>
 
-**Supported build profiles.** Ubuntu 22.04–26.10 on x86_64 and aarch64 with CPython 3.10–3.14. Published bundles require their exact qualified profile; macOS is a placeholder. See [release support][doc:release].
+**Supported build profiles.** Ubuntu 22.04–26.10 on x86_64 and aarch64 with CPython 3.10–3.14. Published bundles require their exact qualified profile. macOS is a placeholder. See [release support][doc:release].
 
 <a id="setup-from-release"></a><a id="production-mode-use-a-release"></a>
 
-**Verified release.** Verify and install a platform bundle following the [release installation guide][doc:isos.production]. Then check the installation from your terminal.
+### Install from a release
+
+For regular use, choose the bundle matching your system, architecture and Python version. Download, verify and install it following the [release installation guide][doc:isos.production], then check the installation from your terminal.
 
 ```sh
 export PATH="$HOME/.local/isos/bin:$PATH"
@@ -39,32 +43,44 @@ isos doctor
 
 <a id="setup-from-source"></a><a id="development-mode-run-from-source"></a>
 
-**Source checkout.** Prepare the source prerequisites and run the following commands from the repository root.
+### Install from source
+
+For development, use a complete checkout and prepare the prerequisites in the [source build guide][doc:isos.development]. Run the following commands from the repository root.
 
 ```sh
 ./install_dev.sh
 ./isos doctor
 ```
 
-Use `./isos` for the commands below. Rebuild changed components before restarting the manager. [Source build options][doc:isos.development]
-
-**Prepare graph packages.** After preparing the development build or installing the product, run `isos build` whenever saved graphs or their package requirements change. Build lists the exact packages for each graph, estimates extra disk space, and installs missing releases after you type `y`. Workbench uses the package profile for the graph you open. [Package preparation][doc:packages]
+Rebuild changed components before restarting the manager.
 
 <a id="run-the-demo"></a><a id="configure-and-run-the-demo"></a>
 
 ### Apply and launch the demo
 
-Open Workbench with `isos web`. Select the draft, choose **Apply** to save and validate it, then choose **Launch**.
+After installation, run the commands for your installation method. Build lists the exact packages for each graph, estimates extra disk space and installs missing releases after you type `y`. Repeat Build whenever saved graphs or their package requirements change. Workbench uses the package profile for the graph you open. [Package preparation][doc:packages]
 
-```bash
+**Release installation.**
+
+```sh
 isos build &&
   isos apply demo &&
   isos launch
 ```
 
+**Source checkout.**
+
+```sh
+./isos build &&
+  ./isos apply demo &&
+  ./isos launch
+```
+
+Alternatively, open Workbench with `isos web` (`./isos web` from source). Select the draft, choose **Apply** to save and validate it, then choose **Launch**.
+
 ### Monitor and stop at runtime
 
-In Workbench, open **Monitor** after readiness and select **Stop** when finished. From the terminal, inspect the deployment and its current logs.
+In Workbench, open **Monitor** after readiness and select **Stop** when finished. From the terminal, inspect the deployment and its current logs. Use `./isos` in place of `isos` for the following commands from a source checkout.
 
 ```sh
 isos status
@@ -112,8 +128,6 @@ In the example graph, `isos/ui/button/trigger` is the instance path, and its `ac
 
 ## Versions
 
-[![Source version](https://img.shields.io/badge/source-0.2.2-175c79)](Cargo.toml) [![Release status](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![Graph format](https://img.shields.io/badge/graph-0.2.2-467b65)][doc:versions.current-version-identities] [![License](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
-
 IsOS versions its artifacts and interfaces independently. When checking compatibility, verify the installed product, saved graph format, selected packages, and interfaces in use.
 
 | Identity | Current source value | Authority and meaning |
@@ -143,7 +157,7 @@ Use the same [initialization and runtime phases][doc:project.deployment-lifecycl
 
 ### Demo templates
 
-The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) integrates an externally installed MuJoCo package and service.
+The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](data/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](data/graph-pool/demo-mujoco.nodes.json) integrates an externally installed MuJoCo package and service with OpenAI inference. [Graph settings and limits][doc:start.graph-pool]
 
 **Build.** Make the simulator package available from the Package Center.
 
@@ -171,7 +185,7 @@ The MuJoCo graph runs [Mission][doc:nodes.ei.mission] once Memory and observatio
 
 ### Understand and extend
 
-Read the [system architecture][doc:system.overview] for initialization and runtime ownership, the [first-use guide][doc:isos.first-use] to operate a deployment, or the [public API][doc:interfaces] and [examples][doc:examples] to extend it.
+Read the [system architecture][doc:system.overview] for initialization and runtime ownership, the [first-use guide][doc:isos.first-use] to operate a deployment, or the [public API][doc:interfaces] to extend it.
 
 ### Contributing
 
@@ -180,7 +194,6 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 <!-- doc-links:start -->
 [doc:contributing]: <docs/contributing.md>
 [doc:docs]: <docs/architecture.md#doc-documentation-map>
-[doc:examples]: <examples/README.md>
 [doc:interfaces]: <docs/api.md>
 [doc:isos.commands]: <docs/start.md#doc-start-cli>
 [doc:isos.development]: <docs/start.md#doc-isos-development>
@@ -193,6 +206,7 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 [doc:project:zh]: <README_cn.md>
 [doc:release]: <docs/release.md>
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
+[doc:start.graph-pool]: <data/graph-pool/README.md>
 [doc:system.overview]: <docs/architecture.md>
 [doc:versions.current-version-identities]: <#versions>
 <!-- doc-links:end -->

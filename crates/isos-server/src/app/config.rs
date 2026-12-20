@@ -3,8 +3,8 @@ use serde::Deserialize;
 use std::{
   collections::BTreeMap,
   fs,
-  io::Write,
-  os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+  io::{Read, Write},
+  os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
   path::{Path, PathBuf},
 };
 
@@ -967,15 +967,20 @@ impl Paths {
     if fs::symlink_metadata(&path)
       .is_ok_and(|metadata| !metadata.file_type().is_file() || metadata.nlink() != 1)
     {
-      path = self.config.join("graph-pool/.unsafe-graph.nodes.json");
+      path = self.graph_pool_dir().join(".unsafe-graph.nodes.json");
     }
     (pool_name, path)
   }
+  pub fn graph_pool_dir(&self) -> PathBuf {
+    if self.data.file_name().is_some_and(|name| name == "isos") {
+      self.data.parent().unwrap().join("graph-pool")
+    } else {
+      self.data.join("graph-pool")
+    }
+  }
+
   pub fn graph_pool_path(&self, name: &str) -> PathBuf {
-    self
-      .config
-      .join("graph-pool")
-      .join(format!("{name}.nodes.json"))
+    self.graph_pool_dir().join(format!("{name}.nodes.json"))
   }
   pub fn graph_binding_path(&self, name: &str) -> PathBuf {
     self
@@ -1060,6 +1065,14 @@ impl Paths {
     self.runtime.join("manager.sock")
   }
 
+  pub(crate) fn prepare_legacy_graph_pool(&self) -> Result<()> {
+    let legacy = self.config.join("graph-pool");
+    if legacy != self.graph_pool_dir() && optional_metadata(&legacy)?.is_some() {
+      self.prepare()?;
+    }
+    Ok(())
+  }
+
   pub fn prepare(&self) -> Result<()> {
     if let Some(parent) = self.data.parent() {
       fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
@@ -1069,7 +1082,119 @@ impl Paths {
       fs::create_dir_all(dir).with_context(|| format!("create {}", dir.display()))?;
       fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
     }
+    self.migrate_graph_pool()?;
     self.recover_graph_bindings()?;
+    Ok(())
+  }
+
+  fn migrate_graph_pool(&self) -> Result<()> {
+    use std::os::fd::AsRawFd;
+    let legacy = self.config.join("graph-pool");
+    let destination = self.graph_pool_dir();
+    if legacy == destination {
+      return Ok(());
+    }
+    if legacy_pool_files(&legacy)?.is_empty() {
+      match fs::remove_dir(&legacy) {
+        Ok(()) => fs::File::open(&self.config)?.sync_all()?,
+        Err(error)
+          if matches!(
+            error.kind(),
+            std::io::ErrorKind::DirectoryNotEmpty | std::io::ErrorKind::NotFound
+          ) => {}
+        Err(error) => return Err(error.into()),
+      }
+      return Ok(());
+    }
+
+    // Serialize with manager graph writers before inspecting the migration plan.
+    let lock = fs::OpenOptions::new()
+      .create(true)
+      .read(true)
+      .write(true)
+      .truncate(false)
+      .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+      .mode(0o600)
+      .open(self.runtime.join("manager.lock"))?;
+    ensure!(
+      lock.metadata()?.is_file() && lock.metadata()?.nlink() == 1,
+      "unsafe graph pool migration lock"
+    );
+    ensure!(
+      unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0,
+      "graph pool migration lock unavailable; retry when manager graph operations are idle"
+    );
+    let files = legacy_pool_files(&legacy)?;
+    if files.is_empty() {
+      return Ok(());
+    }
+    if let Some(metadata) = optional_metadata(&destination)? {
+      ensure!(
+        metadata.file_type().is_dir(),
+        "unsafe graph pool destination directory"
+      );
+    }
+    for filename in &files {
+      let source = legacy.join(filename);
+      let target = destination.join(filename);
+      migration_file(&source)?;
+      if optional_metadata(&target)?.is_some() {
+        ensure!(
+          same_pool_file(&source, &target)?,
+          "graph pool migration conflict: {}",
+          filename.to_string_lossy()
+        );
+      }
+    }
+
+    match fs::DirBuilder::new().mode(0o700).create(&destination) {
+      Ok(()) => {}
+      Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+        ensure!(
+          fs::symlink_metadata(&destination)?.file_type().is_dir(),
+          "unsafe graph pool destination directory"
+        );
+      }
+      Err(error) => return Err(error.into()),
+    }
+    for filename in &files {
+      let source = legacy.join(filename);
+      let target = destination.join(filename);
+      if optional_metadata(&target)?.is_none() {
+        let mut temporary = tempfile::NamedTempFile::new_in(&destination)?;
+        std::io::copy(&mut migration_file(&source)?, temporary.as_file_mut())?;
+        temporary.as_file().sync_all()?;
+        if let Err(error) = temporary.persist_noclobber(&target)
+          && error.error.kind() != std::io::ErrorKind::AlreadyExists
+        {
+          return Err(error.error.into());
+        }
+      }
+      ensure!(
+        same_pool_file(&source, &target)?,
+        "graph pool migration conflict: {}",
+        filename.to_string_lossy()
+      );
+      migration_file(&target)?.sync_all()?;
+    }
+    fs::File::open(&destination)?.sync_all()?;
+    fs::File::open(destination.parent().unwrap())?.sync_all()?;
+    for filename in &files {
+      let source = legacy.join(filename);
+      let target = destination.join(filename);
+      ensure!(
+        same_pool_file(&source, &target)?,
+        "graph pool migration conflict: {}",
+        filename.to_string_lossy()
+      );
+      fs::remove_file(source)?;
+    }
+    fs::File::open(&legacy)?.sync_all()?;
+    match fs::remove_dir(&legacy) {
+      Ok(()) => fs::File::open(&self.config)?.sync_all()?,
+      Err(error) if error.kind() == std::io::ErrorKind::DirectoryNotEmpty => {}
+      Err(error) => return Err(error.into()),
+    }
     Ok(())
   }
 
@@ -1100,7 +1225,7 @@ impl Paths {
       unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } == 0,
       "graph binding recovery lock unavailable"
     );
-    let pool = self.config.join("graph-pool");
+    let pool = self.graph_pool_dir();
     if !fs::symlink_metadata(&pool).is_ok_and(|metadata| metadata.file_type().is_dir()) {
       return Ok(());
     }
@@ -1172,6 +1297,78 @@ impl Paths {
             .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
       }
   }
+}
+
+fn optional_metadata(path: &Path) -> Result<Option<fs::Metadata>> {
+  match fs::symlink_metadata(path) {
+    Ok(metadata) => Ok(Some(metadata)),
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+    Err(error) => Err(error.into()),
+  }
+}
+
+fn legacy_pool_files(directory: &Path) -> Result<Vec<std::ffi::OsString>> {
+  let Some(metadata) = optional_metadata(directory)? else {
+    return Ok(Vec::new());
+  };
+  ensure!(
+    metadata.file_type().is_dir(),
+    "unsafe legacy graph pool directory"
+  );
+  let mut files = Vec::new();
+  for entry in fs::read_dir(directory)? {
+    let filename = entry?.file_name();
+    let supported = filename.to_str().is_some_and(|name| {
+      name
+        .strip_suffix(".nodes.json")
+        .is_some_and(valid_graph_name)
+        || name
+          .strip_prefix("web-ui-")
+          .and_then(|name| name.strip_suffix(".json"))
+          .is_some_and(valid_graph_name)
+    });
+    if supported {
+      files.push(filename);
+    }
+  }
+  files.sort();
+  Ok(files)
+}
+
+fn migration_file(path: &Path) -> Result<fs::File> {
+  let file = fs::OpenOptions::new()
+    .read(true)
+    .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+    .open(path)
+    .with_context(|| format!("open graph pool migration file {}", path.display()))?;
+  let metadata = file.metadata()?;
+  ensure!(
+    metadata.is_file() && metadata.nlink() == 1,
+    "unsafe graph pool migration file {}",
+    path.display()
+  );
+  Ok(file)
+}
+
+fn same_pool_file(source: &Path, target: &Path) -> Result<bool> {
+  let mut source = migration_file(source)?;
+  let mut target = migration_file(target)?;
+  let mut remaining = source.metadata()?.len();
+  if target.metadata()?.len() != remaining {
+    return Ok(false);
+  }
+  let mut left = [0; 8192];
+  let mut right = [0; 8192];
+  while remaining > 0 {
+    let count = remaining.min(left.len() as u64) as usize;
+    source.read_exact(&mut left[..count])?;
+    target.read_exact(&mut right[..count])?;
+    if left[..count] != right[..count] {
+      return Ok(false);
+    }
+    remaining -= count as u64;
+  }
+  Ok(source.read(&mut left)? == 0 && target.read(&mut right)? == 0)
 }
 
 fn valid_graph_name(value: &str) -> bool {
@@ -1502,6 +1699,89 @@ mod tests {
   }
 
   #[test]
+  fn migrates_legacy_graph_layout_and_binding_exactly() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths::from_home(temp.path()).unwrap();
+    let legacy = paths.config.join("graph-pool");
+    let graph = include_bytes!("../../../../data/graph-pool/demo.nodes.json");
+    let layout = b"{\n  \"layout\": true\n}\n";
+    assert_eq!(paths.graph_pool_dir(), temp.path().join("data/graph-pool"));
+    paths.prepare().unwrap();
+    atomic_write(&paths.graph_pool_path("demo"), graph).unwrap();
+    paths.bind_graph("default", "demo").unwrap();
+    let binding = fs::read(paths.graph_binding_path("default")).unwrap();
+    fs::create_dir_all(&legacy).unwrap();
+    fs::rename(
+      paths.graph_pool_path("demo"),
+      legacy.join("demo.nodes.json"),
+    )
+    .unwrap();
+    atomic_write(&legacy.join("web-ui-demo.json"), layout).unwrap();
+    paths.prepare().unwrap();
+    assert_eq!(fs::read(paths.graph_pool_path("demo")).unwrap(), graph);
+    assert_eq!(
+      fs::read(paths.graph_pool_dir().join("web-ui-demo.json")).unwrap(),
+      layout
+    );
+    assert_eq!(
+      fs::read(paths.graph_binding_path("default")).unwrap(),
+      binding
+    );
+    assert!(!legacy.exists());
+    paths.prepare().unwrap();
+  }
+
+  #[test]
+  fn preflights_all_legacy_graph_conflicts_before_copying() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths::from_home(temp.path()).unwrap();
+    let legacy = paths.config.join("graph-pool");
+    atomic_write(&legacy.join("a.nodes.json"), b"first").unwrap();
+    atomic_write(&legacy.join("z.nodes.json"), b"legacy").unwrap();
+    atomic_write(&paths.graph_pool_path("z"), b"current").unwrap();
+    assert!(
+      paths
+        .prepare()
+        .unwrap_err()
+        .to_string()
+        .contains("migration conflict")
+    );
+    assert!(!paths.graph_pool_path("a").exists());
+    assert_eq!(fs::read(legacy.join("a.nodes.json")).unwrap(), b"first");
+    assert_eq!(fs::read(legacy.join("z.nodes.json")).unwrap(), b"legacy");
+    assert_eq!(fs::read(paths.graph_pool_path("z")).unwrap(), b"current");
+  }
+
+  #[test]
+  fn deduplicates_legacy_pool_files_and_leaves_unrelated_files() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths::from_home(temp.path()).unwrap();
+    let legacy = paths.config.join("graph-pool");
+    atomic_write(&legacy.join("demo.nodes.json"), b"same").unwrap();
+    atomic_write(&paths.graph_pool_path("demo"), b"same").unwrap();
+    atomic_write(&legacy.join("README.md"), b"notes").unwrap();
+    paths.prepare().unwrap();
+    assert!(!legacy.join("demo.nodes.json").exists());
+    assert_eq!(fs::read(legacy.join("README.md")).unwrap(), b"notes");
+    assert_eq!(fs::read(paths.graph_pool_path("demo")).unwrap(), b"same");
+    paths.prepare().unwrap();
+  }
+
+  #[test]
+  fn rejects_unsafe_legacy_pool_files() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths::from_home(temp.path()).unwrap();
+    let legacy = paths.config.join("graph-pool");
+    fs::create_dir_all(&legacy).unwrap();
+    let outside = temp.path().join("outside.json");
+    fs::write(&outside, b"private").unwrap();
+    std::os::unix::fs::symlink(&outside, legacy.join("demo.nodes.json")).unwrap();
+    assert!(paths.prepare().is_err());
+    assert!(!paths.graph_pool_path("demo").exists());
+    assert_eq!(fs::read(outside).unwrap(), b"private");
+  }
+
+  #[test]
   fn discovers_renamed_graph_by_exact_revision() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
@@ -1510,7 +1790,8 @@ mod tests {
       runtime: temp.path().join("run"),
       qualification_projection: None,
     };
-    let graph = include_bytes!("../../../../config/graph-pool/demo.nodes.json");
+    let graph = include_bytes!("../../../../data/graph-pool/demo.nodes.json");
+    paths.prepare().unwrap();
     let original = paths.graph_pool_path("original");
     atomic_write(&original, graph).unwrap();
     paths.bind_graph("default", "original").unwrap();
@@ -1531,7 +1812,8 @@ mod tests {
       runtime: temp.path().join("run"),
       qualification_projection: None,
     };
-    let graph = include_bytes!("../../../../config/graph-pool/demo.nodes.json");
+    let graph = include_bytes!("../../../../data/graph-pool/demo.nodes.json");
+    paths.prepare().unwrap();
     atomic_write(&paths.graph_pool_path("relocated"), graph).unwrap();
     paths.bind_graph("default", "missing").unwrap();
     let revision = paths.pool_revision("relocated").unwrap();
@@ -1556,7 +1838,8 @@ mod tests {
       runtime: temp.path().join("run"),
       qualification_projection: None,
     };
-    let graph = include_bytes!("../../../../config/graph-pool/demo.nodes.json");
+    let graph = include_bytes!("../../../../data/graph-pool/demo.nodes.json");
+    paths.prepare().unwrap();
     let original = paths.graph_pool_path("original");
     atomic_write(&original, graph).unwrap();
     paths.bind_graph("default", "original").unwrap();

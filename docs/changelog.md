@@ -12,6 +12,12 @@ See the [root README][doc:versions.current-version-identities] for current versi
 
 The build-bundled [`contract/version-support.toml`](../contract/version-support.toml) records selected identities and is checked against the build. Runtime readers and verified package requirements add exact type/capability checks. [Contributing][doc:contributing.version-and-contract-changes] owns when to change a version; [SDK][doc:sdk.compatibility] owns author requirements and migration usage; [server][doc:interfaces.servers.versions-and-compatibility] owns integration checks. Version history does not authorize a package or runtime route.
 
+## 2026-12-21
+
+**Unified graph pool.** Workspace starter and saved development graph files share `data/graph-pool/`. The manager selects a separate pool from the active home in other installation modes. Legacy pools migrate without changing graph or layout revisions and reject conflicting filenames. See [configuration and local files][doc:start.cli.configuration].
+
+**Private node settings.** The [private settings profile contract][doc:sdk.node.private-settings] provides local scalar settings through a stable graph profile name, shared SDK validation and a generic manager/Workbench editor. EI model inference nodes declare their private fields and resolve effective settings at startup. Previously saved model credential bindings retain compatibility; new demos use the shared profile contract.
+
 ## 2026-12-13
 
 **System 2 migration.** The [MuJoCo graph][doc:design.isos.robot] separates observation, context assembly, inference, history, speech and command execution. Replace saved session graphs using the [graph pool guide][doc:start.graph-pool]. Move prompt configuration to `prompt.md`. Clients now use the [text endpoint][doc:interfaces.server.isos.text-input] and independent Monitor chat endpoints. The editor displays subscription, publication, action and service ports.
@@ -279,6 +285,7 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <api/node/native.md>
+[doc:sdk.node.private-settings]: <api/node/declaration.md#doc-sdk-node-private-settings>
 [doc:sdk.node.protobuf]: <api/node/protobuf.md>
 [doc:sdk.node.publication-multiplicity]: <api/node/data-and-connections.md#doc-sdk-node-publication-multiplicity>
 [doc:sdk.node.requirements]: <api/node/saved-instances.md#doc-sdk-node-requirements>
@@ -288,7 +295,7 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:start.cli.configuration]: <start/configuration.md>
-[doc:start.graph-pool]: <../config/graph-pool/README.md>
+[doc:start.graph-pool]: <../data/graph-pool/README.md>
 [doc:system.overview]: <architecture.md>
 [doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 [doc:versions:zh]: <../docs_cn/changelog_cn.md>

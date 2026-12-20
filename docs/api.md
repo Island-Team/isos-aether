@@ -216,7 +216,7 @@ Built-in nodes ship with the IsOS product. Their declarations and implementation
 
 External types select their exact release in `package`. `resources` and `service_bindings` select owner-supported resources and services. `hardware_id` and `adapter` select robot-local hardware and its [adapter][doc:sdk.eos.hardware]. `debug_inputs` and `debug_endpoints` allow selected inputs and calls under the [debug admission rules][doc:sdk.node.debug-input-admission].
 
-**Connection example.** These two entries come from the [software demo](../config/graph-pool/demo.nodes.json). The excerpt omits the graph envelope and other nodes.
+**Connection example.** These two entries come from the [software demo](../data/graph-pool/demo.nodes.json). The excerpt omits the graph envelope and other nodes.
 
 ```json
 {

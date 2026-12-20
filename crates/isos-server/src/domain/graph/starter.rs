@@ -10,11 +10,11 @@ use std::{
   path::{Path, PathBuf},
 };
 
-const DEMO: &str = include_str!("../../../../../config/graph-pool/demo.nodes.json");
-const DEMO_MUJOCO: &str = include_str!("../../../../../config/graph-pool/demo-mujoco.nodes.json");
+const DEMO: &str = include_str!("../../../../../data/graph-pool/demo.nodes.json");
+const DEMO_MUJOCO: &str = include_str!("../../../../../data/graph-pool/demo-mujoco.nodes.json");
 
 const MUJOCO_LAYOUT: &[u8] =
-  include_bytes!("../../../../../config/graph-pool/web-ui-demo-mujoco.json");
+  include_bytes!("../../../../../data/graph-pool/web-ui-demo-mujoco.json");
 
 fn template(bytes: &str, name: &str) -> Result<Value> {
   let mut flat: Value = serde_json::from_str(bytes)?;
@@ -183,7 +183,7 @@ mod tests {
     let paths = paths(&temp);
     crate::app::config::atomic_write(
       &paths.graph_pool_path("demo-mujoco"),
-      include_bytes!("../../../../../config/graph-pool/demo-mujoco.nodes.json"),
+      include_bytes!("../../../../../data/graph-pool/demo-mujoco.nodes.json"),
     )
     .unwrap();
     assert_eq!(paths.bound_graph_name("default"), "demo");
@@ -239,7 +239,7 @@ mod tests {
     );
     let nodes = graph["nodes"].as_object().unwrap();
     let canonical: Value = serde_json::from_str(include_str!(
-      "../../../../../config/graph-pool/demo-mujoco.nodes.json"
+      "../../../../../data/graph-pool/demo-mujoco.nodes.json"
     ))
     .unwrap();
     assert_eq!(graph["nodes"], canonical["nodes"]);
@@ -290,12 +290,16 @@ mod tests {
       );
     }
     assert_eq!(
-      nodes["ei/cognition/model/llama"]["inputs"]["request"],
-      json!({"node":"ei/cognition/context/environment","output":"request"})
+      nodes["ei/cognition/model/openai_1"]["node_type"],
+      "ei.cognition.model.openai@v0.2"
+    );
+    assert_eq!(
+      nodes["ei/cognition/model/openai_1"]["inputs"]["request"],
+      json!([{"node":"ei/cognition/context/environment","output":"request"}])
     );
     assert_eq!(
       nodes["ei/mission/decision/mission"]["inputs"]["result"],
-      json!({"node":"ei/cognition/model/llama","output":"result"})
+      json!([{"node":"ei/cognition/model/openai_1","output":"result"}])
     );
     assert!(!nodes.contains_key("eos/primary/interface/ingress/command"));
     assert!(!nodes.contains_key("ei/cognition/model/parse"));
@@ -553,7 +557,7 @@ mod tests {
     let path = init(&paths, "robot-a").unwrap();
     let graph: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     let canonical: Value = serde_json::from_str(include_str!(
-      "../../../../../config/graph-pool/demo.nodes.json"
+      "../../../../../data/graph-pool/demo.nodes.json"
     ))
     .unwrap();
     assert_eq!(graph["nodes"], canonical["nodes"]);

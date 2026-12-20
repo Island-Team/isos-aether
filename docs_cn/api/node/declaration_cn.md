@@ -119,6 +119,25 @@ IsosUI 根据声明渲染提供者选项。图、软件包和归属方选项只�
 
 **正数设置：** `positive_number` 接受大于零的有限整数或小数。可选 `min` 与 `max` 可以是小数，且包含边界；默认值须满足相同类型与边界约束。EOS 注册表准入对整数设置别名仍只接受整数值及整数边界。
 
+<a id="doc-sdk-node-private-settings"></a>
+
+### 私有设置配置
+
+私有设置配置版本 1 为节点类型显式声明的设置提供可复用本地值。图在 `settings.private_profile` 中保存稳定的配置名称，已验证目录提供允许的字段及类型，执行归属方在启动节点前解析并校验各值。当前准入的运行路径为 EI 内置节点 SDK。其他归属方与外部包 worker 须完成自身解析路径的资格验证后，方可声明支持。
+
+| 声明／值 | 契约 |
+| --- | --- |
+| `settings[].private: true` | 标量设置可由本地配置提供。注册类型及通常的校验规则仍适用于有效值。 |
+| `settings[].secret: true` | 值必须保留在保存图 JSON 之外的私有字段。Workbench 使用遮盖输入且从不回读秘密值。秘密字段还须声明 `private: true`。 |
+| `settings[].nullable: true` | 注册设置模型接受时，私有标量可为 null。 |
+| `settings.private_profile` | 可选配置名称，由 1–48 个 ASCII 小写字母、数字、下划线或连字符组成，必须以字母开头。节点定义声明该选择器及私有字段。 |
+
+选择配置后，在保存图中省略其全部已声明私有字段。不选择配置时，图可提供普通非秘密设置；编辑器与管理器准入拒绝已知声明中直接编写的秘密值。选择私有配置的草稿须在 Build 后能够取得对应的已准入内置声明，方可保存。配置必须提供节点所声明的确切私有字段集合；未知、缺失或无效字段会导致归属方启动失败。声明兼容的节点可共享一个配置。选择本地配置提供节点现有权限与路由内的设置。
+
+管理器将配置保存在当前 IsOS home 下忽略的 `data/isos/private-settings/.env.<配置名称>` 中。在 Workbench 选择**私有设置配置**，输入所选类型声明的字段并保存私有值。更新同名配置的本地值无需修改图；选择新名称只改变可移植的选择项。每个节点在启动时固定校验后的有效设置，并在本次 Run 中保留。
+
+[私有设置 v1 模式](../../../contract/foundation/schemas/graph/private-settings.v1.schema.json)规定配置名称、字段名称和标量值。文件每行包含一个确切的 `字段=JSON 标量` 赋值，值为 JSON 引号字符串、数值、布尔值或 null。字段名称以 ASCII 小写字母开头，之后最多 47 个小写字母、数字或下划线。每个配置有 1–32 个不同字段，字符串最多 8,192 UTF-8 字节，序列化文件内容最多 32,768 字节。目录须由执行用户拥有，权限为 0700；普通文件须由该用户拥有，权限为 0600，符号链接和硬链接会被拒绝。配置值是本地数据，不进行 shell 展开。[管理器 API][doc:interfaces.server.isos.private-settings]只写本地文件并返回配置名称。配置检查和诊断公开绑定与脱敏的失败原因，不公开配置值。秘密值不得出现在节点输出中；注册输出契约可显式携带非秘密有效值，例如模型别名。外部包 worker 不接收私有配置目录环境绑定。
+
 <a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a>
 
 ## 版本化节点扩展
@@ -208,6 +227,7 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
+[doc:interfaces.server.isos.private-settings]: <../server/isos_cn.md#doc-interfaces-server-isos-private-settings>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher-dispatcherparts-group>

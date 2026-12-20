@@ -62,6 +62,10 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
             "docs_cn/specs/roadmap_cn.md",
             ".vscode/settings.json",
             "data/state.json",
+            "data/graph-pool/private.toml",
+            "data/graph-pool/nested/demo.nodes.json",
+            "data/graph-pool/.env.local.nodes.json",
+            "data/isos/config/graph-pool/demo.nodes.json",
             ".worktrees/feature/README.md",
             ".zcode/state.json",
             ".env",
@@ -108,6 +112,10 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
             "config/isos.toml",
             "config/ui.toml",
             "contract/version-support.toml",
+            "data/graph-pool/demo.nodes.json",
+            "data/graph-pool/web-ui-demo.json",
+            "data/graph-pool/README.md",
+            "data/graph-pool/README_cn.md",
         ):
             self.assertFalse(policy_excludes(portable), portable)
         self.assertFalse(policy_excludes("docs/api.md"))

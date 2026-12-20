@@ -184,11 +184,15 @@ def test_route_can_join_nodes_from_distinct_verified_packages(
     load_claims(refs[:1], load_registry(refs[:1]))
 
 
-def test_external_socket_lifecycle(tmp_path: Path) -> None:
+def test_external_socket_lifecycle(tmp_path: Path, monkeypatch) -> None:
+  monkeypatch.setenv("ISOS_PRIVATE_SETTINGS_DIR", "/private-settings-fixture")
+  monkeypatch.setenv("ISOS_EI_MODEL_CREDENTIAL_DIR", "/legacy-credentials-fixture")
   program = tmp_path / "node"
   program.write_text(
     "#!/usr/bin/env python3\n"
     "import json, os, socket\n"
+    "assert 'ISOS_PRIVATE_SETTINGS_DIR' not in os.environ\n"
+    "assert 'ISOS_EI_MODEL_CREDENTIAL_DIR' not in os.environ\n"
     "s=socket.socket(socket.AF_UNIX);s.bind(os.environ['ISOS_NODE_SOCKET']);s.listen()\n"
     "while True:\n"
     " c,_=s.accept()\n"

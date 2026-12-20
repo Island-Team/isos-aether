@@ -125,7 +125,7 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 - **[首次使用][doc:isos.first-use]。** 安装、配置、运行和停止部署。
 - **[API][doc:interfaces]。** 查阅公开契约。
 - **[运行时规格](#doc-runtime-specifications)。** 按归属方查找实现细节。
-- **项目开发。** [贡献指南][doc:contributing]介绍变更与检查，[示例][doc:examples]展示图组合与编写。
+- **项目开发。** [贡献指南][doc:contributing]介绍变更与检查。
 - **交付。** 根目录的 `roadmap_cn.md` 记录里程碑及验收标准。[发行指南][doc:release]介绍发布，变更记录记录版本与已完成变更。
 
 **归属：** 架构说明系统设计和实现状态，`api/` 定义公开接口，`specs/node/` 记录内置节点，`specs/core/` 说明各归属方的实现，`start/` 给出操作流程。[贡献指南][doc:contributing.documentation-ownership]定义编辑与合并规则。
@@ -155,8 +155,6 @@ Rust 工作区位于 `crates/`。共享平台 crate 以 `island-` 开头，管�
 **`contract/`：** 共享的机器可读接口，包括载荷模式、协议、原生头文件、一致性夹具和生成绑定。仓库拥有的可复用公开数据类型在此定义，并由 SDK 暴露；外部软件包通过同一注册表提供自己的命名空间描述符。仅供单个节点或 Core 模块使用的私有类型留在其归属旁。[契约源码地图][doc:contracts]区分编写源与生成消费者。
 
 **`config/`：** 随附配置默认值与图模板，包括演示图及其 UI 组合。这些文件提供受支持的配置起点。
-
-**`examples/`：** 聚焦图组合、节点和软件包编写的示例。每个示例说明准备步骤与支持范围，并链接所演示的接口。
 
 **`scripts/`、`tests/`：** 仓库级生成器、格式化与检查工具，以及跨组件测试和夹具。组件特有测试也保留在所属 Rust crate 或 Python 包旁。根据开发检查选择所改边界需要的验证。
 
@@ -287,7 +285,6 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-config-layout>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
 [doc:eos]: <../eos/README_cn.md>
-[doc:examples]: <../examples/README_cn.md>
 [doc:interfaces]: <api_cn.md>
 [doc:interfaces.server.isos]: <api/server/isos_cn.md>
 [doc:isos.first-use]: <start_cn.md>

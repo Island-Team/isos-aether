@@ -8,7 +8,7 @@ from typing import Any
 from pydantic import Field, ValidationError, field_validator
 
 from ei.lib.http import DEFAULT_HTTP_LIMITS, HttpLimits
-from ei.lib.node import Node, Reject, Setup, node, shared_payload
+from ei.lib.node import Node, PrivateSettings, Reject, Setup, node, shared_payload
 from ei.node.cognition.model.infer.runtime import InferenceAdmissionError, InferenceNode
 from ei.node.cognition.model.model import (
   MAX_REQUEST_BYTES,
@@ -19,8 +19,10 @@ from ei.node.cognition.model.model import (
 NODE_TYPE = "ei.cognition.model.infer@v0.2"
 
 
-class InferenceExecutionSettings(StrictValue):
-  model: str | None = Field(default=None, min_length=1)
+class InferenceExecutionSettings(PrivateSettings, StrictValue):
+  model: str | None = Field(
+    default=None, min_length=1, json_schema_extra={"private": True}
+  )
   timeout_seconds: float = Field(default=0.0, ge=0)
   max_tokens: int = Field(default=0, ge=0)
   stop_timeout_seconds: float = Field(default=3.0, ge=0.1, le=30)
@@ -61,9 +63,11 @@ class InferenceExecutionSettings(StrictValue):
 
 
 class InferenceSettings(InferenceExecutionSettings):
-  address: str = "127.0.0.1"
-  port: int = Field(default=8080, ge=1, le=65535)
-  model: str | None = Field(default=None, min_length=1, max_length=128)
+  address: str = Field(default="127.0.0.1", json_schema_extra={"private": True})
+  port: int = Field(default=8080, ge=1, le=65535, json_schema_extra={"private": True})
+  model: str | None = Field(
+    default=None, min_length=1, max_length=128, json_schema_extra={"private": True}
+  )
   timeout_seconds: float = Field(default=60.0, ge=0.1, le=300)
   max_tokens: int = Field(default=1024, ge=1, le=8192)
   temperature: float = Field(default=0.3, ge=0, le=2)
@@ -167,7 +171,7 @@ class ModelInference(Node[InferenceSettings]):
   def on_start(self) -> None:
     # The service owns exactly one HTTP worker; Stop interrupts and joins it.
     self._service = InferenceNode(
-      self.settings.model_dump(exclude={"execution"}),
+      self.settings,
       self._emit_result,
       self.context.run_id,
       self.context.revision,

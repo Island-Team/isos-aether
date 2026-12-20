@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { NodeChange, OnConnectStartParams, ReactFlowInstance } from 'reactflow';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { passageProfiles } from '../../../fixtures/passage-profiles';
-import demoGraph from '../../../../../config/graph-pool/demo-mujoco.nodes.json';
+import demoGraph from '../../../../../data/graph-pool/demo-mujoco.nodes.json';
 import { priorityColor } from '@/components/isos/graph/node-visuals';
 import { UiMessages, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
 import { dismissUiMessage, getUiMessages, publishUiMessage } from '@/services/isos/ui-messages';
@@ -797,9 +797,7 @@ it('switches the available package declarations with the saved graph revision', 
   mocks.types.mockResolvedValue(library);
   const addable = (version: string) =>
     [...container.querySelectorAll('.node-package-library__entry')]
-      .find((row) =>
-        row.querySelector('summary')?.textContent?.includes(`${id}@${version}`),
-      )
+      .find((row) => row.querySelector('summary')?.textContent?.includes(`${id}@${version}`))
       ?.querySelector('.node-library-type');
 
   await openGraphPlane(container, 'first');
@@ -1795,7 +1793,7 @@ it('loads the disk demo and saves position changes against the layout revision',
   expect(pane.dataset.selectionKey).toBeUndefined();
   for (const path of [
     'ei/cognition/context/environment',
-    'ei/cognition/model/llama',
+    'ei/cognition/model/openai_1',
     'ei/mission/command/execute',
     'eos/primary/dispatcher/parts/control',
   ])
@@ -2399,5 +2397,153 @@ it('keeps mismatched wires without confirmation, shows Apply diagnostics, and de
   expect(node('first')).toBeTruthy();
   expect(node('second')).toBeTruthy();
   expect(container.querySelector('[data-input-port="in:match"]')).toBeTruthy();
+  await act(async () => root.unmount());
+});
+
+it('saves a declared private profile for any node without changing the saved graph', async () => {
+  const path = 'ei/cognition/model/example';
+  const revision = 'a'.repeat(64);
+  const type = {
+    id: 'ei.cognition.model.example@v0.2',
+    core: 'ei',
+    layer: 'cognition',
+    group: 'model',
+    kind: 'software',
+    lifecycle: 'internal',
+    settings: [
+      { name: 'private_profile', data_type: 'string', required: false },
+      { name: 'model', data_type: 'string', required: false, private: true },
+      { name: 'address', data_type: 'string', required: false, private: true },
+      { name: 'port', data_type: 'integer', required: false, private: true },
+      { name: 'api_key', data_type: 'string', required: false, private: true, secret: true },
+      { name: 'enabled', data_type: 'boolean', required: false, private: true },
+      {
+        name: 'optional_model',
+        data_type: 'string',
+        required: false,
+        private: true,
+        nullable: true,
+      },
+      { name: 'max_tokens', data_type: 'integer', required: false },
+    ],
+    inputs: [],
+    outputs: [],
+  };
+  const saved = {
+    ...graph,
+    cores: {
+      ...graph.cores,
+      ei: {
+        layers: {
+          cognition: {
+            groups: {
+              model: {
+                nodes: {
+                  example: {
+                    id: 'example',
+                    node_type: type.id,
+                    settings: { private_profile: 'demo', max_tokens: 1024 },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  mocks.snapshot.mockResolvedValue({
+    ...snapshot(revision),
+    graph: { revision, graph: saved, pool_name: 'demo' },
+    library: { types: [type] },
+  });
+  mocks.pool.mockResolvedValue({ graphs: [{ name: 'demo', revision, version: '0.2.2' }] });
+  mocks.poolEntry.mockResolvedValue({ name: 'demo', revision, graph: saved });
+  mocks.status.mockResolvedValue({
+    ...status,
+    state: 'stopped',
+    run_id: null,
+    active_revision: null,
+  });
+  mocks.wire.mockResolvedValue({ profile: 'demo' });
+  const { container, root } = await mount();
+  await openGraphPlane(container, 'demo');
+  const findButton = (text: string) =>
+    [...container.querySelectorAll('button')].find((button) => button.textContent === text)!;
+  await act(async () => findButton(`Select ${path}`).click());
+  const inspector = container.querySelector('.node-graph-inspector')!;
+  const editor = inspector.querySelector('[aria-label="Private settings"]')!;
+  const input = (label: string) =>
+    [...editor.querySelectorAll('label')]
+      .find((element) => element.textContent === label)!
+      .querySelector<HTMLInputElement>('input')!;
+  expect(input('Private profile').value).toBe('demo');
+  expect(input('api_key').type).toBe('password');
+  expect(input('api_key').value).toBe('');
+  await act(async () => {
+    for (const [label, value] of [
+      ['model', 'fixture-model'],
+      ['address', '127.0.0.1'],
+      ['port', '8080'],
+      ['api_key', 'fixture-key'],
+    ]) {
+      const element = input(label);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        element,
+        value,
+      );
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const nullable = [...editor.querySelectorAll('label')].find(
+      (element) => element.textContent === 'Use null (optional_model)',
+    )!;
+    nullable.querySelector<HTMLInputElement>('input')!.click();
+    const enabled = editor.querySelector('select')!;
+    enabled.value = 'false';
+    enabled.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await act(async () => findButton('Save private settings').click());
+  expect(mocks.wire).toHaveBeenCalledWith(
+    '/private-settings',
+    'POST',
+    {
+      profile: 'demo',
+      values: {
+        model: 'fixture-model',
+        address: '127.0.0.1',
+        port: 8080,
+        api_key: 'fixture-key',
+        enabled: false,
+        optional_model: null,
+      },
+    },
+    expect.any(AbortSignal),
+  );
+  expect(inspector.textContent).toContain('Private settings saved.');
+  expect(input('api_key').value).toBe('');
+  expect(container.textContent).not.toContain('fixture-key');
+  expect(container.textContent).not.toContain('Unsaved changes');
+  expect(mocks.putPool).not.toHaveBeenCalled();
+  await act(async () => findButton('Unlink private profile').click());
+  expect(container.textContent).toContain('Unsaved changes');
+  expect(inspector.querySelectorAll('[type="password"]')).toHaveLength(1);
+  const profileInput = [...inspector.querySelectorAll('label')]
+    .find((element) => element.textContent === 'Private profile')!
+    .querySelector<HTMLInputElement>('input')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+      profileInput,
+      'reuse',
+    );
+    profileInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => findButton('Bind existing private profile').click());
+  expect(mocks.wire.mock.calls.filter(([path]) => path === '/private-settings')).toHaveLength(1);
+  await act(async () => findButton('Apply graph').click());
+  const draft = JSON.stringify(mocks.putPool.mock.calls.at(-1)![2]);
+  expect(draft).toContain('"private_profile":"reuse"');
+  expect(draft).toContain('"max_tokens":1024');
+  expect(draft).not.toContain('fixture-key');
+  expect(draft).not.toContain('fixture-model');
   await act(async () => root.unmount());
 });

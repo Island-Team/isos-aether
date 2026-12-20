@@ -3,8 +3,8 @@
 version = 1
 
 [pages."start.graph-pool"]
-en = "config/graph-pool/README.md"
-zh = "config/graph-pool/README_cn.md"
+en = "data/graph-pool/README.md"
+zh = "data/graph-pool/README_cn.md"
 parent = "isos.first-use"
 
 [pages."contributors"]
@@ -485,7 +485,7 @@ parent = "project"
 [pages."ei.examples"]
 en = "ei/examples/README.md"
 zh = "ei/examples/README_cn.md"
-parent = "examples"
+parent = "sdk.ei.authoring"
 
 [pages."ei.tests.benchmarks"]
 en = "tests/ei/benchmarks/README.md"
@@ -501,16 +501,6 @@ parent = "design.isos.logger"
 en = "eos/README.md"
 zh = "eos/README_cn.md"
 parent = "eos.first-use"
-
-[pages."examples"]
-en = "examples/README.md"
-zh = "examples/README_cn.md"
-parent = "system.overview"
-
-[pages."examples.eos-capability"]
-en = "examples/eos-capability/README.md"
-zh = "examples/eos-capability/README_cn.md"
-parent = "sdk.node.protobuf"
 
 [pages."tests.fixtures.edge-contract"]
 en = "tests/fixtures/edge_contract/README.md"
@@ -733,6 +723,14 @@ anchor = "doc-sdk-node-unified-datatype-registration"
 [topics."sdk.node.settings-and-selectors"]
 page = "sdk.node.declaration"
 anchor = "doc-sdk-node-settings-and-selectors"
+
+[topics."interfaces.server.isos.private-settings"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-private-settings"
+
+[topics."sdk.node.private-settings"]
+page = "sdk.node.declaration"
+anchor = "doc-sdk-node-private-settings"
 
 [topics."sdk.node.versioned-node-extensions"]
 page = "sdk.node.declaration"

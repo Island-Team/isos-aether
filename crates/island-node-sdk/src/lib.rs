@@ -8,6 +8,7 @@
 mod contract_data;
 pub mod contracts;
 pub mod package_check;
+pub mod private_settings;
 mod datatype;
 mod registration;
 pub use datatype::{

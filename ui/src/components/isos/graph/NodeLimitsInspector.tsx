@@ -14,6 +14,7 @@ import nodeSchema from '../../../../../contract/foundation/schemas/graph/node-in
 import poolsSchema from '../../../../../contract/foundation/schemas/graph/pools.schema.json';
 import { CollapsibleFieldset } from '@/components/ui/CollapsibleFieldset';
 import type { GraphNode } from './node-graph-edits';
+import { privateProfileLinked } from './private-settings';
 
 type JsonObject = Record<string, unknown>;
 export interface FieldSchema {
@@ -54,13 +55,22 @@ export function settingProvenance(
 ): {
   name: string;
   value: unknown;
-  source: 'authored' | 'catalog default' | 'owner default unavailable' | 'authored; not declared';
+  source:
+    | 'authored'
+    | 'catalog default'
+    | 'owner default unavailable'
+    | 'authored; not declared'
+    | 'private profile'
+    | 'secret; redacted';
 }[] {
   const settings = node.settings || {};
   const fields = definition?.settings || [];
   return [...new Set([...fields.map((field) => field.name), ...Object.keys(settings)])].map(
     (name) => {
       const field = fields.find((candidate) => candidate.name === name);
+      if (field?.private && privateProfileLinked(settings, definition))
+        return { name, value: undefined, source: 'private profile' };
+      if (field?.secret) return { name, value: undefined, source: 'secret; redacted' };
       return {
         name,
         value: owns(settings, name) ? settings[name] : field?.default,
@@ -467,6 +477,8 @@ export function NodeProfileInfo({
       ? '未填写；owner 默认值未公开'
       : 'Not authored; owner default unavailable',
     'authored; not declared': cn ? '图中显式值；目录未声明' : 'Authored; not declared in catalog',
+    'private profile': cn ? '本地私有配置' : 'Local private profile',
+    'secret; redacted': cn ? '密钥已隐去' : 'Secret; redacted',
   };
   return (
     <section className="node-limits-inspector">

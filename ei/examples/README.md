@@ -1,6 +1,6 @@
 # EI SDK examples
 
-[中文][doc:ei.examples:zh] | [Examples][doc:examples] > EI SDK examples
+[中文][doc:ei.examples:zh] | [EI node SDK][doc:sdk.ei.authoring] > EI SDK examples
 
 Build on three executable examples to write a single-file EI node, connect a context chain, and use the SDK libraries for HTTP, clocks, and diagnostics. Run them in a prepared EI environment from a source checkout.
 
@@ -314,5 +314,5 @@ if __name__ == "__main__":
 
 <!-- doc-links:start -->
 [doc:ei.examples:zh]: <README_cn.md>
-[doc:examples]: <../../examples/README.md>
+[doc:sdk.ei.authoring]: <../../docs/specs/core/ei/node-sdk.md>
 <!-- doc-links:end -->

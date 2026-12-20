@@ -243,9 +243,36 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 模型状态的 `budget` 显示请求身份、窗口上限及派生的 `available_input_tokens`、输出／图片预留、可用时的实测文字／输入计数及后端报告用量。`error` 区分 `token_count_unavailable` 和 `context_token_budget_exceeded`；请求／结果契约不变，分别沿用 `backend_unavailable` 和 `request_too_large`。HTTP 和节点字节拒绝仍属传输错误。诊断不包含提示正文或图片。计数与生成共用可取消 HTTP 生命周期及整次调用时限。相同保留请求复用结果；预算配置变更需要新的节点 Run。
 
+### 本地模型设置
+
+推理节点通过声明的设置使用共享的[私有设置配置][doc:sdk.node.private-settings]。在 Launch 前通过 Workbench 保存配置。配置名称可移植，具体值保留在当前 home 的忽略私有设置目录中。节点在启动时解析设置，并在本次 Run 中保留。既有推理结果契约可包含模型别名；凭据和私有端点不进入保存图或配置检查。
+
+| 节点类型 | 私有设置字段 |
+| --- | --- |
+| `ei.cognition.model.openai@v0.2` | `base_url`、`model`、`api_key` |
+| `ei.cognition.model.infer@v0.2`、`ei.cognition.model.llama@v0.2` | `address`、`port`、`model` |
+| `ei.cognition.model.anthropic@v0.2` | `address`、`port`、`model`；保留节点，服务提供方传输仍未实现。 |
+
+默认 MuJoCo 演示选择 `mujoco-openai` 私有配置。手工编写图时，设置引用如下。
+
+```json
+{
+  "private_profile": "mujoco-openai",
+  "stream": true
+}
+```
+
+本地 OpenAI 配置文件按 SDK 格式声明三个模型字段。
+
+```dotenv
+base_url="https://provider.example/v1"
+model="replace-with-model-name"
+api_key="replace-with-local-key"
+```
+
 ### `ei.cognition.model.openai@v0.2`
 
-在 Workbench 的 OpenAI 节点输入服务提供方的 **基础 URL** 及可选的 **API 密钥**，选择**保存连接**，然后 Apply 保存引用。管理器将两个值写入凭据目录中的私有 `.env.<引用>` 文件。图配置保存不透明引用。手工编写图配置时仍可使用 `base_url` 和 `api_key_env`。基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。
+私有 API 密钥为空字符串或 null 时选择无需认证的连接。填写的密钥须为非空格可打印 ASCII 字符。API 基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。认证 HTTP 连接须使用环回地址或 HTTPS。命名配置的 API 基础 URL 最多 4096 UTF-8 字节，非 null 模型别名最多 1024 UTF-8 字节，均不得包含控制字符。模型为 null 时沿用既有服务模型发现流程。不选择私有配置时仍可显式填写非秘密的 `model` 与 `base_url`。旧 `api_key_env`、`api_key_ref` 与 `connection_profile` 绑定用于兼容已保存图，新图使用通用私有配置。
 
 在 `reasoning_options` 中逐行输入服务支持的值，再从列表选择 `reasoning_effort`。留空可使用服务默认值。`temperature` 默认为 1.0。设置 `stream: true` 以接收 SSE 响应。节点将助手正文和用量合并为一个最终图结果。[OpenAI Chat Completions 参数](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
@@ -275,6 +302,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -299,6 +327,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -329,6 +358,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -358,14 +388,17 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
+| `api_key_env` | string | — | false | — |
+| `api_key_ref` | string | — | false | — |
+| `connection_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `0.0` | false | 0..— |
 | `max_tokens` | integer | `0` | false | 0..— |
 | `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
 | `retained_results` | integer | `16` | false | 1..256 |
 | `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
-| `api_key_env` | string | — | false | — |
-| `api_key_ref` | string | — | false | — |
+| `api_key` | string | — | false | — |
 | `reasoning_options` | array | `["none", "minimal", "low", "medium", "high", "xhigh", "max"]` | false | — |
 | `reasoning_effort` | string | — | false | — |
 | `temperature` | number | `1.0` | false | — |
@@ -397,6 +430,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 [doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.node.private-settings]: <../../../../api/node/declaration_cn.md#doc-sdk-node-private-settings>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>
 [doc:types.cognition.model-inference-values]: <../../../../api/type/cognition_cn.md#doc-types-cognition-model-inference-values>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera_cn.md#doc-types-hardware-imageframev02>

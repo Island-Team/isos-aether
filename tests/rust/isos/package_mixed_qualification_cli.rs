@@ -206,7 +206,7 @@ exit 91
   authoring_metadata::declare(&checkout, "");
   let source_commit = authoring_metadata::commit(&checkout);
 
-  let mut graph = read_json(&home.join("config/graph-pool/demo.nodes.json"));
+  let mut graph = read_json(&home.join("data/graph-pool/demo.nodes.json"));
   graph["requirements"]["packages"] = json!({ (ID): VERSION });
   graph["nodes"][EI_NODE] = json!({
     "node_type": "ei.cognition.pkg_test_paired.echo@v0.2",

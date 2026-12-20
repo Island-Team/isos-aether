@@ -10,7 +10,7 @@
 
 仓库 UI 节点位于 `crates/isos-builtin-nodes/<layer>/<group>/<node>.rs`。源码版和安装版在相同的 IsOS 服务器中运行编译后的声明。其他所属方及已验证外部软件包的支持接口见[执行路径开发指南][doc:develop.node-execution]。
 
-IsOS UI 节点通过标准保存图配置档选择已注册的类型及设置。UI 事件节点使用 `implementation.kind: "built_in"`、`interface: "isos.ui.node.v1"` 及 `version: "1"`。展示扩展使用 ID `isos.ui.component`、版本 `1`、种类 `presentation`。其 `config` 包含受支持的组件和事件。元数据选择已安装的工作台组件，事件能否到达节点由服务器准入决定。
+IsOS UI 节点通过标准保存图配置档选择已注册的类型及设置。共享[私有设置配置契约][doc:sdk.node.private-settings]和 `island_node_sdk::private_settings` 提供可复用的配置表示、编码、解码与声明校验机制。IsOS 服务端 UI 节点运行时支持须单独完成归属方资格验证。UI 事件节点使用 `implementation.kind: "built_in"`、`interface: "isos.ui.node.v1"` 及 `version: "1"`。展示扩展使用 ID `isos.ui.component`、版本 `1`、种类 `presentation`。其 `config` 包含受支持的组件和事件。元数据选择已安装的工作台组件，事件能否到达节点由服务器准入决定。
 
 | 组件 | 事件 | 所属服务器路径 |
 | --- | --- | --- |
@@ -106,4 +106,5 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 [doc:interfaces.server.isos.text-input]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-text-input>
 [doc:sdk.isos:en]: <../../../../docs/specs/core/isos/node-sdk.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors_cn.md#doc-sdk-node-node-data-types>
+[doc:sdk.node.private-settings]: <../../../api/node/declaration_cn.md#doc-sdk-node-private-settings>
 <!-- doc-links:end -->

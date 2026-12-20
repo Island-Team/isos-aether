@@ -331,7 +331,17 @@ pub fn prepare(paths: &Paths, name: &str, proposal: &Proposal) -> Result<Prepare
     // Owner validation handles EI and EOS. IsOS must also check disconnected
     // nodes because edge admission only resolves the types used by edges.
     for (path, node) in saved["nodes"].as_object().into_iter().flatten() {
-      if path.starts_with("isos/") && graph_contract::type_for_node(&catalog, node).is_none() {
+      let definition = graph_contract::type_for_node(&catalog, node);
+      crate::domain::registry::node_schema::validate_private_node(node, definition).map_err(
+        |error| {
+          diagnostic(
+            format!("/nodes/{}/settings", graph_contract::pointer_segment(path)),
+            "invalid_node_settings",
+            error.to_string(),
+          )
+        },
+      )?;
+      if path.starts_with("isos/") && definition.is_none() {
         return Err(diagnostic(
           format!("/nodes/{}/node_type", graph_contract::pointer_segment(path)),
           "unsupported_node_type",
@@ -803,7 +813,7 @@ pub(crate) fn apply_draft(
     Err(error) => return Err(error),
   };
   if previous.is_none() {
-    let count = fs::read_dir(paths.config.join("graph-pool"))
+    let count = fs::read_dir(paths.graph_pool_dir())
       .ok()
       .into_iter()
       .flatten()
@@ -922,7 +932,7 @@ mod tests {
     let elsewhere = temp.path().join("elsewhere");
     fs::create_dir(&elsewhere).unwrap();
     fs::write(elsewhere.join("demo.nodes.json"), b"{}").unwrap();
-    std::os::unix::fs::symlink(&elsewhere, paths.config.join("graph-pool")).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, paths.graph_pool_dir()).unwrap();
     let error = apply_pool(&paths, "default", "demo", &"0".repeat(64))
       .err()
       .unwrap();
@@ -941,7 +951,7 @@ mod tests {
     paths.prepare().unwrap();
     let original = temp.path().join("outside.nodes.json");
     fs::write(&original, b"{}").unwrap();
-    fs::create_dir(paths.config.join("graph-pool")).unwrap();
+    fs::create_dir(paths.graph_pool_dir()).unwrap();
     fs::hard_link(&original, paths.graph_pool_path("demo")).unwrap();
     let error = apply_pool(&paths, "default", "demo", &"0".repeat(64))
       .err()

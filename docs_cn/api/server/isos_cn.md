@@ -79,11 +79,28 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 返回已保存图对应的选定 EOS 或 EI 归属方 setup 目录，不发布配置。路由只接受 `eos` 或 `ei`；归属方不可用时返回 503。
 
-<a id="http_cores--post-apiisosv1coressetuprolevalidate"></a>
+<a id="http_cores--post-apiisosv1coressetuprolevalidate"></a><a id="doc-interfaces-server-isos-private-settings"></a>
+
+### POST /api/isos/v1/private-settings
+
+通过标准的环回 Host 和 Origin 检查后，接收包含 `profile` 与 `values` 的[私有设置配置 v1][doc:sdk.node.private-settings]。管理器校验配置及字段名称、标量值和存储上限，随后原子创建或替换本地文件。请求体上限为 256 KiB，响应仅包含 `data.profile`。该操作不读写已保存图。Launch 时归属方根据所选节点的声明字段与有效设置校验完整配置。
+
+```json
+{
+  "profile": "mujoco-openai",
+  "values": {
+    "base_url": "https://provider.example/v1",
+    "model": "replace-with-model-name",
+    "api_key": "replace-with-local-key"
+  }
+}
+```
+
+输入无效返回 400，存储不可用返回 503。错误不包含提交的值。管理器不提供读取配置值的接口。
 
 ### POST /api/isos/v1/model-credentials
 
-通过标准的环回 Host 和 Origin 检查后，接收包含 `base_url` 和可选 `api_key` 的 JSON。管理器将两个值保存到私有 `.env.<引用>` 文件，并返回 `data.api_key_ref`。OpenAI 节点设置只保存该引用。输入无效时返回 400，存储不可用时返回 503。
+保留旧模型客户端兼容性。既有 `base_url`、可选 `api_key` 及可选成对 `connection_profile` 与 `model` 请求继续返回原绑定标识（`data.api_key_ref` 或 `data.connection_profile`）。新客户端使用通用私有设置接口。
 
 ### POST /api/isos/v1/cores/setup/{role}/options
 
@@ -231,7 +248,7 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`、`
 
 [活动图 API](isos_cn.md#http_graph)
 
-图库是本地 IsOS 配置目录中的图文件工作区。部署绑定只记录选定的图库名称；图字节仅存在于图库。所有路由使用与图 API 相同的回环 Host 和 Origin 检查。保存已绑定文件会改变其保存修订，因此 Run 前必须通过 `PUT /api/isos/v1/graph` 刷新生成配置。保存不会启动或停止进程。
+图库是当前 IsOS 主目录中可编辑图的目录，具体位置由[配置指南][doc:start.cli.configuration]定义。部署绑定只记录选定的图库名称；图字节仅存在于图库。所有路由使用与图 API 相同的回环 Host 和 Origin 检查。保存已绑定文件会改变其保存修订，因此 Run 前必须通过 `PUT /api/isos/v1/graph` 刷新生成配置。保存不会启动或停止进程。
 
 <a id="http_graph_pool--get-apiisosv1graph-pool"></a>
 
@@ -266,7 +283,7 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`、`
 
 ### GET /api/isos/v1/graph-pool/{name}/layout
 
-从 config/graph-pool/web-ui-&lt;name&gt;.json 读取视觉布局，与可执行图分开保存。图文件必须存在；名称遵循图库条目的相同校验。返回 `data:{revision,layout}`。revision 是布局文件准确字节的 SHA-256；布局文件不存在时为空字符串。包括 `demo` 在内，缺失布局均返回空映射；已有文件始终从磁盘读取，不回退到打包布局。GET 不创建文件。图不存在返回 404；不安全路径、无效 JSON 或无效已保存布局返回 422。两个布局接口均遵循普通图 API 的 Host、Origin 及身份准入。
+从选定图库中的 `web-ui-<name>.json` 读取视觉布局，与可执行图分开保存。图文件必须存在；名称遵循图库条目的相同校验。返回 `data:{revision,layout}`。revision 是布局文件准确字节的 SHA-256；布局文件不存在时为空字符串。包括 `demo` 在内，缺失布局均返回空映射；已有文件始终从磁盘读取，不回退到打包布局。GET 不创建文件。图不存在返回 404；不安全路径、无效 JSON 或无效已保存布局返回 422。两个布局接口均遵循普通图 API 的 Host、Origin 及身份准入。
 
 布局需要 `schema_version:"0.1.0"`、`positions` 和 `mirrors`。可选的 `planes` 映射将规范节点路径分配到 `memory`、`pool` 或自定义平面，未列出的节点属于主平面。可选的 `custom_planes` 列表声明自定义平面，包括空平面。`positions` 映射也接受形如 `passage:<平面>:<连线 ID>` 的编辑器投影 ID。这些 ID 最多 1536 个 UTF-8 字节，使用已声明的平面且不能含控制字符。平面 ID 以小写 ASCII 字母开头，最多 48 个小写 ASCII 字母、数字、下划线或连字符。包含主平面、记忆和池在内，每个布局最多支持 128 个平面。节点映射各允许 2048 条记录，IsOS/EI 路径为四段，实例级 EOS 路径为五段，最多 512 个 UTF-8 字节且不能包含空段、点或父级路径段。位置必须包含有限数值 `x` 和 `y`，各在 ±1,000,000 以内；镜像值为布尔值，未设置时采用编辑器默认值。布局上限为 256 KiB，布局记录仅影响界面。
 
@@ -298,7 +315,7 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`、`
 
 IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/*` 路由都执行回环 Host 与 Origin 准入。JSON 修改使用 `schema_version: "0.1.0"`。成功响应为 `{ "schema_version": "0.1.0", "ok": true, "data": ..., "error": null }`；失败响应设置 `ok: false`，返回稳定错误代码、安全消息及关联 ID。过期修订返回 409，图准入失败返回 422。
 
-`GET /api/isos/v1/graph` 从绑定的图库文件读取 `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}`，不修改其字节。文件缺失时返回可编辑的平铺节点起始草稿、空修订和 `missing_file:true`。Apply 时指定图库名称。 `GET /api/isos/v1/graph/new` 读取所选配置目录的 `graph-pool/demo.nodes.json`，缺失时使用内嵌的纯软件演示。文件不可读、不安全、无效或有冲突时拒绝。
+`GET /api/isos/v1/graph` 从绑定的图库文件读取 `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}`，不修改其字节。文件缺失时返回可编辑的平铺节点起始草稿、空修订和 `missing_file:true`。Apply 时指定图库名称。 `GET /api/isos/v1/graph/new` 读取选定图库中的 `demo.nodes.json`，缺失时使用内嵌的纯软件演示。文件不可读、不安全、无效或有冲突时拒绝。
 
 本地 HTTP API 运行时，工作台 Apply 和 CLI 使用相同的接口。
 
@@ -1159,10 +1176,12 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-generic-output-data-selection>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
+[doc:sdk.node.private-settings]: <../node/declaration_cn.md#doc-sdk-node-private-settings>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../package/configuration_cn.md>
 [doc:sdk.package.generic-package-resources]: <../package/contributions_cn.md#doc-sdk-package-generic-package-resources>
 [doc:sdk.package.package-release-contract]: <../package/manifest_cn.md#doc-sdk-package-package-release-contract>
+[doc:start.cli.configuration]: <../../start/configuration_cn.md>
 <!-- doc-links:end -->

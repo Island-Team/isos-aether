@@ -39,7 +39,38 @@ class RustBuildCacheTests(unittest.TestCase):
                 node.unlink()
                 self.assertNotEqual(initial, rust_build_cache.fingerprint("dev"))
 
-    def test_settings_notes_and_private_overrides_do_not_invalidate_runtime_defaults(self):
+    def test_embedded_graph_changes_invalidate_cached_workspace_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in (
+                "Cargo.toml",
+                "Cargo.lock",
+                "contract/version-support.toml",
+                "scripts/generate_client_contracts.mjs",
+                "ui/package-lock.json",
+                "data/graph-pool/demo-mujoco.nodes.json",
+                "data/graph-pool/web-ui-demo-mujoco.json",
+            ):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("initial")
+            with (
+                patch.object(rust_build_cache, "ROOT", root),
+                patch.object(
+                    rust_build_cache.subprocess,
+                    "check_output",
+                    return_value=b"toolchain",
+                ),
+            ):
+                before = rust_build_cache.fingerprint("dev")
+                (root / "data/graph-pool/local-draft.nodes.json").write_text("draft")
+                self.assertEqual(before, rust_build_cache.fingerprint("dev"))
+                (root / "data/graph-pool/web-ui-demo-mujoco.json").write_text("layout")
+                self.assertNotEqual(before, rust_build_cache.fingerprint("dev"))
+
+    def test_settings_notes_and_private_overrides_do_not_invalidate_runtime_defaults(
+        self,
+    ):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name in (

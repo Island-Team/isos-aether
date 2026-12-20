@@ -104,7 +104,12 @@ def create(
 ) -> Node:
   if definition.graph_error is not None or definition.runtime_factory is None:
     raise ValueError(definition.graph_error or "builtin_runtime_unavailable")
-  settings = definition.validate_settings(context.instance.get("settings", {}))
+  authored = context.instance.get("settings", {})
+  settings = definition.validate_settings(authored)
+  if settings.get("private_profile") is not None:
+    # The runtime must validate original public inputs together with local
+    # private values, rather than applying public projection defaults twice.
+    settings = dict(authored)
   configured = replace(
     context,
     instance={**context.instance, "node_type": definition.id, "settings": settings},

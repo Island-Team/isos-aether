@@ -51,7 +51,8 @@ fn process_environment_selects_home_without_touching_old_graph() {
     .output()
     .unwrap();
   assert!(initialized.status.success());
-  assert!(selected.join("config/graph-pool/demo.nodes.json").is_file());
+  assert!(selected.join("data/graph-pool/demo.nodes.json").is_file());
+  assert!(!selected.join("config/graph-pool").exists());
   assert_eq!(
     fs::read(xdg.join("isos/deployments/default.nodes.json")).unwrap(),
     b"old graph must not change"
@@ -197,7 +198,93 @@ fn installed_configuration_defaults_to_data_and_preserves_an_existing_xdg_tree()
   fs::create_dir_all(&legacy).unwrap();
   fs::write(legacy.join("site.note"), b"installed configuration").unwrap();
   assert!(run("init").status.success());
-  assert!(canonical.join("graph-pool/demo.nodes.json").is_file());
+  assert!(
+    user
+      .join("data/island/graph-pool/demo.nodes.json")
+      .is_file()
+  );
+  assert!(!canonical.join("graph-pool").exists());
   assert!(!legacy.join("graph-pool").exists());
   assert!(!canonical.join("site.note").exists());
+}
+
+#[test]
+fn init_migrates_legacy_graph_and_layout_bytes_into_the_single_pool() {
+  let (root, xdg, home) = fixture();
+  let legacy = home.join("config/graph-pool");
+  let pool = home.join("data/graph-pool");
+  fs::create_dir_all(&legacy).unwrap();
+  let graph = include_bytes!("../../../data/graph-pool/demo.nodes.json");
+  let layout = br#"{"schema_version":"0.1.0","positions":{},"mirrors":{}}"#;
+  fs::write(legacy.join("legacy-custom.nodes.json"), graph).unwrap();
+  fs::write(legacy.join("web-ui-legacy-custom.json"), layout).unwrap();
+  fs::write(legacy.join("site.note"), b"unrelated").unwrap();
+
+  let init = || {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .args(["config", "init"])
+      .env("XDG_CONFIG_HOME", &xdg)
+      .env("ISOS_HOME", &home)
+      .env("ISOS_CONFIG", home.join("config/isos.toml"))
+      .output()
+      .unwrap()
+  };
+
+  let initialized = init();
+  assert!(
+    initialized.status.success(),
+    "{}",
+    String::from_utf8_lossy(&initialized.stderr)
+  );
+  assert_eq!(
+    fs::read(pool.join("legacy-custom.nodes.json")).unwrap(),
+    graph
+  );
+  assert_eq!(
+    fs::read(pool.join("web-ui-legacy-custom.json")).unwrap(),
+    layout
+  );
+  assert!(!legacy.join("legacy-custom.nodes.json").exists());
+  assert!(!legacy.join("web-ui-legacy-custom.json").exists());
+  assert_eq!(fs::read(legacy.join("site.note")).unwrap(), b"unrelated");
+
+  assert!(init().status.success());
+  assert_eq!(
+    fs::read(pool.join("legacy-custom.nodes.json")).unwrap(),
+    graph
+  );
+  assert_eq!(
+    fs::read(pool.join("web-ui-legacy-custom.json")).unwrap(),
+    layout
+  );
+  fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn init_rejects_conflicting_legacy_pool_edits_without_overwriting_them() {
+  let (root, xdg, home) = fixture();
+  let legacy = home.join("config/graph-pool");
+  let pool = home.join("data/graph-pool");
+  fs::create_dir_all(&legacy).unwrap();
+  fs::create_dir_all(&pool).unwrap();
+  fs::write(legacy.join("collision.nodes.json"), b"legacy graph").unwrap();
+  fs::write(pool.join("collision.nodes.json"), b"current graph").unwrap();
+
+  let initialized = Command::new(env!("CARGO_BIN_EXE_isos"))
+    .args(["config", "init"])
+    .env("XDG_CONFIG_HOME", &xdg)
+    .env("ISOS_HOME", &home)
+    .env("ISOS_CONFIG", home.join("config/isos.toml"))
+    .output()
+    .unwrap();
+  assert!(!initialized.status.success());
+  assert_eq!(
+    fs::read(legacy.join("collision.nodes.json")).unwrap(),
+    b"legacy graph"
+  );
+  assert_eq!(
+    fs::read(pool.join("collision.nodes.json")).unwrap(),
+    b"current graph"
+  );
+  fs::remove_dir_all(root).unwrap();
 }

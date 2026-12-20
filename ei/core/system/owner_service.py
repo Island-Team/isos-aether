@@ -551,7 +551,9 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
           self.node_outputs[path] = []
           self.node_debug.register(path, instance, spec)
           configured_instance = instance
-          if spec.get("extensions"):
+          if spec.get("extensions") and not instance.get("settings", {}).get(
+            "private_profile"
+          ):
             defaults = {
               field["name"]: field["default"]
               for field in spec.get("settings", [])

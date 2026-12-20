@@ -280,7 +280,7 @@ pub(super) fn sync_graph_packages(
   prepare_graph_packages(paths, &graph, approval, true)?;
   println!("Prepared graph packages for {}", file.display());
   if let Ok(file) = file.canonicalize() {
-    let pool = paths.config.join("graph-pool").canonicalize().ok();
+    let pool = paths.graph_pool_dir().canonicalize().ok();
     let name = file
       .file_name()
       .and_then(|name| name.to_str())

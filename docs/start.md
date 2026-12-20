@@ -244,5 +244,5 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.package]: <api.md#doc-api-packages>
 [doc:start.cli.configuration]: <start/configuration.md>
-[doc:start.graph-pool]: <../config/graph-pool/README.md>
+[doc:start.graph-pool]: <../data/graph-pool/README.md>
 <!-- doc-links:end -->

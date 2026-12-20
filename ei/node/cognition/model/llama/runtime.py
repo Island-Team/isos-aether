@@ -160,7 +160,7 @@ class GraphRuntime(Node[GraphSettings]):
               "request_id": value["request_id"],
               "run_id": self.context.run_id,
               "revision": self.context.revision,
-              "model": self.settings.model,
+              "model": self._service.settings.model,
               "status": "cancelled",
             }
           }
