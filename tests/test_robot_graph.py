@@ -178,7 +178,7 @@ class RobotGraphTest(unittest.TestCase):
             self.assertNotIn("next", nodes[execute]["inputs"])
             self.assertEqual(
                 nodes["eos/primary/hardware/speech/speak"]["inputs"]["text"],
-                {"node": mission, "output": "speech"},
+                {"node": execute, "output": "speech"},
             )
             self.assertEqual(
                 nodes["eos/primary/dispatcher/parts/control"]["inputs"]["step"],

@@ -95,6 +95,11 @@ def policy_excludes(relative: str) -> bool:
             return True
         if path.parent == PurePosixPath("config/ei/profiles"):
             return True
+    # Reviewed saved graphs and Workbench layouts share the source graph history.
+    if path.parent == PurePosixPath("data/isos/config/graph-pool") and (
+        name.endswith(".nodes.json") or fnmatch.fnmatchcase(name, "web-ui-*.json")
+    ):
+        return False
     if any(
         part in {"data", ".venv", ".worktrees", ".zcode", ".vscode"} for part in parts
     ):
