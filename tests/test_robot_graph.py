@@ -138,7 +138,7 @@ class RobotGraphTest(unittest.TestCase):
         demo = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo-mujoco.nodes.json"
+                / "config/graph-pool/demo-mujoco-llama.nodes.json"
             ).read_text()
         )["nodes"]
         from graphlib import TopologicalSorter
@@ -358,7 +358,7 @@ class RobotGraphTest(unittest.TestCase):
     def test_mujoco_body_observation_rates(self):
         path = (
             Path(__file__).resolve().parents[1]
-            / "config/graph-pool/demo-mujoco.nodes.json"
+            / "config/graph-pool/demo-mujoco-llama.nodes.json"
         )
         nodes = json.loads(path.read_text())["nodes"]
         settings = nodes["ei/cognition/context/observations"]["settings"]
@@ -376,7 +376,7 @@ class RobotGraphTest(unittest.TestCase):
         nodes = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo-mujoco.nodes.json"
+                / "config/graph-pool/demo-mujoco-llama.nodes.json"
             ).read_text()
         )["nodes"]
         monitor = nodes["isos/ui/monitor/camera_0"]
@@ -392,7 +392,7 @@ class RobotGraphTest(unittest.TestCase):
         demo = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo-mujoco.nodes.json"
+                / "config/graph-pool/demo-mujoco-llama.nodes.json"
             ).read_text()
         )["nodes"]
         for nodes in (generated, demo):

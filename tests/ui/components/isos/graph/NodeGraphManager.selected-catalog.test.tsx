@@ -1795,7 +1795,7 @@ it('loads the disk demo and saves position changes against the layout revision',
   expect(pane.dataset.selectionKey).toBeUndefined();
   for (const path of [
     'ei/cognition/context/environment',
-    'ei/cognition/model/llama',
+    'ei/cognition/model/openai_1',
     'ei/mission/command/execute',
     'eos/primary/dispatcher/parts/control',
   ])

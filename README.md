@@ -16,7 +16,7 @@ IsOS (Island OS) is an open-source platform for building embodied AI harnesses. 
 
 **Runtime.** After Launch confirms readiness, the owners execute the graph and the manager tracks the run. Operators monitor status and logs and use Stop to end the deployment. [System architecture][doc:system.overview]
 
-<p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS connecting sensing, intelligence, guarded execution, and a robot arm"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/isos-lockup-dark.png"><img src="docs/assets/isos-lockup.png" width="480" alt="IsOS"></picture></p>
 
 <a id="get-started"></a><a id="build-apply-and-launch"></a>
 
@@ -143,7 +143,7 @@ Use the same [initialization and runtime phases][doc:project.deployment-lifecycl
 
 ### Demo templates
 
-The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) integrates an externally installed MuJoCo package and service.
+The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) integrates an externally installed MuJoCo package and service with OpenAI inference. [Graph settings and limits][doc:start.graph-pool]
 
 **Build.** Make the simulator package available from the Package Center.
 
@@ -192,6 +192,7 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 [doc:project:zh]: <README_cn.md>
 [doc:release]: <docs/release.md>
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
+[doc:start.graph-pool]: <config/graph-pool/README.md>
 [doc:system.overview]: <docs/architecture.md>
 [doc:versions.current-version-identities]: <#versions>
 <!-- doc-links:end -->

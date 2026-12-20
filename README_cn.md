@@ -16,7 +16,7 @@ IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的�
 
 **运行。** 启动确认就绪后，归属方执行图，管理器跟踪本次运行。操作者查看状态和日志，并通过 Stop 结束部署。[系统架构][doc:system.overview]
 
-<p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS 连接感知、智能、受控执行与机械臂"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/isos-lockup-dark.png"><img src="docs/assets/isos-lockup.png" width="480" alt="IsOS"></picture></p>
 
 <a id="构建apply-与启动"></a>
 
@@ -143,7 +143,7 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 
 ### 演示模板
 
-图池提供随附的软件演示和外部仿真器集成图。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 用于集成外部安装的 MuJoCo 软件包及服务。
+图池提供随附的软件演示和外部仿真器集成图。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 使用 OpenAI 推理，集成外部安装的 MuJoCo 软件包及服务。[图设置与限制][doc:start.graph-pool]
 
 **构建。** 从软件包中心安装仿真软件包。
 
@@ -192,6 +192,7 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 [doc:project:en]: <README.md>
 [doc:release]: <docs_cn/release_cn.md>
 [doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
+[doc:start.graph-pool]: <config/graph-pool/README_cn.md>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
 [doc:versions.current-version-identities]: <#版本>
 <!-- doc-links:end -->

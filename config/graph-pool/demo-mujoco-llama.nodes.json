@@ -115,36 +115,30 @@
         }
       },
       "label": "Pool observations",
-      "node_type": "ei.cognition.context.observations@v0.2"
-    },
-    "ei/cognition/model/openai_1": {
-      "description": "",
-      "inputs": {
-        "image": [
-          {
-            "node": "ei/cognition/context/environment",
-            "output": "image"
-          }
-        ],
-        "request": [
-          {
-            "node": "ei/cognition/context/environment",
-            "output": "request"
-          }
-        ]
-      },
-      "label": "openai_1",
-      "node_type": "ei.cognition.model.openai@v0.2",
+      "node_type": "ei.cognition.context.observations@v0.2",
       "settings": {
-        "max_tokens": 1000192,
-        "reasoning_effort": "low",
-        "reasoning_options": [
-          "none",
-          "low",
-          "high",
-          "xhigh"
-        ],
-        "stream": true
+        "poll_interval_seconds": 0.1,
+        "refresh_snapshot_each_poll": true
+      }
+    },
+    "ei/cognition/model/llama": {
+      "inputs": {
+        "image": {
+          "node": "ei/cognition/context/environment",
+          "output": "image"
+        },
+        "request": {
+          "node": "ei/cognition/context/environment",
+          "output": "request"
+        }
+      },
+      "label": "Llama inference",
+      "node_type": "ei.cognition.model.llama@v0.2",
+      "settings": {
+        "enable_thinking": false,
+        "input_protocol": "model_input/1",
+        "model": "Gemma4-26B",
+        "port": 18011
       }
     },
     "ei/mission/command/execute": {
@@ -162,12 +156,10 @@
     },
     "ei/mission/decision/mission": {
       "inputs": {
-        "result": [
-          {
-            "node": "ei/cognition/model/openai_1",
-            "output": "result"
-          }
-        ],
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
+        },
         "turn": {
           "node": "ei/cognition/context/environment",
           "output": "turn"
@@ -212,18 +204,14 @@
     },
     "ei/system/transfer/model_monitor": {
       "inputs": {
-        "info": [
-          {
-            "node": "ei/cognition/model/openai_1",
-            "output": "info"
-          }
-        ],
-        "result": [
-          {
-            "node": "ei/cognition/model/openai_1",
-            "output": "result"
-          }
-        ]
+        "info": {
+          "node": "ei/cognition/model/llama",
+          "output": "info"
+        },
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
+        }
       },
       "label": "Inference monitor transfer",
       "node_type": "ei.system.transfer.model_monitor@v0.2"
@@ -270,7 +258,7 @@
           "version": "source"
         },
         "settings": {
-          "frequency_hz": 10,
+          "frequency_hz": 45,
           "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
           "service_instance": "robocasa"
         },
@@ -464,7 +452,6 @@
         "poll_interval_ms": 100,
         "stale_after_ms": 500
       },
-      "inputs": {},
       "label": "free",
       "node_type": "eos.hardware.camera.device@v0.2",
       "observation": {
@@ -524,7 +511,7 @@
           "version": "source"
         },
         "settings": {
-          "frequency_hz": 10,
+          "frequency_hz": 45,
           "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
           "service_instance": "robocasa"
         },
@@ -574,7 +561,7 @@
           "version": "source"
         },
         "settings": {
-          "frequency_hz": 10,
+          "frequency_hz": 45,
           "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
           "service_instance": "robocasa"
         },
@@ -636,7 +623,7 @@
           "version": "source"
         },
         "settings": {
-          "frequency_hz": 10,
+          "frequency_hz": 45,
           "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
           "service_instance": "robocasa"
         },
@@ -770,7 +757,6 @@
       "node_type": "eos.pool.ingest.writer@v0.2"
     },
     "eos/primary/pool/status/profile": {
-      "inputs": {},
       "label": "Robot profile",
       "node_type": "eos.pool.status.robot_profile@v0.2"
     },
@@ -1120,7 +1106,6 @@
       }
     },
     "eos/primary/pool/vision/spectator_0": {
-      "inputs": {},
       "label": "Free camera Vision output",
       "node_type": "eos.pool.vision.image_snapshot@v0.2",
       "resources": {
@@ -1186,7 +1171,6 @@
       "node_type": "isos.ui.text.hear_text@v0.2"
     },
     "isos/ui/text/speak_text": {
-      "inputs": {},
       "label": "Speak text",
       "node_type": "isos.ui.text.speak_text@v0.2"
     }

@@ -290,12 +290,16 @@ mod tests {
       );
     }
     assert_eq!(
-      nodes["ei/cognition/model/llama"]["inputs"]["request"],
-      json!({"node":"ei/cognition/context/environment","output":"request"})
+      nodes["ei/cognition/model/openai_1"]["node_type"],
+      "ei.cognition.model.openai@v0.2"
+    );
+    assert_eq!(
+      nodes["ei/cognition/model/openai_1"]["inputs"]["request"],
+      json!([{"node":"ei/cognition/context/environment","output":"request"}])
     );
     assert_eq!(
       nodes["ei/mission/decision/mission"]["inputs"]["result"],
-      json!({"node":"ei/cognition/model/llama","output":"result"})
+      json!([{"node":"ei/cognition/model/openai_1","output":"result"}])
     );
     assert!(!nodes.contains_key("eos/primary/interface/ingress/command"));
     assert!(!nodes.contains_key("ei/cognition/model/parse"));

@@ -21,7 +21,9 @@ SNAPSHOT = "eos/primary/pool/status/status"
 
 
 def _graph(port):
-  template = json.loads((ROOT / "config/graph-pool/demo-mujoco.nodes.json").read_text())
+  template = json.loads(
+    (ROOT / "config/graph-pool/demo-mujoco-llama.nodes.json").read_text()
+  )
   nodes = template["nodes"]
   nodes["ei/cognition/model/llama"]["settings"].update(port=port, model="test")
   nodes["ei/cognition/context/environment"]["settings"]["autonomous_turns"] = True

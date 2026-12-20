@@ -309,7 +309,8 @@ def compose(
     # Use the reviewed demo for the software loop only. Never import its
     # hardware, package bindings, service settings, endpoint or model.
     template = (
-        Path(__file__).resolve().parents[1] / "config/graph-pool/demo-mujoco.nodes.json"
+        Path(__file__).resolve().parents[1]
+        / "config/graph-pool/demo-mujoco-llama.nodes.json"
     )
     software = json.loads(template.read_text())["nodes"]
     observations = "ei/cognition/context/observations"
@@ -323,7 +324,10 @@ def compose(
     nodes[observations]["inputs"]["image"]["node"] = image
     nodes[bridge]["inputs"]["snapshot"]["node"] = snapshot
     profile = prefix + "/pool/status/profile"
-    nodes[profile] = {"node_type": "eos.pool.status.robot_profile@v0.2", "label": "Robot profile"}
+    nodes[profile] = {
+        "node_type": "eos.pool.status.robot_profile@v0.2",
+        "label": "Robot profile",
+    }
     if not system2_model.strip():
         raise ValueError("System 2 requires a model alias")
     settings = nodes[llama]["settings"] = {
@@ -409,7 +413,11 @@ def compose(
         node.setdefault("description", "")
     graph = {
         "version": "0.2.2",
-        "robot": {"id": "default", "name": "Model controlled simulated robot", "profile_node": profile},
+        "robot": {
+            "id": "default",
+            "name": "Model controlled simulated robot",
+            "profile_node": profile,
+        },
         "eos_instances": {
             instance: {
                 **(
