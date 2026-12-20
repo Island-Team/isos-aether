@@ -1,7 +1,8 @@
 use super::*;
 use crate::app::config;
+use axum::extract::rejection::JsonRejection;
+use island_node_sdk::private_settings::valid_profile_name;
 use ring::rand::{SecureRandom, SystemRandom};
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15,38 +16,22 @@ pub(crate) struct ModelCredential {
   model: Option<String>,
 }
 
-fn valid_profile(name: &str) -> bool {
-  !name.is_empty()
-    && name.len() <= 48
-    && name.as_bytes()[0].is_ascii_lowercase()
-    && name
-      .bytes()
-      .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'-'))
-}
-
+// Compatibility writer for older clients. New nodes use the generic private profile route.
 fn store(paths: &config::Paths, credential: &ModelCredential) -> Result<Value> {
   let directory = paths.data.join("model-credentials");
-  match std::fs::DirBuilder::new().mode(0o700).create(&directory) {
-    Ok(()) => (),
-    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => (),
-    Err(error) => return Err(error.into()),
-  }
-  let metadata = std::fs::symlink_metadata(&directory)?;
-  anyhow::ensure!(
-    metadata.is_dir()
-      && metadata.permissions().mode() & 0o777 == 0o700
-      && metadata.uid() == unsafe { libc::geteuid() },
-    "model credential directory is unsafe"
-  );
   let base = serde_json::to_string(credential.base_url.trim_end_matches('/'))?;
   let key = serde_json::to_string(&credential.api_key)?;
   let mut contents = format!("OPENAI_BASE_URL={base}\nOPENAI_API_KEY={key}\n");
   if let (Some(profile), Some(model)) = (&credential.connection_profile, &credential.model) {
-    anyhow::ensure!(valid_profile(profile), "invalid model connection profile");
+    anyhow::ensure!(
+      valid_profile_name(profile),
+      "invalid model connection profile"
+    );
     let model = serde_json::to_string(model)?;
     contents.push_str(&format!("OPENAI_MODEL={model}\n"));
-    config::atomic_write(
-      &directory.join(format!(".env.profile.{profile}")),
+    super::private_settings::write_private_file(
+      &directory,
+      &format!(".env.profile.{profile}"),
       contents.as_bytes(),
     )?;
     return Ok(json!({"connection_profile": profile}));
@@ -56,8 +41,9 @@ fn store(paths: &config::Paths, credential: &ModelCredential) -> Result<Value> {
     .fill(&mut nonce)
     .map_err(|_| anyhow::anyhow!("model credential identifier unavailable"))?;
   let reference = hex::encode(nonce);
-  config::atomic_write(
-    &directory.join(format!(".env.{reference}")),
+  super::private_settings::write_private_file(
+    &directory,
+    &format!(".env.{reference}"),
     contents.as_bytes(),
   )?;
   Ok(json!({"api_key_ref": reference}))
@@ -66,9 +52,11 @@ fn store(paths: &config::Paths, credential: &ModelCredential) -> Result<Value> {
 pub(crate) async fn save(
   State(app): State<Arc<App>>,
   headers: HeaderMap,
-  Json(credential): Json<ModelCredential>,
+  request: std::result::Result<Json<ModelCredential>, JsonRejection>,
 ) -> ApiResult {
   authorized(&app, &headers)?;
+  let Json(credential) =
+    request.map_err(|rejection| err(rejection.status(), "invalid model credential request"))?;
   let valid_url = reqwest::Url::parse(&credential.base_url).is_ok_and(|url| {
     let trusted_transport = url.scheme() == "https"
       || (url.scheme() == "http"
@@ -90,7 +78,7 @@ pub(crate) async fn save(
   let valid_profile_and_model = match (&credential.connection_profile, &credential.model) {
     (None, None) => true,
     (Some(profile), Some(model)) => {
-      valid_profile(profile)
+      valid_profile_name(profile)
         && !model.trim().is_empty()
         && model.len() <= 1024
         && !model.chars().any(char::is_control)
@@ -130,6 +118,7 @@ pub(crate) async fn save(
 #[cfg(test)]
 mod tests {
   use super::*;
+  use std::os::unix::fs::PermissionsExt;
 
   #[test]
   fn named_connection_is_stable_and_the_private_file_is_replaced() {

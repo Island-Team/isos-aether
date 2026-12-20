@@ -243,28 +243,36 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 模型状态的 `budget` 显示请求身份、窗口上限及派生的 `available_input_tokens`、输出／图片预留、可用时的实测文字／输入计数及后端报告用量。`error` 区分 `token_count_unavailable` 和 `context_token_budget_exceeded`；请求／结果契约不变，分别沿用 `backend_unavailable` 和 `request_too_large`。HTTP 和节点字节拒绝仍属传输错误。诊断不包含提示正文或图片。计数与生成共用可取消 HTTP 生命周期及整次调用时限。相同保留请求复用结果；预算配置变更需要新的节点 Run。
 
-### `ei.cognition.model.openai@v0.2`
+### 本地模型设置
 
-在 Workbench 的 OpenAI 节点检查器中选择本地**连接配置名称**，输入**模型名称**、**基础 URL** 和可选的 **API 密钥**，并在 Launch 前选择**保存连接**。管理器将这些值写入忽略目录中的私有 `data/isos/model-credentials/.env.profile.<名称>` 文件（文件权限 0600，目录权限 0700）。命名配置可跨机器使用，图只保存配置名称。
+推理节点通过声明的设置使用共享的[私有设置配置][doc:sdk.node.private-settings]。在 Launch 前通过 Workbench 保存配置。配置名称可移植，具体值保留在当前 home 的忽略私有设置目录中。节点在启动时解析设置，并在本次 Run 中保留。既有推理结果契约可包含模型别名；凭据和私有端点不进入保存图或配置检查。
+
+| 节点类型 | 私有设置字段 |
+| --- | --- |
+| `ei.cognition.model.openai@v0.2` | `base_url`、`model`、`api_key` |
+| `ei.cognition.model.infer@v0.2`、`ei.cognition.model.llama@v0.2` | `address`、`port`、`model` |
+| `ei.cognition.model.anthropic@v0.2` | `address`、`port`、`model`；保留节点，服务提供方传输仍未实现。 |
+
+默认 MuJoCo 演示选择 `mujoco-openai` 私有配置。手工编写图时，设置引用如下。
 
 ```json
 {
-  "connection_profile": "mujoco-openai",
+  "private_profile": "mujoco-openai",
   "stream": true
 }
 ```
 
-通过 CLI 编写时，在当前 home 的 `data/isos/model-credentials/` 目录下创建与图中名称对应的文件，目录权限为 0700，文件权限为 0600。每行写入一个 JSON 引号包围的字符串。以下为占位示例。
+本地 OpenAI 配置文件按 SDK 格式声明三个模型字段。
 
 ```dotenv
-OPENAI_BASE_URL="https://provider.example/v1"
-OPENAI_API_KEY="replace-with-local-key"
-OPENAI_MODEL="replace-with-model-name"
+base_url="https://provider.example/v1"
+model="replace-with-model-name"
+api_key="replace-with-local-key"
 ```
 
-密钥为空时选择无需认证的连接。配置名称为 1–48 个 ASCII 小写字母、数字、下划线或连字符，必须以字母开头。EI 在节点启动时解析一次完整文件（最多 32,768 字节）；配置缺失、不可读或无效时 Launch 失败。节点在本次 Run 中保留解析后的连接。保存同名配置的更新无需改变图修订，Stop 后再次 Launch 即可使用新值。Workbench 更新配置会替换所有使用该名称的图对应的三个值。模型别名可能出现在运行结果中。模型、URL 和密钥保留在跟踪图之外。
+### `ei.cognition.model.openai@v0.2`
 
-手工配置连接时仍可显式使用 `model`、`base_url` 和 `api_key_env`。既有使用 `api_key_ref`、`.env.<引用>` 或旧 JSON 的 Workbench 连接仍受支持。命名配置提供全部连接字段，因此省略显式的替代字段。基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。
+私有 API 密钥为空字符串或 null 时选择无需认证的连接。填写的密钥须为非空格可打印 ASCII 字符。API 基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。认证 HTTP 连接须使用环回地址或 HTTPS。命名配置的 API 基础 URL 最多 4096 UTF-8 字节，非 null 模型别名最多 1024 UTF-8 字节，均不得包含控制字符。模型为 null 时沿用既有服务模型发现流程。不选择私有配置时仍可显式填写非秘密的 `model` 与 `base_url`。旧 `api_key_env`、`api_key_ref` 与 `connection_profile` 绑定用于兼容已保存图，新图使用通用私有配置。
 
 在 `reasoning_options` 中逐行输入服务支持的值，再从列表选择 `reasoning_effort`。留空可使用服务默认值。`temperature` 默认为 1.0。设置 `stream: true` 以接收 SSE 响应。节点将助手正文和用量合并为一个最终图结果。[OpenAI Chat Completions 参数](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
@@ -294,6 +302,7 @@ OPENAI_MODEL="replace-with-model-name"
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -318,6 +327,7 @@ OPENAI_MODEL="replace-with-model-name"
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -348,6 +358,7 @@ OPENAI_MODEL="replace-with-model-name"
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -377,15 +388,17 @@ OPENAI_MODEL="replace-with-model-name"
 
 | 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
+| `api_key_env` | string | — | false | — |
+| `api_key_ref` | string | — | false | — |
+| `connection_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `0.0` | false | 0..— |
 | `max_tokens` | integer | `0` | false | 0..— |
 | `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
 | `retained_results` | integer | `16` | false | 1..256 |
 | `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
-| `api_key_env` | string | — | false | — |
-| `api_key_ref` | string | — | false | — |
-| `connection_profile` | string | — | false | — |
+| `api_key` | string | — | false | — |
 | `reasoning_options` | array | `["none", "minimal", "low", "medium", "high", "xhigh", "max"]` | false | — |
 | `reasoning_effort` | string | — | false | — |
 | `temperature` | number | `1.0` | false | — |
@@ -417,6 +430,7 @@ OPENAI_MODEL="replace-with-model-name"
 [doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.node.private-settings]: <../../../../api/node/declaration_cn.md#doc-sdk-node-private-settings>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>
 [doc:types.cognition.model-inference-values]: <../../../../api/type/cognition_cn.md#doc-types-cognition-model-inference-values>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera_cn.md#doc-types-hardware-imageframev02>

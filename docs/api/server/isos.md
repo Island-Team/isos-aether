@@ -79,22 +79,28 @@ Returns the selected setup binary `path` and product `version` for `ei` or `eos`
 
 Returns the selected EOS or EI owner setup catalog for the saved graph without publishing configuration. The route accepts only `eos` or `ei`; an unavailable owner returns 503.
 
-<a id="http_cores--post-apiisosv1coressetuprolevalidate"></a>
+<a id="http_cores--post-apiisosv1coressetuprolevalidate"></a><a id="doc-interfaces-server-isos-private-settings"></a>
 
-### POST /api/isos/v1/model-credentials
+### POST /api/isos/v1/private-settings
 
-Accepts JSON with `base_url` and optional `api_key` through the standard loopback Host and Origin checks. To save a portable named connection, also supply `connection_profile` and `model` together. The profile name is 1–48 lowercase ASCII letters, digits, underscores or hyphens beginning with a letter. The model is a nonempty UTF-8 alias of at most 1024 bytes without control characters. The manager atomically writes or replaces the private `.env.profile.<name>` file and returns `data.connection_profile`. An existing profile may be updated for subsequent Launch operations without modifying the graph.
+Accepts a [private settings profile v1][doc:sdk.node.private-settings] containing `profile` and `values` through the standard loopback Host and Origin checks. The manager checks the profile and field names, scalar values and storage limits, then atomically creates or replaces the local file. The request body is bounded to 256 KiB. The response contains only `data.profile`. The operation does not read or write the saved graph. At Launch the owner verifies the complete profile against the selected node's declared fields and effective settings.
 
 ```json
 {
-  "connection_profile": "mujoco-openai",
-  "base_url": "https://provider.example/v1",
-  "api_key": "replace-with-local-key",
-  "model": "replace-with-model-name"
+  "profile": "mujoco-openai",
+  "values": {
+    "base_url": "https://provider.example/v1",
+    "model": "replace-with-model-name",
+    "api_key": "replace-with-local-key"
+  }
 }
 ```
 
-When both profile and model are omitted, the legacy request creates a private `.env.<reference>` and returns `data.api_key_ref`. Both forms enforce an HTTP(S) API base URL without embedded credentials, query or fragment, HTTPS or loopback for authenticated access, a URL of at most 4096 bytes and a printable non-space ASCII key of at most 8192 bytes. An empty key is allowed. Responses contain the binding identifier only. Invalid input returns 400 and an unavailable store returns 503. See [OpenAI node connections][doc:nodes.ei.cognition.model] for Launch behavior.
+Invalid inputs return 400 and unavailable storage returns 503. Errors do not include submitted values. The manager does not offer a profile-value read endpoint.
+
+### POST /api/isos/v1/model-credentials
+
+Legacy compatibility for existing model clients. The original `base_url`, optional `api_key`, and optional paired `connection_profile` and `model` request still returns its original binding identifier (`data.api_key_ref` or `data.connection_profile`). New clients use the generic private-settings route.
 
 ### POST /api/isos/v1/cores/setup/{role}/options
 
@@ -1157,7 +1163,6 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:isos.first-use]: <../../start.md>
 [doc:node.isos-ui.text]: <../../specs/node/isos/ui/text.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
-[doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:packages]: <../../start/packages.md>
 [doc:project.deployment-lifecycle]: <../../../README.md#doc-project-deployment-lifecycle>
@@ -1167,6 +1172,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-generic-output-data-selection>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration.md#doc-sdk-node-node-ports>
+[doc:sdk.node.private-settings]: <../node/declaration.md#doc-sdk-node-private-settings>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.package]: <../../api.md#doc-api-packages>

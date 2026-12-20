@@ -101,7 +101,7 @@ ISOS_MODE=product ./isos web
 
 **私有覆盖。** 私有设置放入被忽略的 `config/custom/` 或检出目录外，并以 `ISOS_CONFIG` 选择绝对路径文件。缺失字段使用内置默认值。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 优先于各自消费者的共享选择器；字段环境变量优先，安装器 `--prefix` 拥有最高前缀优先级。选择器要求存在的绝对路径文件；畸形来源和未知节被拒绝。每个消费者验证共享文件中自己拥有的节。
 
-退役的本地启动／安装／UI 文件已先归档再移除。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 仍可显式选择标准五份文件外的私有文件。不要把凭据、私有端点或机器路径写入受版本管理的可移植文件。源码包包含注释参考和作者定义的提示／资源数据，排除被忽略的私有覆盖。保存的图和 Workbench 布局 JSON 在图池中由 Git 跟踪。将私有连接值保留在模型节点指南所述的忽略命名凭据文件中。EOS 设置仍归节点／软件包配置。[EI 首次使用][doc:ei.first-use]拥有 EI 覆盖与凭据说明。
+退役的本地启动／安装／UI 文件已先归档再移除。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 仍可显式选择标准五份文件外的私有文件。不要把凭据、私有端点或机器路径写入受版本管理的可移植文件。源码包包含注释参考和作者定义的提示／资源数据，排除被忽略的私有覆盖。保存的图和 Workbench 布局 JSON 在图池中由 Git 跟踪。将节点私有值保留在[私有设置配置契约][doc:sdk.node.private-settings]所述的忽略本地命名文件中。EOS 设置仍归节点／软件包配置。[EI 首次使用][doc:ei.first-use]拥有 EI 覆盖与凭据说明。
 
 **保存持久设置。** 大多数设置无需条目。在参考文件中取消对应表与键的注释，或选择仅包含差异的私有文件。例如：
 
@@ -207,5 +207,6 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 [doc:sdk.ei.library.settings]: <../specs/core/ei/library_cn.md#doc-sdk-ei-library-settings>
 [doc:sdk.eos.library.resource-map]: <../specs/core/eos/library_cn.md#doc-sdk-eos-library-resource-map>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk_cn.md>
+[doc:sdk.node.private-settings]: <../api/node/declaration_cn.md#doc-sdk-node-private-settings>
 [doc:start.cli.configuration:en]: <../../docs/start/configuration.md>
 <!-- doc-links:end -->

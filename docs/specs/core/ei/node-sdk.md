@@ -113,6 +113,28 @@ The decorator accepts `graph_error=None`, `availability=None`, `package_required
 
 The active run retains up to 1,024 operation IDs per node. A duplicate submission with the same endpoint, payload and deadline duration returns its retained operation. Conflicting reuse rejects. Up to 16 operations can run concurrently, subject to the node's effective task limit. Configure `debug_endpoints` on the saved instance and Apply before probing a service or action. The owner reports live operations for each ready node. Native and synchronous external-worker v1 hosts cannot execute these handlers. See the shared node interface for endpoint declarations and operation semantics.
 
+## Declare private settings
+
+Import `PrivateSettings` from `ei.lib.node` for a settings model that supports [private profiles][doc:sdk.node.private-settings]. Mark eligible scalar fields with `Field(json_schema_extra={"private": True})`; mark secrets with both `private` and `secret`. A Pydantic secret type such as `SecretStr` prevents accidental display when handling the effective value.
+
+```python
+from ei.lib.node import PrivateSettings
+from pydantic import Field, SecretStr
+
+
+class ServiceSettings(PrivateSettings):
+  endpoint: str = Field(
+    default="http://127.0.0.1:8080",
+    json_schema_extra={"private": True},
+  )
+  token: SecretStr | None = Field(
+    default=None,
+    json_schema_extra={"private": True, "secret": True},
+  )
+```
+
+The SDK compiles these annotations into the node's settings catalog. Graph validation checks the selector and the declared public settings. The Runtime resolves the selected private profile once before callbacks and validates the complete effective model, including its ordinary cross-field validators. Read effective fields through `self.settings`. Keep the original graph selection in the run context. Keep private values out of configuration inspection, diagnostics and authored artifacts; never publish a secret value. A declared output may carry a nonsecret effective value when its contract calls for it. A profile resolution or effective validation failure rejects startup with a bounded diagnostic. The shared [private profile contract][doc:sdk.node.private-settings] defines the store and file bounds.
+
 <a id="execution-settings"></a><a id="graph-connections-and-execution-settings"></a><a id="doc-sdk-ei-authoring-graph-connections-and-execution-settings"></a>
 
 ## Graph connections and execution settings
@@ -307,5 +329,6 @@ For an SDK output whose cross-owner delivery should be driven directly by author
 [doc:sdk.isos]: <../isos/node-sdk.md>
 [doc:sdk.node]: <../../../api.md#doc-api-nodes>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>
+[doc:sdk.node.private-settings]: <../../../api/node/declaration.md#doc-sdk-node-private-settings>
 [doc:sdk.package]: <../../../api.md#doc-api-packages>
 <!-- doc-links:end -->

@@ -12,6 +12,7 @@ import { request } from './api-client';
 import type {
   ServiceBinding,
   NodeTypeDefinition as BaseNodeTypeDefinition,
+  SettingDefinition as BaseSettingDefinition,
   NodeTypeCatalog as BaseNodeTypeCatalog,
   DataTypeDefinition,
   NodeSource,
@@ -29,7 +30,6 @@ export type {
   NodeExtension,
   ServiceDefinition,
   ServiceBinding,
-  SettingDefinition,
   PortDefinition,
   DataSchema,
   DataTypeDefinition,
@@ -61,7 +61,16 @@ export type {
   NodeEndpointDefinition,
 } from '../../../../contract/isos/client/isos.v0.1.10';
 
-export type NodeTypeDefinition = BaseNodeTypeDefinition & { package_uuid?: string };
+/** Optional private-setting annotations published by profile-capable node SDKs. */
+export type SettingDefinition = BaseSettingDefinition & {
+  private?: boolean;
+  secret?: boolean;
+  nullable?: boolean;
+};
+export type NodeTypeDefinition = Omit<BaseNodeTypeDefinition, 'settings'> & {
+  settings: SettingDefinition[];
+  package_uuid?: string;
+};
 export interface GraphPackageProfileEntry {
   id: string;
   version: string;

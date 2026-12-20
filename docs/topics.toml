@@ -724,6 +724,14 @@ anchor = "doc-sdk-node-unified-datatype-registration"
 page = "sdk.node.declaration"
 anchor = "doc-sdk-node-settings-and-selectors"
 
+[topics."interfaces.server.isos.private-settings"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-private-settings"
+
+[topics."sdk.node.private-settings"]
+page = "sdk.node.declaration"
+anchor = "doc-sdk-node-private-settings"
+
 [topics."sdk.node.versioned-node-extensions"]
 page = "sdk.node.declaration"
 anchor = "doc-sdk-node-versioned-node-extensions"

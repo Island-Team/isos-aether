@@ -331,7 +331,17 @@ pub fn prepare(paths: &Paths, name: &str, proposal: &Proposal) -> Result<Prepare
     // Owner validation handles EI and EOS. IsOS must also check disconnected
     // nodes because edge admission only resolves the types used by edges.
     for (path, node) in saved["nodes"].as_object().into_iter().flatten() {
-      if path.starts_with("isos/") && graph_contract::type_for_node(&catalog, node).is_none() {
+      let definition = graph_contract::type_for_node(&catalog, node);
+      crate::domain::registry::node_schema::validate_private_node(node, definition).map_err(
+        |error| {
+          diagnostic(
+            format!("/nodes/{}/settings", graph_contract::pointer_segment(path)),
+            "invalid_node_settings",
+            error.to_string(),
+          )
+        },
+      )?;
+      if path.starts_with("isos/") && definition.is_none() {
         return Err(diagnostic(
           format!("/nodes/{}/node_type", graph_contract::pointer_segment(path)),
           "unsupported_node_type",

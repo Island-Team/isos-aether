@@ -224,12 +224,17 @@ class ExternalNode:
     from pathlib import Path
 
     from ei.lib.node.package import PYTHON_WORKER
+    from ei.lib.node.private_settings import PRIVATE_DIRECTORY_ENV
 
     entry = _safe_file(Path(root), entrypoint)
     command = [str(entry)]
     if adapter == PYTHON_WORKER:
-      if sys.implementation.name != "cpython" or not (3, 10) <= sys.version_info[:2] <= (3, 14):
-        raise ValueError("EI Python package workers require the owner CPython 3.10-3.14")
+      if sys.implementation.name != "cpython" or not (3, 10) <= sys.version_info[
+        :2
+      ] <= (3, 14):
+        raise ValueError(
+          "EI Python package workers require the owner CPython 3.10-3.14"
+        )
       sdk_root = Path(__file__).resolve().parents[3]
       command = [
         sys.executable,
@@ -258,7 +263,11 @@ class ExternalNode:
     self._process = subprocess.Popen(
       command,
       env={
-        **os.environ,
+        **{
+          name: value
+          for name, value in os.environ.items()
+          if name not in {PRIVATE_DIRECTORY_ENV, "ISOS_EI_MODEL_CREDENTIAL_DIR"}
+        },
         "ISOS_NODE_SOCKET": self._path,
         "ISOS_RUN_ID": config["run_id"],
         "ISOS_REVISION": config["revision"],

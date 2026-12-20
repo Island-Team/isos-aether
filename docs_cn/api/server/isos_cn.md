@@ -79,22 +79,28 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 返回已保存图对应的选定 EOS 或 EI 归属方 setup 目录，不发布配置。路由只接受 `eos` 或 `ei`；归属方不可用时返回 503。
 
-<a id="http_cores--post-apiisosv1coressetuprolevalidate"></a>
+<a id="http_cores--post-apiisosv1coressetuprolevalidate"></a><a id="doc-interfaces-server-isos-private-settings"></a>
 
-### POST /api/isos/v1/model-credentials
+### POST /api/isos/v1/private-settings
 
-通过标准的环回 Host 和 Origin 检查后，接收包含 `base_url` 和可选 `api_key` 的 JSON。保存可移植的命名连接时同时提供 `connection_profile` 与 `model`。配置名称为 1–48 个 ASCII 小写字母、数字、下划线或连字符，必须以字母开头。模型别名为非空 UTF-8 字符串，不含控制字符，最多 1024 字节。管理器原子写入或替换私有 `.env.profile.<名称>` 文件，并返回 `data.connection_profile`。可更新已有配置供后续 Launch 使用，无需修改图。
+通过标准的环回 Host 和 Origin 检查后，接收包含 `profile` 与 `values` 的[私有设置配置 v1][doc:sdk.node.private-settings]。管理器校验配置及字段名称、标量值和存储上限，随后原子创建或替换本地文件。请求体上限为 256 KiB，响应仅包含 `data.profile`。该操作不读写已保存图。Launch 时归属方根据所选节点的声明字段与有效设置校验完整配置。
 
 ```json
 {
-  "connection_profile": "mujoco-openai",
-  "base_url": "https://provider.example/v1",
-  "api_key": "replace-with-local-key",
-  "model": "replace-with-model-name"
+  "profile": "mujoco-openai",
+  "values": {
+    "base_url": "https://provider.example/v1",
+    "model": "replace-with-model-name",
+    "api_key": "replace-with-local-key"
+  }
 }
 ```
 
-同时省略配置名称与模型时，旧请求创建私有 `.env.<引用>` 并返回 `data.api_key_ref`。两种形式均要求 HTTP(S) API 基础 URL 不含内嵌凭据、查询或片段，认证连接须使用 HTTPS 或环回地址；URL 最多 4096 字节，密钥为最多 8192 字节的非空格可打印 ASCII 字符串，允许空密钥。响应只含绑定标识。输入无效时返回 400，存储不可用时返回 503。Launch 行为见 [OpenAI 节点连接][doc:nodes.ei.cognition.model]。
+输入无效返回 400，存储不可用返回 503。错误不包含提交的值。管理器不提供读取配置值的接口。
+
+### POST /api/isos/v1/model-credentials
+
+保留旧模型客户端兼容性。既有 `base_url`、可选 `api_key` 及可选成对 `connection_profile` 与 `model` 请求继续返回原绑定标识（`data.api_key_ref` 或 `data.connection_profile`）。新客户端使用通用私有设置接口。
 
 ### POST /api/isos/v1/cores/setup/{role}/options
 
@@ -1161,7 +1167,6 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:node.isos-ui.text]: <../../specs/node/isos/ui/text_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
-[doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
 [doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:project.deployment-lifecycle]: <../../../README_cn.md#doc-project-deployment-lifecycle>
@@ -1171,6 +1176,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-generic-output-data-selection>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
+[doc:sdk.node.private-settings]: <../node/declaration_cn.md#doc-sdk-node-private-settings>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>

@@ -111,6 +111,28 @@ finally:
 
 每个节点在一次运行中最多保留 1,024 个操作 ID。以相同端点、载荷和截止时长重复提交可取得已保留的操作，冲突的 ID 复用会被拒绝。最多可同时运行 16 个操作，实际并发还受节点有效任务上限约束。在保存的实例中配置 `debug_endpoints` 并 Apply 后，才可调试服务或动作。Owner 按就绪节点报告当前可执行的操作。原生宿主与同步外部 worker v1 无法执行这些处理器。端点声明和操作语义见共享节点接口。
 
+## 声明私有设置
+
+从 `ei.lib.node` 导入 `PrivateSettings` 编写支持[私有配置][doc:sdk.node.private-settings]的设置模型。可用 `Field(json_schema_extra={"private": True})` 标记适用的标量字段；秘密字段同时标记 `private` 和 `secret`。使用 Pydantic 的 `SecretStr` 等秘密类型可减少处理有效值时意外显示的可能性。
+
+```python
+from ei.lib.node import PrivateSettings
+from pydantic import Field, SecretStr
+
+
+class ServiceSettings(PrivateSettings):
+  endpoint: str = Field(
+    default="http://127.0.0.1:8080",
+    json_schema_extra={"private": True},
+  )
+  token: SecretStr | None = Field(
+    default=None,
+    json_schema_extra={"private": True, "secret": True},
+  )
+```
+
+SDK 将注解编译到节点设置目录。图校验检查选择器与声明的公开设置；Runtime 在回调前解析所选私有配置一次，并验证完整的有效模型，包括通常的跨字段校验器。通过 `self.settings` 读取有效字段，原始图选择保留在运行上下文。不要将私有值写入配置检查、诊断或编写产物，不得发布秘密值。声明的输出契约可按需要携带非秘密有效值。配置解析或有效值校验失败时以有界诊断拒绝启动。[私有配置契约][doc:sdk.node.private-settings]定义存储与文件限制。
+
 <a id="execution-settings"></a><a id="图连接与执行设置"></a><a id="doc-sdk-ei-authoring-graph-connections-and-execution-settings"></a>
 
 ## 图连接与执行设置
@@ -309,5 +331,6 @@ SDK 输出如需由图连接直接驱动跨所有者投递，使用 `setup.route
 [doc:sdk.isos]: <../isos/node-sdk_cn.md>
 [doc:sdk.node]: <../../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
+[doc:sdk.node.private-settings]: <../../../api/node/declaration_cn.md#doc-sdk-node-private-settings>
 [doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 <!-- doc-links:end -->

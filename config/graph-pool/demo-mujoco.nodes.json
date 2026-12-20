@@ -136,7 +136,7 @@
       "label": "openai_1",
       "node_type": "ei.cognition.model.openai@v0.2",
       "settings": {
-        "connection_profile": "mujoco-openai",
+        "private_profile": "mujoco-openai",
         "max_tokens": 1000192,
         "reasoning_effort": "low",
         "reasoning_options": [

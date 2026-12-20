@@ -12,6 +12,10 @@
 
 构建内置 [`contract/version-support.toml`](../contract/version-support.toml)记录选中身份并与构建校验。运行时读取器及已验证包需求还检查精确类型/能力。[贡献指南][doc:contributing.version-and-contract-changes]定义何时变更版本；[SDK][doc:sdk.compatibility]定义作者需求和迁移用法；[服务端][doc:interfaces.servers.versions-and-compatibility]定义集成检查。版本历史不授权软件包或运行路线。
 
+## 2026-12-21
+
+**节点私有设置。** [私有设置配置契约][doc:sdk.node.private-settings]通过稳定的图配置名称、共享 SDK 校验及通用管理器／Workbench 编辑器提供本地标量设置。EI 模型推理节点声明私有字段，并在启动时解析有效设置。保留已保存模型凭据绑定的兼容性；新演示使用共享配置契约。
+
 ## 2026-12-13
 
 **System 2 迁移。** [MuJoCo 图][doc:design.isos.robot] 分开观测、上下文组装、推理、历史、文本回复与命令执行。按[图库指南][doc:start.graph-pool] 更新已有会话图。提示配置迁至 `prompt.md`。客户端使用[文本接口][doc:interfaces.server.isos.text-input] 与独立的监控聊天节点。编辑器展示订阅、发布、动作和服务端口。
@@ -279,6 +283,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <api/node/native_cn.md>
+[doc:sdk.node.private-settings]: <api/node/declaration_cn.md#doc-sdk-node-private-settings>
 [doc:sdk.node.protobuf]: <api/node/protobuf_cn.md>
 [doc:sdk.node.publication-multiplicity]: <api/node/data-and-connections_cn.md#doc-sdk-node-publication-multiplicity>
 [doc:sdk.node.requirements]: <api/node/saved-instances_cn.md#doc-sdk-node-requirements>

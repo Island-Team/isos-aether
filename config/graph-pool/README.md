@@ -11,7 +11,7 @@ In the simulator demo, [Environment][doc:nodes.ei.cognition.context] builds mode
 | Tracked graph | Intended use | Current limitation |
 | --- | --- | --- |
 | [Software demo](demo.nodes.json) (formerly `demo-temp`) | Apply, Launch and Stop with the IsOS button and EI trigger. | The button activation API requires the full chain in the [Mock control fixture](../../tests/fixtures/graph/mock-control.nodes.json). |
-| [Simulator demo](demo-mujoco.nodes.json) | Uses OpenAI inference, `island/mujoco-sim@source` and a configured simulator service. | Monitor discovers Chat from the separate `speak_text` and `hear_text` nodes. Save the local `mujoco-openai` connection profile in Workbench, then configure the simulator service before Check; this configuration still requires runtime qualification. |
+| [Simulator demo](demo-mujoco.nodes.json) | Uses OpenAI inference, `island/mujoco-sim@source` and a configured simulator service. | Monitor discovers Chat from the separate `speak_text` and `hear_text` nodes. Save the local `mujoco-openai` private settings profile in Workbench, then configure the simulator service before Check; this configuration still requires runtime qualification. |
 | [Native MuJoCo fixture](../../tests/fixtures/graph/native-mujoco.nodes.json) (formerly `demo-mujoco-native`) | The native simulator wiring is maintained in the test fixtures directory. | This fixture omits EI inference and chat. |
 
 **MuJoCo source.** Run `isos pkg install island/mujoco-sim@source --source /absolute/isos-mujoco-sim` using the checkout for this IsOS development line. Configure `island/mujoco-sim@source` for the selected deployment. The source slot keeps the numeric package version in the verified manifest.

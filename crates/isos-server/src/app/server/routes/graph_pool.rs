@@ -127,6 +127,53 @@ pub(crate) struct DraftEdit {
   graph: Value,
 }
 
+fn validate_draft_private_settings(
+  paths: &Paths,
+  graph: &Value,
+) -> std::result::Result<(), (StatusCode, Json<Value>)> {
+  use crate::domain::registry::{node_library, node_schema};
+  use island_node_sdk::private_settings::PROFILE_SETTING;
+
+  // Drafts may contain unavailable packages and unrelated invalid settings. Only
+  // a possible built-in private binding needs the cached declaration here.
+  let nodes: Vec<_> = graph["nodes"]
+    .as_object()
+    .into_iter()
+    .flat_map(|nodes| nodes.values())
+    .filter_map(|node| {
+      let settings = node["settings"].as_object()?;
+      let profiled = settings.contains_key(PROFILE_SETTING);
+      let ei = node["node_type"]
+        .as_str()
+        .is_some_and(|kind| kind.starts_with("ei."));
+      (profiled || (ei && !settings.is_empty())).then_some((node, profiled))
+    })
+    .collect();
+  if nodes.is_empty() {
+    return Ok(());
+  }
+  let catalog = match node_library::selected(paths, std::iter::empty()) {
+    Ok(catalog) => catalog,
+    Err(_) if nodes.iter().any(|(_, profiled)| *profiled) => {
+      return Err(err(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "private settings require a verified node library; run isos build",
+      ));
+    }
+    Err(_) => return Ok(()),
+  };
+  for (node, _) in nodes {
+    let definition = catalog["types"]
+      .as_array()
+      .into_iter()
+      .flatten()
+      .find(|definition| definition["id"] == node["node_type"] && definition["package"].is_null());
+    node_schema::validate_private_node(node, definition)
+      .map_err(|error| err(StatusCode::BAD_REQUEST, error))?;
+  }
+  Ok(())
+}
+
 /// Persist the editor's exact draft without preparing an owner generation.
 pub(crate) async fn put(
   State(app): State<Arc<App>>,
@@ -171,6 +218,7 @@ pub(crate) async fn put(
     {
       return Err(err(StatusCode::CONFLICT, "graph pool revision changed"));
     }
+    validate_draft_private_settings(&app.paths, &edit.graph)?;
     if previous.is_none() && dir.exists() {
       let count = fs::read_dir(&dir)
         .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?
@@ -424,6 +472,8 @@ pub(crate) async fn put_layout(
 #[cfg(test)]
 mod tests {
   use super::*;
+  use axum::body::to_bytes;
+  use tower::ServiceExt;
 
   fn layout_app() -> (tempfile::TempDir, Arc<App>) {
     let temp = tempfile::tempdir().unwrap();
@@ -448,6 +498,123 @@ mod tests {
         deployment: "default".into(),
       }),
     )
+  }
+
+  fn draft_with_settings(original: &[u8], settings: Value) -> Request<Body> {
+    let mut graph: Value = serde_json::from_slice(original).unwrap();
+    graph["nodes"]["ei/cognition/model/fixture"] =
+      json!({"node_type":"ei.cognition.model.fixture@v0.2","settings":settings});
+    Request::put("/api/isos/v1/graph-pool/demo")
+      .header(header::HOST, format!("127.0.0.1:{}", local_port().unwrap()))
+      .header(header::CONTENT_TYPE, "application/json")
+      .body(Body::from(
+        json!({
+          "schema_version":"0.1.0",
+          "revision":graph_contract::revision(original),
+          "graph":graph
+        })
+        .to_string(),
+      ))
+      .unwrap()
+  }
+
+  #[tokio::test]
+  async fn cached_private_declarations_protect_drafts_without_full_admission() {
+    let (_temp, app) = layout_app();
+    let graph = app.paths.graph_pool_path("demo");
+    let original = fs::read(&graph).unwrap();
+    crate::domain::registry::node_library::publish_test_catalog(
+      &app.paths,
+      json!({"types":[{
+        "id":"ei.cognition.model.fixture@v0.2","core":"ei","layer":"cognition",
+        "group":"model","kind":"software","lifecycle":"internal",
+        "implementation":{"kind":"external","interface":"ei.owner.stage.v1","version":"1","lifecycle_adapter":"ei-owner-stage"},
+        "settings":[
+          {"name":"private_profile","data_type":"string","required":false},
+          {"name":"model","data_type":"string","required":false,"private":true},
+          {"name":"token","data_type":"string","required":false,"private":true,"secret":true},
+          {"name":"port","data_type":"integer","required":false}
+        ],"inputs":[],"outputs":[]
+      }],"data_types":[]}),
+    ).unwrap();
+    let router = super::super::router(app);
+    for settings in [
+      json!({"token":"private-value"}),
+      json!({"token":null}),
+      json!({"private_profile":"demo","token":"private-value"}),
+      json!({"private_profile":"demo","model":"private-value"}),
+      json!({"private_profile":"../private-value"}),
+    ] {
+      let response = router
+        .clone()
+        .oneshot(draft_with_settings(&original, settings))
+        .await
+        .unwrap();
+      assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+      let body = to_bytes(response.into_body(), 4096).await.unwrap();
+      assert!(!String::from_utf8_lossy(&body).contains("private-value"));
+      assert_eq!(fs::read(&graph).unwrap(), original);
+    }
+    // Unrelated invalid public settings remain editable drafts.
+    let settings = json!({"private_profile":"demo","port":"still editing"});
+    let response = router
+      .oneshot(draft_with_settings(&original, settings.clone()))
+      .await
+      .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let saved: Value = serde_json::from_slice(&fs::read(graph).unwrap()).unwrap();
+    assert_eq!(
+      saved["nodes"]["ei/cognition/model/fixture"]["settings"],
+      settings
+    );
+  }
+
+  #[tokio::test]
+  async fn private_draft_selection_needs_library_but_ordinary_draft_remains_editable() {
+    let (_temp, app) = layout_app();
+    let path = app.paths.graph_pool_path("demo");
+    let original = fs::read(&path).unwrap();
+    let router = super::super::router(app.clone());
+    let response = router
+      .clone()
+      .oneshot(draft_with_settings(
+        &original,
+        json!({"private_profile":"demo"}),
+      ))
+      .await
+      .unwrap();
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let body = to_bytes(response.into_body(), 4096).await.unwrap();
+    assert!(String::from_utf8_lossy(&body).contains("isos build"));
+    assert_eq!(fs::read(&path).unwrap(), original);
+    // A stale library may contain the node without private-setting metadata.
+    crate::domain::registry::node_library::publish_test_catalog(
+      &app.paths,
+      json!({"types":[{"id":"ei.cognition.model.fixture@v0.2","settings":[],"inputs":[],"outputs":[]}]}),
+    ).unwrap();
+    let response = router
+      .clone()
+      .oneshot(draft_with_settings(
+        &original,
+        json!({"private_profile":"demo"}),
+      ))
+      .await
+      .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let body = to_bytes(response.into_body(), 4096).await.unwrap();
+    assert!(String::from_utf8_lossy(&body).contains("isos build"));
+    assert_eq!(fs::read(&path).unwrap(), original);
+    let settings = json!({"unknown":"unregistered draft field"});
+    let response = router
+      .oneshot(draft_with_settings(&original, settings.clone()))
+      .await
+      .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let saved: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(
+      saved["nodes"]["ei/cognition/model/fixture"]["settings"],
+      settings
+    );
   }
 
   #[test]

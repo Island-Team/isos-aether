@@ -243,28 +243,36 @@ There is no separate input-token cap. `context_window_tokens` defaults to and ca
 
 Model status exposes `budget`: request identity, window limit and derived `available_input_tokens`, output/image reservations, measured text/input counts and reported prompt usage when available. `error` distinguishes `token_count_unavailable` and `context_token_budget_exceeded`; request/result contracts stay unchanged (`backend_unavailable` and `request_too_large` respectively). HTTP and node byte refusal remain transport errors. These diagnostics contain no prompts or images. Counting shares the completion's cancellable HTTP lifetime and whole-call deadline. Identical retained requests reuse the result; a different budget configuration requires a new node Run.
 
-### `ei.cognition.model.openai@v0.2`
+### Local model settings
 
-Choose a local **Connection profile** in the OpenAI node’s Workbench inspector, then enter **Model name**, **Base URL** and optional **API key**. Select **Save private connection** before Launch. The manager writes the values into its ignored `data/isos/model-credentials/.env.profile.<name>` file (0600, directory 0700). A named profile is portable across machines and the saved graph stores only the name.
+The inference nodes use the shared [private settings profile][doc:sdk.node.private-settings] through their declared settings. Save the profile in Workbench before Launch. The profile name is portable, while its values remain in the active home's ignored private-settings directory. A node resolves its settings at startup and keeps them for its Run. Model aliases may appear in the existing inference result contract; credentials and private endpoints stay outside the saved graph and configuration inspection.
+
+| Node type | Private fields |
+| --- | --- |
+| `ei.cognition.model.openai@v0.2` | `base_url`, `model`, `api_key` |
+| `ei.cognition.model.infer@v0.2`, `ei.cognition.model.llama@v0.2` | `address`, `port`, `model` |
+| `ei.cognition.model.anthropic@v0.2` | `address`, `port`, `model`; reserved node, provider transport remains unavailable. |
+
+The default MuJoCo demo selects the `mujoco-openai` private profile. For an authored graph the settings reference is:
 
 ```json
 {
-  "connection_profile": "mujoco-openai",
+  "private_profile": "mujoco-openai",
   "stream": true
 }
 ```
 
-For CLI authoring, create the local file in the active home’s `data/isos/model-credentials/` directory with the exact name from the graph, restricting the directory to 0700 and the file to 0600. Write the three values as JSON-quoted strings, one per line. The following example contains placeholders.
+A local file supplying the OpenAI profile declares the three model fields using the SDK format:
 
 ```dotenv
-OPENAI_BASE_URL="https://provider.example/v1"
-OPENAI_API_KEY="replace-with-local-key"
-OPENAI_MODEL="replace-with-model-name"
+base_url="https://provider.example/v1"
+model="replace-with-model-name"
+api_key="replace-with-local-key"
 ```
 
-An empty key selects unauthenticated access. Profile names contain 1–48 lowercase ASCII letters, digits, underscores and hyphens, starting with a letter. At node startup, EI resolves the complete file once (up to 32,768 bytes); missing, unreadable or invalid profiles fail Launch. The node retains the resolved connection throughout its Run. Saving updates to the same profile does not change the graph revision; stop and Launch again to use the new values. Updating a profile in Workbench replaces all three values for any graph that uses that name. Model aliases may appear in runtime results. The model, URL and key remain outside the tracked graph.
+### `ei.cognition.model.openai@v0.2`
 
-Use the explicit `model`, `base_url` and `api_key_env` settings for manually authored connections when appropriate. Older Workbench connections that use `api_key_ref` and `.env.<reference>` or legacy JSON remain supported. A named profile supplies all connection fields, so omit the explicit alternatives. Include the version or gateway prefix in the base URL; the node appends `/chat/completions`.
+An empty or null private API key selects unauthenticated access. A supplied key must be printable non-space ASCII. Include the version or gateway prefix in the API base URL; the node appends `/chat/completions`. Authenticated HTTP requires loopback or HTTPS. A named profile accepts at most 4096 UTF-8 bytes for the API base URL and 1024 for a non-null model alias, without control characters. A null model selects the provider model through the existing discovery path. The explicitly authored nonsecret `model` and `base_url` fields remain available without a private profile. The older `api_key_env`, `api_key_ref`, and `connection_profile` bindings are retained for previously saved graphs; use the generic private profile for new graphs.
 
 Enter the provider-supported `reasoning_options`, one per line, then choose `reasoning_effort` from the resulting list. Leave the selection empty to use provider defaults. `temperature` defaults to 1.0. Set `stream: true` for an SSE response. The node assembles the assistant content and usage into one final graph result. [OpenAI Chat Completions parameters](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
@@ -294,6 +302,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -318,6 +327,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -348,6 +358,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
 | `max_tokens` | integer | `1024` | false | 1..8192 |
@@ -377,15 +388,17 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
+| `private_profile` | string | — | false | — |
+| `api_key_env` | string | — | false | — |
+| `api_key_ref` | string | — | false | — |
+| `connection_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `0.0` | false | 0..— |
 | `max_tokens` | integer | `0` | false | 0..— |
 | `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
 | `retained_results` | integer | `16` | false | 1..256 |
 | `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
-| `api_key_env` | string | — | false | — |
-| `api_key_ref` | string | — | false | — |
-| `connection_profile` | string | — | false | — |
+| `api_key` | string | — | false | — |
 | `reasoning_options` | array | `["none", "minimal", "low", "medium", "high", "xhigh", "max"]` | false | — |
 | `reasoning_effort` | string | — | false | — |
 | `temperature` | number | `1.0` | false | — |
@@ -417,6 +430,7 @@ The [Mission decision node][doc:node.ei-mission.decision] evaluates Python sourc
 [doc:nodes.ei.mission]: <../mission.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.node.private-settings]: <../../../../api/node/declaration.md#doc-sdk-node-private-settings>
 [doc:types.cognition]: <../../../../api/type/cognition.md>
 [doc:types.cognition.model-inference-values]: <../../../../api/type/cognition.md#doc-types-cognition-model-inference-values>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera.md#doc-types-hardware-imageframev02>

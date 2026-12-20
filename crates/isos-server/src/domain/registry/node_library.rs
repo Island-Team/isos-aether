@@ -190,6 +190,11 @@ pub(crate) fn build(paths: &Paths) -> Result<String> {
   publish(paths, catalog, inputs.graph_packages)
 }
 
+#[cfg(test)]
+pub(crate) fn publish_test_catalog(paths: &Paths, catalog: Value) -> Result<String> {
+  publish(paths, catalog, BTreeMap::new())
+}
+
 fn publish(
   paths: &Paths,
   mut catalog: Value,

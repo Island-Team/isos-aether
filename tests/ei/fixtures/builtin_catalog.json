@@ -190,6 +190,13 @@
             "default": 4096,
             "min": 1,
             "max": 65536
+          },
+          {
+            "name": "autonomous_turns",
+            "data_type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "Start or continue Mission turns without an active operator order."
           }
         ],
         "service_inputs": {},
@@ -856,9 +863,17 @@
         ],
         "settings_fields": [
           {
+            "name": "private_profile",
+            "data_type": "string",
+            "required": false,
+            "description": "Name of the local private settings profile."
+          },
+          {
             "name": "model",
             "data_type": "string",
-            "required": false
+            "required": false,
+            "private": true,
+            "nullable": true
           },
           {
             "name": "timeout_seconds",
@@ -896,12 +911,14 @@
             "name": "address",
             "data_type": "string",
             "required": false,
+            "private": true,
             "default": "127.0.0.1"
           },
           {
             "name": "port",
             "data_type": "integer",
             "required": false,
+            "private": true,
             "default": 8080,
             "min": 1,
             "max": 65535
@@ -1202,9 +1219,17 @@
         ],
         "settings_fields": [
           {
+            "name": "private_profile",
+            "data_type": "string",
+            "required": false,
+            "description": "Name of the local private settings profile."
+          },
+          {
             "name": "model",
             "data_type": "string",
-            "required": false
+            "required": false,
+            "private": true,
+            "nullable": true
           },
           {
             "name": "timeout_seconds",
@@ -1242,12 +1267,14 @@
             "name": "address",
             "data_type": "string",
             "required": false,
+            "private": true,
             "default": "127.0.0.1"
           },
           {
             "name": "port",
             "data_type": "integer",
             "required": false,
+            "private": true,
             "default": 8080,
             "min": 1,
             "max": 65535
@@ -1436,9 +1463,17 @@
         ],
         "settings_fields": [
           {
+            "name": "private_profile",
+            "data_type": "string",
+            "required": false,
+            "description": "Name of the local private settings profile."
+          },
+          {
             "name": "model",
             "data_type": "string",
-            "required": false
+            "required": false,
+            "private": true,
+            "nullable": true
           },
           {
             "name": "timeout_seconds",
@@ -1476,12 +1511,14 @@
             "name": "address",
             "data_type": "string",
             "required": false,
+            "private": true,
             "default": "127.0.0.1"
           },
           {
             "name": "port",
             "data_type": "integer",
             "required": false,
+            "private": true,
             "default": 8080,
             "min": 1,
             "max": 65535
@@ -1778,9 +1815,34 @@
         ],
         "settings_fields": [
           {
-            "name": "model",
+            "name": "private_profile",
+            "data_type": "string",
+            "required": false,
+            "description": "Name of the local private settings profile."
+          },
+          {
+            "name": "api_key_env",
+            "data_type": "string",
+            "required": false,
+            "description": "Legacy name of the EI environment variable containing the API key."
+          },
+          {
+            "name": "api_key_ref",
             "data_type": "string",
             "required": false
+          },
+          {
+            "name": "connection_profile",
+            "data_type": "string",
+            "required": false,
+            "description": "Legacy local connection profile."
+          },
+          {
+            "name": "model",
+            "data_type": "string",
+            "required": false,
+            "private": true,
+            "nullable": true
           },
           {
             "name": "timeout_seconds",
@@ -1816,19 +1878,18 @@
             "name": "base_url",
             "data_type": "string",
             "required": false,
+            "private": true,
             "default": "http://127.0.0.1:8080/v1",
             "description": "Chat Completions API base URL, including its version or gateway prefix."
           },
           {
-            "name": "api_key_env",
+            "name": "api_key",
             "data_type": "string",
             "required": false,
-            "description": "Name of the EI environment variable containing the API key."
-          },
-          {
-            "name": "api_key_ref",
-            "data_type": "string",
-            "required": false
+            "private": true,
+            "secret": true,
+            "nullable": true,
+            "description": "API key supplied through the private settings profile."
           },
           {
             "name": "reasoning_options",
@@ -2889,6 +2950,7 @@
         "capabilities": [
           "publication_router_v1",
           "owner_bridge_output_v1:step",
+          "owner_bridge_output_v1:speech",
           "bridge",
           "owner_dependency_v1:applied_robot_profile_v1"
         ],
@@ -3044,6 +3106,22 @@
               "id": "robot_step@v0.1",
               "version": "0.1"
             }
+          },
+          {
+            "name": "speech",
+            "port_type": "pub",
+            "description": "Source-attributed bounded text with observation ordering.",
+            "data_type": "text_message@v0.1",
+            "transport": "unix_socket",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "shared",
+              "id": "speech-text",
+              "version": "1"
+            }
           }
         ],
         "endpoints": [
@@ -3060,7 +3138,8 @@
             "snapshot"
           ],
           "outputs": [
-            "step"
+            "step",
+            "speech"
           ]
         }
       },
@@ -3088,8 +3167,6 @@
         },
         "capabilities": [
           "publication_router_v1",
-          "owner_bridge_output_v1:speech",
-          "bridge",
           "owner_dependency_v1:mission_python_v1",
           "owner_dependency_v1:applied_robot_profile_v1"
         ],
@@ -3175,38 +3252,15 @@
               "id": "mission-current",
               "version": "1"
             }
-          },
-          {
-            "name": "speech",
-            "port_type": "pub",
-            "description": "Source-attributed bounded text with observation ordering.",
-            "data_type": "text_message@v0.1",
-            "transport": "unix_socket",
-            "delivery_mode": "event",
-            "data_class": "event",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "shared",
-              "id": "speech-text",
-              "version": "1"
-            }
           }
-        ],
-        "bridge": {
-          "adapter": "unix_socket",
-          "inputs": [],
-          "outputs": [
-            "speech"
-          ]
-        }
+        ]
       },
       "graph_inputs": [
         "result",
         "turn"
       ],
       "graph_error": null,
-      "bridge": true
+      "bridge": false
     },
     "ei.mission.memory.history@v0.2": {
       "catalog": {
@@ -3809,7 +3863,7 @@
       }
     },
     {
-      "source_type": "ei.mission.decision.mission@v0.2",
+      "source_type": "ei.mission.command.execute@v0.2",
       "output": "speech",
       "target_type": "eos.hardware.speech.speak@v0.2",
       "input": "text",

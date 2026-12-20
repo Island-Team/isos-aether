@@ -157,7 +157,7 @@ class RobotGraphTest(unittest.TestCase):
             "ei.cognition.model.openai@v0.2",
         )
         self.assertEqual(
-            demo["ei/cognition/model/openai_1"]["settings"]["connection_profile"],
+            demo["ei/cognition/model/openai_1"]["settings"]["private_profile"],
             "mujoco-openai",
         )
         context = "ei/cognition/context/environment"

@@ -28,6 +28,27 @@ fn idl_valid(validator: &jsonschema::Validator, value: &Value) -> Result<()> {
   Ok(())
 }
 
+fn validate_private_declarations(definition: &Value) -> Result<bool> {
+  let settings = definition["settings"]
+    .as_array()
+    .ok_or_else(|| anyhow::anyhow!("registered settings missing"))?;
+  let enabled = island_node_sdk::private_settings::validate_declarations(settings)?;
+  if enabled {
+    ensure!(
+      definition["core"] == "ei"
+        && definition["lifecycle"] == "internal"
+        && definition["kind"] == "software"
+        && definition["package"].is_null()
+        && definition["implementation"]["kind"] == "external"
+        && definition["implementation"]["interface"] == "ei.owner.stage.v1"
+        && definition["implementation"]["version"] == "1"
+        && definition["implementation"]["lifecycle_adapter"] == "ei-owner-stage",
+      "private settings profiles require the built-in EI node owner"
+    );
+  }
+  Ok(enabled)
+}
+
 // Keep the pinned IDL and exact installed declaration bytes intact.
 pub(crate) fn strip_legacy_port_rates(definition: &mut Value) {
   for direction in ["inputs", "outputs"] {
@@ -41,6 +62,7 @@ pub(crate) fn strip_legacy_port_rates(definition: &mut Value) {
 }
 
 pub fn validate_type_idl(value: &Value) -> Result<()> {
+  validate_private_declarations(value)?;
   let mut projected = value.clone();
   strip_legacy_port_rates(&mut projected);
   idl_valid(&TYPE_SCHEMA, &projected)
@@ -137,6 +159,12 @@ fn selector_valid(selector: &Value) -> bool {
 
 pub fn validate_type(node: &Value) -> Result<()> {
   validate_type_idl(node)?;
+  // Package and native built-in declarations arrive through this full validator.
+  // Only the trusted EI stage catalog uses validate_type_idl directly.
+  ensure!(
+    !validate_private_declarations(node)?,
+    "private settings profiles cannot be contributed by a package or native node"
+  );
   super::node_extensions::validate_type(node)?;
   island_node_sdk::validate_endpoints(node)?;
   let id = node["id"].as_str().unwrap_or("<missing>");
@@ -470,8 +498,92 @@ fn validate_service_bindings(node: &Value, definition: &Value) -> Result<()> {
   Ok(())
 }
 
+/// Check private bindings without validating unrelated draft settings.
+pub(crate) fn validate_private_selection(
+  settings: &serde_json::Map<String, Value>,
+  definition: &Value,
+) -> Result<bool> {
+  let declarations = definition["settings"]
+    .as_array()
+    .ok_or_else(|| anyhow::anyhow!("registered settings missing"))?;
+  let private_enabled = validate_private_declarations(definition)?;
+  let private_selected =
+    if let Some(profile) = settings.get(island_node_sdk::private_settings::PROFILE_SETTING) {
+      ensure!(
+        private_enabled,
+        "private profile requires a qualified built-in node declaration; run isos build"
+      );
+      ensure!(
+        profile
+          .as_str()
+          .is_some_and(island_node_sdk::private_settings::valid_profile_name),
+        "invalid private settings profile selector"
+      );
+      true
+    } else {
+      false
+    };
+  // Reject accidentally authored private values before reporting any IDL
+  // validation error, since an IDL error can include offending JSON.
+  for field in declarations {
+    if let Some(name) = field["name"].as_str() {
+      ensure!(
+        !settings.contains_key(name)
+          || (field["secret"] != true && !(private_selected && field["private"] == true)),
+        "private setting {name} must come from the local private settings profile"
+      );
+    }
+  }
+  Ok(private_selected)
+}
+
+/// Selectively check private settings against a verified graph declaration.
+/// Ordinary invalid draft values are left to the respective admission path.
+pub(crate) fn validate_private_node(node: &Value, definition: Option<&Value>) -> Result<()> {
+  let Some(settings) = node["settings"].as_object() else {
+    return Ok(());
+  };
+  let selected = settings.contains_key(island_node_sdk::private_settings::PROFILE_SETTING);
+  if selected {
+    ensure!(
+      definition.is_some() && node["package"].is_null(),
+      "private profile requires a qualified built-in node declaration; run isos build"
+    );
+  }
+  if let Some(definition) = definition
+    && (selected
+      || definition["settings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|field| {
+          (field["private"] == true || field["secret"] == true)
+            && field["name"]
+              .as_str()
+              .is_some_and(|name| settings.contains_key(name))
+        }))
+  {
+    validate_private_selection(settings, definition)?;
+  }
+  Ok(())
+}
+
 /// Validate only declared settings. Owner-specific settings are never inferred.
 pub fn validate_instance_settings(node: &Value, definition: &Value) -> Result<()> {
+  let empty = serde_json::Map::new();
+  let settings = node
+    .get("settings")
+    .map(|settings| {
+      settings
+        .as_object()
+        .ok_or_else(|| anyhow::anyhow!("settings must be an object"))
+    })
+    .transpose()?
+    .unwrap_or(&empty);
+  let private_selected = validate_private_selection(settings, definition)?;
+  let declarations = definition["settings"]
+    .as_array()
+    .ok_or_else(|| anyhow::anyhow!("registered settings missing"))?;
   if node.get("node_type").is_some() {
     idl_valid(&INSTANCE_SCHEMA, node)?;
   }
@@ -501,26 +613,17 @@ pub fn validate_instance_settings(node: &Value, definition: &Value) -> Result<()
     );
   }
   validate_service_bindings(node, definition)?;
-  let empty = serde_json::Map::new();
-  let settings = node
-    .get("settings")
-    .map(|settings| {
-      settings
-        .as_object()
-        .ok_or_else(|| anyhow::anyhow!("settings must be an object"))
-    })
-    .transpose()?
-    .unwrap_or(&empty);
-  let declarations = definition["settings"]
-    .as_array()
-    .ok_or_else(|| anyhow::anyhow!("registered settings missing"))?;
   for (name, value) in settings {
     let declaration = declarations
       .iter()
       .find(|item| item["name"] == *name)
       .ok_or_else(|| anyhow::anyhow!("unknown setting {name}"))?;
     let kind = declaration["data_type"].as_str().unwrap_or("");
-    ensure!(value_matches(value, kind), "setting {name} must be {kind}");
+    ensure!(
+      value_matches(value, kind)
+        || (value.is_null() && declaration["private"] == true && declaration["nullable"] == true),
+      "setting {name} must be {kind}"
+    );
     ensure!(
       serde_json::to_vec(value)?.len() <= 16_384,
       "setting {name} exceeds 16 KiB"
@@ -545,6 +648,7 @@ pub fn validate_instance_settings(node: &Value, definition: &Value) -> Result<()
     if declaration["required"] == true
       && !settings.contains_key(name)
       && declaration.get("default").is_none()
+      && !(private_selected && declaration["private"] == true)
       && !(definition["service_inputs"].get(name).is_some()
         && node["service_bindings"].get(name).is_some())
     {
@@ -569,6 +673,89 @@ pub fn validate_instance_settings(node: &Value, definition: &Value) -> Result<()
 mod tests {
   use super::*;
   use serde_json::json;
+
+  fn private_model_declaration() -> Value {
+    json!({
+      "id":"ei.cognition.model.fixture@v0.2","core":"ei","layer":"cognition","group":"model",
+      "kind":"software","description":"Private settings fixture","lifecycle":"internal","capabilities":[],
+      "implementation":{"kind":"external","interface":"ei.owner.stage.v1","version":"1","lifecycle_adapter":"ei-owner-stage"},
+      "settings":[
+        {"name":"private_profile","data_type":"string","required":false,"description":"Private profile"},
+        {"name":"model","data_type":"string","required":true,"description":"Model","private":true,"nullable":true},
+        {"name":"token","data_type":"string","required":false,"description":"Token","private":true,"secret":true},
+        {"name":"port","data_type":"integer","required":false,"description":"Port"}
+      ],
+      "inputs":[],"outputs":[]
+    })
+  }
+
+  #[test]
+  fn private_profiles_are_qualified_only_for_builtin_ei_stage_declarations() {
+    let definition = private_model_declaration();
+    validate_type_idl(&definition).unwrap();
+    // Package and native declarations cannot claim the trusted EI stage interface.
+    assert!(validate_type(&definition).is_err());
+    for (field, value) in [
+      ("core", json!("eos")),
+      ("core", json!("isos")),
+      ("package", json!({"id":"test/fixture","version":"1.0.0"})),
+      (
+        "implementation",
+        json!({"kind":"external","interface":"ei.worker.http.v1","version":"1","lifecycle_adapter":"worker"}),
+      ),
+    ] {
+      let mut unsupported = definition.clone();
+      unsupported[field] = value;
+      assert!(validate_type_idl(&unsupported).is_err(), "{field}");
+    }
+    for value in [
+      json!({"name":"token","required":false,"description":"bad flag","data_type":"string","secret":true}),
+      json!({"name":"token","required":false,"description":"bad shape","data_type":"array","private":true}),
+      json!({"name":"token","required":false,"description":"bad default","data_type":"string","private":true,"secret":true,"default":"private-value"}),
+    ] {
+      let mut invalid = definition.clone();
+      invalid["settings"][2] = value;
+      let error = validate_type_idl(&invalid).unwrap_err().to_string();
+      assert!(!error.contains("private-value"));
+    }
+  }
+
+  #[test]
+  fn private_profiles_disallow_authored_values_and_preserve_public_fields() {
+    let definition = private_model_declaration();
+    for settings in [
+      json!({"private_profile":"demo","port":9000}),
+      json!({"model":"local"}),
+      json!({"model":null}),
+    ] {
+      validate_instance_settings(&json!({"settings":settings}), &definition).unwrap();
+    }
+    for settings in [
+      json!({"private_profile":"demo","model":"private-value"}),
+      json!({"private_profile":"demo","model":null}),
+      json!({"private_profile":"demo","token":"private-value"}),
+      json!({"model":"local","token":"private-value"}),
+      json!({"model":"local","token":null}),
+      json!({"private_profile":"../escape"}),
+      json!({"private_profile":null}),
+      json!({"private_profile":"demo","port":"not an integer"}),
+      json!({}),
+    ] {
+      let error = validate_instance_settings(&json!({"settings":settings}), &definition)
+        .unwrap_err()
+        .to_string();
+      assert!(!error.contains("private-value"));
+    }
+    let mut unsupported = definition;
+    unsupported["package"] = json!({"id":"test/fixture","version":"1.0.0"});
+    assert!(
+      validate_instance_settings(
+        &json!({"settings":{"private_profile":"demo"}}),
+        &unsupported,
+      )
+      .is_err()
+    );
+  }
 
   #[test]
   fn media_v3_rejects_actuator_and_other_core_declarations() {

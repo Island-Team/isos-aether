@@ -46,9 +46,6 @@ class GraphRuntime(Node[GraphSettings]):
     if len(sources) != 1:
       raise ValueError("model_input/1 requires a single declared image producer")
 
-  def _inference_settings(self) -> GraphSettings:
-    return self.settings
-
   def _provider(self) -> OpenAIClient | None:
     return None
 
@@ -83,9 +80,8 @@ class GraphRuntime(Node[GraphSettings]):
       sources = input_sources(binding)
       self.validate_input_binding(self.settings.model_dump(), "image", sources)
       self._image_source = sources[0]["node"]
-    settings = self._inference_settings()
     self._service = InferenceNode(
-      settings,
+      self.settings,
       self._receive,
       self.context.run_id,
       self.context.revision,

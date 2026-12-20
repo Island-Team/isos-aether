@@ -10,6 +10,11 @@ from typing import TYPE_CHECKING, Any, Protocol
 from pydantic import BaseModel
 
 from ei.lib.node.models import ExecutionSettings
+from ei.lib.node.private_settings import (
+  normalized_public_settings,
+  private_fields,
+  public_settings,
+)
 
 if TYPE_CHECKING:
   from ei.lib.node.diagnostics import NodeLogSink
@@ -72,6 +77,7 @@ class NodeDefinition:
     if self.settings_model is not None:
       schema = self.settings_model.model_json_schema()
       fields = []
+      private = private_fields(self.settings_model)
       for name, declared in schema["properties"].items():
         alternatives = [
           item for item in declared.get("anyOf", []) if item.get("type") != "null"
@@ -94,6 +100,12 @@ class NodeDefinition:
           "data_type": kind,
           "required": name in schema.get("required", []),
         }
+        if name in private:
+          value["private"] = True
+          if private[name]:
+            value["secret"] = True
+          if any(item.get("type") == "null" for item in declared.get("anyOf", [])):
+            value["nullable"] = True
         if kind == "string" and "enum" in field:
           value["choices"] = field["enum"]
         for source, target in (
@@ -103,10 +115,14 @@ class NodeDefinition:
           ("description", "description"),
           ("unit", "unit"),
         ):
-          if source in declared and declared[source] is not None:
+          if (
+            source in declared
+            and declared[source] is not None
+            and not (private.get(name, False) and source == "default")
+          ):
             value[target] = declared[source]
         model_field = self.settings_model.model_fields[name]
-        if model_field.default_factory is not None:
+        if model_field.default_factory is not None and not private.get(name, False):
           default = model_field.get_default(call_default_factory=True)
           value["default"] = (
             default.model_dump(mode="json")
@@ -119,7 +135,7 @@ class NodeDefinition:
 
   def validate_settings(self, settings: Any) -> dict[str, Any]:
     if self.settings_model is not None:
-      validated = self.settings_model.model_validate(settings)
+      validated = public_settings(self.settings_model, settings)
       execution = getattr(validated, "execution", None)
       if isinstance(execution, ExecutionSettings):
         unknown = set(execution.inputs) - self.input_names()
@@ -127,7 +143,7 @@ class NodeDefinition:
           raise ValueError(
             f"execution settings reference undeclared inputs: {sorted(unknown)}"
           )
-      return validated.model_dump(exclude_none=True)
+      return normalized_public_settings(self.settings_model, validated)
     if not isinstance(settings, dict) or settings:
       raise ValueError("built-in settings must be empty")
     return {}

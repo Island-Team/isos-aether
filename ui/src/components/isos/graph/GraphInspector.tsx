@@ -1,4 +1,3 @@
-import { request } from '@/services/isos/api-client';
 import type { GraphRunIdentity } from '@/services/isos/deployment';
 import type { GraphPlane } from './graph-canvas-state';
 import { planeLabel } from './GraphPlanes';
@@ -42,160 +41,15 @@ import {
   NodeIdentity,
 } from './NodeDetails';
 import { adapterSettingDataType, SettingEditor } from './SettingEditor';
+import { PrivateSettingsEditor } from './PrivateSettingsEditor';
+import {
+  privateProfileName,
+  privateProfileLinked,
+  privateSettingFields,
+  legacyPrivateSelectors,
+} from './private-settings';
 
 const openAIType = 'ei.cognition.model.openai@v0.2';
-
-type OpenAIConnection = { api_key_ref?: string; connection_profile?: string };
-
-function OpenAIConnectionEditor({
-  baseUrl,
-  model,
-  profile,
-  stored,
-  lang,
-  onChange,
-}: {
-  baseUrl: string;
-  model: string;
-  profile: string;
-  stored: boolean;
-  lang: Language;
-  onChange: (connection?: OpenAIConnection) => void;
-}): React.ReactElement {
-  const cn = lang === 'cn';
-  const [url, setUrl] = useState(baseUrl);
-  const [name, setName] = useState(profile);
-  const [selectedModel, setSelectedModel] = useState(model);
-  const [key, setKey] = useState('');
-  const [saved, setSaved] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState(false);
-  const active = React.useRef<AbortController>();
-  const update = React.useRef(onChange);
-  update.current = onChange;
-  useEffect(() => () => active.current?.abort(), []);
-
-  const save = async (): Promise<void> => {
-    const controller = new AbortController();
-    active.current = controller;
-    setPending(true);
-    setError(false);
-    setSaved(false);
-    try {
-      const result = await request<OpenAIConnection>(
-        '/model-credentials',
-        'POST',
-        {
-          base_url: url,
-          api_key: key,
-          ...(name ? { connection_profile: name, model: selectedModel } : {}),
-        },
-        controller.signal,
-      );
-      if (!controller.signal.aborted) {
-        setKey('');
-        setUrl('');
-        setSelectedModel('');
-        setSaved(true);
-        update.current(result);
-      }
-    } catch {
-      if (!controller.signal.aborted) setError(true);
-    } finally {
-      if (!controller.signal.aborted) setPending(false);
-    }
-  };
-
-  return (
-    <div className="node-graph-setting">
-      <label>
-        {cn ? '连接配置名称' : 'Connection profile'}
-        <ControlInput
-          value={name}
-          placeholder={cn ? '例如 mujoco-openai' : 'e.g. mujoco-openai'}
-          disabled={pending}
-          onChange={(event) => {
-            setName(event.target.value);
-            setSaved(false);
-          }}
-        />
-      </label>
-      {name && (
-        <label>
-          {cn ? '模型名称' : 'Model name'}
-          <ControlInput
-            autoComplete="off"
-            value={selectedModel}
-            disabled={pending}
-            onChange={(event) => setSelectedModel(event.target.value)}
-          />
-        </label>
-      )}
-      <label>
-        {cn ? '基础 URL' : 'Base URL'}
-        <ControlInput
-          type="password"
-          autoComplete="off"
-          value={url}
-          placeholder={
-            profile
-              ? cn
-                ? '输入本地服务 URL'
-                : 'Enter local service URL'
-              : stored
-                ? cn
-                  ? '已保存连接'
-                  : 'Connection saved'
-                : undefined
-          }
-          disabled={pending}
-          onChange={(event) => setUrl(event.target.value)}
-        />
-      </label>
-      <label>
-        {cn ? 'API 密钥' : 'API key'}
-        <ControlInput
-          type="password"
-          autoComplete="new-password"
-          value={key}
-          placeholder={
-            name
-              ? cn
-                ? '可选密钥，留空则不认证'
-                : 'Optional key, empty for no authentication'
-              : stored
-                ? cn
-                  ? '输入密钥以替换连接'
-                  : 'Enter key for replacement'
-                : undefined
-          }
-          disabled={pending}
-          onChange={(event) => setKey(event.target.value)}
-        />
-      </label>
-      <button
-        type="button"
-        onClick={() => void save()}
-        disabled={
-          !url ||
-          pending ||
-          (!!name && (!/^[a-z][a-z0-9_-]{0,47}$/.test(name) || !selectedModel.trim()))
-        }
-      >
-        {cn ? '保存连接' : 'Save private connection'}
-      </button>
-      {stored && (
-        <button type="button" disabled={pending} onClick={() => onChange()}>
-          {cn ? '解除连接绑定' : 'Unlink connection'}
-        </button>
-      )}
-      {saved && <p role="status">{cn ? '已保存本地连接。' : 'Local connection saved.'}</p>}
-      {error && (
-        <p role="alert">{cn ? '无法保存专用连接。' : 'Could not save the private connection.'}</p>
-      )}
-    </div>
-  );
-}
 
 const COPY = {
   en: {
@@ -675,61 +529,27 @@ export function GraphInspector({
             aria-label={lang === 'cn' ? '节点参数' : 'Node parameters'}
           >
             <h3>{lang === 'cn' ? '节点参数' : 'Node parameters'}</h3>
-            {entry.node.node_type === openAIType && (
-              <OpenAIConnectionEditor
+            {privateSettingFields(entry.definition).length > 0 && (
+              <PrivateSettingsEditor
                 key={JSON.stringify([
                   entry.path,
-                  entry.node.settings?.base_url,
+                  privateProfileName(entry.node.settings),
                   entry.node.settings?.api_key_ref,
-                  entry.node.settings?.connection_profile,
                 ])}
-                baseUrl={String(
-                  entry.node.settings?.connection_profile || entry.node.settings?.api_key_ref
-                    ? ''
-                    : (entry.node.settings?.base_url ??
-                        entry.definition.settings.find((field) => field.name === 'base_url')
-                          ?.default ??
-                        ''),
-                )}
-                model={String(entry.node.settings?.model ?? '')}
-                profile={String(entry.node.settings?.connection_profile ?? '')}
-                stored={
-                  typeof entry.node.settings?.api_key_ref === 'string' ||
-                  typeof entry.node.settings?.connection_profile === 'string'
-                }
+                definition={entry.definition}
+                settings={entry.node.settings || {}}
                 lang={lang}
-                onChange={(connection) => {
-                  const settings = { ...entry.node.settings };
-                  if (connection?.connection_profile) {
-                    if (settings.connection_profile === connection.connection_profile) return;
-                    settings.connection_profile = connection.connection_profile;
-                    delete settings.api_key_ref;
-                    delete settings.api_key_env;
-                    delete settings.base_url;
-                    delete settings.model;
-                  } else if (connection?.api_key_ref) {
-                    settings.api_key_ref = connection.api_key_ref;
-                    delete settings.connection_profile;
-                    delete settings.api_key_env;
-                    delete settings.base_url;
-                  } else {
-                    delete settings.api_key_ref;
-                    delete settings.connection_profile;
-                  }
-                  onChange({ settings });
-                }}
+                onChange={(settings) => onChange({ settings })}
               />
             )}
             {entry.definition.settings
               .filter(
                 (field) =>
                   !(isMultiDispatcher(entry.node.node_type) && field.name === 'parts') &&
-                  !(
-                    entry.node.node_type === openAIType &&
-                    (['base_url', 'api_key_ref', 'connection_profile'].includes(field.name) ||
-                      (!!entry.node.settings?.connection_profile &&
-                        ['model', 'api_key_env'].includes(field.name)))
-                  ) &&
+                  field.name !== 'private_profile' &&
+                  !field.secret &&
+                  !(field.private && privateProfileLinked(entry.node.settings, entry.definition)) &&
+                  !legacyPrivateSelectors(entry.definition).includes(field.name) &&
                   !(
                     entry.node.node_type === partNodeType &&
                     ['hardware_node', 'hardware_input', 'input_mode', 'directions'].includes(
@@ -764,11 +584,6 @@ export function GraphInspector({
                       const settings = { ...entry.node.settings };
                       if (value === undefined) delete settings[field.name];
                       else settings[field.name] = value;
-                      if (
-                        openAI &&
-                        (field.name === 'base_url' || (field.name === 'api_key_env' && value))
-                      )
-                        delete settings.api_key_ref;
                       if (openAI && field.name === 'reasoning_options') {
                         const available = value ?? optionsField?.default;
                         if (

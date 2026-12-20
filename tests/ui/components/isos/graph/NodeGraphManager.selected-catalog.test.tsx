@@ -2400,19 +2400,32 @@ it('keeps mismatched wires without confirmation, shows Apply diagnostics, and de
   await act(async () => root.unmount());
 });
 
-it('saves a named OpenAI connection locally without changing the saved graph', async () => {
-  const path = 'ei/cognition/model/openai';
+it('saves a declared private profile for any node without changing the saved graph', async () => {
+  const path = 'ei/cognition/model/example';
   const revision = 'a'.repeat(64);
   const type = {
-    id: 'ei.cognition.model.openai@v0.2',
+    id: 'ei.cognition.model.example@v0.2',
     core: 'ei',
     layer: 'cognition',
     group: 'model',
     kind: 'software',
     lifecycle: 'internal',
-    settings: ['connection_profile', 'model', 'base_url', 'api_key_env', 'api_key_ref'].map(
-      (name) => ({ name, data_type: 'string', required: false }),
-    ),
+    settings: [
+      { name: 'private_profile', data_type: 'string', required: false },
+      { name: 'model', data_type: 'string', required: false, private: true },
+      { name: 'address', data_type: 'string', required: false, private: true },
+      { name: 'port', data_type: 'integer', required: false, private: true },
+      { name: 'api_key', data_type: 'string', required: false, private: true, secret: true },
+      { name: 'enabled', data_type: 'boolean', required: false, private: true },
+      {
+        name: 'optional_model',
+        data_type: 'string',
+        required: false,
+        private: true,
+        nullable: true,
+      },
+      { name: 'max_tokens', data_type: 'integer', required: false },
+    ],
     inputs: [],
     outputs: [],
   };
@@ -2426,10 +2439,10 @@ it('saves a named OpenAI connection locally without changing the saved graph', a
             groups: {
               model: {
                 nodes: {
-                  openai: {
-                    id: 'openai',
+                  example: {
+                    id: 'example',
                     node_type: type.id,
-                    settings: { connection_profile: 'demo' },
+                    settings: { private_profile: 'demo', max_tokens: 1024 },
                   },
                 },
               },
@@ -2452,23 +2465,27 @@ it('saves a named OpenAI connection locally without changing the saved graph', a
     run_id: null,
     active_revision: null,
   });
-  mocks.wire.mockResolvedValue({ connection_profile: 'demo' });
+  mocks.wire.mockResolvedValue({ profile: 'demo' });
   const { container, root } = await mount();
   await openGraphPlane(container, 'demo');
   const findButton = (text: string) =>
     [...container.querySelectorAll('button')].find((button) => button.textContent === text)!;
   await act(async () => findButton(`Select ${path}`).click());
   const inspector = container.querySelector('.node-graph-inspector')!;
+  const editor = inspector.querySelector('[aria-label="Private settings"]')!;
   const input = (label: string) =>
-    [...inspector.querySelectorAll('label')]
+    [...editor.querySelectorAll('label')]
       .find((element) => element.textContent === label)!
       .querySelector<HTMLInputElement>('input')!;
-  expect(input('Connection profile').value).toBe('demo');
+  expect(input('Private profile').value).toBe('demo');
+  expect(input('api_key').type).toBe('password');
+  expect(input('api_key').value).toBe('');
   await act(async () => {
     for (const [label, value] of [
-      ['Model name', 'fixture-model'],
-      ['Base URL', 'https://provider.example/v1'],
-      ['API key', 'fixture-key'],
+      ['model', 'fixture-model'],
+      ['address', '127.0.0.1'],
+      ['port', '8080'],
+      ['api_key', 'fixture-key'],
     ]) {
       const element = input(label);
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
@@ -2477,22 +2494,56 @@ it('saves a named OpenAI connection locally without changing the saved graph', a
       );
       element.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    const nullable = [...editor.querySelectorAll('label')].find(
+      (element) => element.textContent === 'Use null (optional_model)',
+    )!;
+    nullable.querySelector<HTMLInputElement>('input')!.click();
+    const enabled = editor.querySelector('select')!;
+    enabled.value = 'false';
+    enabled.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await act(async () => findButton('Save private connection').click());
+  await act(async () => findButton('Save private settings').click());
   expect(mocks.wire).toHaveBeenCalledWith(
-    '/model-credentials',
+    '/private-settings',
     'POST',
     {
-      base_url: 'https://provider.example/v1',
-      api_key: 'fixture-key',
-      connection_profile: 'demo',
-      model: 'fixture-model',
+      profile: 'demo',
+      values: {
+        model: 'fixture-model',
+        address: '127.0.0.1',
+        port: 8080,
+        api_key: 'fixture-key',
+        enabled: false,
+        optional_model: null,
+      },
     },
     expect.any(AbortSignal),
   );
-  expect(inspector.textContent).toContain('Local connection saved.');
+  expect(inspector.textContent).toContain('Private settings saved.');
+  expect(input('api_key').value).toBe('');
   expect(container.textContent).not.toContain('fixture-key');
   expect(container.textContent).not.toContain('Unsaved changes');
   expect(mocks.putPool).not.toHaveBeenCalled();
+  await act(async () => findButton('Unlink private profile').click());
+  expect(container.textContent).toContain('Unsaved changes');
+  expect(inspector.querySelectorAll('[type="password"]')).toHaveLength(1);
+  const profileInput = [...inspector.querySelectorAll('label')]
+    .find((element) => element.textContent === 'Private profile')!
+    .querySelector<HTMLInputElement>('input')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+      profileInput,
+      'reuse',
+    );
+    profileInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => findButton('Bind existing private profile').click());
+  expect(mocks.wire.mock.calls.filter(([path]) => path === '/private-settings')).toHaveLength(1);
+  await act(async () => findButton('Apply graph').click());
+  const draft = JSON.stringify(mocks.putPool.mock.calls.at(-1)![2]);
+  expect(draft).toContain('"private_profile":"reuse"');
+  expect(draft).toContain('"max_tokens":1024');
+  expect(draft).not.toContain('fixture-key');
+  expect(draft).not.toContain('fixture-model');
   await act(async () => root.unmount());
 });

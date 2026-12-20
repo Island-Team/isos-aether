@@ -19,6 +19,7 @@ from ei.lib.node.models import (
   Settings,
   model_codec,
 )
+from ei.lib.node.private_settings import private_fields
 from ei.lib.node.types import NodeDefinition
 
 
@@ -538,7 +539,10 @@ def node(
       )
     elif execution.annotation is not ExecutionSettings:
       raise ValueError("SDK settings execution is reserved for ExecutionSettings")
+    private = private_fields(model)
     if isinstance(stop_timeout, str):
+      if stop_timeout in private:
+        raise ValueError("SDK Stop timeout cannot be private")
       field = model.model_fields.get(stop_timeout)
       schema = model.model_json_schema().get("properties", {}).get(stop_timeout, {})
       if field is None or schema.get("type") not in {"number", "integer"}:

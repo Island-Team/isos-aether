@@ -28,7 +28,7 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 [Speak][doc:node.ei-bridge.output] 显示对话轮次的字符串输出。运动结果可通过 [Execute][doc:nodes.ei.bridge.command] 与匹配的 Dispatcher 回执检查。[Memory][doc:node.ei-mission.memory] 将当前目标、计划及近期结果提供给后续轮次。完成后运行 `isos deployment stop`，并检查归属方的停止确认。
 
-**任务上下文预算。** 将 Environment 的 `request` 输出接到模型的 `request` 输入，配置确切的模型别名并使用 `model_input/1`。Llama 按配置的上下文窗口检查输入和输出预留。使用 OpenAI 兼容节点时，保存图所选的本地命名连接配置，或显式配置 API 的 `base_url`、`model` 和 EI 凭据变量 `api_key_env`，由服务提供方校验模型上下文。Mission 和图传输仍遵守数据类型限制。设置及诊断见[模型节点][doc:nodes.ei.cognition.model]和 [Mission Python 执行][doc:design.ei.mission.decision]。
+**任务上下文预算。** 将 Environment 的 `request` 输出接到模型的 `request` 输入，配置确切的模型别名并使用 `model_input/1`。Llama 按配置的上下文窗口检查输入和输出预留。使用模型推理时，保存图所选的命名[私有设置配置][doc:sdk.node.private-settings]，或使用声明的非秘密公开设置，由服务提供方校验模型上下文。Mission 和图传输仍遵守数据类型限制。设置及诊断见[模型节点][doc:nodes.ei.cognition.model]和 [Mission Python 执行][doc:design.ei.mission.decision]。
 
 <a id="ei-命令参考"></a>
 
@@ -122,4 +122,5 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.infra]: <../api/node/infra_cn.md>
+[doc:sdk.node.private-settings]: <../api/node/declaration_cn.md#doc-sdk-node-private-settings>
 <!-- doc-links:end -->

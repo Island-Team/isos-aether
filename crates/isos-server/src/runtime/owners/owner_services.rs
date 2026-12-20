@@ -247,6 +247,10 @@ fn launch_inner(paths: &Paths, deployment: &str, key: String) -> Result<OwnerSer
     .stderr(Stdio::null());
   if core == "ei" {
     command.env(
+      "ISOS_PRIVATE_SETTINGS_DIR",
+      paths.data.join("private-settings"),
+    );
+    command.env(
       "ISOS_EI_MODEL_CREDENTIAL_DIR",
       paths.data.join("model-credentials"),
     );

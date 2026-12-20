@@ -269,3 +269,26 @@ it('reports unavailable cadence when the declared setting has no value or defaul
   expect(container.textContent).toContain('Not authored; owner default unavailable');
   expect(container.textContent).not.toContain('adapter.settings.frequency_hz');
 });
+
+it('reports private setting provenance without exposing a value or a misleading default', () => {
+  const values = settingProvenance(
+    { ...currentNode, settings: { private_profile: 'demo', api_key: 'invalid-secret' } },
+    {
+      ...definition,
+      settings: [
+        { name: 'private_profile', data_type: 'string', required: false },
+        { name: 'port', data_type: 'integer', required: false, private: true, default: 8080 },
+        { name: 'api_key', data_type: 'string', required: false, private: true, secret: true },
+      ],
+    },
+  );
+  expect(values.find((field) => field.name === 'port')).toMatchObject({
+    value: undefined,
+    source: 'private profile',
+  });
+  expect(values.find((field) => field.name === 'api_key')).toMatchObject({
+    value: undefined,
+    source: 'private profile',
+  });
+  expect(JSON.stringify(values)).not.toContain('invalid-secret');
+});
