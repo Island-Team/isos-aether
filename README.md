@@ -171,7 +171,7 @@ The MuJoCo graph runs [Mission][doc:nodes.ei.mission] once Memory and observatio
 
 ### Understand and extend
 
-Read the [system architecture][doc:system.overview] for initialization and runtime ownership, the [first-use guide][doc:isos.first-use] to operate a deployment, or the [public API][doc:interfaces] and [examples][doc:examples] to extend it.
+Read the [system architecture][doc:system.overview] for initialization and runtime ownership, the [first-use guide][doc:isos.first-use] to operate a deployment, or the [public API][doc:interfaces] to extend it.
 
 ### Contributing
 
@@ -180,7 +180,6 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 <!-- doc-links:start -->
 [doc:contributing]: <docs/contributing.md>
 [doc:docs]: <docs/architecture.md#doc-documentation-map>
-[doc:examples]: <examples/README.md>
 [doc:interfaces]: <docs/api.md>
 [doc:isos.commands]: <docs/start.md#doc-start-cli>
 [doc:isos.development]: <docs/start.md#doc-isos-development>

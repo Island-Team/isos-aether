@@ -171,7 +171,7 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 
 ### 理解与扩展
 
-阅读[系统架构][doc:system.overview]了解初始化与运行的职责，使用[首次使用指南][doc:isos.first-use]操作部署，或通过[公开接口][doc:interfaces]和[示例][doc:examples]扩展部署。
+阅读[系统架构][doc:system.overview]了解初始化与运行的职责，使用[首次使用指南][doc:isos.first-use]操作部署，或通过[公开接口][doc:interfaces]扩展部署。
 
 ### 参与贡献
 
@@ -180,7 +180,6 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 <!-- doc-links:start -->
 [doc:contributing]: <docs_cn/contributing_cn.md>
 [doc:docs]: <docs_cn/architecture_cn.md#doc-documentation-map>
-[doc:examples]: <examples/README_cn.md>
 [doc:interfaces]: <docs_cn/api_cn.md>
 [doc:isos.commands]: <docs_cn/start_cn.md#doc-start-cli>
 [doc:isos.development]: <docs_cn/start_cn.md#doc-isos-development>

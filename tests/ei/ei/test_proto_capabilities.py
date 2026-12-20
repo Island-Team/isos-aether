@@ -32,7 +32,7 @@ message Command {
 
 
 def test_posture_build_has_no_embedded_json_schema_and_is_deterministic():
-  path = ROOT / "examples/eos-capability/proto"
+  path = ROOT / "tests/fixtures/proto_capabilities"
   first = build(path, ["posture.proto"], [ROOT / "contract/proto"])
   assert first == build(path, ["posture.proto"], [ROOT / "contract/proto"])
   [descriptor] = descriptors(first)
@@ -119,7 +119,7 @@ def test_generated_capability_uses_applied_control_and_adapter_evidence(
   from tests.ei.ei.system2_fixtures import snapshot, wait_until
   from tests.ei.ei.test_bridge_execute import CALLABLE, Harness
 
-  text = (ROOT / f"examples/eos-capability/proto/{field}.proto").read_text()
+  text = (ROOT / f"tests/fixtures/proto_capabilities/{field}.proto").read_text()
   _, [descriptor] = generate(
     tmp_path, text.replace(f'member_id:"{field}"', 'member_id:"lift"')
   )
@@ -178,7 +178,7 @@ def test_build_check_detects_stale_output_without_rewriting(tmp_path):
     "-m",
     "ei.lib.node.proto",
     "--proto-root",
-    str(ROOT / "examples/eos-capability/proto"),
+    str(ROOT / "tests/fixtures/proto_capabilities"),
     "--include",
     str(ROOT / "contract/proto"),
     "--output",

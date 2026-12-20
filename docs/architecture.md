@@ -125,7 +125,7 @@ The major branches below follow the reader’s path from the repository introduc
 - **[First use][doc:isos.first-use].** Install, configure, run, and stop a deployment.
 - **[API][doc:interfaces].** Read the public contracts.
 - **[Runtime specifications](#doc-runtime-specifications).** Look up implementation details by owner.
-- **Project development.** Find change and verification steps in [contributing][doc:contributing]. The [examples][doc:examples] show composition and authoring.
+- **Project development.** Find change and verification steps in [contributing][doc:contributing].
 - **Delivery.** The root `roadmap.md` tracks milestones and acceptance criteria. The [release guide][doc:release] covers publication and the changelog records versions and completed changes.
 
 **Ownership:** Architecture explains system design and implementation status. API guides define public interfaces. Node specs document built-ins, Core specs explain runtime mechanisms, and start guides give operating procedures. [Contributing][doc:contributing.documentation-ownership] defines editing and consolidation rules.
@@ -155,8 +155,6 @@ The Rust workspace lives in `crates/`. Crate names begin with `island-` for shar
 **`contract/`:** Shared machine-readable interfaces: payload schemas, protocols, native headers, conformance fixtures and generated bindings. Repository-owned reusable public datatypes are defined here and exposed through SDKs; external packages supply their own namespaced descriptors through the same registry. Types private to one node or Core module stay beside their owner. The [contract source map][doc:contracts] identifies authored sources and generated consumers.
 
 **`config/`:** Shipped configuration defaults and graph templates, including the demo graph and its UI composition. Use these as the supported starting points for configuration.
-
-**`examples/`:** Focused examples for graph composition and node/package authoring. Each example explains its setup and supported scope and links to the interfaces it demonstrates.
 
 **`scripts/`, `tests/`:** Repository-wide generators, formatting/check tools and cross-component tests or fixtures. Component-specific tests also live beside their owning Rust crates or Python package. Use the development checks to choose validation for the boundary you change.
 
@@ -286,7 +284,6 @@ Continue with [Contributors][doc:contributors].
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment.md#doc-design-isos-runtime-config-layout>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
 [doc:eos]: <../eos/README.md>
-[doc:examples]: <../examples/README.md>
 [doc:interfaces]: <api.md>
 [doc:interfaces.server.isos]: <api/server/isos.md>
 [doc:isos.first-use]: <start.md>

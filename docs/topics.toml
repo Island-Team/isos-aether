@@ -485,7 +485,7 @@ parent = "project"
 [pages."ei.examples"]
 en = "ei/examples/README.md"
 zh = "ei/examples/README_cn.md"
-parent = "examples"
+parent = "sdk.ei.authoring"
 
 [pages."ei.tests.benchmarks"]
 en = "tests/ei/benchmarks/README.md"
@@ -501,16 +501,6 @@ parent = "design.isos.logger"
 en = "eos/README.md"
 zh = "eos/README_cn.md"
 parent = "eos.first-use"
-
-[pages."examples"]
-en = "examples/README.md"
-zh = "examples/README_cn.md"
-parent = "system.overview"
-
-[pages."examples.eos-capability"]
-en = "examples/eos-capability/README.md"
-zh = "examples/eos-capability/README_cn.md"
-parent = "sdk.node.protobuf"
 
 [pages."tests.fixtures.edge-contract"]
 en = "tests/fixtures/edge_contract/README.md"

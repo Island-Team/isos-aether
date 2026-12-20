@@ -76,7 +76,7 @@ fn generated_package_runs_deduplicates_rejects_and_confirms_stop() {
       "-m",
       "ei.lib.node.proto",
       "--proto-root",
-      "examples/eos-capability/proto",
+      "tests/fixtures/proto_capabilities",
       "--include",
       "contract/proto",
       "--output",

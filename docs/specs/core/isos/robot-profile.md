@@ -15,7 +15,7 @@ Use the same declaration pattern for each device, including cameras, arms and us
 | Verified package | Bundle the exported node declaration, custom datatype descriptors and adapter implementation under the normal manifest and verification workflow. SDK-exported node declarations provide the node profile. |
 | Deployment configuration | Select the exact package and device, set the declared instance values, select which observation outputs feed typed status pools and bind selected command inputs through Dispatcher. Inspection presents effective public settings and their provenance alongside the verified field descriptions. |
 
-The adapter implements device communication, health, sampling, commands and applicable Stop behavior. The template supports new devices through existing qualified EOS interfaces and registered codecs. Use the package posture example for the typed command authoring path. [EOS node SDK][doc:sdk.eos] · [Protobuf datatypes][doc:sdk.node.protobuf] · [Posture example][doc:examples.eos-capability]
+The adapter implements device communication, health, sampling, commands and applicable Stop behavior. The template supports new devices through existing qualified EOS interfaces and registered codecs. Use the package posture example for the typed command authoring path. [EOS node SDK][doc:sdk.eos] · [Protobuf datatypes][doc:sdk.node.protobuf]
 
 ## Apply
 
@@ -105,7 +105,6 @@ Exercise an exact verified custom actuator release and a read-only device with a
 [doc:design.eos.dispatcher]: <../eos/dispatcher.md>
 [doc:design.isos.robot]: <robot.md>
 [doc:design.isos.robot-profile:zh]: <../../../../docs_cn/specs/core/isos/robot-profile_cn.md>
-[doc:examples.eos-capability]: <../../../../examples/eos-capability/README.md>
 [doc:sdk.eos]: <../eos/node-sdk.md>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf.md>
 <!-- doc-links:end -->

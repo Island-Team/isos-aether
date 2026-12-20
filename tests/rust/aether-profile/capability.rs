@@ -12,7 +12,7 @@ fn fixture() -> (NodeTypeRegistry, Value) {
       "-m",
       "ei.lib.node.proto",
       "--proto-root",
-      "examples/eos-capability/proto",
+      "tests/fixtures/proto_capabilities",
       "--include",
       "contract/proto",
       "--output",

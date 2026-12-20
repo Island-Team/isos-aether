@@ -1,6 +1,6 @@
 # EI SDK 示例
 
-[English][doc:ei.examples:en] | [示例][doc:examples] > EI SDK 示例
+[English][doc:ei.examples:en] | [EI 节点 SDK][doc:sdk.ei.authoring] > EI SDK 示例
 
 通过三个可执行示例编写单文件 EI 节点、连接上下文链，并使用 SDK 的 HTTP、时钟和诊断库。在源码目录中准备好 EI 环境后运行示例。
 
@@ -314,5 +314,5 @@ if __name__ == "__main__":
 
 <!-- doc-links:start -->
 [doc:ei.examples:en]: <README.md>
-[doc:examples]: <../../examples/README_cn.md>
+[doc:sdk.ei.authoring]: <../../docs_cn/specs/core/ei/node-sdk_cn.md>
 <!-- doc-links:end -->

@@ -271,7 +271,7 @@ cargo test --locked -p eos-profile
 (cd ui && npm test && npm run typecheck && npm run build:local && npm run build:tui)
 ```
 
-**Proto 能力验证：** 在忽略的输出目录中构建并检查[类型化姿态示例][doc:examples.eos-capability]。以下模拟／契约检查覆盖类型生成、不可变身份、Apply 绑定拒绝、Context／Bridge 完成证据以及既有 owner／Dispatcher 通道，不构成实机驱动资格证明。
+**Proto 能力验证：** 在忽略的输出目录中构建并检查[类型化姿态示例][doc:sdk.node.protobuf]。以下模拟／契约检查覆盖类型生成、不可变身份、Apply 绑定拒绝、Context／Bridge 完成证据以及既有 owner／Dispatcher 通道，不构成实机驱动资格证明。
 
 ```sh
 ei/.venv/bin/python -m pytest -q \
@@ -311,13 +311,13 @@ cargo test -p isos-server protobuf_capabilities_require_the_selected_owner_featu
 [doc:develop.node-execution]: <develop/node-execution_cn.md>
 [doc:ei.first-use]: <start/ei_cn.md>
 [doc:ei.tests.benchmarks]: <../tests/ei/benchmarks/README_cn.md>
-[doc:examples.eos-capability]: <../examples/eos-capability/README_cn.md>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
 [doc:project]: <../README_cn.md>
 [doc:release]: <release_cn.md>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.node]: <api_cn.md#doc-api-nodes>
+[doc:sdk.node.protobuf]: <api/node/protobuf_cn.md>
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings_cn.md#doc-sdk-package-generated-payload-bindings>

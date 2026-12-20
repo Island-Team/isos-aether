@@ -15,7 +15,7 @@
 | 已验证软件包 | 按标准清单及验证流程打包导出的节点声明、自定义数据类型描述符和适配器实现。SDK 导出的节点声明即为节点配置档。 |
 | 部署配置 | 选择精确软件包和设备，设置已声明的实例值，选择进入带类型状态池的观测输出，并通过 Dispatcher 绑定所选命令输入。检查界面显示生效的公开设置、设置来源和已验证的字段说明。 |
 
-适配器实现设备通信、健康状态、采样、命令和适用的 Stop 行为。模板通过已验证的 EOS 接口和注册编解码器支持新设备。类型化命令可参照软件包的姿态示例。[EOS 节点 SDK][doc:sdk.eos] · [Protobuf 数据类型][doc:sdk.node.protobuf] · [姿态示例][doc:examples.eos-capability]
+适配器实现设备通信、健康状态、采样、命令和适用的 Stop 行为。模板通过已验证的 EOS 接口和注册编解码器支持新设备。类型化命令可参照软件包的姿态示例。[EOS 节点 SDK][doc:sdk.eos] · [Protobuf 数据类型][doc:sdk.node.protobuf]
 
 ## Apply
 
@@ -105,7 +105,6 @@ isos node echo eos/primary/pool/status/profile profile_markdown --once
 [doc:design.eos.dispatcher]: <../eos/dispatcher_cn.md>
 [doc:design.isos.robot]: <robot_cn.md>
 [doc:design.isos.robot-profile:en]: <../../../../docs/specs/core/isos/robot-profile.md>
-[doc:examples.eos-capability]: <../../../../examples/eos-capability/README_cn.md>
 [doc:sdk.eos]: <../eos/node-sdk_cn.md>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>
 <!-- doc-links:end -->
