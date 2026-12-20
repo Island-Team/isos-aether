@@ -797,9 +797,7 @@ it('switches the available package declarations with the saved graph revision', 
   mocks.types.mockResolvedValue(library);
   const addable = (version: string) =>
     [...container.querySelectorAll('.node-package-library__entry')]
-      .find((row) =>
-        row.querySelector('summary')?.textContent?.includes(`${id}@${version}`),
-      )
+      .find((row) => row.querySelector('summary')?.textContent?.includes(`${id}@${version}`))
       ?.querySelector('.node-library-type');
 
   await openGraphPlane(container, 'first');
@@ -2399,5 +2397,102 @@ it('keeps mismatched wires without confirmation, shows Apply diagnostics, and de
   expect(node('first')).toBeTruthy();
   expect(node('second')).toBeTruthy();
   expect(container.querySelector('[data-input-port="in:match"]')).toBeTruthy();
+  await act(async () => root.unmount());
+});
+
+it('saves a named OpenAI connection locally without changing the saved graph', async () => {
+  const path = 'ei/cognition/model/openai';
+  const revision = 'a'.repeat(64);
+  const type = {
+    id: 'ei.cognition.model.openai@v0.2',
+    core: 'ei',
+    layer: 'cognition',
+    group: 'model',
+    kind: 'software',
+    lifecycle: 'internal',
+    settings: ['connection_profile', 'model', 'base_url', 'api_key_env', 'api_key_ref'].map(
+      (name) => ({ name, data_type: 'string', required: false }),
+    ),
+    inputs: [],
+    outputs: [],
+  };
+  const saved = {
+    ...graph,
+    cores: {
+      ...graph.cores,
+      ei: {
+        layers: {
+          cognition: {
+            groups: {
+              model: {
+                nodes: {
+                  openai: {
+                    id: 'openai',
+                    node_type: type.id,
+                    settings: { connection_profile: 'demo' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  mocks.snapshot.mockResolvedValue({
+    ...snapshot(revision),
+    graph: { revision, graph: saved, pool_name: 'demo' },
+    library: { types: [type] },
+  });
+  mocks.pool.mockResolvedValue({ graphs: [{ name: 'demo', revision, version: '0.2.2' }] });
+  mocks.poolEntry.mockResolvedValue({ name: 'demo', revision, graph: saved });
+  mocks.status.mockResolvedValue({
+    ...status,
+    state: 'stopped',
+    run_id: null,
+    active_revision: null,
+  });
+  mocks.wire.mockResolvedValue({ connection_profile: 'demo' });
+  const { container, root } = await mount();
+  await openGraphPlane(container, 'demo');
+  const findButton = (text: string) =>
+    [...container.querySelectorAll('button')].find((button) => button.textContent === text)!;
+  await act(async () => findButton(`Select ${path}`).click());
+  const inspector = container.querySelector('.node-graph-inspector')!;
+  const input = (label: string) =>
+    [...inspector.querySelectorAll('label')]
+      .find((element) => element.textContent === label)!
+      .querySelector<HTMLInputElement>('input')!;
+  expect(input('Connection profile').value).toBe('demo');
+  await act(async () => {
+    for (const [label, value] of [
+      ['Model name', 'fixture-model'],
+      ['Base URL', 'https://provider.example/v1'],
+      ['API key', 'fixture-key'],
+    ]) {
+      const element = input(label);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        element,
+        value,
+      );
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+  await act(async () => findButton('Save private connection').click());
+  expect(mocks.wire).toHaveBeenCalledWith(
+    '/model-credentials',
+    'POST',
+    {
+      base_url: 'https://provider.example/v1',
+      api_key: 'fixture-key',
+      connection_profile: 'demo',
+      model: 'fixture-model',
+    },
+    expect.any(AbortSignal),
+  );
+  expect(inspector.textContent).toContain('Local connection saved.');
+  expect(container.textContent).not.toContain('fixture-key');
+  expect(container.textContent).not.toContain('Unsaved changes');
+  expect(mocks.putPool).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });

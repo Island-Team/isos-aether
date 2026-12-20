@@ -245,7 +245,26 @@ Model status exposes `budget`: request identity, window limit and derived `avail
 
 ### `ei.cognition.model.openai@v0.2`
 
-In Workbench, enter the provider’s **Base URL** and optional **API key** under the OpenAI node. Use **Save private connection**, then Apply to save the reference. The manager writes both values to a private `.env.<reference>` file under its model credential directory. The saved graph carries the opaque reference. For explicitly authored graphs, `base_url` and `api_key_env` remain available. Include the version or gateway prefix in the base URL. The node appends `/chat/completions`.
+Choose a local **Connection profile** in the OpenAI node’s Workbench inspector, then enter **Model name**, **Base URL** and optional **API key**. Select **Save private connection** before Launch. The manager writes the values into its ignored `data/isos/model-credentials/.env.profile.<name>` file (0600, directory 0700). A named profile is portable across machines and the saved graph stores only the name.
+
+```json
+{
+  "connection_profile": "mujoco-openai",
+  "stream": true
+}
+```
+
+For CLI authoring, create the local file in the active home’s `data/isos/model-credentials/` directory with the exact name from the graph, restricting the directory to 0700 and the file to 0600. Write the three values as JSON-quoted strings, one per line. The following example contains placeholders.
+
+```dotenv
+OPENAI_BASE_URL="https://provider.example/v1"
+OPENAI_API_KEY="replace-with-local-key"
+OPENAI_MODEL="replace-with-model-name"
+```
+
+An empty key selects unauthenticated access. Profile names contain 1–48 lowercase ASCII letters, digits, underscores and hyphens, starting with a letter. At node startup, EI resolves the complete file once (up to 32,768 bytes); missing, unreadable or invalid profiles fail Launch. The node retains the resolved connection throughout its Run. Saving updates to the same profile does not change the graph revision; stop and Launch again to use the new values. Updating a profile in Workbench replaces all three values for any graph that uses that name. Model aliases may appear in runtime results. The model, URL and key remain outside the tracked graph.
+
+Use the explicit `model`, `base_url` and `api_key_env` settings for manually authored connections when appropriate. Older Workbench connections that use `api_key_ref` and `.env.<reference>` or legacy JSON remain supported. A named profile supplies all connection fields, so omit the explicit alternatives. Include the version or gateway prefix in the base URL; the node appends `/chat/completions`.
 
 Enter the provider-supported `reasoning_options`, one per line, then choose `reasoning_effort` from the resulting list. Leave the selection empty to use provider defaults. `temperature` defaults to 1.0. Set `stream: true` for an SSE response. The node assembles the assistant content and usage into one final graph result. [OpenAI Chat Completions parameters](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
@@ -366,6 +385,7 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 | `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
 | `api_key_env` | string | — | false | — |
 | `api_key_ref` | string | — | false | — |
+| `connection_profile` | string | — | false | — |
 | `reasoning_options` | array | `["none", "minimal", "low", "medium", "high", "xhigh", "max"]` | false | — |
 | `reasoning_effort` | string | — | false | — |
 | `temperature` | number | `1.0` | false | — |

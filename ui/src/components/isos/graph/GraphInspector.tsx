@@ -45,20 +45,29 @@ import { adapterSettingDataType, SettingEditor } from './SettingEditor';
 
 const openAIType = 'ei.cognition.model.openai@v0.2';
 
+type OpenAIConnection = { api_key_ref?: string; connection_profile?: string };
+
 function OpenAIConnectionEditor({
   baseUrl,
+  model,
+  profile,
   stored,
   lang,
   onChange,
 }: {
   baseUrl: string;
+  model: string;
+  profile: string;
   stored: boolean;
   lang: Language;
-  onChange: (reference?: string) => void;
+  onChange: (connection?: OpenAIConnection) => void;
 }): React.ReactElement {
   const cn = lang === 'cn';
   const [url, setUrl] = useState(baseUrl);
+  const [name, setName] = useState(profile);
+  const [selectedModel, setSelectedModel] = useState(model);
   const [key, setKey] = useState('');
+  const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   const active = React.useRef<AbortController>();
@@ -71,17 +80,24 @@ function OpenAIConnectionEditor({
     active.current = controller;
     setPending(true);
     setError(false);
+    setSaved(false);
     try {
-      const result = await request<{ api_key_ref: string }>(
+      const result = await request<OpenAIConnection>(
         '/model-credentials',
         'POST',
-        { base_url: url, api_key: key },
+        {
+          base_url: url,
+          api_key: key,
+          ...(name ? { connection_profile: name, model: selectedModel } : {}),
+        },
         controller.signal,
       );
       if (!controller.signal.aborted) {
         setKey('');
         setUrl('');
-        update.current(result.api_key_ref);
+        setSelectedModel('');
+        setSaved(true);
+        update.current(result);
       }
     } catch {
       if (!controller.signal.aborted) setError(true);
@@ -93,12 +109,45 @@ function OpenAIConnectionEditor({
   return (
     <div className="node-graph-setting">
       <label>
+        {cn ? '连接配置名称' : 'Connection profile'}
+        <ControlInput
+          value={name}
+          placeholder={cn ? '例如 mujoco-openai' : 'e.g. mujoco-openai'}
+          disabled={pending}
+          onChange={(event) => {
+            setName(event.target.value);
+            setSaved(false);
+          }}
+        />
+      </label>
+      {name && (
+        <label>
+          {cn ? '模型名称' : 'Model name'}
+          <ControlInput
+            autoComplete="off"
+            value={selectedModel}
+            disabled={pending}
+            onChange={(event) => setSelectedModel(event.target.value)}
+          />
+        </label>
+      )}
+      <label>
         {cn ? '基础 URL' : 'Base URL'}
         <ControlInput
           type="password"
           autoComplete="off"
           value={url}
-          placeholder={stored ? (cn ? '已保存连接' : 'Connection saved') : undefined}
+          placeholder={
+            profile
+              ? cn
+                ? '输入本地服务 URL'
+                : 'Enter local service URL'
+              : stored
+                ? cn
+                  ? '已保存连接'
+                  : 'Connection saved'
+                : undefined
+          }
           disabled={pending}
           onChange={(event) => setUrl(event.target.value)}
         />
@@ -109,12 +158,30 @@ function OpenAIConnectionEditor({
           type="password"
           autoComplete="new-password"
           value={key}
-          placeholder={stored ? (cn ? '输入密钥以替换连接' : 'Enter key for replacement') : undefined}
+          placeholder={
+            name
+              ? cn
+                ? '可选密钥，留空则不认证'
+                : 'Optional key, empty for no authentication'
+              : stored
+                ? cn
+                  ? '输入密钥以替换连接'
+                  : 'Enter key for replacement'
+                : undefined
+          }
           disabled={pending}
           onChange={(event) => setKey(event.target.value)}
         />
       </label>
-      <button type="button" onClick={() => void save()} disabled={!url || pending}>
+      <button
+        type="button"
+        onClick={() => void save()}
+        disabled={
+          !url ||
+          pending ||
+          (!!name && (!/^[a-z][a-z0-9_-]{0,47}$/.test(name) || !selectedModel.trim()))
+        }
+      >
         {cn ? '保存连接' : 'Save private connection'}
       </button>
       {stored && (
@@ -122,7 +189,10 @@ function OpenAIConnectionEditor({
           {cn ? '解除连接绑定' : 'Unlink connection'}
         </button>
       )}
-      {error && <p role="alert">{cn ? '无法保存专用连接。' : 'Could not save the private connection.'}</p>}
+      {saved && <p role="status">{cn ? '已保存本地连接。' : 'Local connection saved.'}</p>}
+      {error && (
+        <p role="alert">{cn ? '无法保存专用连接。' : 'Could not save the private connection.'}</p>
+      )}
     </div>
   );
 }
@@ -607,21 +677,45 @@ export function GraphInspector({
             <h3>{lang === 'cn' ? '节点参数' : 'Node parameters'}</h3>
             {entry.node.node_type === openAIType && (
               <OpenAIConnectionEditor
-                key={JSON.stringify([entry.path, entry.node.settings?.base_url, entry.node.settings?.api_key_ref])}
+                key={JSON.stringify([
+                  entry.path,
+                  entry.node.settings?.base_url,
+                  entry.node.settings?.api_key_ref,
+                  entry.node.settings?.connection_profile,
+                ])}
                 baseUrl={String(
-                  entry.node.settings?.base_url ??
-                    entry.definition.settings.find((field) => field.name === 'base_url')?.default ??
-                    '',
+                  entry.node.settings?.connection_profile || entry.node.settings?.api_key_ref
+                    ? ''
+                    : (entry.node.settings?.base_url ??
+                        entry.definition.settings.find((field) => field.name === 'base_url')
+                          ?.default ??
+                        ''),
                 )}
-                stored={typeof entry.node.settings?.api_key_ref === 'string'}
+                model={String(entry.node.settings?.model ?? '')}
+                profile={String(entry.node.settings?.connection_profile ?? '')}
+                stored={
+                  typeof entry.node.settings?.api_key_ref === 'string' ||
+                  typeof entry.node.settings?.connection_profile === 'string'
+                }
                 lang={lang}
-                onChange={(reference) => {
+                onChange={(connection) => {
                   const settings = { ...entry.node.settings };
-                  if (reference) {
-                    settings.api_key_ref = reference;
+                  if (connection?.connection_profile) {
+                    if (settings.connection_profile === connection.connection_profile) return;
+                    settings.connection_profile = connection.connection_profile;
+                    delete settings.api_key_ref;
                     delete settings.api_key_env;
                     delete settings.base_url;
-                  } else delete settings.api_key_ref;
+                    delete settings.model;
+                  } else if (connection?.api_key_ref) {
+                    settings.api_key_ref = connection.api_key_ref;
+                    delete settings.connection_profile;
+                    delete settings.api_key_env;
+                    delete settings.base_url;
+                  } else {
+                    delete settings.api_key_ref;
+                    delete settings.connection_profile;
+                  }
                   onChange({ settings });
                 }}
               />
@@ -630,7 +724,12 @@ export function GraphInspector({
               .filter(
                 (field) =>
                   !(isMultiDispatcher(entry.node.node_type) && field.name === 'parts') &&
-                  !(entry.node.node_type === openAIType && ['base_url', 'api_key_ref'].includes(field.name)) &&
+                  !(
+                    entry.node.node_type === openAIType &&
+                    (['base_url', 'api_key_ref', 'connection_profile'].includes(field.name) ||
+                      (!!entry.node.settings?.connection_profile &&
+                        ['model', 'api_key_env'].includes(field.name)))
+                  ) &&
                   !(
                     entry.node.node_type === partNodeType &&
                     ['hardware_node', 'hardware_input', 'input_mode', 'directions'].includes(

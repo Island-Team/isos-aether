@@ -245,7 +245,26 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 
 ### `ei.cognition.model.openai@v0.2`
 
-在 Workbench 的 OpenAI 节点输入服务提供方的 **基础 URL** 及可选的 **API 密钥**，选择**保存连接**，然后 Apply 保存引用。管理器将两个值写入凭据目录中的私有 `.env.<引用>` 文件。图配置保存不透明引用。手工编写图配置时仍可使用 `base_url` 和 `api_key_env`。基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。
+在 Workbench 的 OpenAI 节点检查器中选择本地**连接配置名称**，输入**模型名称**、**基础 URL** 和可选的 **API 密钥**，并在 Launch 前选择**保存连接**。管理器将这些值写入忽略目录中的私有 `data/isos/model-credentials/.env.profile.<名称>` 文件（文件权限 0600，目录权限 0700）。命名配置可跨机器使用，图只保存配置名称。
+
+```json
+{
+  "connection_profile": "mujoco-openai",
+  "stream": true
+}
+```
+
+通过 CLI 编写时，在当前 home 的 `data/isos/model-credentials/` 目录下创建与图中名称对应的文件，目录权限为 0700，文件权限为 0600。每行写入一个 JSON 引号包围的字符串。以下为占位示例。
+
+```dotenv
+OPENAI_BASE_URL="https://provider.example/v1"
+OPENAI_API_KEY="replace-with-local-key"
+OPENAI_MODEL="replace-with-model-name"
+```
+
+密钥为空时选择无需认证的连接。配置名称为 1–48 个 ASCII 小写字母、数字、下划线或连字符，必须以字母开头。EI 在节点启动时解析一次完整文件（最多 32,768 字节）；配置缺失、不可读或无效时 Launch 失败。节点在本次 Run 中保留解析后的连接。保存同名配置的更新无需改变图修订，Stop 后再次 Launch 即可使用新值。Workbench 更新配置会替换所有使用该名称的图对应的三个值。模型别名可能出现在运行结果中。模型、URL 和密钥保留在跟踪图之外。
+
+手工配置连接时仍可显式使用 `model`、`base_url` 和 `api_key_env`。既有使用 `api_key_ref`、`.env.<引用>` 或旧 JSON 的 Workbench 连接仍受支持。命名配置提供全部连接字段，因此省略显式的替代字段。基础 URL 包含版本或网关前缀，节点追加 `/chat/completions`。
 
 在 `reasoning_options` 中逐行输入服务支持的值，再从列表选择 `reasoning_effort`。留空可使用服务默认值。`temperature` 默认为 1.0。设置 `stream: true` 以接收 SSE 响应。节点将助手正文和用量合并为一个最终图结果。[OpenAI Chat Completions 参数](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
@@ -366,6 +385,7 @@ Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_messag
 | `base_url` | string | `"http://127.0.0.1:8080/v1"` | false | — |
 | `api_key_env` | string | — | false | — |
 | `api_key_ref` | string | — | false | — |
+| `connection_profile` | string | — | false | — |
 | `reasoning_options` | array | `["none", "minimal", "low", "medium", "high", "xhigh", "max"]` | false | — |
 | `reasoning_effort` | string | — | false | — |
 | `temperature` | number | `1.0` | false | — |

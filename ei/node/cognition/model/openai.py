@@ -6,6 +6,7 @@ import ipaddress
 import json
 import os
 import stat
+import unicodedata
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -34,6 +35,11 @@ class OpenAISettings(InferenceExecutionSettings):
     description="Name of the EI environment variable containing the API key.",
   )
   api_key_ref: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+  connection_profile: str | None = Field(
+    default=None,
+    pattern=r"^[a-z][a-z0-9_-]{0,47}$",
+    description="Local private connection profile supplying the API base URL, model and key.",
+  )
   reasoning_options: list[str] = Field(
     default_factory=lambda: [
       "none",
@@ -88,6 +94,13 @@ class OpenAISettings(InferenceExecutionSettings):
       ) from None
     if self.api_key_env and self.api_key_ref:
       raise ValueError("select one API key source")
+    if self.connection_profile and (
+      self.api_key_env
+      or self.api_key_ref
+      or self.model is not None
+      or self.base_url != type(self).model_fields["base_url"].default
+    ):
+      raise ValueError("connection_profile supplies the model, base URL and API key")
     if any(
       not option.strip() or not option.isprintable()
       for option in self.reasoning_options
@@ -123,10 +136,15 @@ class OpenAISettings(InferenceExecutionSettings):
 )
 class OpenAIInference(GraphInference[OpenAISettings]):
   def _connection(self) -> tuple[str, str]:
+    base_url, api_key, _ = self._run_connection
+    return base_url, api_key
+
+  def _resolve_connection(self) -> tuple[str, str, str | None]:
     settings = self.settings
     base_url = settings.base_url
+    model = settings.model
     private_env = False
-    if settings.api_key_ref:
+    if settings.connection_profile or settings.api_key_ref:
       try:
         root = Path(os.environ["ISOS_EI_MODEL_CREDENTIAL_DIR"])
         directory = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -135,14 +153,20 @@ class OpenAIInference(GraphInference[OpenAISettings]):
           if stat.S_IMODE(metadata.st_mode) != 0o700 or metadata.st_uid != os.geteuid():
             raise ValueError
           flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-          try:
+          if settings.connection_profile:
             descriptor = os.open(
-              f".env.{settings.api_key_ref}", flags, dir_fd=directory
+              f".env.profile.{settings.connection_profile}", flags, dir_fd=directory
             )
             private_env = True
-          except FileNotFoundError:
-            descriptor = os.open(settings.api_key_ref, flags, dir_fd=directory)
-            private_env = False
+          else:
+            assert settings.api_key_ref is not None
+            try:
+              descriptor = os.open(
+                f".env.{settings.api_key_ref}", flags, dir_fd=directory
+              )
+              private_env = True
+            except FileNotFoundError:
+              descriptor = os.open(settings.api_key_ref, flags, dir_fd=directory)
           with os.fdopen(descriptor, "rb") as source:
             metadata = os.fstat(source.fileno())
             if (
@@ -157,19 +181,33 @@ class OpenAIInference(GraphInference[OpenAISettings]):
               raise ValueError
           if private_env:
             values = {}
-            for line in raw.decode("utf-8").splitlines():
+            names = {"OPENAI_BASE_URL", "OPENAI_API_KEY"}
+            if settings.connection_profile:
+              names.add("OPENAI_MODEL")
+            for line in raw.decode("utf-8").removesuffix("\n").split("\n"):
               name, delimiter, value = line.partition("=")
-              if (
-                not delimiter
-                or name not in {"OPENAI_BASE_URL", "OPENAI_API_KEY"}
-                or name in values
-              ):
+              if not delimiter or name not in names or name in values:
                 raise ValueError
               values[name] = json.loads(value)
+            if set(values) != names or not all(
+              isinstance(v, str) for v in values.values()
+            ):
+              raise ValueError
             base_url = values["OPENAI_BASE_URL"]
             secret = values["OPENAI_API_KEY"]
+            if settings.connection_profile:
+              model = values["OPENAI_MODEL"]
+              if (
+                len(model.encode("utf-8")) > 1024
+                or len(base_url.encode("utf-8")) > 4096
+                or len(secret.encode("utf-8")) > 8192
+                or any(unicodedata.category(char) == "Cc" for char in model + base_url)
+              ):
+                raise ValueError
             OpenAISettings(
-              base_url=base_url, api_key_ref=settings.api_key_ref if secret else None
+              base_url=base_url,
+              model=model,
+              api_key_env="OPENAI_API_KEY" if secret else None,
             )
           else:
             record = json.loads(raw)
@@ -180,30 +218,37 @@ class OpenAIInference(GraphInference[OpenAISettings]):
           os.close(directory)
       except (OSError, ValueError, TypeError, KeyError):
         raise ValueError(
-          "saved model credential is unavailable for this base URL"
+          "local model connection profile is missing or invalid"
+          if settings.connection_profile
+          else "saved model credential is unavailable for this base URL"
         ) from None
     elif settings.api_key_env:
       secret = os.environ.get(settings.api_key_env, "")
     else:
-      return base_url, ""
-    if settings.api_key_ref and private_env and secret == "":
-      return base_url, ""
+      return base_url, "", model
+    if private_env and secret == "":
+      return base_url, "", model
     if (
       not isinstance(secret, str)
       or not secret
       or any(not 33 <= ord(char) <= 126 for char in secret)
     ):
       raise ValueError("configured model credential is missing or invalid")
-    return base_url, secret
+    return base_url, secret, model
+
+  def _inference_settings(self) -> OpenAISettings:
+    self._run_connection = self._resolve_connection()
+    _, _, model = self._run_connection
+    return self.settings.model_copy(update={"model": model})
 
   def _api_key(self) -> str:
     return self._connection()[1]
 
   def _provider(self) -> OpenAICompatibleClient:
-    base_url, api_key = self._connection()
+    base_url, api_key, model = self._run_connection
     return OpenAICompatibleClient(
       base_url,
-      self.settings.model,
+      model,
       self.settings.max_tokens,
       self.settings.temperature,
       api_key=api_key,

@@ -245,6 +245,7 @@ def compose(
     snapshot = prefix + "/pool/status/status"
     image = prefix + "/pool/vision/model_image"
     llama = "ei/cognition/model/llama"
+    openai = "ei/cognition/model/openai_1"
     bridge = "ei/mission/command/execute"
     dispatchers = {
         control["dispatcher"]
@@ -309,14 +310,29 @@ def compose(
     # Use the reviewed demo for the software loop only. Never import its
     # hardware, package bindings, service settings, endpoint or model.
     template = (
-        Path(__file__).resolve().parents[1]
-        / "config/graph-pool/demo-mujoco-llama.nodes.json"
+        Path(__file__).resolve().parents[1] / "config/graph-pool/demo-mujoco.nodes.json"
     )
     software = json.loads(template.read_text())["nodes"]
     observations = "ei/cognition/context/observations"
     for path, node in software.items():
-        if path.startswith(("ei/", "isos/ui/text/", "isos/ui/model/")):
-            nodes[path] = node
+        if not path.startswith(("ei/", "isos/ui/text/", "isos/ui/model/")):
+            continue
+        if path == openai:
+            path = llama
+            node["node_type"] = "ei.cognition.model.llama@v0.2"
+            node["label"] = "Llama inference"
+        for port, binding in node.get("inputs", {}).items():
+            sources = binding if isinstance(binding, list) else [binding]
+            for source in sources:
+                if source["node"] == openai:
+                    source["node"] = llama
+            if len(sources) == 1:
+                node["inputs"][port] = sources[0]
+        nodes[path] = node
+    nodes[observations]["settings"] = {
+        "poll_interval_seconds": 0.1,
+        "refresh_snapshot_each_poll": True,
+    }
     speech = prefix + "/hardware/speech/speak"
     nodes[speech] = software["eos/primary/hardware/speech/speak"]
     nodes["isos/ui/text/hear_text"]["inputs"]["text"]["node"] = speech

@@ -83,7 +83,18 @@ Returns the selected EOS or EI owner setup catalog for the saved graph without p
 
 ### POST /api/isos/v1/model-credentials
 
-Accepts JSON with `base_url` and optional `api_key` through the standard loopback Host and Origin checks. The manager stores both values in a private `.env.<reference>` file and returns `data.api_key_ref`. Save only the reference in OpenAI node settings. Invalid input returns 400 and an unavailable store returns 503.
+Accepts JSON with `base_url` and optional `api_key` through the standard loopback Host and Origin checks. To save a portable named connection, also supply `connection_profile` and `model` together. The profile name is 1–48 lowercase ASCII letters, digits, underscores or hyphens beginning with a letter. The model is a nonempty UTF-8 alias of at most 1024 bytes without control characters. The manager atomically writes or replaces the private `.env.profile.<name>` file and returns `data.connection_profile`. An existing profile may be updated for subsequent Launch operations without modifying the graph.
+
+```json
+{
+  "connection_profile": "mujoco-openai",
+  "base_url": "https://provider.example/v1",
+  "api_key": "replace-with-local-key",
+  "model": "replace-with-model-name"
+}
+```
+
+When both profile and model are omitted, the legacy request creates a private `.env.<reference>` and returns `data.api_key_ref`. Both forms enforce an HTTP(S) API base URL without embedded credentials, query or fragment, HTTPS or loopback for authenticated access, a URL of at most 4096 bytes and a printable non-space ASCII key of at most 8192 bytes. An empty key is allowed. Responses contain the binding identifier only. Invalid input returns 400 and an unavailable store returns 503. See [OpenAI node connections][doc:nodes.ei.cognition.model] for Launch behavior.
 
 ### POST /api/isos/v1/cores/setup/{role}/options
 
@@ -1146,6 +1157,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:isos.first-use]: <../../start.md>
 [doc:node.isos-ui.text]: <../../specs/node/isos/ui/text.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
+[doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:packages]: <../../start/packages.md>
 [doc:project.deployment-lifecycle]: <../../../README.md#doc-project-deployment-lifecycle>

@@ -21,11 +21,12 @@ SNAPSHOT = "eos/primary/pool/status/status"
 
 
 def _graph(port):
-  template = json.loads(
-    (ROOT / "config/graph-pool/demo-mujoco-llama.nodes.json").read_text()
-  )
+  template = json.loads((ROOT / "config/graph-pool/demo-mujoco.nodes.json").read_text())
   nodes = template["nodes"]
-  nodes["ei/cognition/model/llama"]["settings"].update(port=port, model="test")
+  nodes["ei/cognition/model/openai_1"]["settings"] = {
+    "base_url": f"http://127.0.0.1:{port}/v1",
+    "model": "test",
+  }
   nodes["ei/cognition/context/environment"]["settings"]["autonomous_turns"] = True
   nodes["ei/cognition/context/observations"]["settings"] = {
     "poll_interval_seconds": 0.06

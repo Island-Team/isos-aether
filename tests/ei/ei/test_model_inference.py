@@ -387,6 +387,79 @@ def test_private_openai_connection_resolves_url_and_key_from_dotenv(
     with_runtime.stop()
 
 
+def test_named_openai_connection_resolves_once_per_run_and_stays_out_of_graph(
+  tmp_path, monkeypatch, backend
+):
+  tmp_path.chmod(0o700)
+  path = tmp_path / ".env.profile.demo"
+  base = f"http://127.0.0.1:{backend[0]}/gateway/v1"
+  monkeypatch.setenv("ISOS_EI_MODEL_CREDENTIAL_DIR", str(tmp_path))
+  spec = compile_node(OpenAIInference)
+  instance = {"node_type": spec.id, "settings": {"connection_profile": "demo"}}
+
+  def write(key, model):
+    path.write_text(
+      f"OPENAI_BASE_URL={json.dumps(base)}\n"
+      f"OPENAI_API_KEY={json.dumps(key)}\n"
+      f"OPENAI_MODEL={json.dumps(model, ensure_ascii=False)}\n"
+    )
+    path.chmod(0o600)
+
+  def launch():
+    terminal = threading.Event()
+
+    def emit(event):
+      if event["port"] == "info" and event["payload"]["status"] != "running":
+        terminal.set()
+
+    runtime = Runtime(
+      OpenAIInference, spec, NodeContext(instance, "run", "a" * 64), emit
+    ).start()
+    return runtime, terminal
+
+  with pytest.raises(ValueError, match="local model connection profile"):
+    launch()
+  write("fixture-key", "test-model")
+  runtime, terminal = launch()
+  try:
+    write("replacement-key", "another\u2028model")
+    runtime.input(model_input("profile-first"))
+    assert terminal.wait(2)
+    [(request_path, body)] = backend[1]
+    assert request_path == "/gateway/v1/chat/completions"
+    assert body["model"] == "test-model"
+    assert backend[2]["authorization"] == "Bearer fixture-key"
+    assert runtime.node.settings.model is None
+    assert instance["settings"] == {"connection_profile": "demo"}
+  finally:
+    runtime.stop()
+    assert not runtime.ready()
+  next_runtime, _ = launch()
+  try:
+    assert next_runtime.node._connection() == (base, "replacement-key")
+    assert next_runtime.node._service.settings.model == "another\u2028model"
+  finally:
+    next_runtime.stop()
+    assert not next_runtime.ready()
+  path.chmod(0o644)
+  with pytest.raises(ValueError, match="local model connection profile"):
+    launch()
+
+
+@pytest.mark.parametrize(
+  "settings",
+  [
+    {"connection_profile": "../private"},
+    {"connection_profile": "demo", "model": "explicit"},
+    {"connection_profile": "demo", "api_key_env": "KEY"},
+    {"connection_profile": "demo", "base_url": "https://other.example/v1"},
+  ],
+)
+def test_named_connection_rejects_invalid_name_and_conflicting_sources(settings):
+  with pytest.raises(ValidationError):
+    OpenAISettings(**settings)
+
+
 def make_node(backend, **settings):
   outputs = []
   node = InferenceNode(
