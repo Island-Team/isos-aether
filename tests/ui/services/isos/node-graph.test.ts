@@ -33,7 +33,7 @@ import {
 } from '@/services/isos/packages';
 import { getCurrentLogPage } from '@/services/isos/logs';
 import { request } from '@/services/isos/api-client';
-import demoGraph from '../../../../config/graph-pool/demo.nodes.json';
+import demoGraph from '../../../../data/graph-pool/demo.nodes.json';
 
 function wireFixture({ cores, ...graph }: NodeGraph) {
   const nodes: Record<string, unknown> = {};

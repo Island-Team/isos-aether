@@ -61,7 +61,7 @@ class FlatConfigPreflight(unittest.TestCase):
                 return result
 
             run("config", "init", "--template", "mock")
-            graph = home / "config/graph-pool/demo.nodes.json"
+            graph = home / "data/graph-pool/demo.nodes.json"
             self.assertEqual(json.loads(graph.read_text())["version"], "0.2.2")
             revision = hashlib.sha256(graph.read_bytes()).hexdigest()
             run("build")

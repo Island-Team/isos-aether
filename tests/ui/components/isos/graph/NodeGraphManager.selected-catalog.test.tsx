@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { NodeChange, OnConnectStartParams, ReactFlowInstance } from 'reactflow';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { passageProfiles } from '../../../fixtures/passage-profiles';
-import demoGraph from '../../../../../config/graph-pool/demo-mujoco.nodes.json';
+import demoGraph from '../../../../../data/graph-pool/demo-mujoco.nodes.json';
 import { priorityColor } from '@/components/isos/graph/node-visuals';
 import { UiMessages, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
 import { dismissUiMessage, getUiMessages, publishUiMessage } from '@/services/isos/ui-messages';

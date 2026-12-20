@@ -4,9 +4,9 @@
 
 先用纯软件演示体验部署生命周期。需要模拟观测或命令时，选择仿真图，并在 Check、Apply 和 Run 前配置其精确软件包版本及服务。
 
-初始化补齐缺失的图文件，并保留已保存的草稿。Workbench 使用[随附画布布局](web-ui-demo-mujoco.json)打开 MuJoCo 演示。仅在布局文件缺失时提供此布局，已有布局保留。纯软件演示和 MuJoCo 演示使用 `0.2.2` 扁平图格式，每个图包含一个机器人。
+源码检出的此目录是唯一由 Git 跟踪的图池，统一保存入门图、可编辑的开发图和 Workbench 布局。其他安装方式按[配置指南][doc:start.cli.configuration]选择各自的图池。初始化补齐缺失的图文件，并保留已保存的草稿。Workbench 使用[随附画布布局](web-ui-demo-mujoco.json)打开 MuJoCo 演示。仅在布局文件缺失时提供此布局，已有布局保留。纯软件演示和 MuJoCo 演示使用 `0.2.2` 扁平图格式，每个图包含一个机器人。
 
-在仿真演示中，[Environment][doc:nodes.ei.cognition.context] 从 Memory、EOS 池和操作员文本构建模型请求。[Mission][doc:nodes.ei.mission] 运行 Python 回复，Plan 选择下一步骤，Execute 将带类型的命令提交到 EOS Dispatcher。自定义提示以当前 [prompt.md](../prompt.md) 为基础。自由相机使用独立的 Vision 导出连接 Free Camera 卡片，并由独立的相机控制节点接收控制。卡片的两个端口都可留空。
+在仿真演示中，[Environment][doc:nodes.ei.cognition.context] 从 Memory、EOS 池和操作员文本构建模型请求。[Mission][doc:nodes.ei.mission] 运行 Python 回复，Plan 选择下一步骤，Execute 将带类型的命令提交到 EOS Dispatcher。自定义提示以当前 [prompt.md](../../config/prompt.md) 为基础。自由相机使用独立的 Vision 导出连接 Free Camera 卡片，并由独立的相机控制节点接收控制。卡片的两个端口都可留空。
 
 | 跟踪的节点图 | 使用范围 | 当前限制 |
 | --- | --- | --- |
@@ -34,5 +34,6 @@ Apply 前核对已验证的节点目录与所选硬件节点。图声明设备�
 [doc:nodes.ei.mission]: <../../docs_cn/specs/node/ei/mission_cn.md>
 [doc:sdk.eos.hardware]: <../../docs_cn/specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.pools]: <../../docs_cn/specs/core/eos/pool-sdk_cn.md>
+[doc:start.cli.configuration]: <../../docs_cn/start/configuration_cn.md>
 [doc:start.graph-pool:en]: <README.md>
 <!-- doc-links:end -->

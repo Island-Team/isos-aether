@@ -399,7 +399,7 @@ mod tests {
 
   fn demo() -> Value {
     serde_json::from_str(include_str!(
-      "../../../../../config/graph-pool/demo-mujoco.nodes.json"
+      "../../../../../data/graph-pool/demo-mujoco.nodes.json"
     ))
     .unwrap()
   }

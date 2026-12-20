@@ -114,7 +114,7 @@ class NodeDebugCli(unittest.TestCase):
 
             command("config", "init", "--template", "mock")
             command("init", "--mode", "dev")
-            graph_path = home / "config/graph-pool/demo.nodes.json"
+            graph_path = home / "data/graph-pool/demo.nodes.json"
             graph = json.loads(graph_path.read_text())
             add_ui_text_profile(graph)
             # Exercise the admitted rate-bearing binding form through all three owners.

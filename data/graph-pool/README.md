@@ -4,9 +4,9 @@
 
 Start with the software demo to exercise the deployment lifecycle. Choose a simulator graph when you need simulated observations or commands, and configure its exact packages and services before building the node library and applying the graph.
 
-Initialization adds missing graph files and preserves saved drafts. Workbench opens the MuJoCo demo with the [bundled canvas layout](web-ui-demo-mujoco.json). It supplies this layout when the layout file is missing and preserves saved layouts. The software and MuJoCo demos use flat graph format `0.2.2` with one robot per graph.
+In a source checkout, this directory is the single tracked pool for starter graphs, editable development graphs and Workbench layouts. Other installations select their own pool as described in the [configuration guide][doc:start.cli.configuration]. Initialization adds missing graph files and preserves saved drafts. Workbench opens the MuJoCo demo with the [bundled canvas layout](web-ui-demo-mujoco.json). It supplies this layout when the layout file is missing and preserves saved layouts. The software and MuJoCo demos use flat graph format `0.2.2` with one robot per graph.
 
-In the simulator demo, [Environment][doc:nodes.ei.cognition.context] builds model requests from Memory, EOS pools and operator text. [Mission][doc:nodes.ei.mission] runs Python replies, Plan selects the next step, and Execute submits typed commands to EOS Dispatcher. Use the current [prompt.md](../prompt.md) as the base for custom prompts. The free camera uses a separate Vision export for the Free Camera card and an independent camera control node. Either card port may be left unwired.
+In the simulator demo, [Environment][doc:nodes.ei.cognition.context] builds model requests from Memory, EOS pools and operator text. [Mission][doc:nodes.ei.mission] runs Python replies, Plan selects the next step, and Execute submits typed commands to EOS Dispatcher. Use the current [prompt.md](../../config/prompt.md) as the base for custom prompts. The free camera uses a separate Vision export for the Free Camera card and an independent camera control node. Either card port may be left unwired.
 
 | Tracked graph | Intended use | Current limitation |
 | --- | --- | --- |
@@ -34,5 +34,6 @@ The selected hardware package owns device-specific settings, capabilities and ph
 [doc:nodes.ei.mission]: <../../docs/specs/node/ei/mission.md>
 [doc:sdk.eos.hardware]: <../../docs/specs/core/eos/adapters.md>
 [doc:sdk.eos.pools]: <../../docs/specs/core/eos/pool-sdk.md>
+[doc:start.cli.configuration]: <../../docs/start/configuration.md>
 [doc:start.graph-pool:zh]: <README_cn.md>
 <!-- doc-links:end -->

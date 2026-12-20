@@ -185,7 +185,7 @@ fn checker_execution_failures_are_distinct_in_http_cli_and_history() {
       .output()
       .unwrap(),
   );
-  let graph_pool = home.join("config/graph-pool");
+  let graph_pool = home.join("data/graph-pool");
   let mut graph: Value =
     serde_json::from_slice(&fs::read(graph_pool.join("demo.nodes.json")).unwrap()).unwrap();
   let apply = |name: &str, graph: &Value| {

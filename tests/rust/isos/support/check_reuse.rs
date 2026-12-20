@@ -99,7 +99,7 @@ fn overlapping_cli_and_http_checks_share_verified_inputs_and_retry_rejections() 
   };
   save(&digest(CONFIG_TEMPLATE));
 
-  let graph_pool = home.join("config/graph-pool");
+  let graph_pool = home.join("data/graph-pool");
   let mut graph: Value =
     serde_json::from_slice(&fs::read(graph_pool.join("demo.nodes.json")).unwrap()).unwrap();
   graph["nodes"]["isos/process/fixture/reference"] =

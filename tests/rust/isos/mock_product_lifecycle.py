@@ -616,7 +616,7 @@ def run(
 
         command("config", "init", "--template", "mock")
         command("init", "--mode", "product")
-        graph_path = home / "config/graph-pool/demo.nodes.json"
+        graph_path = home / "data/graph-pool/demo.nodes.json"
         graph_bytes = graph_path.read_bytes()
         graph = json.loads(graph_bytes)
         assert graph["requirements"]["packages"] == {}

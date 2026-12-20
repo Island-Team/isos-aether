@@ -21,7 +21,7 @@ SNAPSHOT = "eos/primary/pool/status/status"
 
 
 def _graph(port):
-  template = json.loads((ROOT / "config/graph-pool/demo-mujoco.nodes.json").read_text())
+  template = json.loads((ROOT / "data/graph-pool/demo-mujoco.nodes.json").read_text())
   nodes = template["nodes"]
   nodes["ei/cognition/model/openai_1"]["settings"] = {
     "base_url": f"http://127.0.0.1:{port}/v1",

@@ -813,7 +813,7 @@ pub(crate) fn apply_draft(
     Err(error) => return Err(error),
   };
   if previous.is_none() {
-    let count = fs::read_dir(paths.config.join("graph-pool"))
+    let count = fs::read_dir(paths.graph_pool_dir())
       .ok()
       .into_iter()
       .flatten()
@@ -932,7 +932,7 @@ mod tests {
     let elsewhere = temp.path().join("elsewhere");
     fs::create_dir(&elsewhere).unwrap();
     fs::write(elsewhere.join("demo.nodes.json"), b"{}").unwrap();
-    std::os::unix::fs::symlink(&elsewhere, paths.config.join("graph-pool")).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, paths.graph_pool_dir()).unwrap();
     let error = apply_pool(&paths, "default", "demo", &"0".repeat(64))
       .err()
       .unwrap();
@@ -951,7 +951,7 @@ mod tests {
     paths.prepare().unwrap();
     let original = temp.path().join("outside.nodes.json");
     fs::write(&original, b"{}").unwrap();
-    fs::create_dir(paths.config.join("graph-pool")).unwrap();
+    fs::create_dir(paths.graph_pool_dir()).unwrap();
     fs::hard_link(&original, paths.graph_pool_path("demo")).unwrap();
     let error = apply_pool(&paths, "default", "demo", &"0".repeat(64))
       .err()

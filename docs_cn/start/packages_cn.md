@@ -72,7 +72,7 @@ isos --profile demo pkg install --graph /absolute/demo.nodes.json
 isos --profile demo config validate /absolute/demo.nodes.json
 ```
 
-命名 profile 默认位于 `${XDG_DATA_HOME:-~/.local/share}/island/isos/profiles/<name>`。自定义 home 和 store 路径必须是绝对路径。新 profile 的存储默认位于 `<profile-home>/data/isos/state/packages/`。使用 `--store` 可显式共享，现有 profile 保留已登记的存储路径。使用 `--graph` 时，创建操作记录图需求并绑定图，无需下载、Apply 或启动。图复制到 `<profile-home>/config/graph-pool/profile.nodes.json`，并绑定到部署 `default`；Apply 使用此图池文件及其 SHA-256 修订。`profile show NAME` 报告 home 和 store 路径。`--profile NAME` 在读取配置及启动子进程前选择 home；不能与显式 `ISOS_HOME` 同用。不指定 `--profile` 时保留现有 home 选择方式。
+命名 profile 默认位于 `${XDG_DATA_HOME:-~/.local/share}/island/isos/profiles/<name>`。自定义 home 和 store 路径必须是绝对路径。新 profile 的存储默认位于 `<profile-home>/data/isos/state/packages/`。使用 `--store` 可显式共享，现有 profile 保留已登记的存储路径。使用 `--graph` 时，创建操作记录图需求并绑定图，无需下载、Apply 或启动。图复制到 `<profile-home>/data/graph-pool/profile.nodes.json`，并绑定到部署 `default`；Apply 使用此图池文件及其 SHA-256 修订。`profile show NAME` 报告 home 和 store 路径。`--profile NAME` 在读取配置及启动子进程前选择 home；不能与显式 `ISOS_HOME` 同用。不指定 `--profile` 时保留现有 home 选择方式。
 
 安装将当前 IsOS 版本与图需求比较，并验证各包声明的兼容性。 已安装的系统配置提供所选 CPython 次版本和 Ubuntu 发行版。软件包中心显示归属方声明的 Python 版本、创作时已测试的版本及支持的系统配置（如有）。发现和安装将声明的支持范围与已保存的系统配置比较，安装前拒绝不兼容的发行版。`-v`、`-V` 和 `--version` 报告产品版本；帮助和版本命令不初始化 home。profile 为当前产品程序选择软件包；需要其他兼容 IsOS 程序时显式执行[产品升级](#updates-upgrades-and-removal)。
 

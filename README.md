@@ -157,7 +157,7 @@ Use the same [initialization and runtime phases][doc:project.deployment-lifecycl
 
 ### Demo templates
 
-The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) integrates an externally installed MuJoCo package and service with OpenAI inference. [Graph settings and limits][doc:start.graph-pool]
+The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](data/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](data/graph-pool/demo-mujoco.nodes.json) integrates an externally installed MuJoCo package and service with OpenAI inference. [Graph settings and limits][doc:start.graph-pool]
 
 **Build.** Make the simulator package available from the Package Center.
 
@@ -206,7 +206,7 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 [doc:project:zh]: <README_cn.md>
 [doc:release]: <docs/release.md>
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
-[doc:start.graph-pool]: <config/graph-pool/README.md>
+[doc:start.graph-pool]: <data/graph-pool/README.md>
 [doc:system.overview]: <docs/architecture.md>
 [doc:versions.current-version-identities]: <#versions>
 <!-- doc-links:end -->

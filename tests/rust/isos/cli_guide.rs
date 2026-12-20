@@ -138,7 +138,7 @@ fn init_prints_mode_without_starting_manager() {
   assert!(stdout.contains("editable graph:"));
   assert!(stdout.contains("Launch mode: dev"));
   assert!(stdout.contains("isos doctor"));
-  assert!(home.join("config/graph-pool/demo.nodes.json").exists());
+  assert!(home.join("data/graph-pool/demo.nodes.json").exists());
   assert_eq!(
     std::fs::read_to_string(home.join("config/isos.toml")).unwrap(),
     "[launch]\nmode = \"dev\"\n"
@@ -221,7 +221,7 @@ fn init_preserves_the_software_demo_when_creating_the_mujoco_demo() {
   let temp = tempfile::tempdir().unwrap();
   let home = temp.path();
   assert!(isos(home, &["config", "init"]).status.success());
-  let path = home.join("config/graph-pool/demo.nodes.json");
+  let path = home.join("data/graph-pool/demo.nodes.json");
   let bytes = std::fs::read(&path).unwrap();
   let graph: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
   assert_eq!(graph["eos_instances"], serde_json::json!({}));
@@ -233,7 +233,7 @@ fn init_preserves_the_software_demo_when_creating_the_mujoco_demo() {
       .success()
   );
   assert_eq!(std::fs::read(&path).unwrap(), bytes);
-  let mujoco = home.join("config/graph-pool/demo-mujoco.nodes.json");
+  let mujoco = home.join("data/graph-pool/demo-mujoco.nodes.json");
   let graph: serde_json::Value = serde_json::from_slice(&std::fs::read(&mujoco).unwrap()).unwrap();
   assert_eq!(
     graph["requirements"]["packages"]["island/mujoco-sim"],

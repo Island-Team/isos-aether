@@ -3307,7 +3307,7 @@ pub(crate) fn node_library_inputs(paths: &Paths) -> Result<NodeLibraryInputs> {
       .filter_map(|receipt| verify(paths, &receipt.id, &receipt.version).ok())
       .collect()
   };
-  let pool = paths.config.join("graph-pool");
+  let pool = paths.graph_pool_dir();
   match fs::read_dir(pool) {
     Ok(entries) => {
       let mut checked = BTreeSet::new();

@@ -310,7 +310,7 @@ def compose(
     # Use the reviewed demo for the software loop only. Never import its
     # hardware, package bindings, service settings, endpoint or model.
     template = (
-        Path(__file__).resolve().parents[1] / "config/graph-pool/demo-mujoco.nodes.json"
+        Path(__file__).resolve().parents[1] / "data/graph-pool/demo-mujoco.nodes.json"
     )
     software = json.loads(template.read_text())["nodes"]
     observations = "ei/cognition/context/observations"

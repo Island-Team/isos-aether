@@ -97,7 +97,7 @@ mod tests {
     let home = tempfile::tempdir().unwrap();
     let paths = Paths::from_home(home.path()).unwrap();
     paths.prepare().unwrap();
-    let pool = paths.config.join("graph-pool");
+    let pool = paths.graph_pool_dir();
     fs::create_dir(&pool).unwrap();
     let graph_path = pool.join("demo.nodes.json");
     let graph = br#"{"private_profile":"demo"}"#;

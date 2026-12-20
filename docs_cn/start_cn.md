@@ -248,7 +248,7 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:start.cli.configuration]: <start/configuration_cn.md>
-[doc:start.graph-pool]: <../config/graph-pool/README_cn.md>
+[doc:start.graph-pool]: <../data/graph-pool/README_cn.md>
 [doc:start.gui]: <#图形界面>
 [doc:start.tui]: <#终端界面>
 <!-- doc-links:end -->

@@ -248,7 +248,7 @@ An internal operation failure uses the same `correlation_id` in its HTTP respons
 
 [Active graph API](isos.md#http_graph)
 
-The graph pool is the workspace for graph files under the local IsOS configuration directory. A deployment binding records only the selected pool name; the graph bytes exist only in the pool. All routes use the same loopback Host and Origin checks as the graph API. Saving the bound file changes its saved revision, so generated configuration must be refreshed with `PUT /api/isos/v1/graph` before Run. Saving does not start or stop a process.
+The graph pool is the selected IsOS home’s editable graph directory. Its location is defined by the [configuration guide][doc:start.cli.configuration]. A deployment binding records only the selected pool name; the graph bytes exist only in the pool. All routes use the same loopback Host and Origin checks as the graph API. Saving the bound file changes its saved revision, so generated configuration must be refreshed with `PUT /api/isos/v1/graph` before Run. Saving does not start or stop a process.
 
 <a id="http_graph_pool--get-apiisosv1graph-pool"></a>
 
@@ -283,7 +283,7 @@ Send `{"schema_version":"0.1.0","revision":<saved revision>,"graph":<flat draft>
 
 ### GET /api/isos/v1/graph-pool/{name}/layout
 
-Reads visual geometry from config/graph-pool/web-ui-&lt;name&gt;.json, separately from the executable graph. The graph must exist; names use the same validation as graph-pool entries. Returns `data:{revision,layout}`. The revision is the layout file's exact-byte SHA-256, or an empty string when no layout file exists. Absent layouts return empty maps, including for `demo`; existing files are always read from disk without a bundled layout fallback. No file is created by GET. Missing graphs return 404; unsafe paths, invalid JSON or invalid stored layouts return 422. Normal graph API Host, Origin and authentication admission applies to both layout routes.
+Reads visual geometry from `web-ui-<name>.json` in the selected graph pool, separately from the executable graph. The graph must exist; names use the same validation as graph-pool entries. Returns `data:{revision,layout}`. The revision is the layout file's exact-byte SHA-256, or an empty string when no layout file exists. Absent layouts return empty maps, including for `demo`; existing files are always read from disk without a bundled layout fallback. No file is created by GET. Missing graphs return 404; unsafe paths, invalid JSON or invalid stored layouts return 422. Normal graph API Host, Origin and authentication admission applies to both layout routes.
 
 The layout requires `schema_version:"0.1.0"`, `positions` and `mirrors`. An optional `planes` map assigns canonical node paths to `memory`, `pool`, or a custom plane. Unlisted nodes belong to Main. The optional `custom_planes` list declares custom planes, including empty ones. The `positions` map also accepts editor projection IDs of the form `passage:<plane>:<wire ID>`. These IDs are at most 1536 UTF-8 bytes, use a declared plane and contain no control characters. Plane IDs begin with a lowercase ASCII letter and contain up to 48 lowercase ASCII letters, digits, underscores, or hyphens. A layout supports up to 128 planes including Main, Memory and Pool. Node maps accept 2048 entries each. Paths have four segments for IsOS/EI or five for instance-scoped EOS, are at most 512 UTF-8 bytes, and cannot contain empty, dot or parent segments. Each position has exactly finite numeric `x` and `y`, in canvas coordinates, each within ±1,000,000. Each mirror is a boolean; an absent mirror uses the editor default. Layouts are limited to 256 KiB. Entries do not grant node, routing or execution authority.
 
@@ -315,7 +315,7 @@ Send `{"schema_version":"0.1.0","revision":<layout revision>,"layout":<layout>}`
 
 IsOS owns the saved graph and its exact-byte SHA-256 revision. All `/api/isos/v1/*` routes require loopback Host and Origin admission. JSON mutations use `schema_version: "0.1.0"`. Successful responses use `{ "schema_version": "0.1.0", "ok": true, "data": ..., "error": null }`; failures set `ok: false` and return a stable error code, safe message, and correlation ID. A stale revision returns 409, and graph admission failure returns 422.
 
-`GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, the response includes an editable flat-node starter draft, an empty revision, and `missing_file:true`. Name it when applying. `GET /api/isos/v1/graph/new` reads `graph-pool/demo.nodes.json` in the selected configuration directory, or uses the compiled software demo when the file is absent. An unreadable, unsafe, invalid or conflicted file rejects.
+`GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, the response includes an editable flat-node starter draft, an empty revision, and `missing_file:true`. Name it when applying. `GET /api/isos/v1/graph/new` reads `demo.nodes.json` in the selected graph pool, or uses the compiled software demo when the file is absent. An unreadable, unsafe, invalid or conflicted file rejects.
 
 A draft remains readable and editable when packages or owners are unavailable. Apply returns diagnostics at the affected fields.
 
@@ -1179,4 +1179,5 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:sdk.package.configuration]: <../package/configuration.md>
 [doc:sdk.package.generic-package-resources]: <../package/contributions.md#doc-sdk-package-generic-package-resources>
 [doc:sdk.package.package-release-contract]: <../package/manifest.md#doc-sdk-package-package-release-contract>
+[doc:start.cli.configuration]: <../../start/configuration.md>
 <!-- doc-links:end -->

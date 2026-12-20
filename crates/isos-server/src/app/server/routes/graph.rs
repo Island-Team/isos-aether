@@ -93,7 +93,7 @@ mod new_graph_tests {
       qualification_projection: None,
     };
     paths.prepare().unwrap();
-    let bytes = include_bytes!("../../../../../../config/graph-pool/demo-mujoco.nodes.json");
+    let bytes = include_bytes!("../../../../../../data/graph-pool/demo-mujoco.nodes.json");
     crate::app::config::atomic_write(&paths.graph_pool_path("demo"), bytes).unwrap();
     let reply = node_graph(
       State(Arc::new(App {
@@ -124,7 +124,7 @@ mod new_graph_tests {
     };
     paths.prepare().unwrap();
     let mut graph: Value = serde_json::from_str(include_str!(
-      "../../../../../../config/graph-pool/demo.nodes.json"
+      "../../../../../../data/graph-pool/demo.nodes.json"
     ))
     .unwrap();
     graph["nodes"] = json!({});
@@ -170,16 +170,11 @@ mod new_graph_tests {
     assert_eq!(result["data"]["revision"], "");
     assert_eq!(flat["eos_instances"], json!({}));
     let canonical: Value = serde_json::from_str(include_str!(
-      "../../../../../../config/graph-pool/demo.nodes.json"
+      "../../../../../../data/graph-pool/demo.nodes.json"
     ))
     .unwrap();
     assert_eq!(flat["nodes"], canonical["nodes"]);
-    assert!(
-      !temp
-        .path()
-        .join("config/graph-pool/demo.nodes.json")
-        .exists()
-    );
+    assert!(!temp.path().join("data/graph-pool/demo.nodes.json").exists());
   }
 }
 

@@ -604,10 +604,7 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
     } => {
       let bytes = packages::graphs::read(paths, &id, &version, &graph_id)?;
       let graph = process::normalize_saved_source(std::str::from_utf8(&bytes)?)?;
-      let destination = paths
-        .config
-        .join("graph-pool")
-        .join(format!("{name}.nodes.json"));
+      let destination = paths.graph_pool_path(&name);
       process::validate_deployment_name(&name)?;
       ensure!(
         !destination.exists(),

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_demo_model_reference_preserves_commands_without_hardware_inventory():
-  graph = json.loads((ROOT / "config/graph-pool/demo-mujoco.nodes.json").read_text())
+  graph = json.loads((ROOT / "data/graph-pool/demo-mujoco.nodes.json").read_text())
   pool = next(
     node
     for node in graph["nodes"].values()

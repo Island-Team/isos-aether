@@ -383,7 +383,7 @@ fn signed_uuid_slots_isolate_same_named_releases_and_pin_center_authority() {
   install("lab-a", &asset_a, true);
   install("lab-b", &asset_b, true);
 
-  let pool = home.join("config/graph-pool");
+  let pool = home.join("data/graph-pool");
   fs::create_dir_all(&pool).unwrap();
   let bind = |label: &str, center: &str| {
     let file = pool.join(format!("{label}.nodes.json"));
@@ -848,7 +848,7 @@ fn uuid_removal_protects_exact_dependencies_profiles_and_active_runs() {
   fs::remove_file(run).unwrap();
 
   // The current generation references this slot even if the saved graph has no pin.
-  let saved = profile.join("config/graph-pool/demo.nodes.json");
+  let saved = profile.join("data/graph-pool/demo.nodes.json");
   fs::create_dir_all(saved.parent().unwrap()).unwrap();
   fs::write(&saved, empty.to_string()).unwrap();
   let revision = hex::encode(Sha256::digest(fs::read(&saved).unwrap()));

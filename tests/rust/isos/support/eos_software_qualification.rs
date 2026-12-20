@@ -90,7 +90,7 @@ fn checked_cpp_node_replays_through_the_selected_eos_owner_offline() {
   authoring_metadata::declare(&checkout, "");
   let source_commit = authoring_metadata::commit(&checkout);
 
-  let mut graph = read_json(&home.join("config/graph-pool/demo.nodes.json"));
+  let mut graph = read_json(&home.join("data/graph-pool/demo.nodes.json"));
   assert_eq!(graph["requirements"]["packages"], json!({}));
   graph["nodes"][NODE_PATH] = json!({
     "node_type": NODE_TYPE,

@@ -14,6 +14,8 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 ## 2026-12-21
 
+**Unified graph pool.** Workspace starter and saved development graph files share `data/graph-pool/`. The manager selects a separate pool from the active home in other installation modes. Legacy pools migrate without changing graph or layout revisions and reject conflicting filenames. See [configuration and local files][doc:start.cli.configuration].
+
 **Private node settings.** The [private settings profile contract][doc:sdk.node.private-settings] provides local scalar settings through a stable graph profile name, shared SDK validation and a generic manager/Workbench editor. EI model inference nodes declare their private fields and resolve effective settings at startup. Previously saved model credential bindings retain compatibility; new demos use the shared profile contract.
 
 ## 2026-12-13
@@ -293,7 +295,7 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:start.cli.configuration]: <start/configuration.md>
-[doc:start.graph-pool]: <../config/graph-pool/README.md>
+[doc:start.graph-pool]: <../data/graph-pool/README.md>
 [doc:system.overview]: <architecture.md>
 [doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 [doc:versions:zh]: <../docs_cn/changelog_cn.md>

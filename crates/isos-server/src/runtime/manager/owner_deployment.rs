@@ -1378,6 +1378,7 @@ mod tests {
       qualification_projection: None,
     };
     let name = "default";
+    paths.prepare().unwrap();
     // Use the existing unbound demo fallback for the original snapshot.
     let saved = paths.graph_pool_path("demo");
     let candidate = paths.graph_pool_path("candidate");

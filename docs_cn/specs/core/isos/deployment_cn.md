@@ -25,14 +25,15 @@ Build 生成可复用的产物与目录。Apply 发布部署选中的精确输�
 | 文件 | 源码检出 | 预构建用户安装 |
 | --- | --- | --- |
 | 共享节点模式与规范数据类型定义 | 仓库根目录下的 `contract/node/` 与 `contract/foundation/schemas/node/` | `<release>/share/isos/contract/`，保持相同的相对路径 |
-| 随产品交付的服务设置与入门图 | `config/*.toml` 和纳入版本管理的 `config/graph-pool/` 入门图 | 设置位于 `<release>/share/isos/config/`，入门图内嵌于管理器 |
+| 随产品交付的服务设置与入门图 | `config/*.toml` 和纳入版本管理的 `data/graph-pool/` 入门图 | 设置位于 `<release>/share/isos/config/`，入门图内嵌于管理器 |
 | 构建产物 | Rust 归属方可执行文件及编译后的注册清单位于默认的 `target/`，EI 与 UI 产物各在自己的构建目录 | `<release>/libexec/`，以及 `<release>/share/isos/` 下的归属方资源 |
-| 保存图与部署绑定 | `<config-root>/graph-pool/` 与 `<config-root>/deployments/` | `<config-root>/graph-pool/` 与 `<config-root>/deployments/` |
+| 保存图与 Workbench 布局 | `data/graph-pool/` | `${XDG_DATA_HOME:-~/.local/share}/island/graph-pool/` |
+| 部署绑定 | `<config-root>/deployments/` | `<config-root>/deployments/` |
 | 已验证的外部软件包 | `<data-root>/state/packages/` | `<data-root>/state/packages/` |
 | 保存的软件包配置 | `<data-root>/state/package-config/<deployment>/` | `<data-root>/state/package-config/<deployment>/` |
 | 生成的归属方配置 | `<data-root>/state/generated/<deployment>/` | `<data-root>/state/generated/<deployment>/` |
 
-安装方式下，`<release>` 默认为 `~/.local/isos/current` 选中的发行版。源码检出的 `<data-root>` 为 `data/isos/`，用户安装的 `<data-root>` 为 `${XDG_DATA_HOME:-~/.local/share}/island/isos`。二者默认使用 `<data-root>/config/`。具名 profile 各自保存图、软件包配置与生成状态，并可共享已验证的软件包存储。覆盖方式与系统安装路径见[启动与数据目录][doc:start.cli.configuration]和[具名 profile][doc:packages.profiles]。
+安装方式下，`<release>` 默认为 `~/.local/isos/current` 选中的发行版。源码检出的 `<data-root>` 为 `data/isos/`，用户安装的 `<data-root>` 为 `${XDG_DATA_HOME:-~/.local/share}/island/isos`。二者默认使用 `<data-root>/config/`。工作区图池统一保存纳入版本管理的入门图与开发图。具名 profile 各自保存图、软件包配置与生成状态，并可共享已验证的软件包存储。覆盖方式与系统安装路径见[启动与数据目录][doc:start.cli.configuration]和[具名 profile][doc:packages.profiles]。
 
 #### 管理器默认配置
 

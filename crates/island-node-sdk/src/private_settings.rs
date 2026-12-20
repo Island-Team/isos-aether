@@ -238,29 +238,23 @@ mod tests {
       }}),
     ] {
       let profile = serde_json::from_value::<Profile>(invalid).unwrap();
-      assert!(
-        !encode_profile(&profile)
-          .unwrap_err()
-          .to_string()
-          .contains("private-value")
-      );
+      assert!(!encode_profile(&profile)
+        .unwrap_err()
+        .to_string()
+        .contains("private-value"));
     }
     let many = (0..=MAX_FIELDS)
       .map(|i| (format!("field_{i}"), Value::Null))
       .collect();
-    assert!(
-      encode_profile(&Profile {
-        profile: "safe".into(),
-        values: many
-      })
-      .is_err()
-    );
-    assert!(
-      serde_json::from_str::<Profile>(
-        r#"{"profile":"safe","values":{"key":"first","key":"second"}}"#
-      )
-      .is_err()
-    );
+    assert!(encode_profile(&Profile {
+      profile: "safe".into(),
+      values: many
+    })
+    .is_err());
+    assert!(serde_json::from_str::<Profile>(
+      r#"{"profile":"safe","values":{"key":"first","key":"second"}}"#
+    )
+    .is_err());
     for invalid in [
       b"".as_slice(),
       b"token=private-value\n",
@@ -270,13 +264,11 @@ mod tests {
       b"UPPERCASE=\"private-value\"\n",
       b"\xff",
     ] {
-      assert!(
-        !decode_profile("safe", invalid)
-          .err()
-          .unwrap()
-          .to_string()
-          .contains("private-value")
-      );
+      assert!(!decode_profile("safe", invalid)
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("private-value"));
     }
     assert!(decode_profile("../escape", b"key=\"private-value\"\n").is_err());
   }

@@ -23,13 +23,7 @@ fn editable_shape(graph: &Value) -> bool {
 fn pool_path(app: &App, name: &str) -> ApiResultPath {
   process::validate_deployment_name(name)
     .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid graph pool name"))?;
-  Ok(
-    app
-      .paths
-      .config
-      .join("graph-pool")
-      .join(format!("{name}.nodes.json")),
-  )
+  Ok(app.paths.graph_pool_path(name))
 }
 
 type ApiResultPath = std::result::Result<PathBuf, (StatusCode, Json<Value>)>;
@@ -63,7 +57,7 @@ fn read_entry(path: &Path) -> std::result::Result<Option<Vec<u8>>, (StatusCode, 
 pub(crate) async fn list(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult {
   authorized(&app, &headers)?;
   graph::graph_work(move || {
-    let dir = checked_pool_dir(&app.paths.config.join("graph-pool"))?;
+    let dir = checked_pool_dir(&app.paths.graph_pool_dir())?;
     let mut graphs = Vec::new();
     if dir.exists() {
       for entry in fs::read_dir(dir).map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))? {
@@ -740,7 +734,7 @@ mod tests {
   #[tokio::test]
   async fn demo_layout_reads_disk_changes_and_rejects_conflicts() {
     let (_temp, app) = layout_app();
-    let path = app.paths.config.join("graph-pool/web-ui-demo.json");
+    let path = app.paths.graph_pool_dir().join("web-ui-demo.json");
     let mut layout = json!({"schema_version":"0.1.0","positions":{"ei/cognition/context/environment":{"x":321,"y":456}},"mirrors":{"ei/cognition/context/environment":true}});
     let bytes = serde_json::to_vec(&layout).unwrap();
     fs::write(&path, &bytes).unwrap();
@@ -833,7 +827,7 @@ mod tests {
     fs::write(&outside, b"private").unwrap();
     std::os::unix::fs::symlink(
       &outside,
-      app.paths.config.join("graph-pool/web-ui-demo.json"),
+      app.paths.graph_pool_dir().join("web-ui-demo.json"),
     )
     .unwrap();
     assert_eq!(
@@ -873,7 +867,7 @@ mod tests {
       paths,
       deployment: "default".into(),
     });
-    let dir = app.paths.config.join("graph-pool");
+    let dir = app.paths.graph_pool_dir();
     fs::create_dir_all(&dir).unwrap();
     std::os::unix::fs::symlink(temp.path().join("elsewhere"), dir.join("bad.nodes.json")).unwrap();
     let rejected = get(State(app), HeaderMap::new(), UrlPath("bad".into()))

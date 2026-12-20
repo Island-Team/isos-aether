@@ -749,7 +749,7 @@ mod ei_stage_catalog_tests {
   #[test]
   fn demo_isos_nodes_pass_compiled_builtin_catalog_admission() {
     let path =
-      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config/graph-pool/demo-mujoco.nodes.json");
+      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/graph-pool/demo-mujoco.nodes.json");
     let mut graph: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     graph["nodes"]
       .as_object_mut()

@@ -14,6 +14,8 @@
 
 ## 2026-12-21
 
+**统一图池。** 工作区入门图和保存的开发图共用 `data/graph-pool/`。其他安装方式下，管理器按当前主目录选择独立图池。迁移旧图池时图及布局修订保持不变，同名文件冲突则拒绝迁移。见[配置与本地文件][doc:start.cli.configuration]。
+
 **节点私有设置。** [私有设置配置契约][doc:sdk.node.private-settings]通过稳定的图配置名称、共享 SDK 校验及通用管理器／Workbench 编辑器提供本地标量设置。EI 模型推理节点声明私有字段，并在启动时解析有效设置。保留已保存模型凭据绑定的兼容性；新演示使用共享配置契约。
 
 ## 2026-12-13
@@ -293,7 +295,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
 [doc:start.cli.configuration]: <start/configuration_cn.md>
-[doc:start.graph-pool]: <../config/graph-pool/README_cn.md>
+[doc:start.graph-pool]: <../data/graph-pool/README_cn.md>
 [doc:system.overview]: <architecture_cn.md>
 [doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 [doc:versions:en]: <../docs/changelog.md>

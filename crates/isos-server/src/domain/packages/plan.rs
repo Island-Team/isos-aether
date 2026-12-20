@@ -837,7 +837,7 @@ mod tests {
     let paths = paths(home.path());
     let release = release("vendor/shared", serde_json::json!([]));
     let plan = plan_release(&paths, &release, |_, _| unreachable!()).unwrap();
-    let draft = include_bytes!("../../../../../config/graph-pool/demo.nodes.json");
+    let draft = include_bytes!("../../../../../data/graph-pool/demo.nodes.json");
     let mut graphs = Vec::new();
     for name in ["one", "two"] {
       graphs::import(&paths, name, draft).unwrap();
