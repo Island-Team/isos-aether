@@ -7,6 +7,10 @@ from typing import Any
 
 from ei.node.cognition.model.compact import canonical
 
+_CONTROL_OUTPUT_RULE = (
+  "Put the control program in the final fenced code block tagged isos-python."
+)
+
 _ANNOTATIONS = {"$schema", "$id", "title", "description", "examples", "$comment"}
 _LOWER = {"minimum", "minLength", "minItems", "minProperties"}
 _UPPER = {"maximum", "maxLength", "maxItems", "maxProperties"}
@@ -256,16 +260,18 @@ def model_reference(profile: dict[str, Any]) -> str:
   """Render callable semantics from the applied profile without altering its artifact."""
   raw = profile.get("profile_raw", {})
   if "controls" not in raw:
-    return profile.get("profile_markdown", "")
+    reference = profile.get("profile_markdown", "")
+    return f"{_CONTROL_OUTPUT_RULE}\n\n{reference}" if reference else ""
+  lines = [_CONTROL_OUTPUT_RULE, "", "# Robot controls", ""]
   controls = raw["controls"]
   if not controls:
-    return "# Robot controls\n\nNo callable controls are selected."
+    lines.append("No callable controls are selected.")
+    return "\n".join(lines)
   policies = profile.get("legacy_control_policies", {})
   schemas = {item["id"]: item["schema"] for item in raw["data_types"]}
   devices = {item["id"]: item["label"] for item in raw.get("devices", [])}
   completion = {control.get("completion_semantics", "") for control in controls}
   stops = {control.get("stop_semantics", "") for control in controls}
-  lines = ["# Robot controls", ""]
   for field in (completion, stops):
     if len(field) == 1 and (shared := _sentence(next(iter(field)))):
       lines.extend((shared, ""))
