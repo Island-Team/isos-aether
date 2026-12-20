@@ -1,7 +1,7 @@
 ---
 name: task-recovery
 description: Diagnose a failed task from recent outcomes before deciding what information is missing.
-tags: ["error", "故障排查", "任务失败"]
+tags: ["error", "故障排查", "任务失败", "失败原因", "报错", "fail", "failure"]
 ---
 
 # Diagnose a failed task

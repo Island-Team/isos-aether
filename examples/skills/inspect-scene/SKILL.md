@@ -1,7 +1,7 @@
 ---
 name: inspect-scene
 description: Describe visible objects and their relative positions when asked about the current scene.
-tags: ["vision", "观察场景", "桌面", "物体"]
+tags: ["vision", "观察场景", "桌面", "物体", "桌上", "周围环境", "描述场景", "table", "surroundings"]
 ---
 
 # Inspect a scene

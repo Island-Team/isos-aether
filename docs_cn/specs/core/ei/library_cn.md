@@ -384,7 +384,9 @@ print(library.get_skill(match.name).content)
 
 `SkillLibrary.load(root)` 接受字符串或 Path。空目录返回空库，忽略根目录中的普通文件。目录或文件为符号链接、路径不可读、文档缺失或格式错误时整批抛出 `SkillLibraryError`。名称绑定目录，无法重复注册。该 Python 接口随 EI 源码版本演进。
 
-`list_skills()` 按名称返回只读元数据元组，每项含上述三个字段。`exists(name)` 返回布尔值。`get_skill(name)` 精确查找并返回含元数据和 `content` 的记录，未知名称抛出 `KeyError`。`search(query, limit=5)` 对查询按空白拆词、去重，忽略大小写，按命中元数据的子串词数降序排列，同分按名称排序。返回最多 limit 条元数据，空查询、无命中或非正上限返回空元组。正文不参与检索。
+`list_skills()` 按名称返回只读元数据元组，每项含上述三个字段。`exists(name)` 返回布尔值。`get_skill(name)` 精确查找并返回含元数据和 `content` 的记录，未知名称抛出 `KeyError`。`search(query, limit=5)` 返回最多 limit 条元数据组成的元组。查询为空白、无命中或整数上限非正时返回空元组。默认检索器优先返回完整名称匹配，再按名称、标签和描述的加权关键词得分排序，同分按名称升序。正文不参与检索。相比第一版，英文按整词匹配，中文按相邻双字匹配，部分单词不再触发命中。
+
+**更换检索器。** 通过 `SkillLibrary.load(root, retriever=KeywordRetriever)` 指定默认实现或替换为自己的工厂。加载成功时，工厂接收按名称排序的 `tuple[SkillInfo, ...]` 一次，返回实现 `SkillRetriever` 的实例。同步方法 `rank(query: str, limit: int) -> tuple[str, ...]` 按相关性返回最多 limit 个互异的已注册名称。库校验结果，未知名称、重复项或超限触发 `SkillLibraryError`。工厂和检索器的异常直接传给调用方。
 
 <a id="services-episodicstore-storepy"></a><a id="episodicstore-storepy"></a>
 

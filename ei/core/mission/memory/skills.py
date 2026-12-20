@@ -5,8 +5,11 @@ from __future__ import annotations
 import json
 import re
 import stat
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+
+from ei.core.mission.memory.retrieval import KeywordRetriever, SkillRetriever
 
 _MAX_BYTES = 1024 * 1024
 _NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -83,10 +86,15 @@ def _read(directory: Path) -> Skill:
     raise SkillLibraryError(f"{directory.name}/SKILL.md: {error}") from None
 
 
+_RetrieverFactory = Callable[[tuple[SkillInfo, ...]], SkillRetriever]
+
+
 class SkillLibrary:
   """One snapshot. Refresh by replacing the instance after a successful load."""
 
-  def __init__(self, root: Path | str) -> None:
+  def __init__(
+    self, root: Path | str, *, retriever: _RetrieverFactory = KeywordRetriever
+  ) -> None:
     self._skills: dict[str, Skill] = {}
     path = Path(root)
     try:
@@ -101,9 +109,13 @@ class SkillLibrary:
     except OSError:
       raise SkillLibraryError("cannot read skill directory") from None
 
+    self._retriever = retriever(self.list_skills())
+
   @classmethod
-  def load(cls, root: Path | str) -> SkillLibrary:
-    return cls(root)
+  def load(
+    cls, root: Path | str, *, retriever: _RetrieverFactory = KeywordRetriever
+  ) -> SkillLibrary:
+    return cls(root, retriever=retriever)
 
   def list_skills(self) -> tuple[SkillInfo, ...]:
     return tuple(skill.info for skill in self._skills.values())
@@ -115,15 +127,13 @@ class SkillLibrary:
     return self._skills[name]
 
   def search(self, query: str, limit: int = 5) -> tuple[SkillInfo, ...]:
-    """Break ties by catalog order without searching instruction bodies."""
-    terms = set(query.casefold().split())
-    if not terms or limit <= 0:
+    if limit <= 0 or not query.strip():
       return ()
-    hits: list[tuple[int, SkillInfo]] = []
-    for info in self.list_skills():
-      text = " ".join((info.name, info.description, *info.tags)).casefold()
-      score = sum(term in text for term in terms)
-      if score:
-        hits.append((score, info))
-    hits.sort(key=lambda hit: hit[0], reverse=True)
-    return tuple(info for _, info in hits[:limit])
+    names = self._retriever.rank(query, limit)
+    if (
+      len(names) > limit
+      or len(set(names)) != len(names)
+      or any(name not in self._skills for name in names)
+    ):
+      raise SkillLibraryError("retriever returned invalid skill names")
+    return tuple(self._skills[name].info for name in names)

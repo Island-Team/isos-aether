@@ -1,0 +1,31 @@
+{"group":"zh","query":"帮我看看桌上有什么","expected":"inspect-scene"}
+{"group":"zh","query":"请描述一下周围环境。","expected":"inspect-scene"}
+{"group":"zh","query":"观察场景中有哪些物体？","expected":"inspect-scene"}
+{"group":"zh","query":"帮我看看桌面上的东西","expected":"inspect-scene"}
+{"group":"zh","query":"刚才为什么失败了？","expected":"task-recovery"}
+{"group":"zh","query":"请排查任务失败原因","expected":"task-recovery"}
+{"group":"zh","query":"帮忙做一下故障排查","expected":"task-recovery"}
+{"group":"zh","query":"检查一下任务完成了吗","expected":"verify-task"}
+{"group":"zh","query":"请核对一下结果","expected":"verify-task"}
+{"group":"zh","query":"请进行任务验证","expected":"verify-task"}
+{"group":"en","query":"DESCRIBE the visible objects!","expected":"inspect-scene"}
+{"group":"en","query":"What can you see on the table?","expected":"inspect-scene"}
+{"group":"en","query":"inspect_scene","expected":"inspect-scene"}
+{"group":"en","query":"Why did this task fail?","expected":"task-recovery"}
+{"group":"en","query":"Diagnose the error.","expected":"task-recovery"}
+{"group":"en","query":"task-recovery","expected":"task-recovery"}
+{"group":"en","query":"Verify the task result.","expected":"verify-task"}
+{"group":"en","query":"Did the task finish?","expected":"verify-task"}
+{"group":"en","query":"Check the evidence","expected":"verify-task"}
+{"group":"mixed","query":"请检查ＥＲＲＯＲ！","expected":"task-recovery"}
+{"group":"mixed","query":"帮忙 verify 任务","expected":"verify-task"}
+{"group":"mixed","query":"VISION：桌面有什么","expected":"inspect-scene"}
+{"group":"mixed","query":"请用 Inspect-Scene！","expected":"inspect-scene"}
+{"group":"negative","query":"Hello","expected":null}
+{"group":"negative","query":"What is the weather?","expected":null}
+{"group":"negative","query":"Play the music","expected":null}
+{"group":"negative","query":"ask","expected":null}
+{"group":"negative","query":"revision","expected":null}
+{"group":"negative","query":"打开客厅灯","expected":null}
+{"group":"negative","query":"讲个笑话","expected":null}
+{"group":"negative","query":"！？...","expected":null}

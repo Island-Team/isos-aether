@@ -14,6 +14,7 @@ from ei.core.mission.memory.docs import index_docs_corpus, load_docs_corpus
 from ei.core.mission.memory.local import LocalMemoryStore
 from ei.core.mission.memory.recall import RecallService
 from ei.core.mission.memory.reference import ReferenceStore
+from ei.core.mission.memory.retrieval import KeywordRetriever, SkillRetriever
 from ei.core.mission.memory.skills import (
   Skill,
   SkillInfo,
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
 
 __all__ = [
   "EpisodicStore",
+  "KeywordRetriever",
   "LocalMemoryStore",
   "RecallService",
   "ReferenceStore",
@@ -35,6 +37,7 @@ __all__ = [
   "SkillInfo",
   "SkillLibrary",
   "SkillLibraryError",
+  "SkillRetriever",
   "SqliteVecIndex",
   "WorkingStore",
   "index_docs_corpus",

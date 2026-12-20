@@ -18,12 +18,16 @@ Stop closes the SQLite journal. The latest live goal and eligible history are av
 
 The remaining memory stores and consolidation algorithms describe direct EI library use.
 
-**Skill library.** The [SkillLibrary interface and examples][doc:sdk.ei.library.memory-stores-recall] let Python callers find reusable instructions. Each load validates all documents before returning a self-contained snapshot indexed by name. Replace the previous instance only on success so it remains usable after a failed refresh. Small catalogs scan metadata directly without a vector extension. Instructions are read-only. The library has no connection to History, model prompts or skill execution.
+**Skill library.** The [SkillLibrary interface and examples][doc:sdk.ei.library.memory-stores-recall] let Python callers find reusable instructions. Each load validates all documents before returning a self-contained snapshot indexed by name. Replace the previous instance only on success so it remains usable after a failed refresh. Instructions are read-only. The library has no connection to History, model prompts or skill execution.
+
+**Keyword retrieval.** Loading builds an inverted index over metadata. Indexing and queries use Unicode NFKC normalization and case folding. Punctuation and underscores split words. Common English function words are skipped. Consecutive Han characters yield overlapping pairs, so 观察场景 yields 观察, 察场 and 场景. Each distinct query term contributes only the strongest matching field weight, 3 for name, 2 for tags and 1 for description. Retrieval needs lexical overlap. Use tags for bilingual aliases. Isolated Han characters do not match and shared pairs can cause false positives.
+
+**Retrieval regression set.** The [queries](../../../../tests/ei/fixtures/skill_queries.jsonl) use the three example skills. Each row gives the group in `group`, the input in `query` and the expected first name or `null` for no results in `expected`. The command below prints passes per group. Baseline `a337e358` returned the correct first name for 8/23 queries and no results for 5/8 unrelated queries. Changing only retrieval yielded 18/23 and 8/8. Adding example tags yielded 23/23 and 8/8. These are development cases and do not estimate accuracy on real traffic.
 
 **Verify the skill library.** Run the following command from the repository root with the EI development dependencies active on Python 3.12. Unit tests and the example catalog smoke test passed for English and Chinese lookup, invalid inputs and recovery after a failed load.
 
 ```bash
-python -m pytest -q tests/ei/ei/test_skill_library.py
+python -m pytest -q -s tests/ei/ei/test_skill_library.py tests/ei/ei/test_skill_retrieval.py
 ```
 
 <a id="contents"></a>
