@@ -9,6 +9,9 @@ from ei.lib.node import Reject, shared_payload
 
 EVENT_ID = "mission_event@v0.1"
 EVENT_CONTRACT = {"owner": "ei", "id": "mission-current", "version": "1"}
+SKILL_QUERY = {"owner": "ei", "id": "skill-query", "version": "1"}
+SKILL_REQUEST = {"owner": "ei", "id": "skill-request", "version": "1"}
+SKILL_CONTEXT = {"owner": "ei", "id": "skill-context", "version": "1"}
 EVENT_BYTES = 262144
 
 

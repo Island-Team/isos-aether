@@ -291,6 +291,7 @@ Construction must release acquired resources if it raises before returning. A re
 | [ei.mission.command.execute@v0.2](../../node/ei/mission/command.md) | mission/command | available |
 | [ei.mission.decision.mission@v0.2](../../node/ei/mission/decision.md) | mission/decision | available |
 | [ei.mission.memory.history@v0.2](../../node/ei/mission/memory.md) | mission/memory | available |
+| ei.mission.memory.skill@v0.2 | mission/memory | available |
 | [ei.mission.plan.plan@v0.2](../../node/ei/mission/queue.md) | mission/plan | available |
 | [ei.system.transfer.model_monitor@v0.2](../../node/ei/system/transfer.md) | system/transfer | available |
 | [ei.system.transfer.trigger@v0.2](../../node/ei/system/transfer/trigger.md) | system/transfer | available |

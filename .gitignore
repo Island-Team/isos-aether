@@ -121,5 +121,5 @@ secrets.toml
 # Local EI skill documents and private resources.
 [Ss][Kk][Ii][Ll][Ll].[Mm][Dd]
 /skills/
-/config/skills/
+/config/skills/*/
 /examples/skills/

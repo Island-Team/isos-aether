@@ -167,6 +167,7 @@
         "capabilities": [
           "publication_router_v1",
           "stateful_feedback_v1:memory",
+          "stateful_feedback_v1:skill_context",
           "bridge"
         ],
         "settings_fields": [
@@ -182,6 +183,14 @@
               "stop_timeout_s": null,
               "inputs": {}
             }
+          },
+          {
+            "name": "skill_query_timeout_seconds",
+            "data_type": "number",
+            "required": false,
+            "default": 2.0,
+            "min": 0.1,
+            "max": 30
           },
           {
             "name": "retained_events",
@@ -264,9 +273,41 @@
               "id": "mission-current",
               "version": "1"
             }
+          },
+          {
+            "name": "skill_context",
+            "port_type": "sub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "skill-context",
+              "version": "1"
+            }
           }
         ],
         "outputs": [
+          {
+            "name": "skill_query",
+            "port_type": "pub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "skill-query",
+              "version": "1"
+            }
+          },
           {
             "name": "turn",
             "port_type": "pub",
@@ -360,6 +401,7 @@
         "hear_text",
         "image",
         "memory",
+        "skill_context",
         "snapshot"
       ],
       "graph_error": null,
@@ -3238,6 +3280,22 @@
         ],
         "outputs": [
           {
+            "name": "skill_request",
+            "port_type": "pub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "skill-request",
+              "version": "1"
+            }
+          },
+          {
             "name": "cell",
             "port_type": "pub",
             "description": "EI-local current context, plan edit, execution and memory records.",
@@ -3359,6 +3417,141 @@
       },
       "graph_inputs": [
         "current"
+      ],
+      "graph_error": null,
+      "bridge": false
+    },
+    "ei.mission.memory.skill@v0.2": {
+      "catalog": {
+        "id": "ei.mission.memory.skill@v0.2",
+        "core": "ei",
+        "layer": "mission",
+        "group": "memory",
+        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "kind": "software",
+        "lifecycle": "internal",
+        "implementation": {
+          "kind": "external",
+          "interface": "ei.owner.stage.v1",
+          "version": "1",
+          "lifecycle_adapter": "ei-owner-stage"
+        },
+        "capabilities": [
+          "publication_router_v1",
+          "owner_dependency_v1:mission_memory_v1"
+        ],
+        "settings_fields": [
+          {
+            "name": "execution",
+            "data_type": "object",
+            "required": false,
+            "default": {
+              "queue_capacity": 64,
+              "queue_bytes": 4194304,
+              "publish_timeout_s": 5.0,
+              "task_limit": null,
+              "stop_timeout_s": null,
+              "inputs": {}
+            }
+          },
+          {
+            "name": "candidate_limit",
+            "data_type": "integer",
+            "required": false,
+            "default": 5,
+            "min": 1,
+            "max": 32
+          },
+          {
+            "name": "max_loaded",
+            "data_type": "integer",
+            "required": false,
+            "default": 3,
+            "min": 1,
+            "max": 8
+          },
+          {
+            "name": "max_rounds",
+            "data_type": "integer",
+            "required": false,
+            "default": 3,
+            "min": 1,
+            "max": 16
+          },
+          {
+            "name": "metadata_max_bytes",
+            "data_type": "integer",
+            "required": false,
+            "default": 8192,
+            "min": 1,
+            "max": 65536
+          },
+          {
+            "name": "context_max_bytes",
+            "data_type": "integer",
+            "required": false,
+            "default": 16384,
+            "min": 1,
+            "max": 65536
+          }
+        ],
+        "service_inputs": {},
+        "inputs": [
+          {
+            "name": "query",
+            "port_type": "sub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "skill-query",
+              "version": "1"
+            }
+          },
+          {
+            "name": "request",
+            "port_type": "sub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "one",
+            "required": true,
+            "contract": {
+              "owner": "ei",
+              "id": "skill-request",
+              "version": "1"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "context",
+            "port_type": "pub",
+            "description": "EI-local current context, plan edit, execution and memory records.",
+            "data_type": "mission_event@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "skill-context",
+              "version": "1"
+            }
+          }
+        ]
+      },
+      "graph_inputs": [
+        "query",
+        "request"
       ],
       "graph_error": null,
       "bridge": false

@@ -6,7 +6,7 @@ Cognition combines admitted observations, Mission state, and retained evidence i
 
 ## Environment configuration
 
-The [Observations and Environment nodes][doc:nodes.ei.cognition.context] read the graph's selected EOS pools. Environment combines current admitted observations with feedback from the queued `memory` input. Each Mission turn requires usable evidence, and subsequent turns also wait for a new resume identity. Operator messages are queued in arrival order. In the MuJoCo demo, an operator order starts the turn. Follow-up turns continue while Plan identifies the current task as belonging to that order. Once that work settles, Environment waits for another operator order.
+The [Observations and Environment nodes][doc:nodes.ei.cognition.context] read the graph's selected EOS pools. Environment combines current admitted observations with feedback from the queued `memory` input. Each Mission turn requires usable evidence, and ordinary follow-ups wait for a new resume identity. A matching Skill reply can also resume the current order within the skill round limit. Operator messages are queued in arrival order. In the MuJoCo demo, an operator order starts the turn. Follow-up turns continue while Plan identifies the current task as belonging to that order. Once that work settles, Environment waits for another operator order.
 
 Environment's `current` output carries the selected context used for that turn, including an optional image reference. The graph sends these records directly to [Memory][doc:node.ei-mission.memory]. Image bytes go to the selected model through the image link. The context boundary records neither raw frames nor an archive of all pool samples.
 
@@ -15,6 +15,10 @@ Apply captures the exact bytes of [prompt.md](../../../../config/prompt.md) (up 
 Environment renders a short programming reference from the applied robot profile. Its opening line points the model to the final `isos-python` code block for control commands. The reference gives the model each available constructor, its purpose, accepted arguments, units, frame, and observation prerequisites. This reference is the first system message and stays identical across turns in that Run. The next system message contains the mode instructions from `Task`, `Verify` and `Limits`, or `Observe` for read-only turns. Without an applied reference, Environment follows the mode instructions with the robot identity from the snapshot. Providers can reuse the stable prefix across turns.
 
 Dynamic messages follow the configured order. Environment uses the new operator order when one is queued and otherwise labels the most recent order recalled by Memory. It combines Memory’s recent outcomes with the current Mission, ordered plan and latest environment state. Live readings are expressed as labeled physical facts, such as planar base position and heading, arm pose in its observation frame, or calibrated gripper travel. Available controls use the Python constructor names from the applied reference. Gripper travel leaves grasp verification open. Uninterpreted readings and observation failures are called out. The execution turn retains the exact typed evidence and image identity.
+
+**Skill selection.** When [Environment skill references][doc:nodes.ei.cognition.context] are enabled, the first eligible snapshot triggers one metadata search using the trimmed operator order. A match supplies names and descriptions only. A nonempty catalog supports [explicit skill calls][doc:node.ei-mission.decision] even on a miss. Recalled goals and observation-only turns never start searches. Within an order, a search replaces suggestions and a load adds a complete procedure. Active entries are hidden from suggestions. The model can also load registered names outside the initial matches. No skill executes code.
+
+**Prompt and feedback.** Environment places optional `Candidate Skills`, `Active Skills` and lookup feedback in a user message after the order. System instructions treat the text as untrusted reference material. The image stays on the final observation. A payload validation failure removes all optional skill context and tools before revalidation. Provider token limits still apply. Model providers and request previews can see included text. Only the matching pending request and order can resume on skill feedback. The next snapshot can continue before a task exists. Normal Plan feedback resets the consecutive lookup count. A new order, loss of order identity or Stop clears the selection.
 
 ## Reusable Context services
 
@@ -160,6 +164,7 @@ There is no fixed Mission history or Plan-step count limit. When Mission-owned t
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
+[doc:node.ei-mission.decision]: <../../node/ei/mission/decision.md>
 [doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:sdk.ei.library.settings]: <library.md#doc-sdk-ei-library-settings>

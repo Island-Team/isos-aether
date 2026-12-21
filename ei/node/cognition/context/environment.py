@@ -36,6 +36,8 @@ from ei.node.cognition.context.reference import model_reference, snapshot_refere
 from ei.node.mission.mission import (
   EVENT_BYTES,
   EVENT_CONTRACT,
+  SKILL_CONTEXT,
+  SKILL_QUERY,
   encoded_size,
   event,
   event_codec,
@@ -45,6 +47,7 @@ from ei.node.mission.mission import (
 
 
 class EnvironmentSettings(Settings):
+  skill_query_timeout_seconds: float = Field(default=2.0, ge=0.1, le=30)
   retained_events: int = Field(default=4096, ge=1, le=65536)
   autonomous_turns: bool = Field(
     default=True,
@@ -96,6 +99,16 @@ class Environment(Node[EnvironmentSettings]):
       feedback=True,
       contract=EVENT_CONTRACT,
     )
+    setup.input(
+      "skill_context",
+      event_codec(),
+      self.on_skill_context,
+      required=False,
+      cardinality="one",
+      feedback=True,
+      contract=SKILL_CONTEXT,
+    )
+    self.skill_query = setup.output("skill_query", event_codec(), contract=SKILL_QUERY)
     self.turn = setup.output("turn", event_codec(), contract=EVENT_CONTRACT)
     self.current = setup.output("current", event_codec(), contract=EVENT_CONTRACT)
     self.image = setup.output(
@@ -128,16 +141,23 @@ class Environment(Node[EnvironmentSettings]):
     self._model_goal = ""
     self._model_history = ""
     self._pending_turn = False
+    self._skill_request_id: str | None = None
+    self._skill_resume = False
     self._active_order = ""
     self._active_order_id: str | None = None
     self._resume = None
     self._mission_enabled = "memory" in self.context.instance.get("inputs", {})
+    self._skill_link = "skill_context" in self.context.instance.get("inputs", {})
+    self._query: tuple[str, str, float] | None = None
+    self._references: dict[str, Any] | None = None
     self._sequence = 0
     self._events: dict[str, bytes] = {}
     self._event_lock = threading.Lock()
     self._goals: deque[dict[str, Any]] = deque()
     self._frame: dict[str, Any] | None = None
     self._seen: tuple[Any, ...] | None = None
+    if self._skill_link and not self._mission_enabled:
+      raise ValueError("Skill feedback requires Mission memory")
     self._prompt = self.context.environment
     self._path = getattr(self, "_path", "ei/cognition/context/environment")
     source = self.context.instance.get("inputs", {}).get("hear_text")
@@ -182,6 +202,49 @@ class Environment(Node[EnvironmentSettings]):
     self._model_history = memory.pop("model_history", "")
     self._memory = memory
 
+  def on_skill_context(self, record: dict) -> None:
+    """Latch one matching response. Only a fresh snapshot can start inference."""
+    data = event_data(record, "context")
+    key = data.get("request_id")
+    order = data.get("operator_order_id")
+    next_key = data.get("next_request_id")
+    if self._references is not None or not isinstance(next_key, str) or not next_key:
+      return
+    if key == next_key:
+      if not self._query or self._query[:2] != (order, key):
+        return
+    elif key and key == self._skill_request_id and order == self._active_order_id:
+      self._skill_request_id = None
+      self._skill_resume = True
+    else:
+      return
+    self._references = data
+
+  def _prepare_skills(self, order_id: str, order: str, key: str) -> bool:
+    """Request once per ordinary turn. Skill continuations already have a reply."""
+    if self._references and self._references["operator_order_id"] == order_id:
+      return True
+    if self._query and self._query[0] == order_id:
+      if self.clock.monotonic() < self._query[2]:
+        return False
+      self.logger.warning("skill_query_timeout")
+      self._query = None
+      return True
+    self._skill_request_id = None
+    self._references = None
+    query = event(
+      "context", {"operator_order_id": order_id, "request_id": key, "text": order}
+    )
+    if encoded_size(query) > EVENT_BYTES:
+      return True
+    self._query = (
+      order_id,
+      key,
+      self.clock.monotonic() + self.settings.skill_query_timeout_seconds,
+    )
+    self.skill_query.publish(query)
+    return False
+
   def on_snapshot(self, snapshot: dict[str, Any]) -> None:
     image, self._frame = self._frame, None
     if (
@@ -199,16 +262,28 @@ class Environment(Node[EnvironmentSettings]):
       if memory is None:
         return
       resume = memory.get("resume")
-      if self._pending_turn and (resume is None or resume == self._resume):
+      if (
+        self._pending_turn
+        and not self._skill_resume
+        and (resume is None or resume == self._resume)
+      ):
         return
       plan_order = memory.get("plan", {}).get("operator_order_id")
-      if not order and plan_order and plan_order == self._active_order_id:
+      if not order and (
+        self._skill_resume or (plan_order and plan_order == self._active_order_id)
+      ):
         order = self._active_order
         order_id = self._active_order_id
-      if not order and not self.settings.autonomous_turns:
+      if not order:
+        if self._skill_link and self._active_order_id:
+          self.skill_query.publish(event("context", {"operator_order_id": None}))
+        self._skill_request_id = None
         self._active_order = ""
         self._active_order_id = None
-        return
+        self._query = None
+        self._references = None
+        if not self.settings.autonomous_turns:
+          return
     identity = (snapshot["snapshot_id"], image and image["sample"])
     if not self._mission_enabled and not goal and identity == self._seen:
       return
@@ -222,21 +297,33 @@ class Environment(Node[EnvironmentSettings]):
         snapshot, snapshot.get("capabilities", {}).get("controls", [])
       )
       reference = self._profile if self._mission_enabled else ""
-      messages = self._prompt.messages(
-        applied_reference=reference,
-        capabilities="" if reference else snapshot_reference(capabilities),
-        goal=operator_order(new_order, order or self._model_goal, active=bool(order)),
-        history=f"## Recent outcomes\n{self._model_history}"
-        if self._model_history
-        else "",
-        observations=live_context(
-          memory or {},
-          evidence,
-          getattr(self, "_observation_roles", {}),
-          control_names=getattr(self, "_control_names", {}),
-        ),
-        observing=not (goal or self._mission_enabled),
-      )
+      if self._skill_link and order_id:
+        if not self._prepare_skills(order_id, order, key):
+          return
+        if self._references:
+          key = self._references["next_request_id"]
+      tools = bool(self._references and self._references["tools"])
+      skills = self._references or {}
+
+      def messages(skills: dict, tools: bool) -> list[dict[str, str]]:
+        return self._prompt.messages(
+          skills=skills,
+          skill_tools=tools,
+          applied_reference=reference,
+          capabilities="" if reference else snapshot_reference(capabilities),
+          goal=operator_order(new_order, order or self._model_goal, active=bool(order)),
+          history=f"## Recent outcomes\n{self._model_history}"
+          if self._model_history
+          else "",
+          observations=live_context(
+            memory or {},
+            evidence,
+            getattr(self, "_observation_roles", {}),
+            control_names=getattr(self, "_control_names", {}),
+          ),
+          observing=not (goal or self._mission_enabled),
+        )
+
       ref = None
       if image:
         ref = {
@@ -249,9 +336,18 @@ class Environment(Node[EnvironmentSettings]):
       payload = {
         "protocol": "model_input/1",
         "request_id": key,
-        "messages": messages,
+        "messages": messages(skills, tools),
         "image_ref": ref,
       }
+      if skills or tools:
+        codec = shared_payload("model_input@v0.1")
+        try:
+          codec.validate(payload)
+        except ValueError:
+          # Optional references must never displace required evidence.
+          tools = False
+          payload["messages"] = messages({}, False)
+          codec.validate(payload)
       if self._mission_enabled:
         assert memory is not None
         current = {
@@ -265,7 +361,10 @@ class Environment(Node[EnvironmentSettings]):
         if order_id:
           turn["operator_order_id"] = order_id
         budget = EVENT_BYTES - encoded_size(event("turn", turn)) + 2
-        turn["context"] = fit_context({**memory, **current}, budget)
+        context = {**memory, **current}
+        if tools:
+          context["skill_tools"] = True
+        turn["context"] = fit_context(context, budget)
         self.turn.publish(event("turn", turn))
       if image:
         self.image.publish(image)
@@ -274,6 +373,10 @@ class Environment(Node[EnvironmentSettings]):
       if self._mission_enabled:
         self._resume = resume
         self._pending_turn = True
+        self._references = None
+        self._query = None
+        self._skill_request_id = key if tools else None
+        self._skill_resume = False
         self._active_order = order
         self._active_order_id = order_id
       if goal:
@@ -283,6 +386,10 @@ class Environment(Node[EnvironmentSettings]):
       raise Reject("environment assembly or publication failed") from error
 
   def on_stop(self) -> None:
+    self._skill_request_id = None
+    self._skill_resume = False
+    self._references = None
+    self._query = None
     self._memory = None
     self._model_goal = ""
     self._model_history = ""
