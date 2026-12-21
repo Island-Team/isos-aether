@@ -10,15 +10,12 @@ from ei.core.cognition.context.hardware import render_hardware
 from ei.core.cognition.context.mode import ModeState
 from ei.core.cognition.context.object_digest import build_object_digest
 from ei.core.cognition.context.runtime import context_entry
-from ei.core.cognition.context.skills import SkillContext, SkillSelection
 from ei.core.cognition.context_types import ContextSnapshot
 
 __all__ = [
   "ContextBuilder",
   "ContextSnapshot",
   "ModeState",
-  "SkillContext",
-  "SkillSelection",
   "build_detection_digest",
   "build_object_digest",
   "context_entry",

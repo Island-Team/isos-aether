@@ -6,7 +6,7 @@ Cognition combines admitted observations, Mission state, and retained evidence i
 
 ## Environment configuration
 
-The [Observations and Environment nodes][doc:nodes.ei.cognition.context] read the graph's selected EOS pools. Environment combines current admitted observations with feedback from the queued `memory` input. Each Mission turn requires usable evidence, and subsequent turns also wait for a new resume identity. Operator messages are queued in arrival order. In the MuJoCo demo, an operator order starts the turn. Follow-up turns continue while Plan identifies the current task as belonging to that order. Once that work settles, Environment waits for another operator order.
+The [Observations and Environment nodes][doc:nodes.ei.cognition.context] read the graph's selected EOS pools. Environment combines current admitted observations with feedback from the queued `memory` input. Each Mission turn requires usable evidence, and ordinary follow-ups wait for a new resume identity. A matching Skill reply can also resume the current order within the skill round limit. Operator messages are queued in arrival order. In the MuJoCo demo, an operator order starts the turn. Follow-up turns continue while Plan identifies the current task as belonging to that order. Once that work settles, Environment waits for another operator order.
 
 Environment's `current` output carries the selected context used for that turn, including an optional image reference. The graph sends these records directly to [Memory][doc:node.ei-mission.memory]. Image bytes go to the selected model through the image link. The context boundary records neither raw frames nor an archive of all pool samples.
 

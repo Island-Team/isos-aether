@@ -6,11 +6,13 @@
     "isos/ui/model/monitor": false
   },
   "planes": {
-    "ei/mission/memory/history": "memory"
+    "ei/mission/memory/history": "memory",
+    "ei/mission/memory/skill": "memory"
   },
   "port_order": {
     "ei/cognition/context/environment": {
       "output": [
+        "skill_query",
         "turn",
         "current",
         "observation",
@@ -75,6 +77,10 @@
     },
     "ei/mission/memory/history": {
       "x": -1920,
+      "y": 1840
+    },
+    "ei/mission/memory/skill": {
+      "x": -2280,
       "y": 1840
     },
     "ei/mission/plan/plan": {

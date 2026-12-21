@@ -12,8 +12,6 @@
 | `execution` | 动作绑定，单一来源 | `mission_event@v0.1` | 选定 Execute 的 `result` 端口。Plan 通过同一次动作提交步骤并读取结果。 |
 | `current` | 输出 | `mission_event@v0.1` | 将当前任务与步骤、单元输出、拟议 Mission 文件替换及已完成任务结果发送给 Memory。 |
 
-**技能查询。** 收到[技能请求][doc:node.ei-mission.decision]时，Plan 将单元的 `skill_requests`、请求标识及指令标识转发给 Memory，不修改任务、不发布 Plan 恢复标识，也不调度待执行步骤。
-
 步骤保留插入顺序。设置任务会将它移到列表首位，设为当前任务。可以替换和移除待执行的步骤。待执行步骤运行结束或被移除后，任务可结束。若编辑批次无效，则保留当前任务列表并将错误送往 Memory。Mission 文件替换携带单元所见版本的摘要，供 Memory 检查。
 
 Plan 随 Python 单元结果发送已接受的编辑，并在每份快照中明确记录任务和步骤顺序。任务实例 ID 在任务结束前保持不变。Plan 在提交步骤前发送所请求的动作，Memory 可以显示该请求，并通过下发 ID 关联之后收到的回执。
@@ -34,7 +32,6 @@ Plan 随 Python 单元结果发送已接受的编辑，并在每份快照中明�
 
 <!-- doc-links:start -->
 [doc:design.ei.mission.missions]: <../../../core/ei/mission-queue_cn.md>
-[doc:node.ei-mission.decision]: <decision_cn.md>
 [doc:node.ei-mission.queue:en]: <../../../../../docs/specs/node/ei/mission/queue.md>
 [doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

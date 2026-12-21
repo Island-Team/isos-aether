@@ -24,7 +24,7 @@ The standalone Agent pipeline, disconnected northbound API and ready-empty launc
 
 Use IsOS status and logs to inspect the exact Run and graph revision. Stop through `isos deployment stop` and wait for owner confirmation and direct-child exit. Configuration preparation and reader inspection remain available through `ei-config` and `ei --capabilities`; neither grants actuator authority. Keep credentials in private configuration and out of graph diagnostics.
 
-**Optional skill references.** Place reviewed [skill documents][doc:sdk.ei.library.memory-stores-recall] under `config/skills/<name>/SKILL.md` in the active IsOS home. Keep credentials and private data out of these files. Selected text can reach the model provider and request previews. In the saved graph enable `skills_enabled` on [Environment][doc:nodes.ei.cognition.context] before Check and Apply. After Launch, send an order matching a skill name and check the request for `Candidate Skills`. Only a subsequent model load request can add `Active Skills` to the next prompt. The demo leaves this off.
+**Optional skill references.** The MuJoCo starter connects [Skill][doc:node.ei-mission.memory] to Environment and Decision. Existing saved graphs keep their wiring. To enable it there, add the node and its three links, then Check, Apply and Launch. Place reviewed [documents][doc:sdk.ei.library.memory-stores-recall] in `config/skills/<name>/SKILL.md` under the active IsOS home. Launch again after editing files. Send a matching order and inspect `Candidate Skills`. A model load request adds `Active Skills` on a later turn. Keep sensitive data out of descriptions and bodies because the provider and request previews can see them.
 
 **Run a Mission.** Select `demo-mujoco`, configure the simulator service and model, then Check and Apply. Prepare `config/mission.md` in the active IsOS home if the robot should pursue a particular goal. A fresh Mission configuration starts empty. The shipped template sets Environment’s `autonomous_turns` to `false`. Send a task in Chat after Launch. Saved graphs that omit this setting default to `true` and can start tasks once Memory and fresh observations are available. Use [Monitor][doc:design.isos.ui.webui] to watch the run and send instructions. The [Mission][doc:node.ei-mission.decision] can replace the live goal through Memory during a Run. Edit `prompt.md`, then Apply and Launch again to update the system instructions.
 
@@ -119,7 +119,6 @@ The [robot graph design][doc:design.isos.robot] explains how to connect context,
 [doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision.md>
 [doc:node.ei-mission.memory]: <../specs/node/ei/mission/memory.md>
 [doc:nodes.ei.bridge.command]: <../specs/node/ei/mission/command.md>
-[doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model.md>
 [doc:sdk]: <../api/node/authoring.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

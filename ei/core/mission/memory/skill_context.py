@@ -1,5 +1,6 @@
 """Order-scoped catalog discovery and explicit, bounded procedure loading."""
 
+import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
@@ -9,13 +10,17 @@ from typing import Any
 class SkillSelection:
   candidates: tuple[str, ...] = ()
   active: tuple[str, ...] = ()
-  metadata: str = ""
-  instructions: str = ""
+  metadata: tuple[tuple[str, str], ...] = ()
+  instructions: tuple[tuple[str, str], ...] = ()
   feedback: str = ""
 
-  @property
-  def message(self) -> str:
-    return "\n\n".join(filter(None, (self.metadata, self.instructions, self.feedback)))
+
+def _size(name: str, text: str) -> int:
+  # Include JSON escaping and the separator between entries on the event carrier.
+  return (
+    len(json.dumps([name, text], ensure_ascii=False, separators=(",", ":")).encode())
+    + 1
+  )
 
 
 class SkillContext:
@@ -71,32 +76,32 @@ class SkillContext:
   def _render(
     self, candidates: tuple[str, ...], active: tuple[str, ...]
   ) -> SkillSelection:
-    metadata = "## Candidate Skills"
-    shown = 0
+    metadata = []
     omitted = 0
-    remaining = self._metadata_bytes - len(metadata.encode())
+    remaining = self._metadata_bytes - 1
     for name in candidates:
       if name in active:
         continue
-      item = f"\n- {name}: {self._descriptions[name]}"
-      size = len(item.encode())
+      description = self._descriptions[name]
+      size = _size(name, description)
       if size <= remaining:
-        metadata += item
+        metadata.append((name, description))
         remaining -= size
-        shown += 1
       else:
         omitted += 1
-    instructions = "## Active Skills" if active else ""
+    instructions = []
+    remaining = self._max_bytes - 1
     for name in active:
-      section = f"\n\n### {name}\n\n{self._read(name)}"
-      if len((instructions + section).encode()) > self._max_bytes:
+      body = self._read(name)
+      remaining -= _size(name, body)
+      if remaining < 0:
         raise ValueError("Skill text exceeds the active byte budget.")
-      instructions += section
+      instructions.append((name, body))
     feedback = (
       f"{omitted} descriptions omitted for space. Narrow the search." if omitted else ""
     )
     return SkillSelection(
-      candidates, active, metadata if shown else "", instructions, feedback
+      candidates, active, tuple(metadata), tuple(instructions), feedback
     )
 
   def apply(self, edits: list[dict[str, Any]]) -> None:

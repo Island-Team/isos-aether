@@ -24,7 +24,7 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 通过 IsOS 状态和日志检查精确 Run 与图修订。使用 `isos deployment stop` 并等待 owner 确认和直接子进程退出。`ei-config` 与 `ei --capabilities` 仍提供配置准备和 reader 检查，不授予执行器权限。凭据保留在私有配置中，不进入图诊断。
 
-**可选技能参考。** 在当前 IsOS 主目录的 `config/skills/<name>/SKILL.md` 放置已审核的[技能文档][doc:sdk.ei.library.memory-stores-recall]。选中的内容可能发送给模型服务并出现在请求预览中，请勿写入凭据或私有数据。演示默认关闭此功能。要启用它，请在已保存图的 [Environment][doc:nodes.ei.cognition.context] 中开启 `skills_enabled`，再执行 Check 和 Apply。Launch 后发送与技能名称匹配的指令，检查首轮请求中的 `Candidate Skills`。模型请求加载后，下一轮才会出现 `Active Skills`。
+**可选技能参考。** MuJoCo 模板将 [Skill][doc:node.ei-mission.memory] 连接到 Environment 和 Decision。已保存图保留原连线。要在旧图启用该功能，添加节点及三条连线，再执行 Check、Apply 和 Launch。将审核过的[文档][doc:sdk.ei.library.memory-stores-recall]放在当前 IsOS 主目录下的 `config/skills/<name>/SKILL.md`，修改文件后重新 Launch。发送匹配指令，检查 `Candidate Skills`。模型请求加载后，后续轮次会出现 `Active Skills`。描述和正文可能发送给模型服务并出现在请求预览中，请勿写入敏感信息。
 
 **运行 Mission。** 选用 `demo-mujoco`，配置仿真服务和模型后执行 Check 和 Apply。如果希望机器人追求特定目标，请在当前 IsOS 主目录准备 `config/mission.md`。新建的 Mission 配置为空。随附模板将 Environment 的 `autonomous_turns` 设为 `false`，启动后在对话框发送任务。旧图若省略此设置，默认值为 `true`，Memory 就绪且有新鲜观测时可能自动开始任务。通过[监控][doc:design.isos.ui.webui]查看运行并发送指令。Run 期间，[Mission][doc:node.ei-mission.decision] 可以通过 Memory 替换实时目标。修改 `prompt.md` 后重新 Apply 和 Launch 以更新系统指令。
 
@@ -119,7 +119,6 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision_cn.md>
 [doc:node.ei-mission.memory]: <../specs/node/ei/mission/memory_cn.md>
 [doc:nodes.ei.bridge.command]: <../specs/node/ei/mission/command_cn.md>
-[doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model_cn.md>
 [doc:sdk]: <../api/node/authoring_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

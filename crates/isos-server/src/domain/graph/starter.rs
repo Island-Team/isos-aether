@@ -254,7 +254,8 @@ mod tests {
         "hear_text":{"node":"isos/ui/text/speak_text","output":"text"},
         "snapshot":{"node":"ei/cognition/context/observations","output":"snapshot"},
         "image":{"node":"ei/cognition/context/observations","output":"image"},
-        "memory":{"node":"ei/mission/memory/history","output":"context"}
+        "memory":{"node":"ei/mission/memory/history","output":"context"},
+        "skill_context":{"node":"ei/mission/memory/skill","output":"context"}
       })
     );
     assert_eq!(

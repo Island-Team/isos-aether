@@ -11,6 +11,7 @@ from ei.lib.node import Node, Reject, Settings, Setup, node, shared_payload
 from ei.node.mission.decision.runner import MAX_INPUT_BYTES, run_cell
 from ei.node.mission.mission import (
   EVENT_CONTRACT,
+  SKILL_REQUEST,
   encoded_size,
   event,
   event_codec,
@@ -89,6 +90,9 @@ class Mission(Node[MissionSettings]):
       cardinality="one",
       contract=RESULT_CONTRACT,
     )
+    self.skill_request = setup.output(
+      "skill_request", event_codec(), contract=SKILL_REQUEST
+    )
     self.cell = setup.output("cell", event_codec(), contract=EVENT_CONTRACT)
 
   def _bind_owner(self, owner: Any, runtime: Any, instance: dict, path: str) -> None:
@@ -159,8 +163,17 @@ class Mission(Node[MissionSettings]):
         )
       ):
         # Route the whole batch for atomic validation, including mixed edits.
-        record["skill_requests"] = cell["edits"]
-        record["edits"] = []
+        self.skill_request.publish(
+          event(
+            "cell",
+            {
+              "request_id": result["request_id"],
+              "operator_order_id": order_id,
+              "operations": cell["edits"],
+            },
+          )
+        )
+        return
       self.cell.publish(event("cell", record))
 
     self.spawn(result["request_id"], evaluate)

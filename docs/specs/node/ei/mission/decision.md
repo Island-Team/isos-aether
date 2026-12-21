@@ -11,8 +11,9 @@
 | `turn` | Input, one source | `mission_event@v0.1` | Receive Environment's request identity and bounded context. |
 | `result` | Input, one source | `model_result@v0.2` | Receive the terminal model result for that Run, revision and request. |
 | `cell` | Output | `mission_event@v0.1` | Send proposed edits, ordered output values and any error to Plan. |
+| `skill_request` | Output | `mission_event@v0.1` | Send a lookup cell directly to [Skill][doc:node.ei-mission.memory], bypassing Plan. |
 
-**Skill calls.** When Environment enables lookup for the current order, issue a separate Python cell before task edits. `search_skills(query)` accepts 1–512 characters with nonblank text. `list_skills()` requests the catalog. `load_skill(name)` and `unload_skill(name)` accept exact registered names. Calls return None and the next model request carries the result. Use 1–16 calls per cell. The last search or list sets the candidates. Repeating a load or unload is harmless. Unknown names, mixed plan edits or excess active size reject the whole batch. Display outputs in lookup cells are discarded. The worker receives no catalog files. See [Environment limits][doc:nodes.ei.cognition.context].
+**Skill calls.** When Environment enables lookup for the current order, issue a separate Python cell before task edits. `search_skills(query)` accepts 1–512 characters with nonblank text. `list_skills()` requests the catalog. `load_skill(name)` and `unload_skill(name)` accept exact registered names. Calls return None and the next model request carries the result. Use 1–16 calls per cell. The last search or list sets the candidates. Repeating a load or unload is harmless. Unknown names, mixed plan edits or excess active size reject the whole batch. Display outputs in lookup cells are discarded. The worker receives no catalog files. See [Skill limits][doc:node.ei-mission.memory].
 
 Mission uses the `mission_python_v1` and `applied_robot_profile_v1` owner dependencies. The selected applied profile supplies generated control callable names. The runtime waits for a terminal result matching the current `turn` and ignores unrelated results. Incomplete inference produces an error result with an empty edit list.
 
@@ -53,7 +54,6 @@ Syntax and runtime exceptions return a bounded diagnostic with a source line whe
 [doc:design.ei.mission.decision]: <../../../core/ei/decision.md>
 [doc:node.ei-mission.decision:zh]: <../../../../../docs_cn/specs/node/ei/mission/decision_cn.md>
 [doc:node.ei-mission.memory]: <memory.md>
-[doc:nodes.ei.cognition.context]: <../cognition/context.md>
 [doc:nodes.ei.mission]: <../mission.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 <!-- doc-links:end -->

@@ -182,6 +182,7 @@ def test_setup_identity_reports_product_and_contract_versions(
         "ei.mission.command.execute@v0.2",
         "ei.mission.decision.mission@v0.2",
         "ei.mission.memory.history@v0.2",
+        "ei.mission.memory.skill@v0.2",
         "ei.mission.plan.plan@v0.2",
         "ei.system.transfer.model_monitor@v0.2",
         "ei.system.transfer.trigger@v0.2",

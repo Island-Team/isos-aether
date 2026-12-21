@@ -6,7 +6,7 @@ Cognition 将已准入的观测、Mission 状态和保留的证据组合为各�
 
 ## Environment 配置
 
-[Observations 与 Environment 节点][doc:nodes.ei.cognition.context] 读取图所选的 EOS 池。Environment 将当前已准入的观测与排队端口 `memory` 的反馈组合。每个 Mission 轮次都需要可用证据，后续轮次还需等待新的恢复标识。操作员消息按到达顺序排队。在 MuJoCo 示例中，操作员指令发起轮次。Plan 标识当前任务属于这条指令时，Environment 才继续后续轮次。任务结束后，Environment 等待下一条操作员指令。
+[Observations 与 Environment 节点][doc:nodes.ei.cognition.context] 读取图所选的 EOS 池。Environment 将当前已准入的观测与排队端口 `memory` 的反馈组合。每个 Mission 轮次都需要可用证据，常规后续轮次还需等待新的恢复标识。在技能交互轮数限制内，匹配的 Skill 反馈也可以恢复当前指令。操作员消息按到达顺序排队。在 MuJoCo 示例中，操作员指令发起轮次。Plan 标识当前任务属于这条指令时，Environment 继续常规后续轮次。任务结束后，Environment 等待下一条操作员指令。
 
 Environment 的 `current` 输出包含本轮选用的上下文，可带图像引用。连线将记录直接送入 [Memory][doc:node.ei-mission.memory]。图像字节沿图像连线送入所选模型。此边界只记录选中的上下文和图像引用。
 

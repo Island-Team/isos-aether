@@ -18,7 +18,7 @@ Stop closes the SQLite journal. The latest live goal and eligible history are av
 
 The remaining memory stores and consolidation algorithms describe direct EI library use.
 
-**Skill library.** The [SkillLibrary interface and examples][doc:sdk.ei.library.memory-stores-recall] let Python callers find reusable instructions. Each load validates all documents before returning a self-contained snapshot indexed by name. Replace the previous instance only on success so it remains usable after a failed refresh. Instructions are read-only. [Environment][doc:nodes.ei.cognition.context] can select references for model requests. The library neither writes History nor executes skills.
+**Skill library.** The [SkillLibrary interface and examples][doc:sdk.ei.library.memory-stores-recall] let Python callers find reusable instructions. Each load validates all documents before returning a self-contained snapshot indexed by name. Replace the previous instance only on success so it remains usable after a failed refresh. Instructions are read-only. [Skill][doc:node.ei-mission.memory] can select references for model requests. The library neither writes History nor executes skills.
 
 **Keyword retrieval.** Loading builds an inverted index over metadata. Indexing and queries use Unicode NFKC normalization and case folding. Punctuation and underscores split words. Common English function words are skipped. Consecutive Han characters yield overlapping pairs, so 观察场景 yields 观察, 察场 and 场景. Each distinct query term contributes only the strongest matching field weight, 3 for name, 2 for tags and 1 for description. Retrieval needs lexical overlap. Use tags for bilingual aliases. Isolated Han characters do not match and shared pairs can cause false positives.
 
@@ -191,7 +191,6 @@ with the query vector serialized via `sqlite_vec.serialize_float32`. Because non
 [doc:design.ei.mission.memory:zh]: <../../../../docs_cn/specs/core/ei/memory_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
-[doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:sdk.ei.library.memory-stores-recall]: <library.md#doc-sdk-ei-library-memory-stores-recall>
 [doc:sdk.ei.library.sqlitevecindex-embedtext]: <library.md#doc-sdk-ei-library-sqlitevecindex-embedtext>
 <!-- doc-links:end -->

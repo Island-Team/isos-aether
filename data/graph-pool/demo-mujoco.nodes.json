@@ -92,6 +92,10 @@
           "node": "ei/mission/memory/history",
           "output": "context"
         },
+        "skill_context": {
+          "node": "ei/mission/memory/skill",
+          "output": "context"
+        },
         "snapshot": {
           "node": "ei/cognition/context/observations",
           "output": "snapshot"
@@ -100,8 +104,7 @@
       "label": "Environment",
       "node_type": "ei.cognition.context.environment@v0.2",
       "settings": {
-        "autonomous_turns": false,
-        "skills_enabled": false
+        "autonomous_turns": false
       }
     },
     "ei/cognition/context/observations": {
@@ -197,6 +200,20 @@
       },
       "label": "Memory",
       "node_type": "ei.mission.memory.history@v0.2"
+    },
+    "ei/mission/memory/skill": {
+      "inputs": {
+        "query": {
+          "node": "ei/cognition/context/environment",
+          "output": "skill_query"
+        },
+        "request": {
+          "node": "ei/mission/decision/mission",
+          "output": "skill_request"
+        }
+      },
+      "label": "Skill",
+      "node_type": "ei.mission.memory.skill@v0.2"
     },
     "ei/mission/plan/plan": {
       "inputs": {
