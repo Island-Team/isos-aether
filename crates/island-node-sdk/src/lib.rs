@@ -32,7 +32,7 @@ mod runtime;
 mod export;
 
 pub use definition::{
-  CompiledNode, Datatype, DeliveryMode, Node, Payload, PoolAccess, PoolRequirement, Port,
+  deferred_input_capability, CompiledNode, Datatype, DeliveryMode, Node, Payload, PoolAccess, PoolRequirement, Port,
   PortOptions, PortContract, Owner, Registry, Settings, Setup,
 };
 pub use runtime::{

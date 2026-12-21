@@ -2098,6 +2098,59 @@ mod sync_routes_tests {
     node
   }
   #[test]
+  fn declared_deferred_input_breaks_only_asynchronous_event_dependency() {
+    use serde_json::json;
+    let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{"eos":{"layers":{"software":{"groups":{"example":{"nodes":{
+      "a":{"id":"a","node_type":"eos.software.example.a@v0.2","label":"A","inputs":{"reading":{"node":"eos/software/example/b","output":"value"}}},
+      "b":{"id":"b","node_type":"eos.software.example.b@v0.2","label":"B","inputs":{"reading":{"node":"eos/software/example/a","output":"value"}}}
+    }}}}}}}});
+    for (deferred, poll, built_in, class, allowed) in [
+      (true, true, true, DataClass::Event, true),
+      (false, true, true, DataClass::Event, false),
+      (true, false, true, DataClass::Event, false),
+      (true, true, false, DataClass::Event, false),
+      (true, true, true, DataClass::Command, false),
+    ] {
+      let mut registry = NodeTypeRegistry::builtin();
+      let mut a = software(&registry, "a");
+      let mut b = software(&registry, "b");
+      if poll {
+        b.capabilities.push("eos_sdk_poll_v1".into());
+      }
+      if deferred {
+        b.capabilities
+          .push(island_node_sdk::deferred_input_capability("reading"));
+      }
+      for node in [&mut a, &mut b] {
+        node.settings.clear();
+        node.kind = NodeKind::Software;
+        node.lifecycle = Lifecycle::Internal;
+        for port in node.inputs.iter_mut().chain(node.outputs.iter_mut()) {
+          port.transport = Some(PortTransport::InProcess);
+          port.delivery_mode = DeliveryMode::Event;
+          port.data_class = Some(class);
+        }
+      }
+      if built_in {
+        let implementation = b.implementation.as_mut().unwrap();
+        implementation.kind = "built_in".into();
+        implementation.abi = None;
+        implementation.library = None;
+      }
+      registry.register_builtin(a).unwrap();
+      registry.register_builtin(b).unwrap();
+      let result = crate::Profile::from_json_with_registry(&graph.to_string(), &registry);
+      if allowed {
+        assert_eq!(
+          result.unwrap().eos_edge_contract(&registry).unwrap().len(),
+          2
+        );
+      } else {
+        assert!(result.unwrap_err().to_string().contains("EOS edge cycle"));
+      }
+    }
+  }
+  #[test]
   fn compatible_sdk_software_ports_need_no_handwritten_pair_route() {
     let mut registry = NodeTypeRegistry::builtin();
     let a = software(&registry, "a");

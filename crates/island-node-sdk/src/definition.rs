@@ -1,5 +1,5 @@
 use std::{
-  collections::BTreeMap,
+  collections::{BTreeMap, BTreeSet},
   sync::{Arc, LazyLock},
 };
 use serde::{de::DeserializeOwned, Serialize, Deserialize};
@@ -259,6 +259,13 @@ pub enum DeliveryMode {
   Event,
   Stream,
 }
+
+const DEFERRED_INPUT_PREFIX: &str = "eos_sdk_deferred_input_v1_";
+
+/// Catalog capability identifying a particular asynchronous event input.
+pub fn deferred_input_capability(name: &str) -> String {
+  format!("{DEFERRED_INPUT_PREFIX}{name}")
+}
 impl DeliveryMode {
   fn as_str(self) -> &'static str {
     match self {
@@ -275,6 +282,7 @@ pub struct Setup {
   output_descriptions: BTreeMap<String, String>,
   input_delivery: BTreeMap<String, DeliveryMode>,
   output_delivery: BTreeMap<String, DeliveryMode>,
+  deferred_inputs: BTreeSet<String>,
   pub(crate) pools: BTreeMap<String, PoolRequirement>,
   pub(crate) inputs: BTreeMap<String, Port>,
   pub(crate) outputs: BTreeMap<String, Port>,
@@ -369,6 +377,31 @@ impl Setup {
   }
   pub fn input_with<P: Payload>(&mut self, name: &str, options: PortOptions) -> Result<()> {
     Self::add(&mut self.inputs, name, P::datatype(), options)
+  }
+  /// Declare a local event input whose callback queues work and returns
+  /// without publishing. Its results are emitted through `Node::poll` by a
+  /// poll-capable built-in EOS software node.
+  pub fn deferred_input<P: Payload>(&mut self, name: &str) -> Result<()> {
+    self.deferred_input_with::<P>(name, PortOptions::default())
+  }
+  pub fn deferred_input_with<P: Payload>(
+    &mut self,
+    name: &str,
+    options: PortOptions,
+  ) -> Result<()> {
+    if options.transport != "in_process"
+      || !matches!(
+        options.data_class.as_str(),
+        "event" | "state" | "observation"
+      )
+    {
+      return Err(SdkError(
+        "deferred input requires a local nonphysical event port".into(),
+      ));
+    }
+    self.input_with::<P>(name, options)?;
+    self.deferred_inputs.insert(name.into());
+    Ok(())
   }
   pub fn output<P: Payload>(&mut self, name: &str) -> Result<()> {
     self.output_with::<P>(name, PortOptions::default())
@@ -588,11 +621,44 @@ impl CompiledNode {
     let bridge_inputs = socket_ports(&setup.inputs);
     let bridge_outputs = socket_ports(&setup.outputs);
     let is_software = compiled.metadata["kind"] == "software";
+    let built_in_sdk = owner == Owner::Eos
+      && is_software
+      && compiled.metadata["implementation"]["kind"] == "built_in";
     let capabilities = compiled.metadata["capabilities"]
       .as_array_mut()
       .ok_or_else(|| SdkError("capabilities must be an array".into()))?;
     if owner == Owner::Eos && is_software && !capabilities.contains(&json!("eos_sdk_sync_v1")) {
       capabilities.push(json!("eos_sdk_sync_v1"));
+    }
+    if capabilities.iter().any(|capability| {
+      capability
+        .as_str()
+        .is_some_and(|capability| capability.starts_with(DEFERRED_INPUT_PREFIX))
+    }) {
+      return Err(SdkError(
+        "deferred input capabilities must be declared with Setup::deferred_input".into(),
+      ));
+    }
+    if !setup.deferred_inputs.is_empty() {
+      if !built_in_sdk
+        || !capabilities.contains(&json!("eos_sdk_poll_v1"))
+        || setup.deferred_inputs.iter().any(|name| {
+          setup
+            .input_delivery
+            .get(name)
+            .is_some_and(|delivery| *delivery != DeliveryMode::Event)
+        })
+      {
+        return Err(SdkError(
+          "deferred input requires a poll-capable built-in EOS software event node".into(),
+        ));
+      }
+      capabilities.extend(
+        setup
+          .deferred_inputs
+          .iter()
+          .map(|name| json!(deferred_input_capability(name))),
+      );
     }
     if !bridge_inputs.is_empty() || !bridge_outputs.is_empty() {
       if !capabilities.contains(&json!("bridge")) {
@@ -706,6 +772,9 @@ impl CompiledNode {
   }
   pub fn inputs(&self) -> impl Iterator<Item = &Port> {
     self.setup.inputs.values()
+  }
+  pub fn deferred_inputs(&self) -> &BTreeSet<String> {
+    &self.setup.deferred_inputs
   }
   pub fn outputs(&self) -> impl Iterator<Item = &Port> {
     self.setup.outputs.values()

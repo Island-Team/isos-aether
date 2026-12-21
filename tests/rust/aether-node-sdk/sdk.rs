@@ -84,6 +84,46 @@ fn compilation_is_pure_and_factory_host_validates() {
   host.stop().unwrap();
   host.stop().unwrap();
 }
+struct DeferredFixture<const MODE: u8>;
+impl<const MODE: u8> Node for DeferredFixture<MODE> {
+  type Settings = Config;
+  fn metadata() -> Value {
+    json!({"id":"eos.software.test.deferred@v0.2","capabilities": if MODE == 1 { vec![] } else { vec!["eos_sdk_poll_v1"] }})
+  }
+  fn declare(setup: &mut Setup) -> Result<()> {
+    let mut options = PortOptions::default();
+    if MODE == 2 {
+      options.data_class = "command".into();
+    }
+    if MODE == 3 {
+      options.transport = "unix_socket".into();
+    }
+    setup.deferred_input_with::<Sample>("sample", options)?;
+    if MODE == 4 {
+      setup.input_delivery("sample", DeliveryMode::Stream)?;
+    }
+    setup.output::<Sample>("out")
+  }
+  fn create(_: Config, _: Runtime) -> Result<Self> {
+    Ok(Self)
+  }
+  fn input(&mut self, _: &str, _: Value) -> Result<()> {
+    Ok(())
+  }
+}
+#[test]
+fn deferred_input_compilation_declares_only_admissible_poll_event() {
+  let definition = CompiledNode::compile::<DeferredFixture<0>>().unwrap();
+  assert!(definition.deferred_inputs().contains("sample"));
+  assert!(definition.metadata()["capabilities"]
+    .as_array()
+    .unwrap()
+    .contains(&json!(deferred_input_capability("sample"))));
+  assert!(CompiledNode::compile::<DeferredFixture<1>>().is_err());
+  assert!(CompiledNode::compile::<DeferredFixture<2>>().is_err());
+  assert!(CompiledNode::compile::<DeferredFixture<3>>().is_err());
+  assert!(CompiledNode::compile::<DeferredFixture<4>>().is_err());
+}
 #[test]
 fn metadata_only_has_no_runtime_factory() {
   let definition = CompiledNode::declaration(json!({"type_id":"owner.managed"})).unwrap();

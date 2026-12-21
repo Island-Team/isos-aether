@@ -268,10 +268,44 @@ pub(crate) fn validate(
           class = EosEdgeClass::EosLocal;
         }
 
-        successors
-          .entry(source.node.clone())
-          .or_default()
-          .push(target.path().to_owned());
+        let deferred = class == EosEdgeClass::EosLocal
+          && producer_type.kind == NodeKind::Software
+          && target_type.kind == NodeKind::Software
+          && target_type
+            .implementation
+            .as_ref()
+            .is_some_and(|implementation| implementation.kind == "built_in")
+          && target_type
+            .capabilities
+            .iter()
+            .any(|capability| capability == "eos_sdk_sync_v1")
+          && target_type
+            .capabilities
+            .iter()
+            .any(|capability| capability == "eos_sdk_poll_v1")
+          && target_type
+            .capabilities
+            .contains(&island_node_sdk::deferred_input_capability(input_name))
+          && input.delivery_mode == DeliveryMode::Event
+          && matches!(
+            input.data_class,
+            Some(DataClass::Event | DataClass::State | DataClass::Observation)
+          )
+          && input.data_class == output.data_class
+          && !matches!(
+            input.data_type.id(),
+            "robot_command@v0.2" | "robot_step@v0.1"
+          )
+          && producer_type.layer != "dispatcher"
+          && target_type.layer != "dispatcher"
+          && producer_type.safety_adapter_type.is_none()
+          && target_type.safety_adapter_type.is_none();
+        if !deferred {
+          successors
+            .entry(source.node.clone())
+            .or_default()
+            .push(target.path().to_owned());
+        }
         validate_qos(source, class, &path)?;
         edges.push(EosEdgeContract {
           source_node: source.node.clone(),
