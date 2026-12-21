@@ -365,6 +365,32 @@ missions.mark_running(mission)
 
 ## Memory stores / recall
 
+### SkillLibrary (skills.py)
+
+Read a caller-managed local catalog with EI Python. Git ignores `SKILL.md` in this repository. Supply a trusted, stable directory under OS file permissions. Loading is synchronous without a separate timeout. Reload after file edits. Instances need no close operation.
+
+```python
+from ei.core.mission.memory import SkillLibrary
+
+library = SkillLibrary.load("skills")
+for match in library.search("观察场景", limit=1):
+  print(library.get_skill(match.name).content)
+```
+
+**File format v1.** Each immediate subdirectory supplies a regular UTF-8 file `<name>/SKILL.md` up to 1 MiB. The first line and the end of the header are both `---`. Use one `key: value` per line between them. Only the single-line fields below are supported, once each. The body is nonempty Markdown text with surrounding whitespace stripped. The library neither parses general YAML nor executes documents or adjacent scripts.
+
+| Field | Type and constraints |
+| --- | --- |
+| `name` | Required string matching its directory. Use 1 to 64 lowercase ASCII letters or digits with single hyphens between groups. |
+| `description` | Required plain text of 1 to 1024 characters describing when to use the skill. |
+| `tags` | Optional JSON array of nonempty strings. Defaults to an empty tuple. |
+
+`SkillLibrary.load(root)` accepts a string or Path. An empty directory yields an empty catalog. Regular files at the root are ignored. A symlinked directory or file, unreadable path, missing or malformed document rejects the whole load with `SkillLibraryError`. Binding names to directories prevents duplicate registration. The Python interface follows the EI source version.
+
+`list_skills()` returns a tuple of immutable metadata entries in name order, each with the three fields above. `exists(name)` returns a boolean. `get_skill(name)` returns the exact record with metadata and `content`, raising `KeyError` for an unknown name. `search(query, limit=5)` returns a tuple of up to limit metadata entries. Blank queries, misses and nonpositive integer limits yield an empty tuple. The default retriever puts an exact name first, then ranks weighted keyword matches in names, tags and descriptions, breaking ties by ascending name. Search excludes bodies. English now matches whole words and Chinese matches adjacent character pairs. Partial English words no longer trigger hits.
+
+**Replace the retriever.** Use `SkillLibrary.load(root, retriever=KeywordRetriever)` for the default or supply another factory. After validation the factory receives the name-ordered `tuple[SkillInfo, ...]` once and returns a `SkillRetriever`. Its synchronous `rank(query: str, limit: int) -> tuple[str, ...]` returns up to limit distinct registered names in relevance order. Unknown names, duplicates and excess results raise `SkillLibraryError`. Factory and retriever exceptions propagate to the caller.
+
 <a id="services-episodicstore-storepy"></a><a id="episodicstore-storepy"></a>
 
 ### EpisodicStore (store.py)

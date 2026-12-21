@@ -14,6 +14,13 @@ from ei.core.mission.memory.docs import index_docs_corpus, load_docs_corpus
 from ei.core.mission.memory.local import LocalMemoryStore
 from ei.core.mission.memory.recall import RecallService
 from ei.core.mission.memory.reference import ReferenceStore
+from ei.core.mission.memory.retrieval import KeywordRetriever, SkillRetriever
+from ei.core.mission.memory.skills import (
+  Skill,
+  SkillInfo,
+  SkillLibrary,
+  SkillLibraryError,
+)
 from ei.core.mission.memory.store import EpisodicStore
 from ei.core.mission.memory.working import WorkingStore
 
@@ -22,9 +29,15 @@ if TYPE_CHECKING:
 
 __all__ = [
   "EpisodicStore",
+  "KeywordRetriever",
   "LocalMemoryStore",
   "RecallService",
   "ReferenceStore",
+  "Skill",
+  "SkillInfo",
+  "SkillLibrary",
+  "SkillLibraryError",
+  "SkillRetriever",
   "SqliteVecIndex",
   "WorkingStore",
   "index_docs_corpus",
