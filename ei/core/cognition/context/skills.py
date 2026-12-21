@@ -1,0 +1,143 @@
+"""Order-scoped catalog discovery and explicit, bounded procedure loading."""
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
+from typing import Any
+
+
+@dataclass(frozen=True)
+class SkillSelection:
+  candidates: tuple[str, ...] = ()
+  active: tuple[str, ...] = ()
+  metadata: str = ""
+  instructions: str = ""
+  feedback: str = ""
+
+  @property
+  def message(self) -> str:
+    return "\n\n".join(filter(None, (self.metadata, self.instructions, self.feedback)))
+
+
+class SkillContext:
+  """Keep discovery and loaded procedures isolated to the current order."""
+
+  def __init__(
+    self,
+    descriptions: Mapping[str, str],
+    search: Callable[[str, int], tuple[str, ...]],
+    read: Callable[[str], str],
+    *,
+    candidate_limit: int,
+    max_loaded: int,
+    max_bytes: int,
+    metadata_bytes: int,
+    max_rounds: int,
+  ) -> None:
+    self._descriptions = descriptions
+    self._search = search
+    self._read = read
+    self._candidate_limit = candidate_limit
+    self._max_loaded = max_loaded
+    self._max_bytes = max_bytes
+    self._metadata_bytes = metadata_bytes
+    self._max_rounds = max_rounds
+    self.clear()
+
+  def clear(self) -> None:
+    self._order_id: str | None = None
+    self._rounds = 0
+    self.selection = SkillSelection()
+
+  @property
+  def available(self) -> bool:
+    return bool(
+      self._order_id and self._descriptions and self._rounds < self._max_rounds
+    )
+
+  def begin(self, order_id: str | None, order: str) -> None:
+    """Recall once per order. A normal Plan resume restores the tool allowance."""
+    self._rounds = 0
+    if not order_id or not order.strip() or not self._descriptions:
+      self.clear()
+    elif order_id != self._order_id:
+      self.clear()
+      self._order_id = order_id
+      self.selection = self._render(
+        self._search(order.strip(), self._candidate_limit), ()
+      )
+    else:
+      self.selection = replace(self.selection, feedback="")
+
+  def _render(
+    self, candidates: tuple[str, ...], active: tuple[str, ...]
+  ) -> SkillSelection:
+    metadata = "## Candidate Skills"
+    shown = 0
+    omitted = 0
+    remaining = self._metadata_bytes - len(metadata.encode())
+    for name in candidates:
+      if name in active:
+        continue
+      item = f"\n- {name}: {self._descriptions[name]}"
+      size = len(item.encode())
+      if size <= remaining:
+        metadata += item
+        remaining -= size
+        shown += 1
+      else:
+        omitted += 1
+    instructions = "## Active Skills" if active else ""
+    for name in active:
+      section = f"\n\n### {name}\n\n{self._read(name)}"
+      if len((instructions + section).encode()) > self._max_bytes:
+        raise ValueError("Skill text exceeds the active byte budget.")
+      instructions += section
+    feedback = (
+      f"{omitted} descriptions omitted for space. Narrow the search." if omitted else ""
+    )
+    return SkillSelection(
+      candidates, active, metadata if shown else "", instructions, feedback
+    )
+
+  def apply(self, edits: list[dict[str, Any]]) -> None:
+    """Validate the isolated worker's entire batch before changing active skills."""
+    if not self.available:
+      return
+    self._rounds += 1
+    previous = self.selection
+    candidates = previous.candidates
+    active = list(previous.active)
+    try:
+      if not 1 <= len(edits) <= 16:
+        raise ValueError("Use 1 to 16 skill calls per cell.")
+      for edit in edits:
+        op = edit.get("op")
+        if op == "list_skills" and set(edit) == {"op"}:
+          candidates = tuple(self._descriptions)
+        elif op == "search_skills" and set(edit) == {"op", "query"}:
+          query = edit["query"]
+          if not isinstance(query, str) or not query.strip() or len(query) > 512:
+            raise ValueError("Supply a nonempty search query up to 512 characters.")
+          candidates = self._search(query.strip(), self._candidate_limit)
+        elif op in ("load_skill", "unload_skill") and set(edit) == {"op", "name"}:
+          name = edit["name"]
+          if not isinstance(name, str) or name not in self._descriptions:
+            raise ValueError("Unknown skill. Search or list the catalog.")
+          if op == "load_skill" and name not in active:
+            active.append(name)
+          elif op == "unload_skill" and name in active:
+            active.remove(name)
+        else:
+          raise ValueError("Use skill calls alone without task or action edits.")
+      if len(active) > self._max_loaded:
+        raise ValueError(f"At most {self._max_loaded} skills can be active.")
+      selected = self._render(candidates, tuple(active))
+      status = "Skill requests applied."
+      if not candidates:
+        status += " No candidates found."
+      if selected.feedback:
+        status += " " + selected.feedback
+    except ValueError as error:
+      selected = previous
+      status = f"Skill requests rejected. {error}"
+    self.selection = replace(selected, feedback=status)

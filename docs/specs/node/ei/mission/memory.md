@@ -10,6 +10,8 @@ Memory reads the operator's exact UTF-8 Mission document and journals selected C
 
 Memory sends Environment the most recent operator order and a concise execution history for the model. The history groups repeated errors, keeps one result per dispatched step, and retains task outcomes and concise Python findings. Dispatcher delivery and verified effects appear separately. Environment combines this history with the current state for each request, and the full journal remains available for inspection.
 
+**Transient lookup.** Memory forwards a Plan cell carrying `skill_requests` as a context event with the same request and order IDs. It does not journal this batch or replace the latest Mission context. [Environment][doc:nodes.ei.cognition.context] checks the identities and resolves the requests locally.
+
 For a `mission_replace` record, Memory checks the expected digest and atomically replaces the complete Markdown document. A conflicting operator edit is preserved and an error enters history. Memory records the exact Markdown at startup and when it observes a changed file, including edits made directly by an operator. The owner supplies the live `config/mission.md` and deployment-scoped data location through `mission_memory_v1`. Stop closes the journal.
 
 [Persistent history design][doc:design.ei.mission.memory] · [Reusable memory libraries][doc:sdk.ei.library.memory-stores-recall]
@@ -34,6 +36,7 @@ Memory continues the current history by default. Set `start_fresh` to true to st
 <!-- doc-links:start -->
 [doc:design.ei.mission.memory]: <../../../core/ei/memory.md>
 [doc:node.ei-mission.memory:zh]: <../../../../../docs_cn/specs/node/ei/mission/memory_cn.md>
+[doc:nodes.ei.cognition.context]: <../cognition/context.md>
 [doc:nodes.ei.mission]: <../mission.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.library.memory-stores-recall]: <../../../core/ei/library.md#doc-sdk-ei-library-memory-stores-recall>

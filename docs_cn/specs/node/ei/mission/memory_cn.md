@@ -10,6 +10,8 @@ Memory 按原文读取操作员的 UTF-8 Mission 文档，并保存所选 Contex
 
 Memory 向 Environment 提供操作员最近一次指令和供模型使用的精简执行历史。历史合并重复错误，为每个已派发步骤保留一份结果，并保留任务结果与简短的 Python 发现。Dispatcher 投递和已验证的实际效果分别呈现。Environment 在每次请求中将这段历史与当前状态合并，完整日志仍可查阅。
 
+**临时查询。** Memory 将携带 `skill_requests` 的 Plan 单元作为 context 事件转发，保留请求和指令标识。该批次不写入日志，也不替换最新 Mission 上下文。[Environment][doc:nodes.ei.cognition.context] 校验标识后在本地处理请求。
+
 收到 `mission_replace` 记录时，Memory 检查预期摘要并原子替换整份 Markdown 文档。操作员的并发编辑发生冲突时，保留其修改并将错误写入历史。Memory 在启动时和检测到文件变化时记录 Markdown 原文，包括操作员直接编辑的内容。归属方通过 `mission_memory_v1` 提供实时 `config/mission.md` 及部署专用的数据位置。Stop 关闭日志。
 
 [持久历史设计][doc:design.ei.mission.memory] · [可复用的记忆库][doc:sdk.ei.library.memory-stores-recall]
@@ -34,6 +36,7 @@ Memory 默认延续当前历史。将 `start_fresh` 设为 true 可在每次 Lau
 <!-- doc-links:start -->
 [doc:design.ei.mission.memory]: <../../../core/ei/memory_cn.md>
 [doc:node.ei-mission.memory:en]: <../../../../../docs/specs/node/ei/mission/memory.md>
+[doc:nodes.ei.cognition.context]: <../cognition/context_cn.md>
 [doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.library.memory-stores-recall]: <../../../core/ei/library_cn.md#doc-sdk-ei-library-memory-stores-recall>

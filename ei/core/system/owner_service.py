@@ -1137,6 +1137,8 @@ class _Handler(socketserver.StreamRequestHandler):
         return 400, {"error": "invalid_owner_endpoints"}
       mission = endpoints.get("mission")
       server.mission_profile = {}
+      server.mission_config = None
+      server.mission_data = None
       if mission is not None:
         if (
           not isinstance(mission, dict)

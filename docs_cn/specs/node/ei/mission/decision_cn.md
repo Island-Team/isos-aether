@@ -12,6 +12,8 @@
 | `result` | 输入，单一来源 | `model_result@v0.2` | 接收匹配 Run、修订和请求的模型终态结果。 |
 | `cell` | 输出 | `mission_event@v0.1` | 向 Plan 发送拟议编辑、有序输出值和错误。 |
 
+**技能调用。** Environment 为当前指令开放查询时，在任务编辑前用单独的 Python 单元请求技能。`search_skills(query)` 接受 1–512 个字符的非空白文本。`list_skills()` 请求目录。`load_skill(name)` 和 `unload_skill(name)` 接受已注册的准确名称。函数返回 None，结果在下一轮模型请求中提供。每个单元允许 1–16 次调用，最后一次搜索或列目录决定候选。重复加载或卸载同一技能不会重复生效。名称未知、混入计划编辑或正文超限时整批拒绝。查询单元的显示输出会被丢弃。工作进程不接收技能文件。详见 [Environment 限制][doc:nodes.ei.cognition.context]。
+
 Mission 声明 `mission_python_v1` 与 `applied_robot_profile_v1` 归属方依赖。所选已应用配置档提供生成的控制函数名。运行时等待匹配当前 `turn` 的终态结果，并忽略无关结果。未完整结束的推理产生错误结果，编辑列表为空。
 
 `set_task(id, text)` 新建或更新任务，将其设为当前任务并返回 ID。单独调用时新增零个步骤、提交零条动作。新指令缺少必要读数时，登记完整指令并等待。已有任务在等待且无需编辑时，返回 `pass`。
@@ -51,6 +53,7 @@ def main():
 [doc:design.ei.mission.decision]: <../../../core/ei/decision_cn.md>
 [doc:node.ei-mission.decision:en]: <../../../../../docs/specs/node/ei/mission/decision.md>
 [doc:node.ei-mission.memory]: <memory_cn.md>
+[doc:nodes.ei.cognition.context]: <../cognition/context_cn.md>
 [doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 <!-- doc-links:end -->

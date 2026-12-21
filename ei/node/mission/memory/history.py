@@ -106,6 +106,10 @@ class Memory(Node[MemorySettings]):
 
   def on_current(self, record: dict) -> None:
     kind, data = record["kind"], record["data"]
+    if kind == "cell" and "skill_requests" in data:
+      # Transient feedback is independent of journal retention and Plan resume.
+      self.context_output.publish(event("context", data))
+      return
     try:
       if kind == "mission_replace":
         self._memory.replace_mission(data["expected_digest"], data["text"])

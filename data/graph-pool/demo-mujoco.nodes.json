@@ -100,7 +100,8 @@
       "label": "Environment",
       "node_type": "ei.cognition.context.environment@v0.2",
       "settings": {
-        "autonomous_turns": false
+        "autonomous_turns": false,
+        "skills_enabled": false
       }
     },
     "ei/cognition/context/observations": {

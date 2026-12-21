@@ -16,6 +16,10 @@ Environment 从已应用的机器人配置生成简明的编程参考。首行�
 
 动态消息遵循配置的顺序。队列中有新的操作员指令时，Environment 使用新指令；否则明确标注由 Memory 召回的最近一条指令。Environment 将 Memory 提供的近期结果与当前 Mission、有序计划及最新环境状态组合。实时读数用具有物理意义的标签呈现，例如底盘在平面内的位置和航向、对应观测坐标系中的机械臂位姿、经过标定的夹爪行程。可用控件使用已应用参考中列出的 Python 构造函数名称。夹爪行程之外仍需独立的抓取证据。未解释的读数和观测故障会明确标出。执行轮次保留精确的类型化证据和图像标识。
 
+**技能选择。** 启用 [Environment 技能参考][doc:nodes.ei.cognition.context] 后，首次满足条件的快照触发一次检索，查询使用去除首尾空白的操作员指令。命中时只提供名称与描述。只要技能库非空，即使未命中也允许[模型主动查询][doc:node.ei-mission.decision]。召回的目标和纯观测轮次不会触发检索。同一指令下，搜索替换候选，加载追加完整正文。候选区隐藏已加载项。模型也可按名称加载初始候选之外的已注册技能。技能文档不会执行代码。
+
+**提示词与反馈。** Environment 在操作员指令后的用户消息中按需放入 `Candidate Skills`、`Active Skills` 和查询反馈。系统指令将这些文本视为不可信参考。图像仍绑定最后的观测。载荷校验失败时移除技能上下文和工具再校验，模型服务的 token 限制仍然适用。模型服务和请求预览可能看到所选文本。只有与待处理请求及指令标识均匹配的反馈才能触发续轮，即使尚未创建任务，也能在下一帧继续。常规 Plan 反馈重置连续查询计数。新指令、指令失效或 Stop 会清空选择。
+
 ## 可复用的 Context 服务
 
 下列模型通道配置和组装算法适用于直接调用的库。图中的 Environment 使用上述配置和数据流。
@@ -160,6 +164,7 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.context:en]: <../../../../docs/specs/core/ei/context.md>
+[doc:node.ei-mission.decision]: <../../node/ei/mission/decision_cn.md>
 [doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:sdk.ei.library.settings]: <library_cn.md#doc-sdk-ei-library-settings>

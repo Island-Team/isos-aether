@@ -11,7 +11,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-
 from ei.lib.node import NodeContext, Runtime, compile_node
 from ei.node.mission.decision import runner
 from ei.node.mission.decision.mission import Mission
@@ -382,3 +381,22 @@ def test_cell_mounts_exclude_environment() -> None:
     "site-packages" not in source.parts and source != runner._STDLIB
     for source, _ in paths
   )
+
+
+def test_skill_calls_only_propose_catalog_operations(sandbox: None) -> None:
+  source = (
+    'search_skills("check")\nlist_skills()\n'
+    'load_skill("inspect")\nunload_skill("inspect")'
+  )
+  result = runner.run_cell(source, {"skill_tools": True}, [], threading.Event())
+  assert result == {
+    "error": None,
+    "outputs": [],
+    "edits": [
+      {"op": "search_skills", "query": "check"},
+      {"op": "list_skills"},
+      {"op": "load_skill", "name": "inspect"},
+      {"op": "unload_skill", "name": "inspect"},
+    ],
+  }
+  assert runner.run_cell(source, {}, [], threading.Event())["error"]

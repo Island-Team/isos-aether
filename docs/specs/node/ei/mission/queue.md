@@ -12,6 +12,8 @@
 | `execution` | Action binding, one source | `mission_event@v0.1` | Select Execute's `result` port. Plan submits a step and reads its result through the same action. |
 | `current` | Output | `mission_event@v0.1` | Send the current tasks and steps, cell outputs, proposed mission replacements and completed task results to Memory. |
 
+**Skill lookup.** For a [skill request][doc:node.ei-mission.decision], Plan forwards the cell’s `skill_requests`, request ID and order ID to Memory without changing tasks, publishing a Plan resume or dispatching pending steps.
+
 Steps retain insertion order. Setting a task moves it to the front of the list and makes it current. Replacement and removal apply to pending steps. A task can finish after pending steps have run or have been removed. When an edit batch is invalid, the current task list remains intact and the error is routed to Memory. A mission replacement travels with the digest seen by the cell for Memory to check.
 
 Plan sends accepted edits alongside the Python cell result and includes explicit task and step order in each snapshot. A task has a stable instance ID until it finishes. Plan sends the requested actions before submitting the step, so Memory can show the request and correlate any later receipt by dispatch ID.
@@ -32,6 +34,7 @@ When an action is connected, Plan submits one step at a time. A cell tied to an 
 
 <!-- doc-links:start -->
 [doc:design.ei.mission.missions]: <../../../core/ei/mission-queue.md>
+[doc:node.ei-mission.decision]: <decision.md>
 [doc:node.ei-mission.queue:zh]: <../../../../../docs_cn/specs/node/ei/mission/queue_cn.md>
 [doc:nodes.ei.mission]: <../mission.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>

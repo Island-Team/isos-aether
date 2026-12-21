@@ -184,6 +184,53 @@
             }
           },
           {
+            "name": "skills_enabled",
+            "data_type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "Include local skill references in operator requests."
+          },
+          {
+            "name": "skill_candidate_limit",
+            "data_type": "integer",
+            "required": false,
+            "default": 5,
+            "min": 1,
+            "max": 32
+          },
+          {
+            "name": "skill_max_loaded",
+            "data_type": "integer",
+            "required": false,
+            "default": 3,
+            "min": 1,
+            "max": 8
+          },
+          {
+            "name": "skill_max_rounds",
+            "data_type": "integer",
+            "required": false,
+            "default": 3,
+            "min": 1,
+            "max": 16
+          },
+          {
+            "name": "skill_metadata_max_bytes",
+            "data_type": "integer",
+            "required": false,
+            "default": 8192,
+            "min": 1,
+            "max": 65536
+          },
+          {
+            "name": "skill_context_max_bytes",
+            "data_type": "integer",
+            "required": false,
+            "default": 16384,
+            "min": 1,
+            "max": 65536
+          },
+          {
             "name": "retained_events",
             "data_type": "integer",
             "required": false,

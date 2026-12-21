@@ -276,6 +276,10 @@ Stop cancels observation polling, closes admission and fences publication. Node 
 
 [Environment](../../../../../ei/node/cognition/context/environment.py) uses the [applied Markdown arrangement][doc:design.ei.cognition.context]. Connect both observation ports to the same Observations instance, omitting the image link for text-only inference. With `memory` connected, Environment waits for Memory and a usable snapshot, then publishes `turn` and the corresponding model `request`. It advances when feedback carries a new resume identity and an observation batch arrives. Operator text is queued in arrival order. Without Mission feedback, current observation changes can produce a read-only `observation`. Images are published separately from model text and retain their source sample and digest. Stop closes publication and clears pending values.
 
+**Skill references.** Set `skills_enabled` to true to load a read-only [local catalog][doc:sdk.ei.library.memory-stores-recall] from `config/skills` beside the active Mission file at Start. The default is false. Enabling requires the Memory connection and Mission configuration. A missing directory or invalid catalog fails Start. An empty directory is valid. Stop releases the snapshot and selection. Skill edits take effect at the next Launch independently of Apply.
+
+Initial and explicit searches return up to `skill_candidate_limit` matches. Listing bypasses that count. `skill_metadata_max_bytes` bounds candidate text. Entries that do not fit are skipped and reported. `skill_max_loaded` and `skill_context_max_bytes` bound active procedures. Both byte limits include headings in UTF-8. `skill_max_rounds` limits consecutive lookup cells, including rejected batches. At the limit the model gets the result with lookup functions disabled until a normal Plan turn or a new order. See [selection and message order][doc:design.ei.cognition.context].
+
 `autonomous_turns` defaults to true for continuous Mission inference. Set it to false to start with a new operator order and continue only while that order has an active plan. Outputs from these turns can appear in Chat, including the turn that finishes the task.
 
 ### ei.cognition.context.part@v0.2
@@ -322,6 +326,12 @@ Declarations, settings and direct adapters live in [`part.py`](../../../../../ei
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
 | `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `skills_enabled` | boolean | `false` | false | — |
+| `skill_candidate_limit` | integer | `5` | false | 1..32 |
+| `skill_max_loaded` | integer | `3` | false | 1..8 |
+| `skill_max_rounds` | integer | `3` | false | 1..16 |
+| `skill_metadata_max_bytes` | integer | `8192` | false | 1..65536 |
+| `skill_context_max_bytes` | integer | `16384` | false | 1..65536 |
 | `retained_events` | integer | `4096` | false | 1..65536 |
 | `autonomous_turns` | boolean | `true` | false | — |
 
@@ -360,12 +370,19 @@ Declarations, settings and direct adapters live in [`part.py`](../../../../../ei
 
 Verify the [runtime context arrangement][doc:design.ei.cognition.context] and the type contracts above. Trace the compiled request through the [model nodes][doc:nodes.ei.cognition.model].
 
+Run the following checks from the repository root with the EI development environment active. Temporary catalogs verified selection, startup rejection, budget fallback, order changes and Stop. The image test checked the serialized OpenAI request with an in-process HTTP double.
+
+```bash
+python -m pytest -q tests/ei/ei/test_skill_context.py
+```
+
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <../../../core/ei/context.md>
 [doc:node.ei-cognition]: <../cognition.md>
 [doc:nodes.ei.cognition.context:zh]: <../../../../../docs_cn/specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <model.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.ei.library.memory-stores-recall]: <../../../core/ei/library.md#doc-sdk-ei-library-memory-stores-recall>
 [doc:types.cognition]: <../../../../api/type/cognition.md>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

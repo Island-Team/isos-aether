@@ -90,6 +90,16 @@ def _diagnostic(error: BaseException) -> str:
 
 def _evaluate(request: dict[str, Any], notebook: Notebook) -> str | None:
   namespace = {name: _control(name) for name in request["callables"]}
+  if request["context"].get("skill_tools") is True:
+    # The worker proposes reads. Only the host can access the catalog.
+    namespace.update(
+      {
+        "search_skills": lambda query: notebook.edit("search_skills", query=query),
+        "list_skills": lambda: notebook.edit("list_skills"),
+        "load_skill": lambda name: notebook.edit("load_skill", name=name),
+        "unload_skill": lambda name: notebook.edit("unload_skill", name=name),
+      }
+    )
   namespace.update(
     {
       "__name__": "__mission__",

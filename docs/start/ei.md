@@ -24,6 +24,8 @@ The standalone Agent pipeline, disconnected northbound API and ready-empty launc
 
 Use IsOS status and logs to inspect the exact Run and graph revision. Stop through `isos deployment stop` and wait for owner confirmation and direct-child exit. Configuration preparation and reader inspection remain available through `ei-config` and `ei --capabilities`; neither grants actuator authority. Keep credentials in private configuration and out of graph diagnostics.
 
+**Optional skill references.** Place reviewed [skill documents][doc:sdk.ei.library.memory-stores-recall] under `config/skills/<name>/SKILL.md` in the active IsOS home. Keep credentials and private data out of these files. Selected text can reach the model provider and request previews. In the saved graph enable `skills_enabled` on [Environment][doc:nodes.ei.cognition.context] before Check and Apply. After Launch, send an order matching a skill name and check the request for `Candidate Skills`. Only a subsequent model load request can add `Active Skills` to the next prompt. The demo leaves this off.
+
 **Run a Mission.** Select `demo-mujoco`, configure the simulator service and model, then Check and Apply. Prepare `config/mission.md` in the active IsOS home if the robot should pursue a particular goal. A fresh Mission configuration starts empty. The shipped template sets Environment’s `autonomous_turns` to `false`. Send a task in Chat after Launch. Saved graphs that omit this setting default to `true` and can start tasks once Memory and fresh observations are available. Use [Monitor][doc:design.isos.ui.webui] to watch the run and send instructions. The [Mission][doc:node.ei-mission.decision] can replace the live goal through Memory during a Run. Edit `prompt.md`, then Apply and Launch again to update the system instructions.
 
 [Speak][doc:node.ei-bridge.output] displays string outputs from Chat turns. For movement results, inspect [Execute][doc:nodes.ei.bridge.command] and the matching Dispatcher receipt. [Memory][doc:node.ei-mission.memory] supplies the current goal, plan and recent results to each later turn. Use `isos deployment stop` and check owner confirmation when finished.
@@ -117,10 +119,12 @@ The [robot graph design][doc:design.isos.robot] explains how to connect context,
 [doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision.md>
 [doc:node.ei-mission.memory]: <../specs/node/ei/mission/memory.md>
 [doc:nodes.ei.bridge.command]: <../specs/node/ei/mission/command.md>
+[doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model.md>
 [doc:sdk]: <../api/node/authoring.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
+[doc:sdk.ei.library.memory-stores-recall]: <../specs/core/ei/library.md#doc-sdk-ei-library-memory-stores-recall>
 [doc:sdk.infra]: <../api/node/infra.md>
 [doc:sdk.node.private-settings]: <../api/node/declaration.md#doc-sdk-node-private-settings>
 <!-- doc-links:end -->

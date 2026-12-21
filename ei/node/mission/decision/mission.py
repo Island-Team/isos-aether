@@ -148,6 +148,19 @@ class Mission(Node[MissionSettings]):
       }
       if order_id := turn.get("operator_order_id"):
         record["operator_order_id"] = order_id
+      if (
+        order_id
+        and turn["context"].get("skill_tools") is True
+        and not cell["error"]
+        and any(
+          edit.get("op")
+          in ("search_skills", "list_skills", "load_skill", "unload_skill")
+          for edit in cell["edits"]
+        )
+      ):
+        # Route the whole batch for atomic validation, including mixed edits.
+        record["skill_requests"] = cell["edits"]
+        record["edits"] = []
       self.cell.publish(event("cell", record))
 
     self.spawn(result["request_id"], evaluate)

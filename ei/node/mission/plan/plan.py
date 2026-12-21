@@ -171,6 +171,19 @@ class Plan(Node):
     cell = event_data(record, "cell")
     if self._active is not None:
       return
+    if "skill_requests" in cell:
+      # A reference lookup must not release even a previously queued step.
+      self.current.publish(
+        event(
+          "cell",
+          {
+            "request_id": cell["request_id"],
+            "operator_order_id": cell["operator_order_id"],
+            "skill_requests": cell["skill_requests"],
+          },
+        )
+      )
+      return
     error = cell["error"]
     operator_order_id = cell.get("operator_order_id")
     edits = []

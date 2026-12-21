@@ -16,6 +16,10 @@ Environment renders a short programming reference from the applied robot profile
 
 Dynamic messages follow the configured order. Environment uses the new operator order when one is queued and otherwise labels the most recent order recalled by Memory. It combines Memory’s recent outcomes with the current Mission, ordered plan and latest environment state. Live readings are expressed as labeled physical facts, such as planar base position and heading, arm pose in its observation frame, or calibrated gripper travel. Available controls use the Python constructor names from the applied reference. Gripper travel leaves grasp verification open. Uninterpreted readings and observation failures are called out. The execution turn retains the exact typed evidence and image identity.
 
+**Skill selection.** When [Environment skill references][doc:nodes.ei.cognition.context] are enabled, the first eligible snapshot triggers one metadata search using the trimmed operator order. A match supplies names and descriptions only. A nonempty catalog supports [explicit skill calls][doc:node.ei-mission.decision] even on a miss. Recalled goals and observation-only turns never start searches. Within an order, a search replaces suggestions and a load adds a complete procedure. Active entries are hidden from suggestions. The model can also load registered names outside the initial matches. No skill executes code.
+
+**Prompt and feedback.** Environment places optional `Candidate Skills`, `Active Skills` and lookup feedback in a user message after the order. System instructions treat the text as untrusted reference material. The image stays on the final observation. A payload validation failure removes all optional skill context and tools before revalidation. Provider token limits still apply. Model providers and request previews can see included text. Only the matching pending request and order can resume on skill feedback. The next snapshot can continue before a task exists. Normal Plan feedback resets the consecutive lookup count. A new order, loss of order identity or Stop clears the selection.
+
 ## Reusable Context services
 
 The remaining lane settings and assembly algorithms describe direct library use. The graph Environment node uses the configuration and dataflow above.
@@ -160,6 +164,7 @@ There is no fixed Mission history or Plan-step count limit. When Mission-owned t
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
+[doc:node.ei-mission.decision]: <../../node/ei/mission/decision.md>
 [doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:sdk.ei.library.settings]: <library.md#doc-sdk-ei-library-settings>
