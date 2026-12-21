@@ -182,6 +182,8 @@ SDK 清单和 sidecar 都不是 IsOS 发布清单。按照[包契约][doc:sdk.pa
 
 编译至 owner 的内置 EOS SDK 节点拥有异步工作时，实现 `Node::poll() -> Result<bool>` 并声明 `eos_sdk_poll_v1`。所有者在 Start 和成功输入后轮询具备该能力的节点，需要继续轮询时返回 `true`，在非阻塞回调中通过普通输出 API 发布完成结果。后台工作线程将完成值交回该回调，并在 Stop 时释放或取消所拥有的工作。轮询期间产生的有序发布与 `input` 期间的发布共用图路由。Dispatcher 意图仍经 owner 准入的同步路径，原生 v1 插件继续使用现有 ABI 回调表。
 
+当具备轮询能力的内置 EOS SDK 节点接收本地非物理反馈事件时，使用 `Setup::deferred_input` 或 `Setup::deferred_input_with`。输入回调只负责安排工作，不能发布输出或返回 Dispatcher 意图；由 `poll` 发布结果。编译器记录声明的输入能力。EOS 仅将对应的合格本地事件边排除在同步依赖循环检查之外，同时保留所有边契约验证及常规交付。
+
 包内数据类型使用 `Datatype::local`；规范引用通过 `Datatype::from_shared_descriptor` 接收完整已准入描述符，或用 `read_shared` 读取受信任描述符文件。schema 文档本身不是描述符。注册表将规范引用与精确清单比较，拒绝替换、冲突的本地定义和重复节点身份。共享公开身份仍遵循根目录 [contract/][doc:contracts] 治理；SDK 不在执行时发布新的规范类型。
 
 <a id="内置发现"></a>

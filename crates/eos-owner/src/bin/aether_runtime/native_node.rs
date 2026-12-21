@@ -344,6 +344,7 @@ struct SdkNode {
   router: eos_node_interface::Router,
   outputs: Arc<std::sync::Mutex<SdkOutputBatch>>,
   active: Arc<AtomicBool>,
+  deferred_inputs: BTreeSet<String>,
   poll_enabled: bool,
   poll_pending: bool,
 }
@@ -469,6 +470,7 @@ impl SdkNode {
       router,
       outputs,
       active,
+      deferred_inputs: definition.deferred_inputs().clone(),
       poll_enabled: definition.metadata()["capabilities"]
         .as_array()
         .is_some_and(|values| values.iter().any(|value| value == "eos_sdk_poll_v1")),
@@ -528,8 +530,14 @@ impl SdkNode {
       .ok_or("sdk_input_port_missing")?;
     let payload = envelope.get("payload").ok_or("sdk_input_payload_missing")?;
     self.call(|host| host.input(port, payload.clone()))?;
+    let outputs = self.drain()?;
+    if self.deferred_inputs.contains(port) && !outputs.is_empty() {
+      self.poll_pending = false;
+      self.runtime.stop();
+      return Err("sdk_deferred_input_output_unsupported".into());
+    }
     self.poll_pending = self.poll_enabled;
-    self.drain()
+    Ok(outputs)
   }
   fn poll(&mut self) -> Option<Result<Vec<Value>, Box<dyn Error>>> {
     if !self.poll_pending {
@@ -3887,6 +3895,7 @@ int retained_emit(void) {{
     }
     fn declare(setup: &mut eos_node_interface::Setup) -> eos_node_interface::Result<()> {
       setup.input::<SdkPayload>("data")?;
+      setup.deferred_input::<SdkPayload>("deferred")?;
       setup.output::<SdkPayload>("data")
     }
     fn create(
@@ -4061,6 +4070,24 @@ int retained_emit(void) {{
     assert!(!retry.stop());
     assert!(!retry.host.as_ref().unwrap().ready());
     assert!(retry.stop());
+  }
+  #[test]
+  fn sdk_deferred_input_only_publishes_during_poll() {
+    let input = json!({"port":"deferred","payload":{"value":7}});
+    let mut deferred = sdk_fixture("poll").unwrap();
+    assert!(deferred.input(&input).unwrap().is_empty());
+    assert_eq!(
+      deferred.poll().unwrap().unwrap(),
+      vec![json!({"port":"data","payload":{"value":14}})]
+    );
+    assert!(deferred.poll().is_none());
+    let mut synchronous = sdk_fixture("emit").unwrap();
+    assert_eq!(
+      synchronous.input(&input).unwrap_err().to_string(),
+      "sdk_deferred_input_output_unsupported"
+    );
+    assert!(synchronous.poll().is_none());
+    assert!(synchronous.drain().unwrap().is_empty());
   }
   struct SdkPoolFixture;
   impl eos_node_interface::Node for SdkPoolFixture {
