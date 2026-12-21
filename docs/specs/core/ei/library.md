@@ -367,15 +367,14 @@ missions.mark_running(mission)
 
 ### SkillLibrary (skills.py)
 
-Read the [example skill](../../../../examples/skills/inspect-scene/SKILL.md) from the repository root with EI Python. The caller supplies a trusted, stable local directory under OS file permissions. Loading is synchronous without a separate timeout. Reload after file edits. Instances need no close operation.
+Read a caller-managed local catalog with EI Python. Git ignores `SKILL.md` in this repository. Supply a trusted, stable directory under OS file permissions. Loading is synchronous without a separate timeout. Reload after file edits. Instances need no close operation.
 
 ```python
 from ei.core.mission.memory import SkillLibrary
 
-library = SkillLibrary.load("examples/skills")
-match = library.search("观察场景", limit=1)[0]
-assert match.name == "inspect-scene"
-print(library.get_skill(match.name).content)
+library = SkillLibrary.load("skills")
+for match in library.search("观察场景", limit=1):
+  print(library.get_skill(match.name).content)
 ```
 
 **File format v1.** Each immediate subdirectory supplies a regular UTF-8 file `<name>/SKILL.md` up to 1 MiB. The first line and the end of the header are both `---`. Use one `key: value` per line between them. Only the single-line fields below are supported, once each. The body is nonempty Markdown text with surrounding whitespace stripped. The library neither parses general YAML nor executes documents or adjacent scripts.

@@ -1,4 +1,4 @@
-"""Mission skill library unit tests and an example catalog smoke test."""
+"""Mission skill library tests using temporary directories."""
 
 from pathlib import Path
 
@@ -17,18 +17,14 @@ def _write(root: Path, name: str, description: str = "Check evidence") -> Path:
   return path
 
 
-def test_example_catalog() -> None:
-  library = SkillLibrary.load(Path(__file__).resolve().parents[3] / "examples/skills")
-  assert [item.name for item in library.list_skills()] == [
-    "inspect-scene",
-    "task-recovery",
-    "verify-task",
-  ]
-  (match,) = library.search("观察场景", limit=1)
-  assert match.name == "inspect-scene"
-  assert library.get_skill(match.name).content.startswith("# Inspect a scene")
-  assert library.search("ERROR")[0].name == "task-recovery"
-  assert library.search("任务验证")[0].name == "verify-task"
+def test_catalog_snapshot(tmp_path: Path) -> None:
+  _write(tmp_path, "zulu")
+  _write(tmp_path, "alpha", "检查状态")
+  library = SkillLibrary.load(tmp_path)
+  assert [item.name for item in library.list_skills()] == ["alpha", "zulu"]
+  (match,) = library.search("状态", limit=1)
+  assert match.name == "alpha"
+  assert library.get_skill(match.name).content.startswith("# Instructions")
 
 
 def test_empty_and_missing(tmp_path: Path) -> None:

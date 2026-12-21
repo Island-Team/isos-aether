@@ -343,8 +343,6 @@ def format_tree(
     plans = {root / name for name in ("roadmap.md", "roadmap_cn.md", "type.md")}
     # Configuration Markdown is applied byte-for-byte.
     config = {root / "config" / name for name in ("prompt.md", "mission.md")}
-    # The skill reader consumes one metadata field per line in these data files.
-    config.update((root / "examples/skills").glob("*/SKILL.md"))
     files = [path for path in files if path not in plans and path not in config]
     registry = Registry.load(root) if (root / "docs/topics.toml").is_file() else None
     for path in files:

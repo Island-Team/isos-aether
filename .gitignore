@@ -117,3 +117,9 @@ secrets.toml
 !/config/isos.toml
 !/config/ui.toml
 /config/custom/
+
+# Local EI skill documents and private resources.
+[Ss][Kk][Ii][Ll][Ll].[Mm][Dd]
+/skills/
+/config/skills/
+/examples/skills/

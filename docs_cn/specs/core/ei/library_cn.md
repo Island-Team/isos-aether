@@ -363,15 +363,14 @@ missions.mark_running(mission)
 
 ### SkillLibrary (skills.py)
 
-从仓库根目录用 EI Python 环境读取[示例技能](../../../../examples/skills/inspect-scene/SKILL.md)。调用方指定可信、稳定的本地目录，访问权限由操作系统决定。同步加载没有独立超时。修改文件后重新加载，实例无需关闭。
+使用 EI Python 读取调用方维护的本地技能目录。仓库忽略 `SKILL.md`。请选择可信、稳定的目录，访问权限由操作系统决定。同步加载没有独立超时。修改文件后重新加载，实例无需关闭。
 
 ```python
 from ei.core.mission.memory import SkillLibrary
 
-library = SkillLibrary.load("examples/skills")
-match = library.search("观察场景", limit=1)[0]
-assert match.name == "inspect-scene"
-print(library.get_skill(match.name).content)
+library = SkillLibrary.load("skills")
+for match in library.search("观察场景", limit=1):
+  print(library.get_skill(match.name).content)
 ```
 
 **文件格式 v1。** 每个直接子目录提供一个 UTF-8 普通文件 `<name>/SKILL.md`，上限 1 MiB。文件首行和头部结束行均为 `---`。中间每行写一个 `键: 值`，仅支持下列单行字段，禁止重复和未知字段。正文为非空 Markdown 字符串，去除首尾空白。库不解析通用 YAML，也不执行文档或附带脚本。

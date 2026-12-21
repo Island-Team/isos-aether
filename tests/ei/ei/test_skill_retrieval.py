@@ -1,4 +1,4 @@
-"""Fixed bilingual relevance judgments against the example skill catalog."""
+"""Fixed bilingual relevance judgments against temporary catalog metadata."""
 
 import json
 from collections import Counter
@@ -13,11 +13,26 @@ from ei.core.mission.memory import (
 )
 
 _CASES = Path(__file__).resolve().parents[1] / "fixtures/skill_queries.jsonl"
-_EXAMPLES = Path(__file__).resolve().parents[3] / "examples/skills"
+_METADATA = _CASES.with_name("skill_metadata.jsonl")
 
 
-def test_example_retrieval() -> None:
-  library = SkillLibrary.load(_EXAMPLES)
+@pytest.fixture
+def catalog_dir(tmp_path: Path) -> Path:
+  for line in _METADATA.read_text(encoding="utf-8").splitlines():
+    info = json.loads(line)
+    name = info["name"]
+    directory = tmp_path / name
+    directory.mkdir()
+    (directory / "SKILL.md").write_text(
+      f"---\nname: {name}\ndescription: {info['description']}\n"
+      f"tags: {json.dumps(info['tags'], ensure_ascii=False)}\n---\nTest body.",
+      encoding="utf-8",
+    )
+  return tmp_path
+
+
+def test_bilingual_retrieval(catalog_dir: Path) -> None:
+  library = SkillLibrary.load(catalog_dir)
   counts: Counter[str] = Counter()
   correct: Counter[str] = Counter()
   failures = []
@@ -69,7 +84,7 @@ def test_boundaries_and_ties() -> None:
   assert ranker.rank("the and a", 5) == ()
 
 
-def test_injected_retriever() -> None:
+def test_injected_retriever(catalog_dir: Path) -> None:
   calls = []
 
   class Alternate:
@@ -81,7 +96,7 @@ def test_injected_retriever() -> None:
       calls.append((query, limit))
       return self.names[:limit]
 
-  library = SkillLibrary.load(_EXAMPLES, retriever=Alternate)
+  library = SkillLibrary.load(catalog_dir, retriever=Alternate)
   assert library.search(" ", 1) == library.search("a", 0) == ()
   assert library.search("any", 2) == tuple(reversed(library.list_skills()))[:2]
   assert calls == [("any", 2)]
@@ -95,12 +110,12 @@ def test_injected_retriever() -> None:
     ("verify-task", "inspect-scene", "task-recovery"),
   ],
 )
-def test_invalid_ranking(names: tuple[str, ...]) -> None:
+def test_invalid_ranking(catalog_dir: Path, names: tuple[str, ...]) -> None:
   class Invalid:
     def rank(self, query: str, limit: int) -> tuple[str, ...]:
       return names
 
-  library = SkillLibrary.load(_EXAMPLES, retriever=lambda _: Invalid())
+  library = SkillLibrary.load(catalog_dir, retriever=lambda _: Invalid())
   with pytest.raises(SkillLibraryError, match="retriever"):
     library.search("invalid", 2)
 
@@ -115,12 +130,12 @@ def test_literal_name_precedes_equivalent_tokens() -> None:
   assert ranker.rank("SCENE-INSPECT", 1) == ("scene-inspect",)
 
 
-def test_backend_failure_propagates() -> None:
+def test_backend_failure_propagates(catalog_dir: Path) -> None:
   class Offline:
     def rank(self, query: str, limit: int) -> tuple[str, ...]:
       raise RuntimeError("index unavailable")
 
-  library = SkillLibrary.load(_EXAMPLES, retriever=lambda _: Offline())
+  library = SkillLibrary.load(catalog_dir, retriever=lambda _: Offline())
   with pytest.raises(RuntimeError, match="index unavailable"):
     library.search("scene")
   assert library.exists("inspect-scene")

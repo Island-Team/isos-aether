@@ -1,0 +1,3 @@
+{"name": "inspect-scene", "description": "Describe visible objects and their relative positions when asked about the current scene.", "tags": ["vision", "观察场景", "桌面", "物体", "桌上", "周围环境", "描述场景", "table", "surroundings"]}
+{"name": "task-recovery", "description": "Diagnose a failed task from recent outcomes before deciding what information is missing.", "tags": ["error", "故障排查", "任务失败", "失败原因", "报错", "fail", "failure"]}
+{"name": "verify-task", "description": "Check whether the observed result satisfies the original task goal.", "tags": ["evidence", "任务验证", "结果核对", "任务完成", "完成情况", "finish", "completed"]}
