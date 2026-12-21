@@ -156,7 +156,10 @@ fn emergency_marker_path(paths: &config::Paths, name: &str) -> std::path::PathBu
   paths.runtime.join(format!("{name}.emergency-stopped"))
 }
 
-fn scoped_cross_owner_edges(
+/// Project only cross-owner edges belonging to the selected EOS instance.
+/// The peer role is a parameter so other owner implementations can reuse the
+/// same authored-route projection and session endpoint layout.
+pub(crate) fn scoped_cross_owner_edges(
   graph: &Value,
   source_core: &str,
   target_core: &str,
@@ -1676,6 +1679,28 @@ mod tests {
     assert_eq!(left[0]["source_identity"], "eos/left/pool/status/status");
     assert_eq!(right[0]["source_identity"], "eos/right/pool/status/status");
     assert_ne!(left[0]["source_identity"], right[0]["source_identity"]);
+  }
+
+  #[test]
+  fn peer_projection_is_independent_of_cognition_role() {
+    let graph = json!({"cores":{"peer":{"layers":{"cognition":{"groups":{"context":{"nodes":{
+      "status":{"inputs":{"event":{"node":"eos/primary/hardware/example/source","output":"data"}}}}
+    }}}}}},"eos_instances":{"primary":{"layers":{"hardware":{"groups":{"example":{"nodes":{
+      "sink":{"inputs":{"event":{"node":"peer/cognition/context/status","output":"request"}}}}
+    }}}}}}});
+    assert_eq!(
+      scoped_cross_owner_edges(&graph, "eos", "peer", "primary"),
+      vec![json!({
+        "source":"eos/hardware/example/source","source_identity":"eos/primary/hardware/example/source","output":"data","target":"peer/cognition/context/status","input":"event"
+      })]
+    );
+    assert_eq!(
+      scoped_cross_owner_edges(&graph, "peer", "eos", "primary"),
+      vec![json!({
+        "source":"peer/cognition/context/status","output":"request","target":"eos/primary/hardware/example/sink","input":"event"
+      })]
+    );
+    assert!(scoped_cross_owner_edges(&graph, "eos", "peer", "secondary").is_empty());
   }
 
   #[test]

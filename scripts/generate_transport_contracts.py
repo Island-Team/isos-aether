@@ -65,6 +65,8 @@ def generate() -> dict[Path, str]:
         "SESSION_VERSION": session["schema_version"],
         "PEER_SESSION_VERSION": session["peer_session_schema_version"],
         "OWNER_INPUT_VERSION": session["owner_input_schema_version"],
+        "OWNER_PEER_SESSION_VERSION": session["owner_peer_session_schema_version"],
+        "OWNER_EVENT_VERSION": session["owner_event_schema_version"],
         "MAX_CONNECTIONS": session["max_connections"],
         "FRAME_TIMEOUT_SECONDS": session["frame_timeout_seconds"],
         "SHM_THRESHOLD": session["shm_threshold_bytes"],

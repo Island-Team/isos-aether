@@ -510,6 +510,7 @@ trait Instance: Send {
   fn endpoint(&mut self, name: &str, value: Value) -> Result<crate::EndpointTask>;
   fn start(&mut self) -> Result<()>;
   fn input(&mut self, port: &str, value: Value) -> Result<()>;
+  fn poll(&mut self) -> Result<bool>;
   fn recover_input(&mut self, port: &str) -> bool;
   fn stop(&mut self) -> Result<()>;
 }
@@ -522,6 +523,9 @@ impl<N: Node> Instance for N {
   }
   fn input(&mut self, port: &str, value: Value) -> Result<()> {
     Node::input(self, port, value)
+  }
+  fn poll(&mut self) -> Result<bool> {
+    Node::poll(self)
   }
   fn recover_input(&mut self, port: &str) -> bool {
     Node::recover_input(self, port)
@@ -678,6 +682,29 @@ impl Host {
           );
         }
         Err(e)
+      }
+    }
+  }
+  pub fn poll(&mut self) -> Result<bool> {
+    if !self.ready() {
+      return Err(SdkError("host is not ready".into()));
+    }
+    let mut fence = CallbackFence(self.runtime.clone(), false);
+    match self.node.poll() {
+      Ok(pending) => {
+        fence.1 = true;
+        Ok(pending)
+      }
+      Err(error) => {
+        self.ready = false;
+        self.runtime.stop();
+        self.runtime.diagnostic(
+          NodeLogLevel::Error,
+          "node_poll_failed",
+          "Poll failed. Node admission closed",
+          None,
+        );
+        Err(error)
       }
     }
   }

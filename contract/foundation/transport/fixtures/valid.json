@@ -61,5 +61,53 @@
       "source_port": "request",
       "payload": {}
     }
+  },
+  {
+    "id": "owner_hello",
+    "schema": "owner_hello",
+    "message": {
+      "schema_version": 4,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "anima",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_session_id": "id1_11111111111111111111111111111111",
+      "target_session_id": "id1_22222222222222222222222222222222"
+    }
+  },
+  {
+    "id": "owner_hello_ack",
+    "schema": "owner_hello_ack",
+    "message": {
+      "schema_version": 4,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "anima",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ],
+      "source_session_id": "id1_11111111111111111111111111111111",
+      "target_session_id": "id1_22222222222222222222222222222222"
+    }
+  },
+  {
+    "id": "owner_event",
+    "schema": "owner_event",
+    "message": {
+      "schema_version": 2,
+      "core": "eos",
+      "op": "input",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "eos/interface/action/receive",
+      "port": "request",
+      "source_node": "anima/mission/command/execute",
+      "source_port": "request",
+      "payload": {},
+      "event_sequence": 1
+    }
   }
 ]

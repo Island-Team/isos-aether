@@ -433,6 +433,13 @@ pub trait Node: Send + Sized + 'static {
     Ok(())
   }
   fn input(&mut self, port: &str, value: Value) -> Result<()>;
+  /// Poll node-owned asynchronous work on the synchronous host callback lane.
+  /// An EOS node opts in with `eos_sdk_poll_v1`, emits only during the
+  /// callback, and returns true while more polling is needed. Poll must not
+  /// block. The host re-arms polling after start or successful input.
+  fn poll(&mut self) -> Result<bool> {
+    Ok(false)
+  }
   /// Return true only after the node is safe to accept fresh input after an
   /// error on this port. The failed input is never replayed. The default fences.
   fn recover_input(&mut self, _port: &str) -> bool {
@@ -590,6 +597,12 @@ impl CompiledNode {
     if !bridge_inputs.is_empty() || !bridge_outputs.is_empty() {
       if !capabilities.contains(&json!("bridge")) {
         capabilities.push(json!("bridge"));
+      }
+      if owner == Owner::Eos
+        && is_software
+        && !capabilities.contains(&json!("peer_event_bridge_v1"))
+      {
+        capabilities.push(json!("peer_event_bridge_v1"));
       }
       let bridge = json!({"adapter":"unix_socket","inputs":bridge_inputs,"outputs":bridge_outputs});
       if compiled

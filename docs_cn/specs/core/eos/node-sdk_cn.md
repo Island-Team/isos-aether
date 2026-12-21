@@ -164,7 +164,7 @@ cargo run -p eos-node-interface --example single_file -- export-native target/de
 
 本地执行输出缩放后的样本。`inspect` 输出编译清单，不构造节点或打开运行时资源。导出要求新的目标目录，不覆盖现有文件，也不写入规范契约。普通导出包含供审查的元数据；原生导出还暂存共享库、摘要和 EOS 兼容的 `node-types.json` sidecar。示例固定使用包 `example/sdk`、版本 `0.2.3`；独立包选择自己的身份。
 
-SDK 清单和 sidecar 都不是 IsOS 发布清单。按照[包契约][doc:sdk.package] 补充源码来源和主机资产元数据，再[链接或安装][doc:packages] 已验证发布，选择图中精确版本，验证、Apply、Run，并检查 Stop。安装不创建图实例。所有者为声明 `eos_sdk_sync_v1` 的软件端点生成精确兼容的本地事件路由，要求载荷 ID、协议契约、载体和数据类别一致。跨所有者路由仍须声明明确且受支持的桥接能力；生成端口本身不会授权跨所有者连接。
+SDK 清单和 sidecar 都不是 IsOS 发布清单。按照[包契约][doc:sdk.package] 补充源码来源和主机资产元数据，再[链接或安装][doc:packages] 已验证发布，选择图中精确版本，验证、Apply、Run，并检查 Stop。安装不创建图实例。所有者为声明 `eos_sdk_sync_v1` 的软件端点生成精确兼容的本地事件路由，要求载荷 ID、协议契约、载体和数据类别一致。通用对端事件桥接也依据已应用图中的精确端口连接，为具备相应能力的节点准入兼容的类型化 Unix socket 端口。
 
 <a id="声明设置载荷和行为"></a>
 
@@ -177,6 +177,10 @@ SDK 清单和 sidecar 都不是 IsOS 发布清单。按照[包契约][doc:sdk.pa
 `settings!`、`payload!` 从字段生成严格的 Serde 模型和封闭 JSON 对象 schema。其他受支持结构可显式实现 `Settings::schema()` 或 `Payload::datatype()`。设置必须能由当前 EOS 目录表示；不支持的约束会被拒绝，不会在导出时悄然丢失。载荷拥有精确的版本化身份和编码字节上限。`Setup::input::<P>`、`output::<P>` 从载荷派生匹配的事件端口。默认协议契约使用所有者 `eos`、完整载荷 ID 及版本；端口名称不同不改变载荷契约。
 
 现有契约（如池观测输出）可通过 `Setup::input_with::<P>`、`output_with::<P>` 及 `PortOptions` 设置传输、数据类别、必需标志、基数和可选的精确 `PortContract`。`bridge_input`、`bridge_output` 声明 Unix socket 端口。这些声明描述兼容性，连接与资源仍由所有者准入。
+
+跨所有者的可复用事件请求与回执可使用 `bridge_input::<P>`、`bridge_output::<P>`（或对应的显式 `PortOptions`）。声明 socket 端口的可执行 EOS SDK 节点会公布 `peer_event_bridge_v1` 能力。对端同样支持该载体时，IsOS 准入数据类型、协议契约一致的事件、状态或观测端口。已应用图选择来源与目标。节点仍使用与本地连接相同的 `Runtime::output` 发布接口和 `Node::input` 回调。核心按顺序传递事件，并将事件绑定至已准入的所有者对、图版本及运行。执行器命令和图像连接继续使用原有已确认的载体。工作进程按发布顺序保留选定端口的事件，直到 owner 确认已交付序号；重试可在现有原生命令应答预算内重新读取未确认事件。事件序号与最新样本检查及资源池导出相互独立。
+
+编译至 owner 的内置 EOS SDK 节点拥有异步工作时，实现 `Node::poll() -> Result<bool>` 并声明 `eos_sdk_poll_v1`。所有者在 Start 和成功输入后轮询具备该能力的节点，需要继续轮询时返回 `true`，在非阻塞回调中通过普通输出 API 发布完成结果。后台工作线程将完成值交回该回调，并在 Stop 时释放或取消所拥有的工作。轮询期间产生的有序发布与 `input` 期间的发布共用图路由。Dispatcher 意图仍经 owner 准入的同步路径，原生 v1 插件继续使用现有 ABI 回调表。
 
 包内数据类型使用 `Datatype::local`；规范引用通过 `Datatype::from_shared_descriptor` 接收完整已准入描述符，或用 `read_shared` 读取受信任描述符文件。schema 文档本身不是描述符。注册表将规范引用与精确清单比较，拒绝替换、冲突的本地定义和重复节点身份。共享公开身份仍遵循根目录 [contract/][doc:contracts] 治理；SDK 不在执行时发布新的规范类型。
 
@@ -209,7 +213,7 @@ EOS 所有者适配器支持同步软件变换，发布值经过现有工作进�
 
 与 [EI SDK][doc:sdk.ei.authoring.ei-and-eos-authoring-shape] 一样，普通 EOS SDK 节点在一个叶子文件中保留设置、载荷、端口与行为。在 `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` 添加 `pub fn compiled() -> Result<CompiledNode>`；即使新增层或组，发现过程也会生成模块连接，因此无需第二份目录或中央构造分支。辅助文件可选。公开复用类型还需遵循根目录 `contract/` 治理。专用硬件、池与推理宿主保留显式所有者绑定和准入，其声明不作为普通软件变换的模板。
 
-共同声明形式不代表调度完全相同。EI 支持图 FIFO 准入、定时器与协作任务。EOS 所有者 SDK 回调目前使用同步原生投递，其显式本地 FIFO 路由器属于独立的组合宿主 API。端口仍需使用受支持载体及已准入路由，执行器命令继续经过 Dispatcher 准入。
+共同声明形式不代表调度完全相同。EI 支持图 FIFO 准入、定时器与协作任务。EOS 所有者 SDK 回调使用同步原生投递，普通 SDK 节点也可以选择异步完成轮询。其显式本地 FIFO 路由器属于独立的组合宿主 API。端口仍需使用受支持载体及已准入路由，执行器命令继续经过 Dispatcher 准入。
 
 [IsOS SDK][doc:sdk.isos] 通过所属所有者门面复用 `crates/island-node-sdk/` 的相同 Rust 基础设施。IsOS 服务器通过已准入事件调用编译后的 UI 节点。
 

@@ -182,6 +182,10 @@ struct State {
   mixed: bool,
   ei_socket: Option<std::path::PathBuf>,
   ei_links: Vec<EiLink>,
+  event_outputs: BTreeSet<(String, String)>,
+  event_after_sequence: u64,
+  event_poll_after: Option<Instant>,
+  event_reply: Option<std::sync::mpsc::Receiver<DeferredEventReply>>,
   native_inputs: Vec<InputLink>,
   native_outputs: BTreeMap<(String, String), String>,
   native_output_limits: BTreeMap<(String, String), u64>,
@@ -494,10 +498,12 @@ impl State {
   fn immediate_ei_links(&self) -> impl Iterator<Item = &EiLink> {
     // The export pump delivers combined status from the run's canonical cache.
     // An observe/input reply must not independently replay it to listeners.
-    self
-      .ei_links
-      .iter()
-      .filter(|link| link.output != "snapshot" || !self.export_nodes.contains(&link.source))
+    self.ei_links.iter().filter(|link| {
+      !self
+        .event_outputs
+        .contains(&(link.source.clone(), link.output.clone()))
+        && (link.output != "snapshot" || !self.export_nodes.contains(&link.source))
+    })
   }
 }
 #[derive(Clone)]
@@ -532,11 +538,12 @@ fn forward_ei_input(
   payload: &Value,
   (pool, generation): (&super::bridge::Outgoing, &AtomicBool),
 ) -> Result<(), String> {
-  let body = serde_json::to_vec(
-    &json!({"schema_version":1,"core":"ei","op":"input","run_id":run_id,"revision":revision,
+  let body = pool.input_envelope(
+    json!({"schema_version":1,"core":"ei","op":"input","run_id":run_id,"revision":revision,
     "source_node":link.wire_source(),"source_port":link.output,"node":link.target,"port":link.input,"payload":payload}),
-  )
-  .map_err(|error| error.to_string())?;
+    None,
+  )?;
+  let body = serde_json::to_vec(&body).map_err(|error| error.to_string())?;
   pool.request(socket, run_id, revision, &body, generation)
 }
 
@@ -983,6 +990,10 @@ fn rollback_native_start(state: &mut State) -> bool {
   state.service_probe_after = None;
   state.ei_socket = None;
   state.ei_links.clear();
+  state.event_outputs.clear();
+  state.event_after_sequence = 0;
+  state.event_poll_after = None;
+  state.event_reply = None;
   state.native_inputs.clear();
   state.inference_nodes.clear();
   state.input_admission.store(false, Ordering::Release);
@@ -1440,6 +1451,7 @@ pub fn serve_with_loader(
   while !SHUTDOWN_REQUESTED.load(Ordering::SeqCst) {
     flush_deferred_inputs(&mut state);
     flush_forward(&mut state);
+    pump_events(&mut state);
     pump_exports(&mut state);
     if let Some((mut stream, bytes)) = incoming.next()? {
       stream.set_nonblocking(false)?;
@@ -1472,15 +1484,11 @@ pub fn serve_with_loader(
             && !state.run_id.is_empty()
             && metadata["run_id"] == state.run_id
             && metadata["revision"] == state.revision
-            && island_foundation::session::PeerPair::read("hello", &metadata)
-              .is_ok_and(|received| received == state.cpu_outgoing.expected_inbound_peer());
+            && state.cpu_outgoing.accepts_hello(&metadata);
           let value = if accepted {
-            let metadata =
-              island_foundation::session::hello_ack("eos", &state.run_id, &state.revision);
-            match state.cpu_outgoing.expected_inbound_peer() {
-              Some(peer) => peer.reverse().attach(metadata),
-              None => metadata,
-            }
+            state
+              .cpu_outgoing
+              .inbound_ack(&state.run_id, &state.revision)
           } else {
             json!({"error":"bridge_run_unavailable"})
           };
@@ -1658,7 +1666,7 @@ fn respond_buffered(
     return write_json(
       stream,
       200,
-      &json!({"schema_version":1,"core":"eos","state":if inhibited && combined==Some("ready") {"degraded"} else {combined.unwrap_or(if state.run_id.is_empty() {"idle"} else {"failed"})},"run_id":if state.run_id.is_empty() {None} else {Some(state.run_id.as_str())},"session_id":state.session_id,"data_session_version":island_foundation::contract::PEER_SESSION_VERSION,"revision":if state.revision.is_empty() {None} else {Some(state.revision.as_str())},"movement_inhibited":inhibited,"dispatchers":dispatchers,"observation_samples_skipped":state.skipped_mock_samples,"setup_schema_version":3,"processes":state.processes.snapshot()["processes"],"data_admission_open":!state.stopping && !state.run_id.is_empty()}),
+      &json!({"schema_version":1,"core":"eos","state":if inhibited && combined==Some("ready") {"degraded"} else {combined.unwrap_or(if state.run_id.is_empty() {"idle"} else {"failed"})},"run_id":if state.run_id.is_empty() {None} else {Some(state.run_id.as_str())},"session_id":state.session_id,"data_session_version":island_foundation::contract::PEER_SESSION_VERSION,"owner_event_session_version":island_foundation::contract::OWNER_PEER_SESSION_VERSION,"revision":if state.revision.is_empty() {None} else {Some(state.revision.as_str())},"movement_inhibited":inhibited,"dispatchers":dispatchers,"observation_samples_skipped":state.skipped_mock_samples,"setup_schema_version":3,"processes":state.processes.snapshot()["processes"],"data_admission_open":!state.stopping && !state.run_id.is_empty()}),
     );
   }
   if method == "GET" && path.starts_with("/v1/logs") {
@@ -1733,7 +1741,16 @@ fn respond_buffered(
     Ok(value) => value,
     Err(_) => return write_json(stream, 400, &json!({"error":"invalid_json"})),
   };
-  if request["schema_version"] != 1 || request["core"] != "eos" || request["op"] != op {
+  let generic_input = op == "input" && bridged && state.cpu_outgoing.generic();
+  let expected_version = if generic_input {
+    island_foundation::contract::OWNER_EVENT_VERSION
+  } else {
+    1
+  };
+  if request["schema_version"].as_u64() != Some(expected_version as u64)
+    || request["core"] != "eos"
+    || request["op"] != op
+  {
     return write_json(stream, 400, &json!({"error":"invalid_envelope"}));
   }
   let lifecycle_session = if matches!(op, "run" | "status" | "stop") {
@@ -1780,7 +1797,17 @@ fn respond_buffered(
       &json!({"error":"session_fenced_bridge_required"}),
     );
   }
-  if op == "input" && island_foundation::session::validate("owner_input", &request).is_err() {
+  if op == "input"
+    && island_foundation::session::validate(
+      if generic_input {
+        "owner_event"
+      } else {
+        "owner_input"
+      },
+      &request,
+    )
+    .is_err()
+  {
     return write_json(stream, 400, &json!({"error":"invalid_envelope"}));
   }
   let selected_registry = match request_registry(op, &request, registry, state) {
@@ -1840,15 +1867,32 @@ fn respond_buffered(
     } else {
       None
     };
-    let mut peer = None;
+    let mut outgoing = None;
     if starting {
-      let endpoint = &request["endpoints"]["ei_owner_socket"];
+      let legacy = &request["endpoints"]["ei_owner_socket"];
+      let generic = &request["endpoints"]["peer_owner_socket"];
+      if !generic.is_null()
+        && (!legacy.is_null()
+          || request["endpoints"]["eos_to_ei_edges"]
+            .as_array()
+            .is_some_and(|edges| !edges.is_empty()))
+      {
+        return write_json(stream, 400, &json!({"error":"ambiguous_owner_peer"}));
+      }
+      let endpoint = if generic.is_null() { legacy } else { generic };
       let target = endpoint.get("session_id");
-      let has_edges = request["endpoints"]["eos_to_ei_edges"]
-        .as_array()
-        .is_some_and(|routes| !routes.is_empty());
-      if target.is_some() || (lifecycle_session.is_some() && (!endpoint.is_null() || has_edges)) {
-        peer = lifecycle_session
+      let has_edges = request["endpoints"][if generic.is_null() {
+        "eos_to_ei_edges"
+      } else {
+        "eos_to_peer_edges"
+      }]
+      .as_array()
+      .is_some_and(|routes| !routes.is_empty());
+      if !generic.is_null()
+        || target.is_some()
+        || (lifecycle_session.is_some() && (!endpoint.is_null() || has_edges))
+      {
+        let peer = lifecycle_session
           .as_deref()
           .zip(target.and_then(Value::as_str))
           .filter(|_| {
@@ -1859,17 +1903,47 @@ fn respond_buffered(
           .and_then(|(source, target)| {
             island_foundation::session::PeerPair::new(source, target).ok()
           });
-        if peer.is_none() {
-          return write_json(stream, 400, &json!({"error":"invalid_ei_owner_session"}));
-        }
+        let Some(peer) = peer else {
+          return write_json(
+            stream,
+            400,
+            &json!({"error":if generic.is_null() {"invalid_ei_owner_session"} else {"invalid_owner_peer_session"}}),
+          );
+        };
+        outgoing = if generic.is_null() {
+          Some(super::bridge::Outgoing::with_peer(peer))
+        } else {
+          let Some(role) = generic["core"].as_str() else {
+            return write_json(stream, 400, &json!({"error":"invalid_owner_peer_role"}));
+          };
+          let hello = island_foundation::session::owner_hello(
+            "eos",
+            role,
+            request["run_id"].as_str().unwrap_or_default(),
+            request["revision"].as_str().unwrap_or_default(),
+            &peer,
+          );
+          if island_foundation::session::validate("owner_hello", &hello).is_err() {
+            return write_json(stream, 400, &json!({"error":"invalid_owner_peer_role"}));
+          }
+          Some(super::bridge::Outgoing::with_owner_peer(
+            role.to_owned(),
+            peer,
+          ))
+        };
+      } else if request["endpoints"]["eos_to_peer_edges"]
+        .as_array()
+        .is_some_and(|edges| !edges.is_empty())
+      {
+        return write_json(stream, 400, &json!({"error":"owner_peer_missing"}));
       }
       state.processes.begin();
     }
     let mut reply = lifecycle(op, &request, registry, state, socket);
     if starting && !state.run_id.is_empty() {
       state.session_id = lifecycle_session.clone();
-      if let Some(peer) = peer {
-        state.cpu_outgoing = Arc::new(super::bridge::Outgoing::with_peer(peer));
+      if let Some(outgoing) = outgoing {
+        state.cpu_outgoing = Arc::new(outgoing);
       }
     }
     if matches!(op, "run" | "stop") && state.run_id.is_empty() {
@@ -2056,7 +2130,7 @@ fn run_native(
         .map(|node| node.path().to_owned())
         .collect(),
       Err(reason) => {
-        return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_eos_graph","diagnostic":reason});
+        return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_eos_graph","diagnostic":reason})
       }
     }
   } else {
@@ -2473,11 +2547,29 @@ fn run_native(
   if nodes.is_empty() {
     return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_eos_graph"});
   }
-  let ei_socket = request["endpoints"]["ei_owner_socket"]["path"]
+  let generic_peer = !request["endpoints"]["peer_owner_socket"].is_null();
+  let peer_endpoint = if generic_peer {
+    "peer_owner_socket"
+  } else {
+    "ei_owner_socket"
+  };
+  let peer_routes = if generic_peer {
+    "eos_to_peer_edges"
+  } else {
+    "eos_to_ei_edges"
+  };
+  let peer_role = if generic_peer {
+    request["endpoints"][peer_endpoint]["core"]
+      .as_str()
+      .unwrap_or_default()
+  } else {
+    "ei"
+  };
+  let ei_socket = request["endpoints"][peer_endpoint]["path"]
     .as_str()
     .map(std::path::PathBuf::from);
   let mut ei_links = Vec::new();
-  if let Some(links) = request["endpoints"]["eos_to_ei_edges"].as_array() {
+  if let Some(links) = request["endpoints"][peer_routes].as_array() {
     for link in links {
       let Some((source, output, target, input)) = link["source"]
         .as_str()
@@ -2487,12 +2579,17 @@ fn run_native(
       else {
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_ei_route"});
       };
-      if !target.starts_with("ei/")
+      if target.split('/').next() != Some(peer_role)
         || !profile.all_nodes().any(|node| {
           node.path() == source
-            && registry
-              .get(&node.node_type)
-              .is_some_and(|definition| definition.outputs.iter().any(|port| port.name == output))
+            && registry.get(&node.node_type).is_some_and(|definition| {
+              definition.outputs.iter().any(|port| port.name == output)
+                && (!generic_peer
+                  || definition.bridge.as_ref().is_some_and(|bridge| {
+                    bridge.adapter == "unix_socket"
+                      && bridge.outputs.iter().any(|port| port == output)
+                  }))
+            })
         })
       {
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_ei_route"});
@@ -2559,6 +2656,21 @@ fn run_native(
       }
     }
   }
+  let event_outputs: BTreeSet<(String, String)> = if generic_peer {
+    ei_links
+      .iter()
+      .filter(|link| {
+        !demo_nodes.contains(&link.source)
+          && profile.node(&link.source).is_some_and(|node| {
+            !eos_profile::pool::is_export(&node.node_type, registry)
+              && !eos_profile::is_dispatcher_type(&node.node_type)
+          })
+      })
+      .map(|link| (link.source.clone(), link.output.clone()))
+      .collect()
+  } else {
+    BTreeSet::new()
+  };
   let executable = match std::env::current_exe() {
     Ok(path) => path.with_file_name("aether-runtime"),
     Err(_) => {
@@ -2820,6 +2932,7 @@ fn run_native(
   let config = json!({"run_id":run_id,"revision":revision,"robot_id":profile.robot.id,"eos_instance":core.and_then(|core|core.instance_id.as_deref()).unwrap_or("eos"),"nodes":nodes,"edges":edges,
     "pools":core.map(|core| &core.pools),"pool_budget_bytes":native_budget,"external_sources":external_sources,
     "output_types":output_types,"data_types":data_types,"admission_token":admission_token,"vision_token":vision_token,
+    "event_outputs":event_outputs.iter().map(|(node,port)|json!({"node":node,"port":port})).collect::<Vec<_>>(),
     "vision_sources":vision_transfers.iter().map(|(path,node)|json!({"node":node,"port":vision_ports.get(path).map(String::as_str).unwrap_or("frame")})).collect::<Vec<_>>()});
   let Ok(config_bytes) = serde_json::to_vec(&config) else {
     abort_package_child(state);
@@ -2877,6 +2990,10 @@ fn run_native(
   state.native = true;
   state.ei_socket = ei_socket;
   state.ei_links = ei_links;
+  state.event_outputs = event_outputs;
+  state.event_after_sequence = 0;
+  state.event_poll_after = None;
+  state.event_reply = None;
   state.export_nodes = profile
     .all_nodes()
     .filter(|node| {
@@ -3704,7 +3821,7 @@ fn lifecycle(
           let demo = match super::setup::demo_projection(profile) {
             Ok(projection) => projection,
             Err(reason) => {
-              return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_eos_graph","diagnostic":reason});
+              return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_eos_graph","diagnostic":reason})
             }
           };
           let observer = demo
@@ -4388,7 +4505,9 @@ fn lifecycle(
       if link.source.starts_with("eos/") {
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"cross_worker_owner_only"});
       }
-      if !link.source.starts_with("ei/") && !link.source.starts_with("isos/") {
+      if link.source.split('/').next() != Some(state.cpu_outgoing.peer_role())
+        && !link.source.starts_with("isos/")
+      {
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"input_source_untrusted"});
       }
       if registry.data_type(&link.data_type).is_none()
@@ -4814,6 +4933,10 @@ fn lifecycle(
   state.service_probe_after = None;
   state.ei_socket = None;
   state.ei_links.clear();
+  state.event_outputs.clear();
+  state.event_after_sequence = 0;
+  state.event_poll_after = None;
+  state.event_reply = None;
   state.native_inputs.clear();
   state.inference_nodes.clear();
   state.input_admission.store(false, Ordering::Release);
@@ -4854,6 +4977,150 @@ struct DeferredExportReply {
   port: String,
   reply: Result<Value, String>,
 }
+struct DeferredEventReply {
+  generation: Arc<AtomicBool>,
+  slot: OwnerInputSlot,
+  run_id: String,
+  revision: String,
+  reply: Result<Value, String>,
+}
+
+/// Drain the native worker's ordered publication lane. The worker retains
+/// each selected event until every route has acknowledged its publication.
+fn pump_events(state: &mut State) {
+  if let Some(receiver) = state.event_reply.as_ref() {
+    let completed = match receiver.try_recv() {
+      Ok(completed) => Some(completed),
+      Err(std::sync::mpsc::TryRecvError::Empty) => return,
+      Err(std::sync::mpsc::TryRecvError::Disconnected) => None,
+    };
+    state.event_reply = None;
+    if let Some(completed) = completed {
+      if !completed.generation.load(Ordering::Acquire)
+        || state.stopping
+        || completed.run_id != state.run_id
+        || completed.revision != state.revision
+      {
+        return;
+      }
+      let Ok(reply) = completed.reply else {
+        return;
+      };
+      let Some(outputs) = reply["outputs"].as_array() else {
+        return;
+      };
+      if reply["ok"] != true
+        || reply["run_id"] != state.run_id
+        || reply["revision"] != state.revision
+        || outputs.is_empty()
+      {
+        return;
+      }
+      let Some(registry) = state.export_registry.as_ref() else {
+        return;
+      };
+      let mut sequence = state.event_after_sequence;
+      for emitted in outputs {
+        let Some(next) = emitted["sequence"].as_u64() else {
+          return;
+        };
+        let source = emitted["node"].as_str().unwrap_or_default();
+        let port = emitted["output"]["port"].as_str().unwrap_or_default();
+        let key = (source.to_owned(), port.to_owned());
+        let Some(data_type) = state.native_outputs.get(&key) else {
+          return;
+        };
+        if next <= sequence
+          || !state.event_outputs.contains(&key)
+          || registry
+            .validate_data_payload_with_limit(
+              data_type,
+              &emitted["output"]["payload"],
+              admitted_output_limit(
+                registry,
+                &state.native_output_limits,
+                source,
+                port,
+                data_type,
+              ),
+            )
+            .is_err()
+        {
+          let _ = super::eos_log::append_with_run(
+            "error",
+            "eos.aether_profile.owner",
+            "invalid_owner_event_publication",
+            Some(&state.run_id),
+          );
+          return;
+        }
+        sequence = next;
+      }
+      let links = state
+        .ei_links
+        .iter()
+        .filter(|link| {
+          state
+            .event_outputs
+            .contains(&(link.source.clone(), link.output.clone()))
+        })
+        .cloned()
+        .collect();
+      let mut delivery = PendingForward::new(
+        json!({"ok":true,"run_id":state.run_id,"revision":state.revision,"outputs":outputs}),
+        links,
+        state.ei_socket.clone(),
+        completed.generation,
+        completed.slot,
+        None,
+        completed.run_id,
+        completed.revision,
+      );
+      delivery.event_ack = Some(sequence);
+      state.pending_forward = Some(delivery);
+      return;
+    }
+  }
+  if state.event_outputs.is_empty()
+    || state.stopping
+    || !state.native
+    || !state.input_admission.load(Ordering::Acquire)
+    || state
+      .event_poll_after
+      .is_some_and(|after| Instant::now() < after)
+    || state
+      .input_slot
+      .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+      .is_err()
+  {
+    return;
+  }
+  let slot = OwnerInputSlot(Arc::clone(&state.input_slot));
+  state.event_poll_after = Some(Instant::now() + Duration::from_millis(10));
+  let socket = state.worker_socket.clone();
+  let request = json!({"op":"drain_events","run_id":state.run_id,"revision":state.revision,"after_sequence":state.event_after_sequence});
+  let reply_limit = state.native_reply_limit.max(MAX_REPLY);
+  let scratch = state.native_reply_scratch.max(100 * 1024 * 1024);
+  let mut completed = DeferredEventReply {
+    generation: Arc::clone(&state.input_admission),
+    slot,
+    run_id: state.run_id.clone(),
+    revision: state.revision.clone(),
+    reply: Err("worker_unavailable".into()),
+  };
+  let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+  state.event_reply = Some(receiver);
+  let _ = std::thread::Builder::new()
+    .name("eos-owner-event-rpc".into())
+    .spawn(move || {
+      if completed.generation.load(Ordering::Acquire) {
+        completed.reply =
+          owner_bounded_exchange_with_limits(&socket, &request, reply_limit, scratch);
+      }
+      let _ = sender.send(completed);
+    });
+}
+
 fn pump_exports(state: &mut State) {
   while let Some(completed) = state
     .export_completions
@@ -4909,7 +5176,7 @@ fn pump_exports(state: &mut State) {
     }
     // Main owner lane serializes this admission check and forwarding with Stop.
     state.export_sequences.insert(key, sequence);
-    let output = json!({"node":completed.source,"output":sample["output"]});
+    let output = json!({"node":completed.source,"sequence":sequence,"output":sample["output"]});
     let response = json!({"schema_version":1,"core":"eos","ok":true,"run_id":state.run_id,"revision":state.revision,"outputs":[output]});
     state.pending_forward = Some(PendingForward::new(
       response,
@@ -5043,6 +5310,8 @@ struct PendingForward {
   deadline: Instant,
   cpu_outgoing: Option<Arc<super::bridge::Outgoing>>,
   cpu_reply: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
+  event_ack: Option<u64>,
+  retry_after: Option<Instant>,
 }
 impl PendingForward {
   #[allow(clippy::too_many_arguments)]
@@ -5088,12 +5357,18 @@ impl PendingForward {
       deadline: Instant::now() + Duration::from_secs(2),
       cpu_outgoing: None,
       cpu_reply: None,
+      event_ack: None,
+      retry_after: None,
     }
   }
   fn advance(&mut self) -> Result<bool, String> {
     if self.next == self.links.len() {
       return Ok(true);
     }
+    if self.retry_after.is_some_and(|after| Instant::now() < after) {
+      return Ok(false);
+    }
+    self.retry_after = None;
     if Instant::now() >= self.deadline {
       return Err("ei_forward_timeout".into());
     }
@@ -5112,7 +5387,11 @@ impl PendingForward {
     let (index, link) = &self.links[self.next];
     let socket = self.socket.clone().ok_or("ei_route_unavailable")?;
     let pool = Arc::clone(self.cpu_outgoing.as_ref().ok_or("ei_bridge_unavailable")?);
-    let bytes = serde_json::to_vec(&json!({"schema_version":1,"core":"ei","op":"input","run_id":self.run_id,"revision":self.revision,"source_node":link.wire_source(),"source_port":link.output,"node":link.target,"port":link.input,"payload":self.response["outputs"][index]["output"]["payload"]})).map_err(|_| "ei_bridge_failed")?;
+    let event = pool.input_envelope(
+      json!({"schema_version":1,"core":"ei","op":"input","run_id":self.run_id,"revision":self.revision,"source_node":link.wire_source(),"source_port":link.output,"node":link.target,"port":link.input,"payload":self.response["outputs"][index]["output"]["payload"]}),
+      self.response["outputs"][index]["sequence"].as_u64(),
+    )?;
+    let bytes = serde_json::to_vec(&event).map_err(|_| "ei_bridge_failed")?;
     if bytes.len() > super::bridge::INPUT_LIMIT {
       return Err("ei_input_quota_exceeded".into());
     }
@@ -5159,9 +5438,26 @@ fn flush_forward(state: &mut State) {
         &code,
         Some(&state.run_id),
       );
+      if delivery.event_ack.is_some() {
+        // A peer's definitive rejection is a terminal route delivery
+        // failure, while an uncertain transport failure can retry the same
+        // publication sequence against the retained receiver receipt.
+        if code == "owner_event_rejected" {
+          delivery.next += 1;
+        }
+        delivery.cpu_reply = None;
+        delivery.deadline = Instant::now() + Duration::from_secs(2);
+        delivery.retry_after = Some(Instant::now() + Duration::from_millis(10));
+        state.pending_forward = Some(delivery);
+        return;
+      }
       delivery.response = json!({"schema_version":1,"core":"eos","ok":false,"error":code});
     }
-    Ok(true) => {}
+    Ok(true) => {
+      if let Some(sequence) = delivery.event_ack {
+        state.event_after_sequence = sequence;
+      }
+    }
   }
   state.input_reply_control.take();
   let Some(stream) = delivery.client else {
@@ -5342,7 +5638,9 @@ fn defer_inference_input(
   if link.source.starts_with("eos/") {
     return reject(stream, "cross_worker_owner_only");
   }
-  if !link.source.starts_with("ei/") && !link.source.starts_with("isos/") {
+  if link.source.split('/').next() != Some(state.cpu_outgoing.peer_role())
+    && !link.source.starts_with("isos/")
+  {
     return reject(stream, "input_source_untrusted");
   }
   if registry.data_type(&link.data_type).is_none()
@@ -5639,6 +5937,112 @@ mod tests {
       );
       peer.join().unwrap();
     }
+  }
+
+  #[test]
+  fn generic_event_drain_preserves_order_and_retries_the_same_unacknowledged_publication() {
+    use island_foundation::bridge::{receive_frame_with_limit, send_frame};
+    use island_foundation::session::{OwnerEventSession, PeerPair};
+    let directory = tempfile::tempdir().unwrap();
+    let socket = directory.path().join("anima.sock");
+    let listener = UnixListener::bind(directory.path().join("anima.sock.bridge")).unwrap();
+    let revision = "a".repeat(64);
+    let pair = PeerPair::new(
+      "id1_11111111111111111111111111111111",
+      "id1_22222222222222222222222222222222",
+    )
+    .unwrap();
+    let expected_pair = pair.clone();
+    let peer = std::thread::spawn(move || {
+      let mut sequences = Vec::new();
+      for attempt in 0..2 {
+        let (mut stream, _) = listener.accept().unwrap();
+        stream
+          .set_read_timeout(Some(Duration::from_secs(2)))
+          .unwrap();
+        let hello = receive_frame_with_limit(&mut stream, super::super::bridge::INPUT_LIMIT)
+          .unwrap()
+          .unwrap();
+        let session = OwnerEventSession::from_hello(&hello, "anima").unwrap();
+        assert_eq!(session.peer(), &expected_pair);
+        send_frame(&mut stream, &session.hello_ack().unwrap()).unwrap();
+        for frame_sequence in 1..=if attempt == 0 { 1 } else { 2 } {
+          let data = receive_frame_with_limit(&mut stream, super::super::bridge::INPUT_LIMIT)
+            .unwrap()
+            .unwrap();
+          let event = session.validate_event(&data, frame_sequence).unwrap();
+          assert_eq!(event["source_node"], "eos/primary/hardware/browser/mcp");
+          assert_eq!(event["node"], "anima/cognition/browser/context");
+          sequences.push(event["event_sequence"].as_u64().unwrap());
+          if attempt == 0 {
+            break; // Receiver may have accepted the publication but ACK vanished.
+          }
+          send_frame(
+            &mut stream,
+            &session
+              .reply(frame_sequence, 200, &json!({"ok":true}))
+              .unwrap(),
+          )
+          .unwrap();
+        }
+      }
+      sequences
+    });
+    let generation = Arc::new(AtomicBool::new(true));
+    let slot = Arc::new(AtomicBool::new(true));
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    let source = "eos/hardware/browser/mcp";
+    let port = "result";
+    let output = |sequence| json!({"node":source,"sequence":sequence,"output":{"port":port,"payload":format!("event-{sequence}")}});
+    sender
+      .send(DeferredEventReply {
+        generation: generation.clone(),
+        slot: OwnerInputSlot(slot.clone()),
+        run_id: "run_1".into(),
+        revision: revision.clone(),
+        reply: Ok(
+          json!({"ok":true,"run_id":"run_1","revision":revision,"outputs":[output(1),output(2)]}),
+        ),
+      })
+      .unwrap();
+    let key = (source.to_owned(), port.to_owned());
+    let mut state = State {
+      run_id: "run_1".into(),
+      revision,
+      native: true,
+      cpu_outgoing: Arc::new(super::super::bridge::Outgoing::with_owner_peer(
+        "anima".into(),
+        pair,
+      )),
+      ei_socket: Some(socket),
+      ei_links: vec![EiLink {
+        source: source.into(),
+        source_identity: Some("eos/primary/hardware/browser/mcp".into()),
+        output: port.into(),
+        target: "anima/cognition/browser/context".into(),
+        input: "result".into(),
+      }],
+      event_outputs: BTreeSet::from([key.clone()]),
+      native_outputs: BTreeMap::from([(key, "string@v0.1".into())]),
+      export_registry: Some(NodeTypeRegistry::builtin()),
+      input_admission: generation,
+      input_slot: slot.clone(),
+      event_reply: Some(receiver),
+      ..State::default()
+    };
+    assert_eq!(state.immediate_ei_links().count(), 0);
+    pump_events(&mut state);
+    assert!(state.pending_forward.is_some());
+    assert_eq!(state.event_after_sequence, 0);
+    let deadline = Instant::now() + Duration::from_secs(4);
+    while state.pending_forward.is_some() && Instant::now() < deadline {
+      flush_forward(&mut state);
+      std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(state.pending_forward.is_none());
+    assert_eq!(state.event_after_sequence, 2);
+    assert!(!slot.load(Ordering::Acquire));
+    assert_eq!(peer.join().unwrap(), vec![1, 1, 2]);
   }
 
   #[test]
