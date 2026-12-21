@@ -623,6 +623,10 @@ fn example_exports_exact_bridge_and_factory_catalog_with_pinned_library() {
     .as_array()
     .unwrap()
     .contains(&json!("eos_sdk_sync_v1")));
+  assert!(definition.metadata()["capabilities"]
+    .as_array()
+    .unwrap()
+    .contains(&json!("peer_event_bridge_v1")));
   assert_eq!(
     definition.metadata()["bridge"],
     json!({"adapter":"unix_socket","inputs":["sample"],"outputs":[]})

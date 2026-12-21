@@ -262,6 +262,40 @@ fn matching_payload_without_owner_route_is_rejected() {
 }
 
 #[test]
+fn generic_peer_events_admit_declared_typed_ports_without_a_node_pair_route() {
+  let contract = json!({"owner":"eos","id":"sample-event","version":"1"});
+  let port = json!({"name":"data","data_type":"sample_event","transport":"unix_socket",
+    "delivery_mode":"event","data_class":"event","contract":contract});
+  let graph = json!({"version":"0.2.1","cores":{
+    "eos":{"layers":{"hardware":{"groups":{"example":{"nodes":{"source":{"id":"source","node_type":"eos.hardware.example.source@v0.2"}}}}}}},
+    "ei":{"layers":{"cognition":{"groups":{"example":{"nodes":{"sink":{"id":"sink","node_type":"ei.cognition.example.sink@v0.2","inputs":{"data":{"node":"eos/hardware/example/source","output":"data"}}}}}}}}}
+  }});
+  let mut catalog = json!({"types":[
+    {"id":"eos.hardware.example.source@v0.2","core":"eos","layer":"hardware","group":"example","capabilities":["bridge","peer_event_bridge_v1"],"bridge":{"adapter":"unix_socket","inputs":[],"outputs":["data"]},"inputs":[],"outputs":[port]},
+    {"id":"ei.cognition.example.sink@v0.2","core":"ei","layer":"cognition","group":"example","capabilities":["bridge","peer_event_bridge_v1"],"bridge":{"adapter":"unix_socket","inputs":["data"],"outputs":[]},"inputs":[port],"outputs":[]}
+  ],"bridge_adapters":[
+    {"core":"eos","adapter":"unix_socket","node_type":"eos.hardware.example.source@v0.2"},
+    {"core":"ei","adapter":"unix_socket","node_type":"ei.cognition.example.sink@v0.2"}
+  ],"port_routes":[],"data_types":[{"id":"sample_event","version":"1.0","purpose":"Example event","media_type":"application/json","codec":"json_v1","schema":{"type":"object"},"max_payload_bytes":1024}]});
+  assert_eq!(
+    admit(&graph, &catalog).unwrap()[0].route_class,
+    "owner_bridge"
+  );
+  let mut command = catalog.clone();
+  command["types"][0]["outputs"][0]["data_class"] = json!("command");
+  command["types"][1]["inputs"][0]["data_class"] = json!("command");
+  assert_eq!(
+    admit(&graph, &command).unwrap_err().code,
+    "edge_bridge_undeclared"
+  );
+  catalog["types"][1]["capabilities"] = json!(["bridge"]);
+  assert_eq!(
+    admit(&graph, &catalog).unwrap_err().code,
+    "edge_bridge_undeclared"
+  );
+}
+
+#[test]
 fn missing_required_inputs_are_apply_warnings() {
   let (graph, mut catalog) = bridge_route();
   let other = json!({"name":"other","data_type":"camera_frame","transport":"http","delivery_mode":"stream","data_class":"image","contract":{"owner":"isos","id":"frame-http","version":"1.0"},"required":true});

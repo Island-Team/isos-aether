@@ -31,7 +31,9 @@
     "input_limit_bytes": 1048576,
     "ei_reply_limit_bytes": 4194304,
     "eos_reply_limit_bytes": 25165824,
-    "integer_encoding": "JSON integer tokens only; booleans, floats and exponent forms are rejected"
+    "integer_encoding": "JSON integer tokens only; booleans, floats and exponent forms are rejected",
+    "owner_peer_session_schema_version": 4,
+    "owner_event_schema_version": 2
   },
   "cpu_memory": {
     "required_seals": 15
@@ -44,7 +46,10 @@
     "data",
     "reply",
     "close",
-    "owner_input"
+    "owner_input",
+    "owner_hello",
+    "owner_hello_ack",
+    "owner_event"
   ],
   "digest": {
     "algorithm": "sha256",

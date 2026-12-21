@@ -1379,6 +1379,25 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
           .is_some_and(|(source, target)| {
             super::edge_admission::generic_ei_publication(source, target, &output)
           });
+        let generic_peer_event = definition(source, catalog)
+          .zip(definition(target, catalog))
+          .is_some_and(|(source, target)| {
+            super::edge_admission::generic_peer_event_bridge(source, target, &output, &input)
+              && super::edge_admission::declared_bridge_port(
+                catalog,
+                source,
+                "outputs",
+                output_name,
+                "unix_socket",
+              )
+              && super::edge_admission::declared_bridge_port(
+                catalog,
+                target,
+                "inputs",
+                input_name,
+                "unix_socket",
+              )
+          });
         if generic_publication
           && source_binding
             .get("priority")
@@ -1390,7 +1409,7 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
             "EI publication FIFO does not support priority",
           ));
         }
-        if !dynamic && !route && !generic_publication && !camera_route {
+        if !dynamic && !route && !generic_publication && !generic_peer_event && !camera_route {
           return Err(problem(
             &pointer,
             "edge_route_unavailable",
@@ -1504,6 +1523,31 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn qualified_peer_event_routes_require_no_pair_catalog_entry() {
+    let contract = json!({"owner":"eos","id":"example_event","version":"1"});
+    let port = json!({"name":"data","data_type":"example_event","transport":"unix_socket",
+      "delivery_mode":"event","data_class":"event","contract":contract});
+    let graph = json!({"version":MULTI_VERSION,"robot":{"id":"test","name":"Test"},"eos_instances":{"primary":{}},"nodes":{
+      "eos/primary/hardware/example/source":{"node_type":"eos.hardware.example.source@v0.2"},
+      "ei/cognition/example/sink":{"node_type":"ei.cognition.example.sink@v0.2","inputs":{"data":{"node":"eos/primary/hardware/example/source","output":"data"}}}
+    }});
+    let mut catalog = json!({"types":[
+      {"id":"eos.hardware.example.source@v0.2","core":"eos","layer":"hardware","group":"example","capabilities":["bridge","peer_event_bridge_v1"],"bridge":{"adapter":"unix_socket","inputs":[],"outputs":["data"]},"inputs":[],"outputs":[port]},
+      {"id":"ei.cognition.example.sink@v0.2","core":"ei","layer":"cognition","group":"example","capabilities":["bridge","peer_event_bridge_v1"],"bridge":{"adapter":"unix_socket","inputs":["data"],"outputs":[]},"inputs":[port],"outputs":[]}
+    ],"bridge_adapters":[
+      {"core":"eos","adapter":"unix_socket","node_type":"eos.hardware.example.source@v0.2"},
+      {"core":"ei","adapter":"unix_socket","node_type":"ei.cognition.example.sink@v0.2"}
+    ],"port_routes":[]});
+    let edges = admit_multi_edges(&graph, &catalog).unwrap();
+    assert_eq!(edges[0].route_class, "owner_bridge");
+    catalog["bridge_adapters"] = json!([]);
+    assert_eq!(
+      admit_multi_edges(&graph, &catalog).unwrap_err().code,
+      "edge_route_unavailable"
+    );
+  }
 
   #[test]
   fn generic_publication_multi_graph_conforms_to_shared_fixture() {

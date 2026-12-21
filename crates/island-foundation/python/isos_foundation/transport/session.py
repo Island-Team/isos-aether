@@ -11,6 +11,7 @@ from ._contract import (
   CONTRACT_DIGEST,
   MEMORY,
   PEER_SESSION_VERSION,
+  OWNER_PEER_SESSION_VERSION,
   SCHEMAS,
   SESSION_VERSION,
 )
@@ -27,10 +28,10 @@ def validate(name: str, value: Any) -> None:
   validator = _VALIDATORS.get(name)
   if validator is None or not validator.is_valid(value):
     raise ValueError("invalid transport message")
-  if name in {"hello", "hello_ack", "hello_session", "hello_ack_session"}:
+  if name in {"hello", "hello_ack", "hello_session", "hello_ack_session", "owner_hello", "owner_hello_ack"}:
     if value["contract_digest"] != CONTRACT_DIGEST:
       raise ValueError("transport contract digest mismatch")
-    if name in {"hello", "hello_session"} and value["core"] == value["receiver"]:
+    if name in {"hello", "hello_session", "owner_hello"} and value["core"] == value["receiver"]:
       raise ValueError("transport peer identity mismatch")
 
 
@@ -74,9 +75,12 @@ def peer_pair(source: Any, target: Any) -> tuple[str, str] | None:
 
 
 def read_peer_pair(name: str, metadata: dict[str, Any]) -> tuple[str, str] | None:
+  version = metadata.get("schema_version")
   schema = (
-    f"{name}_session"
-    if metadata.get("schema_version") == PEER_SESSION_VERSION
+    f"owner_{name}"
+    if version == OWNER_PEER_SESSION_VERSION and name in {"hello", "hello_ack"}
+    else f"{name}_session"
+    if version == PEER_SESSION_VERSION
     else name
   )
   validate(schema, metadata)
@@ -92,6 +96,15 @@ def with_peer_pair(
       source_session_id=pair[0],
       target_session_id=pair[1],
     )
+  return metadata
+
+
+def with_owner_peer_pair(
+  metadata: dict[str, Any], pair: tuple[str, str]
+) -> dict[str, Any]:
+  """Attach the generic owner role handshake and its exact session pair."""
+  metadata = with_peer_pair(metadata, pair)
+  metadata["schema_version"] = OWNER_PEER_SESSION_VERSION
   return metadata
 
 

@@ -183,7 +183,16 @@ fn bridge_port(
   name: &str,
   transport: &str,
 ) -> bool {
-  let definition = node.definition;
+  declared_bridge_port(catalog, node.definition, direction, name, transport)
+}
+
+pub(crate) fn declared_bridge_port(
+  catalog: &Value,
+  definition: &Value,
+  direction: &str,
+  name: &str,
+  transport: &str,
+) -> bool {
   definition["capabilities"]
     .as_array()
     .is_some_and(|values| values.iter().any(|v| v == "bridge"))
@@ -195,7 +204,7 @@ fn bridge_port(
       .as_array()
       .is_some_and(|adapters| {
         adapters.iter().any(|adapter| {
-          adapter["core"] == node.core
+          adapter["core"] == definition["core"]
             && adapter["adapter"] == transport
             && adapter["node_type"] == definition["id"]
         })
@@ -222,6 +231,44 @@ fn registered_route(
         && route["contract"] == output_port["contract"]
     })
   })
+}
+
+/// A reusable owner event carrier for declared typed peer ports. Physical
+/// actuator commands and image carriers retain their existing explicit routes.
+pub(crate) fn generic_peer_event_bridge(
+  source: &Value,
+  target: &Value,
+  output: &Value,
+  input: &Value,
+) -> bool {
+  let roles = (source["core"].as_str(), target["core"].as_str());
+  let supported_pair = matches!(roles, (Some("eos"), Some(peer)) | (Some(peer), Some("eos")) if peer != "eos" && peer != "isos");
+  supported_pair
+    && source["layer"] != "dispatcher"
+    && target["layer"] != "dispatcher"
+    && !matches!(
+      output["data_type"].as_str(),
+      Some("robot_command@v0.2" | "robot_step@v0.1")
+    )
+    && [source, target].iter().all(|definition| {
+      definition["capabilities"].as_array().is_some_and(|caps| {
+        caps
+          .iter()
+          .any(|capability| capability == "peer_event_bridge_v1")
+      })
+    })
+    && [output, input].iter().all(|port| {
+      transport(port) == Some("unix_socket")
+        && port["delivery_mode"] == "event"
+        && matches!(
+          port["data_class"].as_str(),
+          Some("event" | "state" | "observation")
+        )
+    })
+    && output["data_class"] == input["data_class"]
+    && output["data_type"] == input["data_type"]
+    && output.get("contract").is_some()
+    && output["contract"] == input["contract"]
 }
 
 /// Only the existing owner-hosted Vision and virtual camera control carriers
@@ -974,9 +1021,12 @@ fn admit_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Box<Diagnost
             Some(input_type),
           ));
         }
+        let generic_peer_event =
+          generic_peer_event_bridge(source.definition, target.definition, output, input);
         let route_registered = !declaration
           && (registered_route(catalog, source, output_name, target, input_name, output)
             || generic_publication
+            || generic_peer_event
             || camera_route);
         let bridged = camera_route
           || (matches!(input_transport, "http" | "unix_socket")
@@ -1125,7 +1175,7 @@ fn admit_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Box<Diagnost
             .or_default()
             .push(pointer.clone());
         }
-        let feedback = generic_publication
+        let feedback = (generic_publication || generic_peer_event)
           && target.value.get("package").is_none()
           && target.definition["capabilities"]
             .as_array()

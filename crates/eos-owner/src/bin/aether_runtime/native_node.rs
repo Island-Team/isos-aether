@@ -344,6 +344,8 @@ struct SdkNode {
   router: eos_node_interface::Router,
   outputs: Arc<std::sync::Mutex<SdkOutputBatch>>,
   active: Arc<AtomicBool>,
+  poll_enabled: bool,
+  poll_pending: bool,
 }
 impl SdkNode {
   #[cfg(test)]
@@ -467,6 +469,10 @@ impl SdkNode {
       router,
       outputs,
       active,
+      poll_enabled: definition.metadata()["capabilities"]
+        .as_array()
+        .is_some_and(|values| values.iter().any(|value| value == "eos_sdk_poll_v1")),
+      poll_pending: false,
     };
     if let Err(error) = node.call(eos_node_interface::Host::start) {
       let _ = node.stop();
@@ -478,19 +484,20 @@ impl SdkNode {
       let _ = node.stop();
       return Err("sdk_startup_output_unsupported".into());
     }
+    node.poll_pending = node.poll_enabled;
     Ok(node)
   }
-  fn call(
+  fn call<T>(
     &mut self,
-    action: impl FnOnce(&mut eos_node_interface::Host) -> eos_node_interface::Result<()>,
-  ) -> Result<(), Box<dyn Error>> {
+    action: impl FnOnce(&mut eos_node_interface::Host) -> eos_node_interface::Result<T>,
+  ) -> Result<T, Box<dyn Error>> {
     self.active.store(true, Ordering::Release);
     let called = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
       action(self.host.as_mut().expect("live SDK host"))
     }));
     self.active.store(false, Ordering::Release);
     match called {
-      Ok(Ok(())) => Ok(()),
+      Ok(Ok(value)) => Ok(value),
       other => {
         if let Ok(mut batch) = self.outputs.lock() {
           *batch = SdkOutputBatch::default();
@@ -501,7 +508,7 @@ impl SdkNode {
             self.runtime.stop();
             Err("sdk_callback_panicked".into())
           }
-          Ok(Ok(())) => unreachable!(),
+          Ok(Ok(_)) => unreachable!(),
         }
       }
     }
@@ -521,11 +528,35 @@ impl SdkNode {
       .ok_or("sdk_input_port_missing")?;
     let payload = envelope.get("payload").ok_or("sdk_input_payload_missing")?;
     self.call(|host| host.input(port, payload.clone()))?;
+    self.poll_pending = self.poll_enabled;
     self.drain()
+  }
+  fn poll(&mut self) -> Option<Result<Vec<Value>, Box<dyn Error>>> {
+    if !self.poll_pending {
+      return None;
+    }
+    Some((|| {
+      self.poll_pending = false;
+      let pending = self.call(eos_node_interface::Host::poll)?;
+      let outputs = self.drain()?;
+      // Poll completions travel through the local publication lane. Unlike a
+      // command's owner request, this lane cannot return Dispatcher intents for
+      // admission by the EOS owner.
+      if outputs
+        .iter()
+        .any(|output| output.get("dispatcher_intent").is_some())
+      {
+        self.runtime.stop();
+        return Err("sdk_poll_dispatch_unsupported".into());
+      }
+      self.poll_pending = pending;
+      Ok(outputs)
+    })())
   }
   fn stop(&mut self) -> bool {
     // Fence publishers even when cleanup fails; later Stop retries the hook.
     self.runtime.stop();
+    self.poll_pending = false;
     let proven = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
       self.host.as_mut().expect("live SDK host").stop()
     }))
@@ -678,6 +709,112 @@ struct NativeGraph {
   direct_submission: Option<(usize, u64)>,
   direct_jobs: BTreeSet<(usize, u64)>,
   direct_completions: BTreeMap<(usize, u64), Value>,
+  event_drain: OrderedEvents,
+}
+
+/// Applied event outputs are collected independently of the latest-sample
+/// pools and the synchronous response to an input. Retain a publication until
+/// the owner acknowledges delivery, so an interrupted drain request can retry
+/// the same ordered prefix.
+#[derive(Default)]
+struct OrderedEvents {
+  selected: BTreeSet<(String, String)>,
+  publications: VecDeque<(u64, usize, Value)>,
+  sequence: u64,
+  acknowledged: u64,
+  offered: u64,
+  closed: bool,
+}
+
+impl OrderedEvents {
+  fn configured(
+    config: &Value,
+    output_types: &BTreeMap<(String, String), String>,
+  ) -> Result<Self, Box<dyn Error>> {
+    let mut events = Self::default();
+    if let Some(selected) = config.get("event_outputs") {
+      for output in selected.as_array().ok_or("invalid event outputs")? {
+        let key = (
+          output["node"]
+            .as_str()
+            .ok_or("event output node missing")?
+            .to_owned(),
+          output["port"]
+            .as_str()
+            .ok_or("event output port missing")?
+            .to_owned(),
+        );
+        if !output_types.contains_key(&key) || !events.selected.insert(key) {
+          return Err("invalid event output declaration".into());
+        }
+      }
+    }
+    Ok(events)
+  }
+
+  fn publish(&mut self, source: &str, port: &str, payload: &Value) -> Result<(), Box<dyn Error>> {
+    if self.closed || !self.selected.contains(&(source.into(), port.into())) {
+      return Ok(());
+    }
+    let sequence = self
+      .sequence
+      .checked_add(1)
+      .ok_or("event sequence exhausted")?;
+    let value = json!({"node":source,"sequence":sequence,"output":{"port":port,"payload":payload}});
+    let bytes = serde_json::to_vec(&value)?.len();
+    self.publications.push_back((sequence, bytes, value));
+    self.sequence = sequence;
+    Ok(())
+  }
+
+  fn drain(
+    &mut self,
+    after: u64,
+    run_id: &str,
+    revision: &str,
+    reply_limit: usize,
+  ) -> Result<Value, Box<dyn Error>> {
+    if self.closed {
+      return Err("event drain stopped".into());
+    }
+    if after < self.acknowledged || after > self.offered {
+      return Err("invalid event acknowledgment".into());
+    }
+    self.acknowledged = after;
+    while self
+      .publications
+      .front()
+      .is_some_and(|(sequence, _, _)| *sequence <= after)
+    {
+      self.publications.pop_front();
+    }
+    let mut reply = json!({"ok":true,"run_id":run_id,"revision":revision,"outputs":[]});
+    let mut bytes = json_size_with_limit(&reply, reply_limit)?;
+    let outputs = reply["outputs"].as_array_mut().expect("event output list");
+    for (sequence, event_bytes, event) in &self.publications {
+      let added = event_bytes
+        .checked_add(usize::from(!outputs.is_empty()))
+        .ok_or("event reply size overflow")?;
+      if bytes
+        .checked_add(added)
+        .is_none_or(|total| total > reply_limit)
+      {
+        if outputs.is_empty() {
+          return Err("event exceeds native reply budget".into());
+        }
+        break;
+      }
+      bytes += added;
+      outputs.push(event.clone());
+      self.offered = self.offered.max(*sequence);
+    }
+    Ok(reply)
+  }
+
+  fn stop(&mut self) {
+    self.closed = true;
+    self.publications.clear();
+  }
 }
 struct SourceClock {
   node: String,
@@ -926,6 +1063,7 @@ impl NativeGraph {
         return Err("invalid native graph output declaration".into());
       }
     }
+    let event_drain = OrderedEvents::configured(config, &output_types)?;
     let mut frame_encodings = BTreeMap::new();
     for definition in definitions {
       let path = definition["path"]
@@ -1280,6 +1418,7 @@ impl NativeGraph {
       direct_submission: None,
       direct_jobs: BTreeSet::new(),
       direct_completions: BTreeMap::new(),
+      event_drain,
     })
   }
   fn validate_frame_encoding_setting(
@@ -1776,6 +1915,47 @@ impl NativeGraph {
       }
     }
   }
+  fn sdk_poll_pending(&self) -> bool {
+    self
+      .nodes
+      .iter()
+      .any(|node| matches!(&node.node, GraphImplementation::Sdk(sdk) if sdk.poll_pending))
+  }
+  fn poll_sdk(&mut self, run_id: &str, revision: &str) {
+    for index in 0..self.nodes.len() {
+      let completion = match &mut self.nodes[index].node {
+        GraphImplementation::Sdk(node) => node.poll(),
+        _ => None,
+      };
+      let Some(completion) = completion else {
+        continue;
+      };
+      let source = self.nodes[index].path.clone();
+      let delivered = completion.and_then(|outputs| {
+        if outputs.is_empty() {
+          return Ok(());
+        }
+        let result = self.input_mode(
+          &json!({"node":source}),
+          run_id,
+          revision,
+          Some(outputs),
+          false,
+        )?;
+        if result
+          .iter()
+          .any(|output| output.get("dispatcher_intent").is_some())
+        {
+          return Err("sdk_poll_dispatch_unsupported".into());
+        }
+        Ok(())
+      });
+      self.nodes[index].observe_callback(delivered.is_err());
+      if delivered.is_err() {
+        self.invalidate_source(&source);
+      }
+    }
+  }
   fn next_vision_packet(
     &self,
     subscriber: &mut VisionSubscriber,
@@ -1941,6 +2121,7 @@ impl NativeGraph {
     }
   }
   fn stop(&mut self) -> bool {
+    self.event_drain.stop();
     self.pools.stop();
     for node in &mut self.nodes {
       if let GraphImplementation::Media(lane) = &mut node.node {
@@ -2045,6 +2226,9 @@ impl NativeGraph {
         .publish_validated(source, port, source_sequence, validated, received);
     if publication.is_ok() {
       self.rates.count(source, "output", port);
+      self
+        .event_drain
+        .publish(source, port, &request["payload"])?;
     }
     let mut failure = publication.err();
     let deliveries: Vec<_> = self.edges.iter_mut().filter(|edge| edge.source == source && edge.output == port).filter_map(|edge| edge.admit(Instant::now()).then(|| json!({"op":"input","run_id":run_id,"revision":revision,"node":edge.target,"port":edge.input,"source_node":source,"source_port":port,"payload":request["payload"]}))).collect();
@@ -2533,6 +2717,7 @@ impl NativeGraph {
         };
         if publication.is_ok() && !unchanged {
           self.rates.count(&source, "output", port);
+          self.event_drain.publish(&source, port, payload.as_ref())?;
         }
         if let Err(error) = publication {
           inference_error = Some(Box::new(ResourceFailure(error)) as Box<dyn Error>);
@@ -2756,6 +2941,7 @@ pub fn serve_graph(
   while !stop {
     graph.poll_media(run_id, revision);
     graph.poll_inference(run_id, revision);
+    graph.poll_sdk(run_id, revision);
     flush_inference_replies(&mut pending_inference_replies, &mut graph);
     graph.apply_pool_recovery();
     if Instant::now() >= next_node_check {
@@ -2845,6 +3031,7 @@ pub fn serve_graph(
             && value["op"] != "stop_parts"
             && value["op"] != "debug-read"
             && value["op"] != "latest_output"
+            && value["op"] != "drain_events"
             && value["op"] != "pool_read"
             && value["op"] != "pool_metrics"
             && value["op"] != "pool_publish"
@@ -2951,6 +3138,14 @@ pub fn serve_graph(
               }
               _ => json!({"ok":false,"error":"unknown_output"}),
             }
+          } else if value["op"] == "drain_events" {
+            match value["after_sequence"].as_u64() {
+              Some(after) => graph
+                .event_drain
+                .drain(after, run_id, revision, graph.delivery_budget)
+                .unwrap_or_else(|error| json!({"ok":false,"error":error.to_string()})),
+              None => json!({"ok":false,"error":"event acknowledgment required"}),
+            }
           } else if value["op"] == "latest_output" {
             match (value["node"].as_str(), value["port"].as_str()) {
               (Some(node), Some(port))
@@ -3022,7 +3217,7 @@ pub fn serve_graph(
           .min();
         wait_for_request_or_capture(
           &listener,
-          if clients.is_empty() && vision_subscribers.is_empty() && pending_inference_replies.is_empty() && !graph.nodes.iter().any(|node| matches!(&node.node,GraphImplementation::Media(lane) if lane.busy) || matches!(&node.node,GraphImplementation::Inference{worker} if worker.inflight.is_some())) {
+          if clients.is_empty() && vision_subscribers.is_empty() && pending_inference_replies.is_empty() && !graph.sdk_poll_pending() && !graph.nodes.iter().any(|node| matches!(&node.node,GraphImplementation::Media(lane) if lane.busy) || matches!(&node.node,GraphImplementation::Inference{worker} if worker.inflight.is_some())) {
             until_capture
           } else {
             Some(
@@ -3663,7 +3858,7 @@ int retained_emit(void) {{
   impl eos_node_interface::Settings for SdkSettings {
     fn schema() -> Value {
       json!({"type":"object","additionalProperties":false,"required":["mode"],
-        "properties":{"mode":{"type":"string","enum":["emit","fail","startup","start_fail","overflow","stop_retry","create_panic","start_panic","input_panic","stop_panic","background","batch"]}}})
+        "properties":{"mode":{"type":"string","enum":["emit","fail","startup","start_fail","overflow","stop_retry","create_panic","start_panic","input_panic","stop_panic","background","batch","poll"]}}})
     }
   }
   #[derive(serde::Serialize, serde::Deserialize)]
@@ -3683,11 +3878,12 @@ int retained_emit(void) {{
     mode: String,
     output: eos_node_interface::Publisher,
     stop_attempts: usize,
+    pending: Option<SdkPayload>,
   }
   impl eos_node_interface::Node for SdkFixture {
     type Settings = SdkSettings;
     fn metadata() -> Value {
-      json!({"id":"eos.fixture.sdk.transform@v0.2"})
+      json!({"id":"eos.fixture.sdk.transform@v0.2","capabilities":["eos_sdk_poll_v1"]})
     }
     fn declare(setup: &mut eos_node_interface::Setup) -> eos_node_interface::Result<()> {
       setup.input::<SdkPayload>("data")?;
@@ -3704,6 +3900,7 @@ int retained_emit(void) {{
         mode: settings.mode,
         output: runtime.output("data")?,
         stop_attempts: 0,
+        pending: None,
       })
     }
     fn start(&mut self) -> eos_node_interface::Result<()> {
@@ -3738,6 +3935,10 @@ int retained_emit(void) {{
         .unwrap();
       }
       let payload: SdkPayload = serde_json::from_value(payload)?;
+      if self.mode == "poll" {
+        self.pending = Some(payload);
+        return Ok(());
+      }
       for _ in 0..match self.mode.as_str() {
         "overflow" => 65,
         "batch" => 2,
@@ -3752,7 +3953,19 @@ int retained_emit(void) {{
       }
       Ok(())
     }
+    fn poll(&mut self) -> eos_node_interface::Result<bool> {
+      if let Some(payload) = self.pending.take() {
+        self.output.publish(
+          &SdkPayload {
+            value: payload.value * 2,
+          },
+          Duration::ZERO,
+        )?;
+      }
+      Ok(false)
+    }
     fn stop(&mut self) -> eos_node_interface::Result<()> {
+      self.pending = None;
       self.stop_attempts += 1;
       if self.mode == "stop_panic" {
         panic!("fixture stop panic");
@@ -3962,6 +4175,111 @@ int retained_emit(void) {{
       .latest_output("eos/pool/ingest/second", "data")
       .is_none());
     assert_eq!(graph.health(), 0);
+  }
+  #[test]
+  fn sdk_poll_completions_follow_existing_graph_routes_and_rearm_on_input() {
+    let config = ingest_config();
+    let mut graph = NativeGraph::open(&config).unwrap();
+    graph.nodes[0].node = GraphImplementation::Sdk(Box::new(sdk_fixture("poll").unwrap()));
+    let revision = "a".repeat(64);
+    assert!(graph.sdk_poll_pending());
+    graph.poll_sdk("run_1", &revision);
+    assert!(!graph.sdk_poll_pending());
+    for value in [7, 9] {
+      let request = json!({"source_node":"eos/hardware/custom/source","source_port":"status","payload":{"value":value}});
+      assert!(graph
+        .publish_external(&request, "run_1", &revision)
+        .unwrap()
+        .is_empty());
+      assert!(graph.sdk_poll_pending());
+      graph.poll_sdk("run_1", &revision);
+      assert!(!graph.sdk_poll_pending());
+      let sample = graph
+        .pools
+        .latest("eos/pool/ingest/second", "data", Duration::from_secs(1))
+        .unwrap();
+      assert_eq!(sample["output"]["payload"], json!({"value":value * 2}));
+    }
+    let request = json!({"source_node":"eos/hardware/custom/source","source_port":"status","payload":{"value":11}});
+    graph
+      .publish_external(&request, "run_1", &revision)
+      .unwrap();
+    assert!(graph.sdk_poll_pending());
+    assert!(graph.stop());
+    assert!(!graph.sdk_poll_pending());
+    graph.poll_sdk("run_1", &revision);
+    assert!(graph
+      .latest_output("eos/pool/ingest/second", "data")
+      .is_none());
+  }
+  #[test]
+  fn ordered_event_drain_keeps_sync_and_poll_publications_until_acknowledged() {
+    let mut config = ingest_config();
+    config["event_outputs"] = json!([{"node":"eos/pool/ingest/first","port":"data"},
+      {"node":"eos/pool/ingest/second","port":"data"}]);
+    let mut graph = NativeGraph::open(&config).unwrap();
+    let revision = "a".repeat(64);
+    let input = |value| json!({"source_node":"eos/hardware/custom/source","source_port":"status","payload":{"value":value}});
+    let first = graph
+      .publish_external(&input(7), "run_1", &revision)
+      .unwrap();
+    assert_eq!(first.len(), 2);
+    assert!(graph
+      .event_drain
+      .drain(1, "run_1", &revision, graph.delivery_budget)
+      .is_err());
+    let drain = graph
+      .event_drain
+      .drain(0, "run_1", &revision, graph.delivery_budget)
+      .unwrap();
+    let outputs = drain["outputs"].as_array().unwrap();
+    assert_eq!(outputs.len(), 2);
+    assert_eq!(outputs[0]["node"], "eos/pool/ingest/first");
+    assert_eq!(outputs[1]["node"], "eos/pool/ingest/second");
+    assert_eq!(outputs[1]["sequence"], 2);
+    assert_eq!(
+      graph
+        .event_drain
+        .drain(0, "run_1", &revision, graph.delivery_budget)
+        .unwrap(),
+      drain
+    );
+
+    assert!(graph.nodes[0].node.stop());
+    graph.nodes[0].node = GraphImplementation::Sdk(Box::new(sdk_fixture("poll").unwrap()));
+    assert!(graph
+      .publish_external(&input(9), "run_1", &revision)
+      .unwrap()
+      .is_empty());
+    graph.poll_sdk("run_1", &revision);
+    let combined = graph
+      .event_drain
+      .drain(1, "run_1", &revision, graph.delivery_budget)
+      .unwrap();
+    let outputs = combined["outputs"].as_array().unwrap();
+    assert_eq!(outputs.len(), 3);
+    assert_eq!(
+      outputs
+        .iter()
+        .map(|value| value["sequence"].as_u64().unwrap())
+        .collect::<Vec<_>>(),
+      vec![2, 3, 4]
+    );
+    assert_eq!(outputs[0]["output"]["payload"], json!({"value":7}));
+    assert_eq!(outputs[1]["output"]["payload"], json!({"value":18}));
+    assert_eq!(outputs[2]["output"]["payload"], json!({"value":18}));
+    assert!(graph
+      .event_drain
+      .drain(4, "run_1", &revision, graph.delivery_budget)
+      .unwrap()["outputs"]
+      .as_array()
+      .unwrap()
+      .is_empty());
+    assert!(graph.stop());
+    assert!(graph
+      .event_drain
+      .drain(4, "run_1", &revision, graph.delivery_budget)
+      .is_err());
   }
   fn ingest_config() -> Value {
     json!({"run_id":"run_1","revision":"a".repeat(64),
@@ -5301,6 +5619,7 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
       direct_submission: None,
       direct_jobs: BTreeSet::new(),
       direct_completions: BTreeMap::new(),
+      event_drain: OrderedEvents::default(),
     };
     assert!(graph
       .validate_frame_encoding_setting(source, "frame", &json!({"encoding":"rgb8"}))

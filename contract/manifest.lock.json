@@ -723,6 +723,21 @@
       "sha256": "448c991da386c68ffd3499dbb4a7840f57fdc664f3c88d11de7455314e706c3f"
     },
     {
+      "path": "foundation/schemas/transport/owner_event.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "f52c8cf58aea745ea6c60b4d5af2c787db6f90976fe1fd8701e4ad734a8dcb44"
+    },
+    {
+      "path": "foundation/schemas/transport/owner_hello.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "8b22398bdf107eb17d914b3604d81f7d77e3d5811f4d89ee636b63abcaaa1e96"
+    },
+    {
+      "path": "foundation/schemas/transport/owner_hello_ack.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "504f71ec43c6a839c8f4fd634ec816791690f1c402e76f913798057014ba93d3"
+    },
+    {
       "path": "foundation/schemas/transport/owner_input.schema.json",
       "catalog": "cpu-transport-schemas",
       "sha256": "510b3c1b896dca5710271767777284b900128f4cb6b0e4f9432f6a68c433e412"
@@ -735,7 +750,7 @@
     {
       "path": "foundation/transport/aib1.json",
       "catalog": "cpu-transport",
-      "sha256": "2cb6c926747cc63917a2d61073dcc54ff9d249dff27474842efd10ce5872f8bb"
+      "sha256": "64564425cd45a405594a620a94a15b2dd7777f1329cef257175c88fd8f779801"
     },
     {
       "path": "foundation/transport/fixtures/frame_invalid.json",
@@ -750,12 +765,12 @@
     {
       "path": "foundation/transport/fixtures/invalid.json",
       "catalog": "shared-wire-fixtures",
-      "sha256": "ff00d579137f89bb7b11b8361e670a8e24034c194bd92924b237f0f42557c447"
+      "sha256": "02e60e7644b12f42f67f7afb5d866edd24e8ec9cfc2479b5dc05c6dbb58dd711"
     },
     {
       "path": "foundation/transport/fixtures/valid.json",
       "catalog": "shared-wire-fixtures",
-      "sha256": "c28e7c0f47ce2c245a9f4cf245d54e104bfef0d23b0c4a7c05c7a7c3aa7ff090"
+      "sha256": "a2def27e8c55616b7301faaa88e58883bb8afdcb518a089e2bdc047d38e7a69c"
     },
     {
       "path": "isos/client/isos.v0.1.10.ts",
@@ -2815,6 +2830,27 @@
       "sha256": "56df504ff3e56e0c21b7b8defc531623cd8d46b6f3915c61a86bcd6aa5d7fef2",
       "locations": [
         "foundation/schemas/transport/hello_ack_session.schema.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:owner_event:2",
+      "sha256": "f52c8cf58aea745ea6c60b4d5af2c787db6f90976fe1fd8701e4ad734a8dcb44",
+      "locations": [
+        "foundation/schemas/transport/owner_event.schema.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:owner_hello:4",
+      "sha256": "8b22398bdf107eb17d914b3604d81f7d77e3d5811f4d89ee636b63abcaaa1e96",
+      "locations": [
+        "foundation/schemas/transport/owner_hello.schema.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:owner_hello_ack:4",
+      "sha256": "504f71ec43c6a839c8f4fd634ec816791690f1c402e76f913798057014ba93d3",
+      "locations": [
+        "foundation/schemas/transport/owner_hello_ack.schema.json#"
       ]
     },
     {
