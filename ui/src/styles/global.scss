@@ -131,6 +131,14 @@ html {
   -webkit-text-size-adjust: 100%; // stop iOS auto-zoom on rotate
 }
 
+html[data-text-size='small'] {
+  --island-font-scale: 0.9;
+}
+
+html[data-text-size='large'] {
+  --island-font-scale: 1.15;
+}
+
 html::-webkit-scrollbar {
   display: none;
 }

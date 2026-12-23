@@ -451,7 +451,7 @@ export function GraphVision({
   status: ProcessStatus | null;
   visible: boolean;
   preferences: AppPreferences;
-  onChange: (patch: Partial<Pick<AppPreferences, 'monitorModel'>>) => void;
+  onChange: (patch: Partial<Pick<AppPreferences, 'monitorModel' | 'showShortcutHints'>>) => void;
   onStop?: () => Promise<void>;
   diagnostics?: NodeGraphDiagnostic[];
   windows?: Record<string, boolean>;
@@ -667,6 +667,11 @@ export function GraphVision({
               onChange={(checked) => toggleWindow(id, checked)}
             />
           ))}
+          <ToggleButton
+            label={cn ? '快捷键提示' : 'Shortcut hints'}
+            checked={preferences.showShortcutHints}
+            onChange={(showShortcutHints) => onChange({ showShortcutHints })}
+          />
         </fieldset>
       }
     >

@@ -10,6 +10,8 @@ export type StartPage = 'graph' | 'home';
 export const THEMES: ThemePreference[] = ['system', 'light', 'dark'];
 export const ACCENTS: AccentPreference[] = ['teal', 'pink', 'green', 'blue', 'violet', 'amber'];
 export const START_PAGES: StartPage[] = ['graph', 'home'];
+export const TEXT_SIZES = ['small', 'normal', 'large'] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
 
 export const PREFERENCES_VERSION = 1;
 /** The one record every Web preference is stored in. */
@@ -21,12 +23,14 @@ export interface AppPreferences {
   accent: AccentPreference;
   /** `null` keeps the URL prefix, then the browser language, in charge. */
   language: Language | null;
+  textSize: TextSize;
   /** The page a first launch opens; the node graph (2D) unless changed. */
   startPage: StartPage;
   /** Restore the last workbench page instead of `startPage` after a first launch. */
   rememberLastPage: boolean;
   lastPage: StartPage | null;
   monitorModel: boolean;
+  showShortcutHints: boolean;
   monitorOpacity: number;
 }
 
@@ -39,10 +43,12 @@ export function defaultPreferences(): AppPreferences {
     theme: 'system',
     accent: 'teal',
     language: null,
+    textSize: 'normal',
     startPage: 'graph',
     rememberLastPage: true,
     lastPage: null,
     monitorModel: true,
+    showShortcutHints: true,
     monitorOpacity: 80,
   };
 }
@@ -61,6 +67,7 @@ export function normalizePreferences(raw: unknown): AppPreferences {
     theme: oneOf(THEMES, data.theme) ? data.theme : defaults.theme,
     accent: oneOf(ACCENTS, data.accent) ? data.accent : defaults.accent,
     language: data.language === 'en' || data.language === 'cn' ? data.language : null,
+    textSize: oneOf(TEXT_SIZES, data.textSize) ? data.textSize : defaults.textSize,
     startPage: oneOf(START_PAGES, data.startPage) ? data.startPage : defaults.startPage,
     rememberLastPage:
       typeof data.rememberLastPage === 'boolean'
@@ -68,6 +75,10 @@ export function normalizePreferences(raw: unknown): AppPreferences {
         : defaults.rememberLastPage,
     monitorModel:
       typeof data.monitorModel === 'boolean' ? data.monitorModel : defaults.monitorModel,
+    showShortcutHints:
+      typeof data.showShortcutHints === 'boolean'
+        ? data.showShortcutHints
+        : defaults.showShortcutHints,
     monitorOpacity:
       typeof data.monitorOpacity === 'number' &&
       Number.isInteger(data.monitorOpacity) &&
@@ -144,7 +155,7 @@ export interface AppearanceTarget {
   dataset: Record<string, string | undefined>;
 }
 
-/** Paint the theme and accent tokens the stylesheet keys off. */
+/** Apply the appearance preferences used by the stylesheet. */
 export function applyAppearance(
   preferences: AppPreferences,
   target: AppearanceTarget = document.documentElement,
@@ -152,4 +163,5 @@ export function applyAppearance(
 ): void {
   target.dataset.theme = effectiveTheme(preferences, prefersDark);
   target.dataset.accent = preferences.accent;
+  target.dataset.textSize = preferences.textSize;
 }

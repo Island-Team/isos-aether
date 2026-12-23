@@ -156,7 +156,9 @@ The browser is a projection client with its own failure modes. A render error bo
 
 <a id="application-settings"></a>
 
-The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, the default page, whether to restore the last page, and that last page. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
+The Web client stores its preferences in the browser record `isosui:preferences:v1`, managed by the Settings page. It validates each field on read and uses defaults when a field is missing or invalid or storage is unavailable.
+
+**Text size.** In **Settings → Interface**, choose **Small**, **Default** or **Large** next to **Language**. The Workbench applies the choice immediately and remembers it in the current browser.
 
 **First launch.** With no stored record and no `?page=` in the URL, the client opens the node graph (2D). Later launches resolve the page in this order: an explicit `?page=` in the URL, then the remembered page while **remember the last page** is enabled, then the default page. A URL prefix (`/en/` or `/cn/`) still decides the interface language before the stored preference and the browser language.
 
@@ -186,7 +188,7 @@ Set overrides in the active configuration directory’s `ui.toml` or select an a
 
 On a narrow portrait screen, Workbench asks the operator to rotate the device or use a larger display. The prompt retains the deployment Stop control. Fieldsets start collapsed and animate unless reduced motion is enabled. Use **Add node** in the unified library to add nodes. The Control inspector holds node settings, hardware and resource bindings, and pool writer configuration.
 
-Drag from empty canvas to box-select nodes. Use the left button when Graph is in front and the right button when Graph is behind Control. Drag with the middle button to pan Graph from either layer. Node and wire drags keep the viewport fixed. Drag with the left button to select text in the foreground or with the right button to select text behind the grid. Right-click a background text field to type into it, or drag a background Monitor window by its title using the right button. Press Escape to return keyboard focus to the foreground. The lower-right hint shows the layer shortcut.
+Drag from empty canvas to box-select nodes. Use the left button when Graph is in front and the right button when Graph is behind Control. Drag with the middle button to pan Graph from either layer. Node and wire drags keep the viewport fixed. Drag with the left button to select text in the foreground or with the right button to select text behind the grid. Right-click a background text field to type into it, or drag a background Monitor window by its title using the right button. Press Escape to return keyboard focus to the foreground. The lower-left hint lists layer switching, Monitor visibility, node mirroring and canvas panning. Use **Window controls → Shortcut hints** to hide or restore it. Workbench remembers the choice in the current browser.
 
 Drag the grip on a port card to reorder it on its side, or focus the grip and use Up and Down. Save the canvas layout to keep the order. A side with one port needs no grip. The canvas draws a local action call from the caller to the provider's request port. The saved action binding still selects the provider by its result port.
 

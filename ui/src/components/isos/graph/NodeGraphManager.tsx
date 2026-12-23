@@ -151,6 +151,7 @@ interface Props {
   monitor?: React.ReactNode;
   settings?: React.ReactNode;
   showSettings?: boolean;
+  showShortcutHints?: boolean;
   layerFocusRequest?: number;
   lang: Language;
   visible?: boolean;
@@ -283,6 +284,7 @@ export function NodeGraphManager({
   monitor,
   settings,
   showSettings = false,
+  showShortcutHints,
   layerFocusRequest,
   lang,
   visible = true,
@@ -2202,6 +2204,7 @@ export function NodeGraphManager({
           : toolbarHost && visible && createPortal(toolbar, toolbarHost)}
         <WorkspaceLayers
           lang={lang}
+          showShortcutHints={showShortcutHints}
           enabled={visible}
           front={front}
           back={back}
