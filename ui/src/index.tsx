@@ -409,6 +409,7 @@ function App(): React.ReactElement {
                   lang={lang}
                   visible={page !== 'home'}
                   showSettings={page === 'settings'}
+                  showShortcutHints={preferences.showShortcutHints}
                   layerFocusRequest={layerFocusRequest}
                   monitor={
                     <Suspense

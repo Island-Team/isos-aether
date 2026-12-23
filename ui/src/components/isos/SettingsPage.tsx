@@ -4,6 +4,7 @@ import type { Language } from '@/types';
 import {
   ACCENTS,
   START_PAGES,
+  TEXT_SIZES,
   THEMES,
   defaultPreferences,
   type AccentPreference,
@@ -39,6 +40,8 @@ const COPY = {
     interface: 'Interface',
     language: 'Language',
     languageHint: 'A URL prefix (/en/ or /cn/) still wins when present.',
+    textSize: 'Text size',
+    textSizes: { small: 'Small', normal: 'Default', large: 'Large' },
     startPage: 'Default page',
     startPages: { graph: 'Node graph (2D)', home: 'Home' },
     remember: 'Remember the last page',
@@ -75,6 +78,8 @@ const COPY = {
     interface: '界面',
     language: '语言',
     languageHint: 'URL 前缀（/en/ 或 /cn/）存在时，仍以前缀为准。',
+    textSize: '字号',
+    textSizes: { small: '小', normal: '默认', large: '大' },
     startPage: '默认打开页面',
     startPages: { graph: '节点图（2D）', home: '首页' },
     remember: '记住上次打开的页面',
@@ -178,21 +183,42 @@ export function SettingsPage({
         aria-labelledby="isos-settings-interface"
       >
         <h2 id="isos-settings-interface">{copy.interface}</h2>
-        <div className="isos-settings__field">
-          <span id="isos-settings-language">{copy.language}</span>
-          <div
-            className="isos-settings__choices"
-            role="group"
-            aria-labelledby="isos-settings-language"
-          >
-            <button type="button" aria-pressed={lang === 'en'} onClick={() => onLanguage('en')}>
-              English
-            </button>
-            <button type="button" aria-pressed={lang === 'cn'} onClick={() => onLanguage('cn')}>
-              中文
-            </button>
+        <div className="isos-settings__interface-row">
+          <div className="isos-settings__field">
+            <span id="isos-settings-language">{copy.language}</span>
+            <div
+              className="isos-settings__choices"
+              role="group"
+              aria-labelledby="isos-settings-language"
+            >
+              <button type="button" aria-pressed={lang === 'en'} onClick={() => onLanguage('en')}>
+                English
+              </button>
+              <button type="button" aria-pressed={lang === 'cn'} onClick={() => onLanguage('cn')}>
+                中文
+              </button>
+            </div>
+            <small className="isos-settings__hint">{copy.languageHint}</small>
           </div>
-          <small className="isos-settings__hint">{copy.languageHint}</small>
+          <div className="isos-settings__field">
+            <span id="isos-settings-text-size">{copy.textSize}</span>
+            <div
+              className="isos-settings__choices"
+              role="group"
+              aria-labelledby="isos-settings-text-size"
+            >
+              {TEXT_SIZES.map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={preferences.textSize === value}
+                  onClick={() => onChange({ textSize: value })}
+                >
+                  {copy.textSizes[value]}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <label className="isos-settings__field">
           <span>{copy.startPage}</span>

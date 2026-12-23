@@ -126,6 +126,24 @@ it('switches the interface language through the settings page', async () => {
   expect(onLanguage).toHaveBeenCalledWith('cn');
 });
 
+it.each([
+  ['en', 'Text size', 'Default', 'Large'],
+  ['cn', '字号', '默认', '大'],
+] as const)('offers text size next to the language in %s', async (lang, label, normal, large) => {
+  const { container, onChange } = await mount(lang);
+  const language = container.querySelector(
+    '[role="group"][aria-labelledby="isos-settings-language"]',
+  );
+  const sizes = container.querySelector<HTMLElement>(
+    '[role="group"][aria-labelledby="isos-settings-text-size"]',
+  )!;
+  expect(language?.parentElement?.nextElementSibling).toBe(sizes.parentElement);
+  expect(container.querySelector('#isos-settings-text-size')?.textContent).toBe(label);
+  expect(button(sizes, normal).getAttribute('aria-pressed')).toBe('true');
+  await click(button(sizes, large));
+  expect(onChange).toHaveBeenCalledWith({ textSize: 'large' });
+});
+
 it('updates monitor panel preferences and resets only the current robot panel layout', async () => {
   const { container, onChange } = await mount('en');
   const monitor = container.querySelector('[aria-labelledby="isos-settings-monitor"]')!;

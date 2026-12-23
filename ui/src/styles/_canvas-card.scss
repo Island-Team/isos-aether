@@ -28,3 +28,16 @@ span.canvas-hint {
 .canvas-hint kbd {
   color: var(--text);
 }
+
+.canvas-hint--shortcuts {
+  inset-inline: 12px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: #fff;
+  background: rgb(0 0 0 / 72%);
+}
+
+.canvas-hint--shortcuts kbd {
+  color: inherit;
+}

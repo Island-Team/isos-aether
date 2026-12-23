@@ -33,10 +33,12 @@ describe('app preferences', () => {
       theme: 'system',
       accent: 'teal',
       language: null,
+      textSize: 'normal',
       startPage: 'graph',
       rememberLastPage: true,
       lastPage: null,
       monitorModel: true,
+      showShortcutHints: true,
       monitorOpacity: 80,
     });
   });
@@ -64,6 +66,7 @@ describe('app preferences', () => {
       rememberLastPage: 'yes',
       lastPage: 'settings',
       language: 'fr',
+      textSize: 'huge',
     });
     expect(odd).toEqual({ ...defaultPreferences(), version: 1 });
   });
@@ -71,11 +74,22 @@ describe('app preferences', () => {
   it('writes the current preference record', () => {
     const storage = memoryStorage();
     const written = writePreferences(
-      updatePreferences(defaultPreferences(), { theme: 'dark', accent: 'pink', lastPage: 'home' }),
+      updatePreferences(defaultPreferences(), {
+        theme: 'dark',
+        accent: 'pink',
+        lastPage: 'home',
+        textSize: 'large',
+        showShortcutHints: false,
+      }),
       storage,
     );
     expect(JSON.parse(storage.data[PREFERENCES_KEY] ?? '{}')).toEqual(written);
     expect(readPreferences(storage)).toEqual(written);
+  });
+
+  it('defaults to normal text size when an existing record has no text size', () => {
+    const storage = memoryStorage({ [PREFERENCES_KEY]: '{"version":1,"theme":"dark"}' });
+    expect(readPreferences(storage)).toMatchObject({ theme: 'dark', textSize: 'normal' });
   });
 
   it('drops invalid patches instead of storing them', () => {
@@ -109,16 +123,20 @@ describe('app preferences', () => {
     expect(resolveLanguage(preferences, '/isos', 'en-GB')).toBe('en');
   });
 
-  it('paints the effective theme and accent', () => {
+  it('applies the effective theme, accent and text size', () => {
     const system = defaultPreferences();
     const lightTarget: { dataset: Record<string, string | undefined> } = { dataset: {} };
     applyAppearance(system, lightTarget, false);
-    expect(lightTarget.dataset).toEqual({ theme: 'light', accent: 'teal' });
+    expect(lightTarget.dataset).toEqual({ theme: 'light', accent: 'teal', textSize: 'normal' });
     const darkTarget: { dataset: Record<string, string | undefined> } = { dataset: {} };
     applyAppearance(system, darkTarget, true);
     expect(darkTarget.dataset.theme).toBe('dark');
     const explicit: { dataset: Record<string, string | undefined> } = { dataset: {} };
-    applyAppearance(updatePreferences(system, { theme: 'light', accent: 'amber' }), explicit, true);
-    expect(explicit.dataset).toEqual({ theme: 'light', accent: 'amber' });
+    applyAppearance(
+      updatePreferences(system, { theme: 'light', accent: 'amber', textSize: 'large' }),
+      explicit,
+      true,
+    );
+    expect(explicit.dataset).toEqual({ theme: 'light', accent: 'amber', textSize: 'large' });
   });
 });

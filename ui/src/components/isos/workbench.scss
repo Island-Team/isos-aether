@@ -400,6 +400,14 @@
 .isos-settings {
   @include mixins.scrollable-content;
 }
+.isos-settings__interface-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.isos-settings__interface-row > * {
+  min-width: 0;
+}
 .isos-settings__field {
   display: flex;
   flex-direction: column;
