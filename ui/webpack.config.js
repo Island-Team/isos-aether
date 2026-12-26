@@ -1,7 +1,6 @@
 const fs = require('node:fs');
 const path = require('path');
 const webpack = require('webpack');
-const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin');
 
 class WorkbenchHtmlPlugin {
   apply(compiler) {
@@ -21,7 +20,7 @@ class WorkbenchHtmlPlugin {
           const scripts = compilation.entrypoints
             .get('main')
             .getFiles()
-            .filter((file) => file.endsWith('.js'))
+            .filter((file) => file.endsWith('.js') && !file.endsWith('.hot-update.js'))
             .map((file) => `<script defer src="${base}${file}"></script>`)
             .join('\n');
           const favicon = `<link rel="icon" href="${base}IslandTeam.png">`;
@@ -77,7 +76,7 @@ module.exports = (env = {}, argv = {}) => {
       clean: true,
       publicPath: target === 'hosted' ? '/isosui/' : '/',
     },
-    resolve: { extensions: ['.ts', '.tsx', '.js'], plugins: [new TsconfigPathsPlugin()] },
+    resolve: { extensions: ['.ts', '.tsx', '.js'], alias: { '@': path.resolve(__dirname, 'src') } },
     module: {
       rules: [
         {

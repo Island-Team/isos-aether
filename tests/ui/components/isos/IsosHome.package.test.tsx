@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { IsosApiError } from '@/services/isos/api-client';
-import { IsosHome } from '@/components/isos/IsosHome';
+import { IsosHome } from '@/pages/IsosHome';
 
 const mock = vi.hoisted(() => ({ request: vi.fn(), publishUiMessage: vi.fn() }));
 vi.mock('@/services/isos/api-client', async (importOriginal) => ({

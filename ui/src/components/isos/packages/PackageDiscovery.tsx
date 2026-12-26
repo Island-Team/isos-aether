@@ -1,3 +1,4 @@
+import './packages.scss';
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
@@ -703,7 +704,10 @@ function PackageReleaseDetails({
   const properties: [string, string[]][] = [
     [copy.platforms, assets],
     [copy.pythonVersions, labels(release.compatibility?.python_versions, (version) => version)],
-    [copy.testedPython, labels(release.compatibility?.python_tested_versions, (version) => version)],
+    [
+      copy.testedPython,
+      labels(release.compatibility?.python_tested_versions, (version) => version),
+    ],
     [copy.systemProfiles, labels(release.compatibility?.system_profiles, (profile) => profile)],
     [copy.dependencies, dependencies],
   ];

@@ -1,3 +1,4 @@
+import './packages.scss';
 import { DescriptionFields } from '@/components/ui/StructuredValue';
 import React, { useCallback, useEffect, useState } from 'react';
 import {

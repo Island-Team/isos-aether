@@ -1,3 +1,7 @@
+import Network from 'lucide-react/icons/network';
+import RefreshCw from 'lucide-react/icons/refresh-cw';
+import ScrollText from 'lucide-react/icons/scroll-text';
+import Square from 'lucide-react/icons/square';
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -33,11 +37,11 @@ import {
   type SetupStatus,
   type CoreReadiness,
 } from '@/services/isos/deployment';
-import { NoticeItems, type WorkbenchNotice } from './monitor/UiMessages';
-import { IsosLogsPanel } from './monitor/IsosLogsPanel';
-import { PackageConfigPanel } from './packages/PackageConfigPanel';
-import { PackageDiscovery } from './packages/PackageDiscovery';
-import { PackageUpdates } from './packages/PackageLibrary';
+import { NoticeItems, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
+import { IsosLogsPanel } from '@/components/isos/monitor/IsosLogsPanel';
+import { PackageConfigPanel } from '@/components/isos/packages/PackageConfigPanel';
+import { PackageDiscovery } from '@/components/isos/packages/PackageDiscovery';
+import { PackageUpdates } from '@/components/isos/packages/PackageLibrary';
 import {
   deploymentStopEpoch,
   refreshWorkbenchStatus,
@@ -45,16 +49,16 @@ import {
   useWorkbenchStatus,
   runDeployment,
   stopDeploymentConverged,
-} from './deployment/deployment-control';
+} from '@/components/isos/deployment/deployment-control';
 import { IsosApiError } from '@/services/isos/api-client';
 import {
   startupPhaseText,
   stopReplyFeedback,
   stopFailureFeedback,
-} from './deployment/deployment-feedback';
+} from '@/components/isos/deployment/deployment-feedback';
 import type { Language } from '@/types';
 import { publishUiMessage } from '@/services/isos/ui-messages';
-import './workbench.scss';
+import './home.scss';
 
 const COPY = {
   en: {
@@ -515,46 +519,58 @@ export function IsosHome({
           </dd>
         </div>
       </dl>
-      <section className="workbench-article__actions" aria-label={copy.processes}>
-        <button
-          type="button"
-          onClick={() => void control('run')}
-          disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
-        >
-          {copy.run}
-        </button>
-        <button
-          type="button"
-          onClick={() => void control('restart')}
-          disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
-        >
-          {copy.restart}
-        </button>
-        <button type="button" onClick={() => void control('stop')} disabled={stopping}>
-          {copy.stop}
-        </button>
-      </section>
-      <div className="workbench-article__actions">
-        <button
-          type="button"
-          onClick={() => {
-            refreshWorkbenchStatus();
-            void refresh();
-          }}
-          disabled={busy}
-        >
-          {copy.refresh}
-        </button>
-        <button type="button" onClick={onOpenGraph}>
-          {copy.graph}
-        </button>
-        <button
-          type="button"
-          aria-expanded={onOpenLogs ? undefined : logsOpen}
-          onClick={() => (onOpenLogs ? onOpenLogs() : setLogsOpen((open) => !open))}
-        >
-          {copy.logs}
-        </button>
+      <div className="isos-home__controls">
+        <section className="workbench-article__actions" aria-label={copy.processes}>
+          <button
+            type="button"
+            className="primary-action"
+            onClick={() => void control('run')}
+            disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
+          >
+            {copy.run}
+          </button>
+          <button
+            type="button"
+            onClick={() => void control('restart')}
+            disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
+          >
+            {copy.restart}
+          </button>
+          <button
+            type="button"
+            className="isos-home__stop"
+            onClick={() => void control('stop')}
+            disabled={stopping}
+          >
+            <Square size={15} aria-hidden="true" />
+            {copy.stop}
+          </button>
+        </section>
+        <div className="workbench-article__actions">
+          <button
+            type="button"
+            onClick={() => {
+              refreshWorkbenchStatus();
+              void refresh();
+            }}
+            disabled={busy}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {copy.refresh}
+          </button>
+          <button type="button" onClick={onOpenGraph}>
+            <Network size={15} aria-hidden="true" />
+            {copy.graph}
+          </button>
+          <button
+            type="button"
+            aria-expanded={onOpenLogs ? undefined : logsOpen}
+            onClick={() => (onOpenLogs ? onOpenLogs() : setLogsOpen((open) => !open))}
+          >
+            <ScrollText size={15} aria-hidden="true" />
+            {copy.logs}
+          </button>
+        </div>
       </div>
       <section
         className="isos-home__owners workbench-article__section"
@@ -637,6 +653,8 @@ export function IsosHome({
         ) : (
           <p>{readiness ? copy.noIssues : '—'}</p>
         )}
+      </section>
+      <section className="workbench-article__section">
         <h2>{copy.setup}</h2>
         {setup?.issues?.length ? (
           <ul>

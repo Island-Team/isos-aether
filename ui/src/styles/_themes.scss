@@ -1,197 +1,135 @@
-// Theme maps — each token must exist in ALL maps.
+@use 'sass:list';
 
-$theme-light: (
-  // Backgrounds — cool paper with soft atmosphere
-  'bg': #f4f7fb,
-  'bg-secondary': #eef2f7,
-  'bg-tertiary': #e4eaf2,
-  'bg-elevated': #ffffff,
-  // Text
-  'text': #0c1220,
-  'text-secondary': #4a5568,
-  'text-tertiary': #7a8699,
-  'text-inverse': #ffffff,
-  // Brand / accent — teal is the default tech accent
-  'primary': #0f766e,
-  'primary-hover': #115e59,
-  'primary-glow': rgba(15, 118, 110, 0.22),
-  'primary-subtle': rgba(15, 118, 110, 0.08),
-  // Semantic
-  'success': #22c55e,
-  'warning': #f59e0b,
-  'error': #ef4444,
-  'info': #0f766e,
-  // Service catalog icons
-  'catalog-messages': #1d4ed8,
-  'catalog-wiki': #6d28d9,
-  'catalog-transnet': #0f766e,
-  'catalog-bank': #92400e,
-  'catalog-storage': #166534,
-  // Borders
-  'border': rgba(12, 18, 32, 0.1),
-  'border-hover': rgba(12, 18, 32, 0.18),
-  // Shadows
-  'shadow-sm': 0 1px 3px rgba(12, 18, 32, 0.06),
-  'shadow-md': 0 4px 12px rgba(12, 18, 32, 0.08),
-  'shadow-lg': 0 8px 32px rgba(12, 18, 32, 0.1),
-  // Header
-  'header-bg': rgba(244, 247, 251, 0.82),
-  'header-border': rgba(12, 18, 32, 0.08)
+// Island paper and ink surfaces. Brand colors are independent of the user's accent.
+$palette: (
+  'bg': (
+    #f4fafb,
+    #071a2a,
+  ),
+  'bg-secondary': (
+    #eaf5f7,
+    #0c2436,
+  ),
+  'bg-tertiary': (
+    #ddeef2,
+    #163446,
+  ),
+  'bg-elevated': (
+    #fff,
+    #112d40,
+  ),
+  'text': (
+    #071a2a,
+    #f4fafb,
+  ),
+  'text-secondary': (
+    #405c6b,
+    #b6cdd6,
+  ),
+  'text-tertiary': (
+    #526d79,
+    #9fbac7,
+  ),
+  'text-inverse': (
+    #fff,
+    #071a2a,
+  ),
+  'cyan': (
+    #00bbd4,
+    #37e4f2,
+  ),
+  'pink': (
+    #fa408b,
+    #ff69aa,
+  ),
+  'success': (
+    #14734c,
+    #72edb7,
+  ),
+  'warning': (
+    #915305,
+    #ffd184,
+  ),
+  'error': (
+    #b02041,
+    #ff899c,
+  ),
+  'shadow-sm': (
+    0 1px 3px #071a2a0d,
+    0 1px 3px #0006,
+  ),
+  'shadow-md': (
+    0 4px 14px #071a2a1a,
+    0 4px 14px #020c1470,
+  ),
+  'shadow-lg': (
+    0 8px 32px #071a2a26,
+    0 8px 32px #0009,
+  ),
 );
 
-$theme-dark: (
-  // Backgrounds — Silicon Mirror deep tech
-  'bg': #050608,
-  'bg-secondary': #0a0d12,
-  'bg-tertiary': #10141c,
-  'bg-elevated': #161c26,
-  // Text
-  'text': #e8eef5,
-  'text-secondary': #a8b3c2,
-  'text-tertiary': #5a6678,
-  'text-inverse': #050608,
-  // Brand / accent — teal
-  'primary': #5eead4,
-  'primary-hover': #67ffd6,
-  'primary-glow': rgba(94, 234, 212, 0.28),
-  'primary-subtle': rgba(94, 234, 212, 0.1),
-  // Semantic
-  'success': #4ade80,
-  'warning': #fbbf24,
-  'error': #fb7185,
-  'info': #5eead4,
-  // Service catalog icons
-  'catalog-messages': #93c5fd,
-  'catalog-wiki': #c4b5fd,
-  'catalog-transnet': #5eead4,
-  'catalog-bank': #fcd34d,
-  'catalog-storage': #86efac,
-  // Borders
-  'border': rgba(255, 255, 255, 0.08),
-  'border-hover': rgba(255, 255, 255, 0.16),
-  // Shadows
-  'shadow-sm': 0 1px 3px rgba(0, 0, 0, 0.35),
-  'shadow-md': 0 4px 12px rgba(0, 0, 0, 0.45),
-  'shadow-lg': 0 8px 32px rgba(0, 0, 0, 0.55),
-  // Header
-  'header-bg': rgba(5, 6, 8, 0.78),
-  'header-border': rgba(255, 255, 255, 0.06)
+// The same per-theme values drive both Settings swatches and selected controls.
+$accents: (
+  'teal': (
+    #0f766e,
+    #5eead4,
+  ),
+  'pink': (
+    #be185d,
+    #f9a8d4,
+  ),
+  'green': (
+    #437736,
+    #a4d897,
+  ),
+  'blue': (
+    #1d4ed8,
+    #93c5fd,
+  ),
+  'violet': (
+    #6d28d9,
+    #c4b5fd,
+  ),
+  'amber': (
+    #92400e,
+    #fcd34d,
+  ),
 );
 
-// Accent overrides (layered on base light/dark maps via compound selectors).
-// Switchable presets include teal (default), pink, green, blue, violet, and amber.
+@mixin appearance($scheme) {
+  $index: list.index(light dark, $scheme);
+  color-scheme: $scheme;
+  @each $name, $values in $palette {
+    --#{$name}: #{list.nth($values, $index)};
+  }
+  @each $name, $values in $accents {
+    --accent-#{$name}: #{list.nth($values, $index)};
+  }
+}
 
-$accent-teal-light: (
-  'primary': #0f766e,
-  'primary-hover': #115e59,
-  'primary-glow': rgba(15, 118, 110, 0.22),
-  'primary-subtle': rgba(15, 118, 110, 0.08),
-  'info': #0f766e,
-  'border': rgba(12, 18, 32, 0.1),
-  'border-hover': rgba(12, 18, 32, 0.18),
-);
+:root {
+  @include appearance(light);
+  --ink: #071a2a;
+  --accent-line: linear-gradient(90deg, var(--cyan), var(--pink));
+  --border: color-mix(in srgb, var(--text) 13%, transparent);
+  --border-hover: color-mix(in srgb, var(--text) 26%, transparent);
+  --header-bg: color-mix(in srgb, var(--bg) 92%, transparent);
+  --primary: var(--accent-teal);
+  --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--text));
+  --primary-glow: color-mix(in srgb, var(--primary) 18%, transparent);
+  --primary-subtle: color-mix(in srgb, var(--primary) 9%, transparent);
+  --info: var(--primary);
+  --danger: var(--error);
+  --text-muted: var(--text-tertiary);
+  --text-primary: var(--text);
+}
 
-$accent-pink-light: (
-  'primary': #db2777,
-  'primary-hover': #be185d,
-  'primary-glow': rgba(219, 39, 119, 0.22),
-  'primary-subtle': rgba(219, 39, 119, 0.06),
-  'info': #db2777,
-  'border': #f3e8ef,
-  'border-hover': #e9c4d8,
-);
+:root[data-theme='dark'] {
+  @include appearance(dark);
+}
 
-$accent-green-light: (
-  'primary': #437736,
-  'primary-hover': #3f6b35,
-  'primary-glow': rgba(67, 119, 54, 0.22),
-  'primary-subtle': rgba(67, 119, 54, 0.08),
-  'info': #437736,
-  'border': rgba(12, 18, 32, 0.1),
-  'border-hover': rgba(12, 18, 32, 0.18),
-);
-
-$accent-teal-dark: (
-  'primary': #5eead4,
-  'primary-hover': #67ffd6,
-  'primary-glow': rgba(94, 234, 212, 0.28),
-  'primary-subtle': rgba(94, 234, 212, 0.1),
-  'info': #5eead4,
-  'border': rgba(255, 255, 255, 0.08),
-  'border-hover': rgba(255, 255, 255, 0.16),
-);
-
-$accent-pink-dark: (
-  'primary': #f472b6,
-  'primary-hover': #f9a8d4,
-  'primary-glow': rgba(244, 114, 182, 0.3),
-  'primary-subtle': rgba(244, 114, 182, 0.1),
-  'info': #f472b6,
-  'border': rgba(244, 114, 182, 0.14),
-  'border-hover': rgba(244, 114, 182, 0.22),
-);
-
-$accent-green-dark: (
-  'primary': #a4d897,
-  'primary-hover': #bee3b5,
-  'primary-glow': rgba(164, 216, 151, 0.28),
-  'primary-subtle': rgba(164, 216, 151, 0.1),
-  'info': #a4d897,
-  'border': rgba(255, 255, 255, 0.08),
-  'border-hover': rgba(255, 255, 255, 0.16),
-);
-// Additional color profiles share the same semantic contrast targets.
-$accent-blue-light: (
-  'primary': #1d4ed8,
-  'primary-hover': #1d4ed8,
-  'primary-glow': rgba(29, 78, 216, 0.28),
-  'primary-subtle': rgba(29, 78, 216, 0.1),
-  'info': #1d4ed8,
-);
-
-$accent-blue-dark: (
-  'primary': #93c5fd,
-  'primary-hover': #93c5fd,
-  'primary-glow': rgba(147, 197, 253, 0.28),
-  'primary-subtle': rgba(147, 197, 253, 0.1),
-  'info': #93c5fd,
-);
-
-$accent-violet-light: (
-  'primary': #6d28d9,
-  'primary-hover': #6d28d9,
-  'primary-glow': rgba(109, 40, 217, 0.28),
-  'primary-subtle': rgba(109, 40, 217, 0.1),
-  'info': #6d28d9,
-);
-
-$accent-violet-dark: (
-  'primary': #c4b5fd,
-  'primary-hover': #c4b5fd,
-  'primary-glow': rgba(196, 181, 253, 0.28),
-  'primary-subtle': rgba(196, 181, 253, 0.1),
-  'info': #c4b5fd,
-);
-
-$accent-amber-light: (
-  'primary': #92400e,
-  'primary-hover': #92400e,
-  'primary-glow': rgba(146, 64, 14, 0.28),
-  'primary-subtle': rgba(146, 64, 14, 0.1),
-  'info': #92400e,
-);
-
-$accent-amber-dark: (
-  'primary': #fcd34d,
-  'primary-hover': #fcd34d,
-  'primary-glow': rgba(252, 211, 77, 0.28),
-  'primary-subtle': rgba(252, 211, 77, 0.1),
-  'info': #fcd34d,
-);
-
-// Emit a theme map as CSS custom properties on a selector.
-@mixin emit-theme($map) {
-  @each $token, $value in $map {
-    --#{$token}: #{$value};
+@each $name, $values in $accents {
+  :root[data-accent='#{$name}'] {
+    --primary: var(--accent-#{$name});
   }
 }

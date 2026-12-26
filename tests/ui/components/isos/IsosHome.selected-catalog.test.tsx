@@ -126,7 +126,7 @@ it('distinguishes same-pin releases and scopes Check to the saved graph UUID', a
   mocks.health.mockResolvedValue({ owners: [] });
   mocks.readiness.mockResolvedValue({ cores: [] });
   mocks.setup.mockResolvedValue({ issues: [] });
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { IsosHome } = await import('@/pages/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -181,7 +181,7 @@ it('shows process status while graph and readiness requests remain pending', asy
       { core: 'ei', state: 'idle', run_id: null, revision: null },
     ],
   });
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { IsosHome } = await import('@/pages/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -210,7 +210,7 @@ it('polls status without repeating graph/package reads and skips an overlapping 
   const clear = vi.spyOn(window, 'clearInterval').mockImplementation(() => undefined);
   mocks.snapshot.mockResolvedValue(snapshot('b'.repeat(64)));
   mocks.status.mockResolvedValueOnce(status).mockImplementation(() => new Promise(() => undefined));
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { IsosHome } = await import('@/pages/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -239,7 +239,7 @@ it('shows source build progress and keeps logs available during startup', async 
     run_id_state: 'unknown',
     active_revision: null,
   });
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { IsosHome } = await import('@/pages/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -270,7 +270,7 @@ it('keeps the newer selected graph when an older refresh completes late', async 
     )
     .mockResolvedValueOnce(snapshot('b'.repeat(64)));
   mocks.status.mockResolvedValue(status);
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { IsosHome } = await import('@/pages/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -318,7 +318,7 @@ it('keeps Stop callable while a Run request is pending', async () => {
       processes: [],
     },
   });
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { IsosHome } = await import('@/pages/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -368,7 +368,7 @@ it('fences Home Run when the workspace Stop arrives from another surface', async
   const { stopDeploymentConverged } = await import(
     '@/components/isos/deployment/deployment-control'
   );
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { IsosHome } = await import('@/pages/IsosHome');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);

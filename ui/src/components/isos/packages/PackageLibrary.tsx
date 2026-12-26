@@ -1,3 +1,4 @@
+import './packages.scss';
 import Package from 'lucide-react/icons/package';
 import React, { useEffect, useState } from 'react';
 import type { Language } from '@/types';

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Language } from '@/types';
-import { GRAPH_GRID } from './graph/graph-canvas-state';
 
 type Caret = { node: Node; offset: number };
 type TextField = HTMLInputElement | HTMLTextAreaElement;
@@ -542,12 +541,6 @@ export function WorkspaceLayers({
     <div
       ref={stage}
       className="node-graph-body workspace-layers"
-      style={
-        {
-          '--layer-grid-x': `${GRAPH_GRID[0]}px`,
-          '--layer-grid-y': `${GRAPH_GRID[1]}px`,
-        } as React.CSSProperties
-      }
       onContextMenuCapture={(event) => {
         if (event.target instanceof Element && event.target.closest('.workspace-select-options'))
           return;

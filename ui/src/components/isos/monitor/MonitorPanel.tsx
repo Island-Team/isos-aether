@@ -1,3 +1,6 @@
+import GripVertical from 'lucide-react/icons/grip-vertical';
+import MoveDiagonal2 from 'lucide-react/icons/move-diagonal-2';
+import X from 'lucide-react/icons/x';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Language } from '@/types';
 
@@ -315,7 +318,8 @@ function FloatingPanel({
           aria-label={lang === 'cn' ? `移动${title}` : `Move ${title}`}
           {...controls(false)}
         >
-          ⠿ {title}
+          <GripVertical aria-hidden="true" size={16} />
+          <span>{title}</span>
         </button>
         {onClose && (
           <button
@@ -324,7 +328,7 @@ function FloatingPanel({
             aria-label={lang === 'cn' ? `关闭${title}` : `Close ${title}`}
             onClick={onClose}
           >
-            ×
+            <X aria-hidden="true" size={16} />
           </button>
         )}
       </header>
@@ -336,7 +340,7 @@ function FloatingPanel({
         aria-label={lang === 'cn' ? `调整${title}大小` : `Resize ${title}`}
         {...controls(true)}
       >
-        ◢
+        <MoveDiagonal2 aria-hidden="true" size={16} />
       </button>
     </section>
   );

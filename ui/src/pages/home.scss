@@ -1,0 +1,158 @@
+@use '../styles/variables' as *;
+@use '../styles/mixins';
+
+.isos-home {
+  @include mixins.scrollable-content;
+}
+
+.isos-home__overview {
+  display: grid;
+  gap: $space-2;
+  margin: 0;
+  padding-block: $space-4;
+  border-block: 1px solid var(--border);
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(8em, 22%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: $space-2;
+  }
+
+  dt {
+    color: var(--text-secondary);
+    font-size: $font-size-small;
+  }
+
+  dd {
+    margin: 0;
+    font: 500 #{$font-size-control}/ 1.5 $font-mono;
+  }
+
+  strong {
+    color: var(--primary);
+  }
+}
+
+.isos-home__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: $space-2;
+
+  button {
+    padding-inline: $space-2;
+  }
+
+  svg {
+    color: var(--primary);
+  }
+
+  .isos-home__stop svg {
+    color: var(--error);
+  }
+}
+
+.isos-home__owners {
+  article {
+    display: grid;
+    grid-template-columns: 4em minmax(0, 1fr);
+    align-items: baseline;
+    gap: $space-1 $space-2;
+    padding-block: $space-2;
+  }
+
+  article + article {
+    border-block-start: 1px solid var(--border);
+  }
+
+  article :is(small, code) {
+    grid-column: 2;
+    color: var(--text-secondary);
+    font-size: $font-size-control;
+  }
+
+  span {
+    font: 500 #{$font-size-small}/ 1.5 $font-mono;
+  }
+
+  article [role='alert'] {
+    color: var(--error);
+  }
+
+  > p {
+    color: var(--text-secondary);
+    font-size: $font-size-small;
+  }
+}
+
+.isos-home__package-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  padding-block-end: $space-2;
+  border-block-end: 1px solid var(--border);
+}
+.isos-home__package-required {
+  padding: $space-3;
+  border: 1px solid var(--border);
+  border-radius: $radius-sm;
+  background: var(--bg-secondary);
+}
+.isos-home__package-required code {
+  overflow-wrap: anywhere;
+}
+.isos-home__configuration > p {
+  color: var(--text-secondary);
+}
+.isos-home__configuration > label {
+  display: block;
+  margin-top: $space-2;
+  font-weight: 600;
+}
+.isos-home__configuration > select {
+  width: min(100%, 520px);
+}
+.isos-ready {
+  color: var(--success);
+}
+.isos-attention {
+  color: var(--warning);
+}
+.isos-home__processes > ul {
+  padding: 0;
+  list-style: none;
+}
+.isos-home__processes > ul li {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.isos-home__processes > ul li div {
+  display: flex;
+  flex-direction: column;
+}
+.isos-home__processes > ul li span,
+.isos-home__processes > ul li small {
+  color: var(--text-secondary);
+}
+.isos-home__logs {
+  margin-top: 16px;
+}
+.isos-home__link-preview,
+.isos-home__readiness li {
+  padding: $space-3;
+  border: 1px solid var(--border);
+  border-radius: $radius-sm;
+  overflow-wrap: anywhere;
+}
+.isos-home__link-preview p,
+.isos-home__readiness p {
+  margin: $space-1 0;
+}
+.isos-home__readiness {
+  display: grid;
+  gap: $space-2;
+  padding: 0;
+  list-style: none;
+}

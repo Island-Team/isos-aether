@@ -1,3 +1,5 @@
+import ChevronDown from 'lucide-react/icons/chevron-down';
+import { GraphControlNav, type ControlTab } from './GraphControlNav';
 import Scan from 'lucide-react/icons/scan';
 import Layers from 'lucide-react/icons/layers';
 import Upload from 'lucide-react/icons/upload';
@@ -355,9 +357,7 @@ export function NodeGraphManager({
   const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
   const back = front === 'canvas' ? 'details' : 'canvas';
   const canvasFocused = front === 'canvas';
-  const [controlTab, setControlTab] = useState<'graph' | 'library' | 'wiring' | 'settings'>(
-    showSettings ? 'settings' : 'graph',
-  );
+  const [controlTab, setControlTab] = useState<ControlTab>(showSettings ? 'settings' : 'graph');
   useEffect(() => {
     setFront(showSettings ? 'details' : 'canvas');
     if (showSettings) setControlTab('settings');
@@ -2029,6 +2029,7 @@ export function NodeGraphManager({
           <span>
             {poolName || (lang === 'cn' ? '图库' : 'Graph pool')} / {planeLabel(plane, lang)}
           </span>
+          <ChevronDown aria-hidden="true" />
         </summary>
         <div className="node-graph-file-menu">
           {graphExplorer}
@@ -2083,7 +2084,7 @@ export function NodeGraphManager({
     <div className="node-graph-toolbar">
       <div className="node-graph-actions" role="toolbar" aria-label={copy.title}>
         <button
-          className="node-graph-icon-button icon-only"
+          className="icon-only"
           type="button"
           onClick={undo}
           disabled={readOnly || !undoStack.length || busy}
@@ -2093,7 +2094,7 @@ export function NodeGraphManager({
           <HistoryArrow />
         </button>
         <button
-          className="node-graph-icon-button icon-only"
+          className="icon-only"
           type="button"
           onClick={redo}
           disabled={readOnly || !redoStack.length || busy}
@@ -2220,45 +2221,13 @@ export function NodeGraphManager({
               >
                 <header className="node-graph-library-context">{fileControls}</header>
                 <section id="node-graph-library" className="node-graph-library">
-                  <nav
-                    className="node-graph-control-tabs"
-                    aria-label={lang === 'cn' ? '控制面板' : 'Control panels'}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={controlTab === 'graph'}
-                      aria-controls="node-graph-inspector"
-                      onClick={() => setControlTab('graph')}
-                    >
-                      {lang === 'cn' ? '图控制' : 'Graph controls'}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={controlTab === 'library'}
-                      aria-controls="node-graph-library-panel"
-                      onClick={() => setControlTab('library')}
-                    >
-                      {copy.catalog}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={controlTab === 'wiring'}
-                      aria-controls="node-graph-wiring"
-                      onClick={() => setControlTab('wiring')}
-                    >
-                      {lang === 'cn' ? '布线指南' : 'Wiring guide'}
-                    </button>
-                    {settings && (
-                      <button
-                        type="button"
-                        aria-pressed={controlTab === 'settings'}
-                        aria-controls="node-graph-settings"
-                        onClick={() => setControlTab('settings')}
-                      >
-                        {lang === 'cn' ? '设置' : 'Settings'}
-                      </button>
-                    )}
-                  </nav>
+                  <GraphControlNav
+                    lang={lang}
+                    catalogLabel={copy.catalog}
+                    selected={controlTab}
+                    onSelect={setControlTab}
+                    hasSettings={Boolean(settings)}
+                  />
                 </section>
                 <div className="node-graph-control-content">
                   {settings && (
@@ -2759,6 +2728,8 @@ export function NodeGraphManager({
                   >
                     <CanvasGrid />
                     <MiniMap
+                      nodeColor="var(--primary)"
+                      maskColor="color-mix(in srgb, var(--bg-secondary) 72%, transparent)"
                       className={
                         showOverview ? 'node-graph-minimap--visible' : 'node-graph-minimap--hidden'
                       }

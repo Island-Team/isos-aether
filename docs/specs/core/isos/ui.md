@@ -18,14 +18,28 @@ ui/
 │   └── write-manifest.mjs
 └── src/
     ├── index.tsx
+    ├── App.tsx
+    ├── hooks/
+    │   ├── useNavigation.ts
+    │   └── useDeploymentStop.ts
+    ├── pages/
+    │   ├── IsosHome.tsx
+    │   ├── home.scss
+    │   ├── SettingsPage.tsx
+    │   └── settings.scss
     ├── types.ts
     ├── env.d.ts
     ├── assets/
     │   └── brand/
-    │       └── IslandTeam.png
+    │       ├── IslandTeam.png
+    │       ├── isos-lockup.svg
+    │       └── isos-lockup-dark.svg
     ├── tui/
     │   └── index.tsx
     ├── components/
+    │   ├── layout/
+    │   │   ├── WorkbenchHeader.tsx
+    │   │   └── workbench.scss
     │   ├── ui/
     │   │   ├── CollapsibleFieldset.tsx
     │   │   ├── ControlInput.tsx
@@ -33,13 +47,12 @@ ui/
     │   │   ├── StructuredValue.tsx
     │   │   └── ToggleButton.tsx
     │   └── isos/
-    │       ├── IsosHome.tsx
-    │       ├── SettingsPage.tsx
     │       ├── WorkspaceLayers.tsx
     │       ├── preferences.ts
-    │       ├── workbench.scss
     │       ├── graph/
     │       │   ├── NodeGraphManager.tsx
+    │       │   ├── GraphControlNav.tsx
+    │       │   ├── _graph-toolbar.scss
     │       │   ├── GraphInspector.tsx
     │       │   ├── GraphPoolExplorer.tsx
     │       │   ├── GraphPlanes.tsx
@@ -80,7 +93,8 @@ ui/
     │           ├── PackageCenterSources.tsx
     │           ├── PackageConfigPanel.tsx
     │           ├── PackageDiscovery.tsx
-    │           └── PackageLibrary.tsx
+    │           ├── PackageLibrary.tsx
+    │           └── packages.scss
     ├── services/
     │   └── isos/
     │       ├── api-client.ts
@@ -112,6 +126,7 @@ Paths in this table are relative to `ui/src/`. Each destination owns the listed 
 
 | Target | Move or merge |
 | --- | --- |
+| `index.tsx`, `App.tsx`, `hooks/` and `pages/` | The entry applies preferences before the first render. App composes the pages, header and Monitor windows and keeps graph drafts mounted between pages. Separate hooks own navigation and Stop confirmation. Page styles live beside their components. |
 | `components/isos/WorkspaceLayers.tsx` | Move workspace text selection into the layer that handles pointer and keyboard events. |
 | `components/isos/graph/NodeGraphManager.tsx` and `GraphInspector.tsx` | Keep revision and draft orchestration in the manager. Move node configuration, part binding, and pool writer editing into the inspector. Keep the reusable setting editor and node limits controls as separate components. |
 | `components/isos/graph/GraphPlanes.tsx`, `FlowNode.tsx`, and `GraphPorts.tsx` | Move the canvas grid into the plane view, card positioning into the flow node, and port role resolution into the port renderer. Reuse the same layout calculation for display and save. |

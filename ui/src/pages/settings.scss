@@ -1,0 +1,76 @@
+@use '../styles/variables' as *;
+@use '../styles/mixins';
+
+.isos-settings {
+  @include mixins.scrollable-content;
+  container-type: inline-size;
+
+  .control-toggle-field {
+    justify-self: stretch;
+    justify-content: space-between;
+    font-size: $font-size-small;
+    font-weight: 600;
+  }
+}
+
+.isos-settings .isos-settings__field {
+  display: grid;
+  gap: $space-2;
+  align-items: center;
+  font-size: $font-size-small;
+
+  > span {
+    font-weight: 600;
+  }
+
+  select,
+  input {
+    inline-size: min(100%, 18rem);
+    min-inline-size: 0;
+  }
+
+  @container (min-width: 34rem) {
+    grid-template-columns: 9rem minmax(0, 1fr);
+
+    > small {
+      grid-column: 2;
+    }
+  }
+}
+
+.isos-settings__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-1;
+
+  button {
+    padding-inline: $space-2;
+    letter-spacing: 0.02em;
+  }
+}
+
+.isos-settings__swatch {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+
+  @each $accent in 'teal', 'pink', 'green', 'blue', 'violet', 'amber' {
+    &--#{$accent} {
+      background: var(--accent-#{$accent});
+    }
+  }
+}
+
+.isos-settings__hint {
+  color: var(--text-secondary);
+  font-size: $font-size-control;
+  line-height: 1.5;
+}
+
+.isos-settings__notice {
+  padding: $space-2 $space-3;
+  border-inline-start: 3px solid var(--primary);
+  background: var(--primary-subtle);
+  font-size: $font-size-small;
+}

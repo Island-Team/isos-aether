@@ -124,7 +124,7 @@ Use Home’s **Discover packages** to install another signed release and select 
 
 The Workbench is the browser client for preparing, running and observing an IsOS deployment. The bundled demo works with the default settings after you install IsOS.
 
-1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then inspect setup and owner readiness in Home.
+1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then select **Home** in the header to inspect setup and owner readiness. Select **Graph** to return to the canvas.
 2. In the Control sidebar, open a graph-pool file and use Node library to add nodes. Select a node to review its information, then edit its settings below. Changes remain a draft until Apply. Use Main, Memory, and Pool to organize larger graphs. [Canvas planes][doc:design.isos.ui.webui] explains how vias display cross-plane connections. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
 3. Select Launch. If Apply reports errors, correct the highlighted fields and select Launch again.
 4. Inspect the run in [Monitor](#monitor-a-run), then Stop.

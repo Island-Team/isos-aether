@@ -443,6 +443,7 @@ export function GraphVision({
   diagnostics = [],
   onToggleWindows,
   historyVisible = visible,
+  monitorVisibility,
   windows: windowSettings,
 }: {
   lang: Language;
@@ -454,6 +455,7 @@ export function GraphVision({
   onChange: (patch: Partial<Pick<AppPreferences, 'monitorModel' | 'showShortcutHints'>>) => void;
   onStop?: () => Promise<void>;
   diagnostics?: NodeGraphDiagnostic[];
+  monitorVisibility?: React.ComponentProps<typeof VisionCanvas>['monitorVisibility'];
   windows?: Record<string, boolean>;
   onToggleWindows?: (id: string, checked: boolean) => void;
   historyVisible?: boolean;
@@ -526,6 +528,7 @@ export function GraphVision({
     {
       id: 'model',
       title: cn ? '模型状态' : 'Model status',
+      initial: { x: hasChat ? 460 : 888, y: hasChat ? 96 : 48, width: 440, height: 440 },
       content: statusPaths.length ? (
         <ModelMonitor
           lang={lang}
@@ -652,6 +655,7 @@ export function GraphVision({
   const toggles = hasChat ? [...windows, { id: 'chat', title: cn ? '聊天' : 'Chat' }] : windows;
   return (
     <VisionCanvas
+      monitorVisibility={monitorVisibility}
       lang={lang}
       onStop={onStop}
       opacity={preferences.monitorOpacity}

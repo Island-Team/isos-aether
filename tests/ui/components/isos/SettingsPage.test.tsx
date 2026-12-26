@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import { SettingsPage } from '@/components/isos/SettingsPage';
+import { SettingsPage } from '@/pages/SettingsPage';
 import {
   defaultPreferences,
   updatePreferences,

@@ -7,21 +7,19 @@ import {
   TEXT_SIZES,
   THEMES,
   defaultPreferences,
-  type AccentPreference,
   type AppPreferences,
   type StartPage,
   type ThemePreference,
-} from './preferences';
-import { resetMonitorLayout } from './monitor/MonitorPanel';
-import './workbench.scss';
+} from '@/components/isos/preferences';
+import { resetMonitorLayout } from '@/components/isos/monitor/MonitorPanel';
+import './settings.scss';
 
 const defaults = defaultPreferences();
 
 const COPY = {
   en: {
     title: 'Settings',
-    subtitle:
-      'Every application preference lives on this page. Changes apply immediately and are stored in this browser.',
+    subtitle: 'Changes take effect immediately and stay in this browser.',
     defaultValue: 'Default',
     appearance: 'Appearance',
     theme: 'Theme',
@@ -59,7 +57,7 @@ const COPY = {
   },
   cn: {
     title: '设置',
-    subtitle: '所有应用偏好集中在本页管理。修改立即生效，并保存在当前浏览器。',
+    subtitle: '修改立即生效，并保存在当前浏览器。',
     defaultValue: '默认值',
     appearance: '外观',
     theme: '主题',
@@ -102,6 +100,53 @@ const THEME_LABELS: Record<ThemePreference, 'themeSystem' | 'themeLight' | 'them
   dark: 'themeDark',
 };
 
+interface ChoiceFieldProps<T extends string> {
+  label: string;
+  options: readonly T[];
+  selected: T;
+  renderOption: (value: T) => React.ReactNode;
+  onSelect: (value: T) => void;
+  hint?: string;
+}
+
+function ChoiceField<T extends string>({
+  label,
+  options,
+  selected,
+  renderOption,
+  onSelect,
+  hint,
+}: ChoiceFieldProps<T>): React.ReactElement {
+  const id = React.useId();
+  return (
+    <div className="isos-settings__field">
+      <span id={id}>{label}</span>
+      <div
+        className="isos-settings__choices"
+        role="group"
+        aria-labelledby={id}
+        aria-describedby={hint ? id + '-hint' : undefined}
+      >
+        {options.map((value) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={selected === value}
+            onClick={() => onSelect(value)}
+          >
+            {renderOption(value)}
+          </button>
+        ))}
+      </div>
+      {hint && (
+        <small id={id + '-hint'} className="isos-settings__hint">
+          {hint}
+        </small>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   lang: Language;
   robotId?: string;
@@ -134,92 +179,42 @@ export function SettingsPage({
         aria-labelledby="isos-settings-appearance"
       >
         <h2 id="isos-settings-appearance">{copy.appearance}</h2>
-        <div className="isos-settings__field">
-          <span id="isos-settings-theme">{copy.theme}</span>
-          <div
-            className="isos-settings__choices"
-            role="group"
-            aria-labelledby="isos-settings-theme"
-          >
-            {THEMES.map((value) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={preferences.theme === value}
-                onClick={() => onChange({ theme: value })}
-              >
-                {copy[THEME_LABELS[value]]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="isos-settings__field">
-          <span id="isos-settings-accent">{copy.accent}</span>
-          <div
-            className="isos-settings__choices"
-            role="group"
-            aria-labelledby="isos-settings-accent"
-          >
-            {ACCENTS.map((value: AccentPreference) => (
-              <button
-                type="button"
-                key={value}
-                className="isos-settings__accent"
-                aria-pressed={preferences.accent === value}
-                onClick={() => onChange({ accent: value })}
-              >
-                <span
-                  className={`isos-settings__swatch isos-settings__swatch--${value}`}
-                  aria-hidden="true"
-                />
-                {copy.accents[value]}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ChoiceField
+          label={copy.theme}
+          options={THEMES}
+          selected={preferences.theme}
+          renderOption={(theme) => copy[THEME_LABELS[theme]]}
+          onSelect={(theme) => onChange({ theme })}
+        />
+        <ChoiceField
+          label={copy.accent}
+          options={ACCENTS}
+          selected={preferences.accent}
+          renderOption={(accent) => (
+            <>
+              <span
+                className={`isos-settings__swatch isos-settings__swatch--${accent}`}
+                aria-hidden="true"
+              />
+              {copy.accents[accent]}
+            </>
+          )}
+          onSelect={(accent) => onChange({ accent })}
+        />
       </section>
       <section
         className="isos-settings__section workbench-article__section"
         aria-labelledby="isos-settings-interface"
       >
         <h2 id="isos-settings-interface">{copy.interface}</h2>
-        <div className="isos-settings__interface-row">
-          <div className="isos-settings__field">
-            <span id="isos-settings-language">{copy.language}</span>
-            <div
-              className="isos-settings__choices"
-              role="group"
-              aria-labelledby="isos-settings-language"
-            >
-              <button type="button" aria-pressed={lang === 'en'} onClick={() => onLanguage('en')}>
-                English
-              </button>
-              <button type="button" aria-pressed={lang === 'cn'} onClick={() => onLanguage('cn')}>
-                中文
-              </button>
-            </div>
-            <small className="isos-settings__hint">{copy.languageHint}</small>
-          </div>
-          <div className="isos-settings__field">
-            <span id="isos-settings-text-size">{copy.textSize}</span>
-            <div
-              className="isos-settings__choices"
-              role="group"
-              aria-labelledby="isos-settings-text-size"
-            >
-              {TEXT_SIZES.map((value) => (
-                <button
-                  type="button"
-                  key={value}
-                  aria-pressed={preferences.textSize === value}
-                  onClick={() => onChange({ textSize: value })}
-                >
-                  {copy.textSizes[value]}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ChoiceField
+          label={copy.language}
+          options={['en', 'cn'] as const}
+          selected={lang}
+          renderOption={(language) => (language === 'en' ? 'English' : '中文')}
+          onSelect={onLanguage}
+          hint={copy.languageHint}
+        />
         <label className="isos-settings__field">
           <span>{copy.startPage}</span>
           <select
