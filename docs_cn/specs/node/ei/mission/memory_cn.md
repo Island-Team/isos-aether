@@ -16,7 +16,7 @@ Memory 向 Environment 提供操作员最近一次指令和供模型使用的精
 
 ## Skill
 
-[`ei.mission.memory.skill@v0.2`](../../../../../ei/node/mission/memory/skill.py) 为一组 Environment 和 Decision 服务。启动时由 `mission_memory_v1` 提供 Mission 文件位置，Skill 一次性读取同级的 [skills 目录][doc:sdk.ei.library.memory-stores-recall]。目录缺失或为空时返回空上下文并禁用工具。无效技能库会导致启动失败。Stop 释放快照和待处理标识。
+[`ei.mission.memory.skill@v0.2`](../../../../../ei/node/mission/memory/skill.py) 为一组 Environment 和 Decision 服务。节点通过 [SDK 图连接与资源路径][doc:sdk.ei.authoring.graph-connections-and-execution-settings]验证反馈回路并取得 Mission 文件位置。Skill 在启动时一次性读取同级的 [skills 目录][doc:sdk.ei.library.memory-stores-recall]。目录缺失或为空时返回空上下文并禁用工具。无效技能库会导致启动失败。Stop 释放快照和待处理标识。
 
 三条进程内事件连线均使用 `mission_event@v0.1`，各有独立的 EI 端口契约，版本均为 1。
 

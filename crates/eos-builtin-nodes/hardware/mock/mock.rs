@@ -1,9 +1,13 @@
 use std::sync::atomic::AtomicBool;
-pub use arm::Arm;
+#[path = "mock/arm.rs"]
+mod adapter;
+#[path = "mock/observer.rs"]
+mod observer;
+pub use adapter::Arm;
+pub use observer::ArmObserver;
 
 include!(concat!(env!("OUT_DIR"), "/hardware_mock_modules.rs"));
 
-pub use arm_observer::ArmObserver;
 
 pub static STOP: AtomicBool = AtomicBool::new(false);
 pub const MAX_EVENTS_PER_RUN: usize = 4096;

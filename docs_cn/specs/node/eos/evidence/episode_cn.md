@@ -83,7 +83,7 @@ sha256: "acb41937facb649e780f9b134bbb5811c02b44b2ed4fe9fb7f956654c6197b00"
 
 ## 链接与验证
 
-检查声明和[记录器实现](../../../../../crates/eos-builtin-nodes/evidence/episode/recorder/runtime.rs)。[Rust 直接调用库][doc:sdk.eos.library.isolated-eos-node-library]
+检查声明和[记录器实现](../../../../../crates/eos-builtin-nodes/evidence/episode/episode/recorder.rs)。[Rust 直接调用库][doc:sdk.eos.library.isolated-eos-node-library]
 
 <!-- doc-links:start -->
 [doc:node.eos-evidence.episode:en]: <../../../../../docs/specs/node/eos/evidence/episode.md>

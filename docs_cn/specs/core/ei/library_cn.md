@@ -268,7 +268,7 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
 
 ## Python 调用入口
 
-`ei.node.cognition.context.part` 与 `.compiler` 拥有各自设置及直接调用适配器 `PartContextNode` / `ContextCompilerNode`。`ei.node.cognition.model.infer` 拥有 HTTP 节点，该文件也声明设置，`infer/runtime.py` 拥有准入及工作线程生命周期，`model.py` 在组内共享推理请求、控制与结果值。`ei.node.cognition.output.translator` 拥有节点声明和设置，其 `runtime.py` 模块拥有转换行为。这些图专属模块组合可复用 Core 客户端和构建器。
+`ei.node.cognition.context.part` 与 `.compiler` 拥有各自设置及直接调用适配器 `PartContextNode` / `ContextCompilerNode`。`ei.node.cognition.model.infer` 声明 HTTP 节点并从模型组的 `settings.py` 选择设置，`infer/runtime.py` 拥有准入及工作线程生命周期，`model.py` 在组内共享推理请求、控制与结果值。`ei.node.cognition.output.translator` 拥有节点声明和设置，其 `runtime.py` 模块拥有转换行为。这些图专属模块组合可复用 Core 客户端和构建器。
 
 | 模块 | 调用与职责 |
 | --- | --- |

@@ -7,8 +7,8 @@ from typing import Any, Literal
 from pydantic import Field
 
 from ei.node.cognition.model.compact import action_object
-from ei.node.cognition.model.infer import InferenceExecutionSettings
 from ei.node.cognition.model.model import ImagePart, LargeInferenceRequest, StrictValue
+from ei.node.cognition.model.settings import InferenceExecutionSettings
 
 
 class ImageReference(StrictValue):

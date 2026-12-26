@@ -8,10 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 from threading import Event
-from types import SimpleNamespace
 
 import pytest
-
 from ei.core.mission.journal import (
   MissionConflictError,
   MissionMemory,
@@ -248,15 +246,15 @@ def test_memory_node_records_operator_edits_and_filters_observations(
 
   instance = {"settings": {"record_observations": False, "model_history_bytes": 0}}
   runtime = Runtime(
-    Memory, compile_node(Memory), NodeContext(instance, "run-1", "revision-1"), emit
-  )
-  bind_owner = getattr(runtime.node, "_bind_owner", None)
-  assert callable(bind_owner)
-  bind_owner(
-    SimpleNamespace(mission_config=config, mission_data=data),
-    runtime,
-    instance,
-    "ei/mission/memory/memory",
+    Memory,
+    compile_node(Memory),
+    NodeContext(
+      instance,
+      "run-1",
+      "revision-1",
+      resource_paths={"mission_memory_v1": {"config_file": config, "data_dir": data}},
+    ),
+    emit,
   )
   runtime.start()
   try:
@@ -326,16 +324,13 @@ def test_memory_model_history_retains_findings_across_observations(
   runtime = Runtime(
     Memory,
     compile_node(Memory),
-    NodeContext(instance, "run-2", "revision-1"),
+    NodeContext(
+      instance,
+      "run-2",
+      "revision-1",
+      resource_paths={"mission_memory_v1": {"config_file": config, "data_dir": data}},
+    ),
     lambda output: contexts.append(output["payload"]["data"]),
-  )
-  bind_owner = getattr(runtime.node, "_bind_owner", None)
-  assert callable(bind_owner)
-  bind_owner(
-    SimpleNamespace(mission_config=config, mission_data=data),
-    runtime,
-    instance,
-    "ei/mission/memory/memory",
   )
   runtime.start()
   try:

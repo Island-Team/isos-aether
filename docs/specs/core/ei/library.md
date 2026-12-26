@@ -270,7 +270,7 @@ A complete authored EOS hardware→EI built-in context→model→Mission→Bridg
 
 ## Python entry points
 
-`ei.node.cognition.context.part` and `.compiler` own their settings and direct `PartContextNode` / `ContextCompilerNode` adapters. `ei.node.cognition.model.infer` owns the HTTP node and its settings. `infer/runtime.py` owns admission and worker lifetime, and `model.py` shares inference request/control/result values within the group. `ei.node.cognition.output.translator` owns the declaration and settings. Its `runtime.py` module owns translation behavior. These graph-specific modules compose reusable Core clients and builders.
+`ei.node.cognition.context.part` and `.compiler` own their settings and direct `PartContextNode` / `ContextCompilerNode` adapters. `ei.node.cognition.model.infer` declares the HTTP node and selects its settings from the model group’s `settings.py`. `infer/runtime.py` owns admission and worker lifetime, and `model.py` shares inference request/control/result values within the group. `ei.node.cognition.output.translator` owns the declaration and settings. Its `runtime.py` module owns translation behavior. These graph-specific modules compose reusable Core clients and builders.
 
 | Module | Calls and responsibility |
 | --- | --- |

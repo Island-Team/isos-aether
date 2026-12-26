@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from ei.core.system import builtins
 from ei.core.system.owner_service import (
   _Handler,
   _OwnerServer,
@@ -19,6 +20,40 @@ from ei.node.system.transfer.trigger.owner import (
   activation_eos_path as _activation_eos_path,
 )
 from ei.node.system.transfer.trigger.owner import activation_path as _activation_path
+
+
+@pytest.mark.parametrize(
+  ("identifier", "operations"),
+  [
+    (
+      "ei.cognition.context.environment@v0.2",
+      {"text-input": "text_input_unavailable"},
+    ),
+    (
+      "ei.system.transfer.model_monitor@v0.2",
+      {"model-monitor": "model_monitor_unavailable"},
+    ),
+    (
+      "ei.system.transfer.trigger@v0.2",
+      {
+        "activate": "activation_path_invalid",
+        "result": "activation_path_invalid",
+      },
+    ),
+  ],
+)
+def test_removed_declaration_disables_its_owner_operations(
+  identifier, operations, monkeypatch
+):
+  selected = dict(builtins.definitions())
+  del selected[identifier]
+  monkeypatch.setattr(builtins, "definitions", lambda: selected)
+  handler = object.__new__(_Handler)
+  handler.server = None
+  for operation, error in operations.items():
+    assert handler._dispatch_runtime(operation, {}) == (422, {"error": error})
+  if "activate" in operations:
+    assert builtins.owner_handler("activation_eos_path") is None
 
 
 def _activation_graph(source, input_id):

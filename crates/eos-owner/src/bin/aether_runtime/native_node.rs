@@ -2086,8 +2086,8 @@ impl NativeGraph {
       .output_types
       .get(&(node.into(), port.into()))
       .map(String::as_str)
-      == Some(eos_builtin_nodes::hardware::speech::speak::OUTPUT_TYPE)
-      && port == eos_builtin_nodes::hardware::speech::speak::OUTPUT_PORT
+      == Some(eos_builtin_nodes::hardware::speech::OUTPUT_TYPE)
+      && port == eos_builtin_nodes::hardware::speech::OUTPUT_PORT
     {
       Duration::MAX
     } else {
@@ -5995,7 +5995,8 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
   }
   #[test]
   fn eos_speech_graph_exposes_latest_output() {
-    use eos_builtin_nodes::hardware::speech::speak::{OUTPUT_PORT, OUTPUT_TYPE, TYPE_ID};
+    use eos_builtin_nodes::hardware::speech::{OUTPUT_PORT, OUTPUT_TYPE};
+    const TYPE_ID: &str = "eos.hardware.speech.speak@v0.2";
 
     let speaker = "eos/hardware/speech/voice";
     let revision = "a".repeat(64);

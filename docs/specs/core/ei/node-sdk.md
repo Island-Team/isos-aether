@@ -4,7 +4,7 @@
 
 <a id="doc-sdk-ei-authoring-node-authoring"></a><a id="node-authoring"></a>
 
-Define a Python node in one file with `ei.lib.node`. The settings model, payload model, and decorated `Node` class belong together. Declare ports and callbacks in `setup()` and use lifecycle hooks for runtime resources. The SDK compiles the declaration into the node IDL and supplies discovery and construction, so there is no separate `NODES` tuple, catalog builder, or runtime-factory string. All shipped built-ins use this compiler, including gated and direct-only entries that retain their execution restrictions.
+Define a Python node in one file with `ei.lib.node`. Keep the settings and decorated `Node` class together. Bind ports to an existing shared datatype when its payload fits. Define a new payload model only when the node needs a different wire contract. Declare ports and callbacks in `setup()` and use lifecycle hooks for runtime resources. The SDK compiles the declaration into the node IDL and supplies discovery and construction, so there is no separate `NODES` tuple, catalog builder, or runtime-factory string. All shipped built-ins use this compiler, including gated and direct-only entries that retain their execution restrictions.
 
 This is the implemented source-version Python SDK, not a separate stable binary ABI or a deployment capability. A locally started node owns its resources but does not perform IsOS Apply or acquire EOS actuator authority. Independent distribution still uses the [package][doc:sdk.package] and [node][doc:sdk.node] contracts.
 
@@ -138,6 +138,14 @@ The SDK compiles these annotations into the node's settings catalog. Graph valid
 <a id="execution-settings"></a><a id="graph-connections-and-execution-settings"></a><a id="doc-sdk-ei-authoring-graph-connections-and-execution-settings"></a>
 
 ## Graph connections and execution settings
+
+**Applied graph and owner resources.** For managed built-ins, `NodeContext.path` identifies the current EI instance. Call `NodeContext.inputs_for(path)` with an EI instance path to inspect its applied input bindings. Nodes can use these bindings to validate connections. Publication goes through the declared ports and owner admission. Direct hosts can omit topology information.
+
+To use an existing owner resource, add its ID to the node’s `owner_dependencies`. The owner exposes available paths in `NodeContext.resource_paths`, keyed first by dependency ID and then by path name. For `mission_memory_v1`, `config_file` locates the configured Mission file and `data_dir` locates deployment data when available. Nodes check for the paths they require at startup.
+
+**Owner callbacks.** Trusted built-in declarations can supply callbacks in the class-level `owner_handlers` mapping. EI uses these callbacks for its fixed text-input, model-monitor, activation and result operations and for selecting the activation endpoint. Discovery rejects duplicate operation names and non-callable handlers. The owner retains its route and admission checks. Only shipped Python built-in declarations can supply these callbacks.
+
+A new Mission node can declare its dependency and ports in its own module and reuse the shared `mission_event@v0.1` datatype through `event_codec()`. Each port still declares the protocol its peer must match. For example, Skill uses the same datatype for queries, requests and context, with a distinct protocol on each port.
 
 For EI-local SDK `in_process` event endpoints, connect compatible ports in the graph without `setup.route()` or `setup.ingress()` declarations. Both types advertise `publication_router_v1`; exact payload, protocol, delivery and carrier compatibility still apply. Explicit routes remain necessary for supported legacy/cross-core boundaries. Payload and node versions are independent: `@v0.2` in a node ID is its current node-contract identity, not the package release or payload version.
 

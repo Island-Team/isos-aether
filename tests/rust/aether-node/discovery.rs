@@ -14,7 +14,7 @@ fn discovers_a_single_file_without_helper_or_central_registry_edits() {
   fs::create_dir_all(&output).unwrap();
   fs::write(
     group.join("scale.rs"),
-    "pub fn compiled() -> Result<CompiledNode> { todo!() }",
+    "pub fn compiled() -> Result<CompiledNode> { todo!() }\npub(crate) const NATIVE: Callback = transform;",
   )
   .unwrap();
   fs::write(group.join("scale_math.rs"), "pub fn transform() {} ").unwrap();
@@ -35,4 +35,17 @@ fn discovers_a_single_file_without_helper_or_central_registry_edits() {
   let snapshot = fs::read(output.join("node_registry.rs")).unwrap();
   codegen::discover_nodes(&root, &output);
   assert_eq!(snapshot, fs::read(output.join("node_registry.rs")).unwrap());
+  assert!(fs::read_to_string(output.join("native_nodes.rs"))
+    .unwrap()
+    .contains("scale::NATIVE"));
+  fs::remove_file(group.join("scale.rs")).unwrap();
+  codegen::discover_nodes(&root, &output);
+  let modules = fs::read_to_string(output.join("software_example_modules.rs")).unwrap();
+  assert!(!modules.contains("pub mod scale;"));
+  assert!(modules.contains("pub mod scale_math;"));
+  for file in ["node_registry.rs", "native_nodes.rs"] {
+    assert!(!fs::read_to_string(output.join(file))
+      .unwrap()
+      .contains("scale::"));
+  }
 }

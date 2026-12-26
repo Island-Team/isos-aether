@@ -1,14 +1,13 @@
 //! Run-fenced one-click activation; transport and authority stay in the owner.
 use isos_node_interface::{
-  CompiledNode, Datatype, Node, Payload, PortContract, PortOptions, Result, Runtime, SdkError,
+  CompiledNode, Node, PortContract, PortOptions, Result, Runtime, SdkError,
   Setup,
 };
-use serde::{Deserialize, Serialize};
+pub use super::{ACTIVATION_TYPE, Activation};
 use serde_json::{json, Value};
 
 pub const HOST: crate::Host = crate::Host::Button;
 pub const TYPE: &str = "isos.ui.button.trigger@v0.2";
-pub const ACTIVATION_TYPE: &str = "button_activation@v0.2";
 
 pub(crate) const UI_EVENT: crate::UiEvent = crate::UiEvent {
   component: "button",
@@ -18,22 +17,6 @@ pub(crate) const UI_EVENT: crate::UiEvent = crate::UiEvent {
 };
 
 isos_node_interface::settings! { pub struct Config {} }
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Activation {
-  pub event_id: String,
-  pub kind: String,
-}
-
-impl Payload for Activation {
-  fn datatype() -> Datatype {
-    crate::contracts::datatype(
-      ACTIVATION_TYPE,
-    )
-    .expect("valid canonical activation payload")
-  }
-}
 
 /// Build one semantic activation. A run fence is checked by the composing owner.
 pub fn activation(event_id: &str) -> Result<Activation> {

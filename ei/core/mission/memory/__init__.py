@@ -15,7 +15,6 @@ from ei.core.mission.memory.local import LocalMemoryStore
 from ei.core.mission.memory.recall import RecallService
 from ei.core.mission.memory.reference import ReferenceStore
 from ei.core.mission.memory.retrieval import KeywordRetriever, SkillRetriever
-from ei.core.mission.memory.skill_context import SkillContext, SkillSelection
 from ei.core.mission.memory.skills import (
   Skill,
   SkillInfo,
@@ -35,12 +34,10 @@ __all__ = [
   "RecallService",
   "ReferenceStore",
   "Skill",
-  "SkillContext",
   "SkillInfo",
   "SkillLibrary",
   "SkillLibraryError",
   "SkillRetriever",
-  "SkillSelection",
   "SqliteVecIndex",
   "WorkingStore",
   "index_docs_corpus",

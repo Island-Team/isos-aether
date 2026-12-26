@@ -184,7 +184,8 @@ def _validate_local_routes(
   }
   edges: dict[str, set[str]] = {path: set() for path in instances}
   if any(
-    node["node_type"] == "ei.mission.decision.mission@v0.2"
+    "owner_dependency_v1:mission_python_v1"
+    in registry[node["node_type"]].get("capabilities", ())
     for node in instances.values()
   ):
     from ei.node.mission.decision.runner import check_sandbox
@@ -234,10 +235,13 @@ def _validate_local_routes(
             "invalid_node_input",
             "source output is missing or has incompatible payload type",
           )
-        if f"action_result_binding_v1:{input_name}" in registry[target_type].get("capabilities", []):
+        if f"action_result_binding_v1:{input_name}" in registry[target_type].get(
+          "capabilities", []
+        ):
           source_spec = registry[source_type]
           if (
-            "package" in instance or "package" in instances[source["node"]]
+            "package" in instance
+            or "package" in instances[source["node"]]
             or input_port.get("contract") != output_port.get("contract")
             or input_port.get("transport") != "in_process"
             or output_port.get("transport") != "in_process"
@@ -245,9 +249,12 @@ def _validate_local_routes(
             or sum(
               item.get("role") == "action" and item.get("output") == source["output"]
               for item in source_spec.get("endpoints", [])
-            ) != 1
+            )
+            != 1
           ):
-            raise SetupDiagnostic(path, "invalid_action_binding", "Select one local SDK action result.")
+            raise SetupDiagnostic(
+              path, "invalid_action_binding", "Select one local SDK action result."
+            )
         generic = (
           "publication_router_v1" in registry[source_type].get("capabilities", [])
           and "publication_router_v1" in registry[target_type].get("capabilities", [])

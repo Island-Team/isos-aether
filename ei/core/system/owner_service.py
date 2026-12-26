@@ -12,6 +12,7 @@ import socketserver
 import subprocess
 import threading
 import time
+from copy import deepcopy
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -26,7 +27,7 @@ from isos_foundation.transport._contract import (
 )
 from pydantic import ValidationError
 
-from ei.core.system.builtins import create, definitions
+from ei.core.system.builtins import create, definitions, owner_handler
 from ei.core.system.extensions import validate_extensions
 from ei.core.system.node_debug import NodeDebug
 from ei.core.system.node_registry import load_registry
@@ -539,6 +540,24 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         if history is not None and len(history) > 256:
           del history[:-256]
 
+    def inputs_for(path: str) -> dict[str, Any]:
+      parts = path.split("/")
+      if len(parts) != 4 or parts[0] != "ei":
+        raise ValueError(f"Expected an EI node path: {path}")
+      _, layer, group, name = parts
+      try:
+        instance = graph["cores"]["ei"]["layers"][layer]["groups"][group]["nodes"][name]
+      except KeyError as error:
+        raise ValueError(f"Unknown EI node path: {path}") from error
+      return deepcopy(instance.get("inputs", {}))
+
+    resource_paths: dict[str, dict[str, Path]] = {}
+    if self.mission_config is not None:
+      resources = {"config_file": self.mission_config}
+      if self.mission_data is not None:
+        resources["data_dir"] = self.mission_data
+      resource_paths["mission_memory_v1"] = resources
+
     publication_edges = []
     for layer_id, layer in graph["cores"]["ei"]["layers"].items():
       for group_id, group in layer["groups"].items():
@@ -582,6 +601,13 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 revision,
                 diagnostics,
                 environment,
+                path=path,
+                inputs_for=inputs_for,
+                resource_paths={
+                  dependency: paths.copy()
+                  for dependency, paths in resource_paths.items()
+                  if f"owner_dependency_v1:{dependency}" in spec.get("capabilities", [])
+                },
                 record_input=(
                   None
                   if rates is None
@@ -1048,20 +1074,23 @@ class _Handler(socketserver.StreamRequestHandler):
   ) -> tuple[int, dict[str, Any]] | None:
     if op in {"run", "stop", "status"}:
       return self._lifecycle(op, request)
-    if op == "activate":
-      return self._activate(request)
-    if op == "result":
-      return self._result(request)
-    if op == "text-input":
-      from ei.node.cognition.context.environment import text_input
-
-      return text_input(request, self.server)
-    if op == "model-monitor":
-      from ei.node.system.transfer.model_monitor import owner_snapshot
-
-      return owner_snapshot(request, self.server)
+    server: _OwnerServer = self.server  # type: ignore[assignment]
+    if op in {"text-input", "model-monitor", "activate", "result"}:
+      handler = owner_handler(op)
+      if handler is None:
+        error = {
+          "text-input": "text_input_unavailable",
+          "model-monitor": "model_monitor_unavailable",
+          "activate": "activation_path_invalid",
+          "result": "activation_path_invalid",
+        }[op]
+        return 422, {"error": error}
+      if op == "activate":
+        return handler(request, server, post=server.post_eos_owner, log=_core_log)
+      if op == "result":
+        return handler(request, server, post=server.post_eos_owner)
+      return handler(request, server)
     if op in {"debug-capabilities", "debug-read", "debug-pub"}:
-      server: _OwnerServer = self.server  # type: ignore[assignment]
       return server.node_debug.request(server, request)
     if op == "node-input":
       return self._node_input(request)
@@ -1189,11 +1218,11 @@ class _Handler(socketserver.StreamRequestHandler):
           if pair:
             eos_sessions[eos_path] = pair[1]
         if eos_instance_id is not None:
-          from ei.node.system.transfer.trigger.owner import activation_eos_path
-
-          eos_activation_path = activation_eos_path(
-            request["graph"], endpoints, eos_instance_id, eos_path
-          )
+          select_path = owner_handler("activation_eos_path")
+          if select_path is not None:
+            eos_activation_path = select_path(
+              request["graph"], endpoints, eos_instance_id, eos_path
+            )
       directory = Path(
         os.environ.get("ISOS_EI_BIN_DIR", Path(__file__).parents[2] / "bin")
       )
@@ -1435,18 +1464,6 @@ class _Handler(socketserver.StreamRequestHandler):
       "revision": server.revision,
       "outputs": list(server.node_outputs[path]),
     }
-
-  def _activate(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.system.transfer.trigger.owner import activate
-
-    server: _OwnerServer = self.server  # type: ignore[assignment]
-    return activate(request, server, post=server.post_eos_owner, log=_core_log)
-
-  def _result(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.system.transfer.trigger.owner import result
-
-    server: _OwnerServer = self.server  # type: ignore[assignment]
-    return result(request, server, post=server.post_eos_owner)
 
 
 def _type_at_path(graph: dict[str, Any], path: str) -> str | None:

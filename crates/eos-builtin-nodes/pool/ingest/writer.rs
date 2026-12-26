@@ -1,6 +1,6 @@
 //! eos.pool.ingest.writer@v0.2 declaration.
 
-pub const TYPE_ID: &str = "eos.pool.ingest.writer@v0.2";
+pub use super::WRITER_TYPE as TYPE_ID;
 
 /// Authoritative graph declaration consumed by the compiled registry.
 pub fn declaration() -> serde_json::Value {

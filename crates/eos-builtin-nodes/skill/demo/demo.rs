@@ -1,25 +1,3 @@
-use serde_json::Value;
-
-#[derive(Clone, Copy)]
-pub(crate) enum Skill {
-  JointPosition,
-}
-
-impl Skill {
-  pub(crate) fn from_type(node_type: &str) -> Option<Self> {
-    match node_type {
-      "eos.skill.demo.joint_position@v0.2" => Some(Self::JointPosition),
-      _ => None,
-    }
-  }
-
-  pub(crate) fn output(self, envelope: &Value) -> Value {
-    match self {
-      Self::JointPosition => joint_position::output(envelope),
-    }
-  }
-}
-
 include!(concat!(env!("OUT_DIR"), "/skill_demo_modules.rs"));
 
 /// Qualified demo topology; Core validates its graph instances and admission.

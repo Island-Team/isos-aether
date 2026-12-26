@@ -1,10 +1,10 @@
-#[path = "joint_position/native.rs"]
-pub(crate) mod native;
+pub(crate) const NATIVE: crate::native::Callback = output;
+pub(crate) const TYPE: &str = "eos.skill.demo.joint_position@v0.2";
 
 const DEMO_DELTA: [f64; 6] = [0.05, -0.04, 0.03, -0.02, 0.01, -0.01];
 use serde_json::{json, Value};
 
-pub(super) fn output(envelope: &Value) -> Value {
+fn output(envelope: &Value) -> Value {
   if envelope["payload"]
     .as_object()
     .is_none_or(|fields| fields.len() != 2)
@@ -41,7 +41,7 @@ pub fn declaration() -> serde_json::Value {
   "core": "eos",
   "description": "Converts activation into a standard six-joint position command",
   "group": "demo",
-  "id": "eos.skill.demo.joint_position@v0.2",
+  "id": TYPE,
   "implementation": {
     "abi": "isos_node_v1",
     "kind": "native_plugin",
@@ -97,12 +97,32 @@ pub const HOST: crate::runtime::Binding = crate::runtime::Binding {
   dispatcher_part: false,
 };
 
-
 pub fn routes() -> Vec<serde_json::Value> {
   vec![serde_json::json!({
     "source_type":"ei.system.transfer.trigger@v0.2","output":"activation",
-    "target_type":"eos.skill.demo.joint_position@v0.2","input":"activation",
+    "target_type":TYPE,"input":"activation",
     "transport":"unix_socket","delivery_mode":"event","data_type":"button_activation@v0.2",
     "contract":{"owner":"ei","id":"activation-to-eos","version":"1"}
   })]
+}
+
+#[cfg(test)]
+mod tests {
+  #[test]
+  fn joint_position_skill_requires_current_joint_state() {
+    let missing =
+      super::output(&serde_json::json!({"payload":{"kind":"activate","event_id":"click-1"}}));
+    assert_eq!(missing["port"], "error");
+    let current = serde_json::json!({"payload":{"kind":"activate","event_id":"click-1"},"context":{"joint_state":{"joint_names":["a","b","c","d","e","f"],"position_rad":[0.0,0.0,0.0,0.0,0.0,0.0]}}});
+    let output = super::output(&current);
+    assert_eq!(output["port"], "command");
+    assert_eq!(
+      output["payload"]["joint_names"],
+      current["context"]["joint_state"]["joint_names"]
+    );
+    assert_eq!(
+      output["payload"]["position_rad"],
+      serde_json::json!([0.05, -0.04, 0.03, -0.02, 0.01, -0.01])
+    );
+  }
 }

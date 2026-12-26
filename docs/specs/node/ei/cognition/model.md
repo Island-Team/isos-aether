@@ -207,7 +207,7 @@ Stop closes admission and cancels local inference I/O. Deployment Stop stays unc
 
 This implemented EI-owned software node performs one bounded text or image-assisted completion through an independently running llama.cpp HTTP service. It belongs at `ei/cognition/model/<id>`. The backend owns weights and compute; the node owns request admission, local HTTP lifetime and retained results. No model download, process launch, planner, tools or actuator command is implicit.
 
-[`infer/__init__.py`](../../../../../ei/node/cognition/model/infer/__init__.py) declares the node and its settings. `infer/runtime.py` owns the worker lifetime.
+[`infer/__init__.py`](../../../../../ei/node/cognition/model/infer/__init__.py) declares the node and selects its settings from the model group’s `settings.py`. `infer/runtime.py` owns the worker lifetime.
 
 The node is executable through the run-fenced EI owner `POST /v1/node-input`. The [context compiler][doc:nodes.ei.cognition.context] supplies explicit requests, and completed results can feed the [Cognition Output Translator][doc:node.ei-cognition.output]. Arm the translator with the same compiler request; inference result snapshots alone cannot authorize a proposal. These routes provide explicit request/response composition. The separate [Mission graph][doc:nodes.ei.mission] consumes model Python source. Ports do not imply arbitrary registered graph routes. Every admitted input emits one result snapshot. Terminal results are retained and published by the 10 Hz SDK timer. Node readiness means local admission is open; it does not attest backend availability or modality support. An unavailable backend produces a failed result.
 

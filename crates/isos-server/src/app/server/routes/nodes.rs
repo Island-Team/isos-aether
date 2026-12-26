@@ -5,7 +5,7 @@ use axum::body::Bytes;
 use crate::domain::graph::{edge_admission, graph_contract, multi_eos::source_bindings};
 use crate::runtime::{logs::node::NodeLog, owners::owner_services};
 
-use isos_builtin_nodes::ui::button::trigger::{Activation, ACTIVATION_TYPE};
+use isos_builtin_nodes::ui::button::{Activation, ACTIVATION_TYPE};
 #[cfg(test)]
 use isos_builtin_nodes::ui::button::trigger::TYPE as BUTTON_TYPE;
 const MAX_EVENT_BYTES: usize = 2048;

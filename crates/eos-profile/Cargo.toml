@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+eos-lib = { path = "../eos-lib" }
 island-node-sdk = { path = "../island-node-sdk" }
 eos-builtin-nodes = { path = "../eos-builtin-nodes" }
 serde = { version = "1", features = ["derive"] }

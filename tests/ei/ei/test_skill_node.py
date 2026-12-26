@@ -7,11 +7,17 @@ from types import SimpleNamespace
 
 import pytest
 from ei.core.mission.memory import SkillLibraryError
+from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.core.system.setup import _validate_ei_graph
-from ei.lib.node import NodeContext, Runtime, compile_node, input_sources
+from ei.lib.node import (
+  NodeContext,
+  Runtime,
+  compile_node,
+  input_sources,
+)
 from ei.lib.node.connections import Connection, Connections
 from ei.node.cognition.context.environment import Environment
-from ei.node.cognition.model.llama.input import bind_request
+from ei.node.cognition.model.graph_input import bind_request
 from ei.node.cognition.model.openai import OpenAISettings
 from ei.node.mission.decision.cell import Notebook, _evaluate
 from ei.node.mission.decision.mission import Mission
@@ -43,6 +49,40 @@ def test_demo_validates_with_feedback_edges(monkeypatch):
   _validate_ei_graph({"version": "0.2.1", **_graph(8000)})
 
 
+def test_owner_binds_declared_memory_and_isolates_graph_inputs(tmp_path):
+  graph = _graph(8000)
+  layers = graph["cores"]["ei"]["layers"]
+  groups = layers["mission"]["groups"]
+  graph["cores"]["ei"]["layers"] = {
+    "mission": {"groups": {"memory": groups["memory"], "decision": groups["decision"]}},
+    "cognition": {"groups": {"context": layers["cognition"]["groups"]["context"]}},
+  }
+  context_nodes = layers["cognition"]["groups"]["context"]["nodes"]
+  layers["cognition"]["groups"]["context"]["nodes"] = {
+    "environment": context_nodes["environment"]
+  }
+  config = tmp_path / "mission.md"
+  config.touch()
+  data = tmp_path / "data"
+  with _OwnerServer(str(tmp_path / "ei.sock"), _Handler) as owner:
+    owner.mission_config, owner.mission_data = config, data
+    owner.mission_profile = {"profile_raw": {"controls": []}}
+    owner.start_nodes(graph, [], "run", "a" * 64)
+    contexts = {path: host.node.context for path, host in owner.custom_nodes.items()}
+    assert (
+      contexts[MEM].resource_paths
+      == contexts[SKILL].resource_paths
+      == {"mission_memory_v1": {"config_file": config, "data_dir": data}}
+    )
+    assert "mission_memory_v1" not in contexts[ENV].resource_paths
+    assert "mission_memory_v1" not in contexts[DEC].resource_paths
+    skill_view = contexts[SKILL]
+    assert skill_view.path == SKILL
+    skill_view.inputs_for(MEM)["current"][0]["node"] = "changed"
+    assert contexts[ENV].inputs_for(MEM)["current"][0]["node"] == ENV
+    assert groups["memory"]["nodes"]["history"]["inputs"]["current"][0]["node"] == ENV
+
+
 @contextmanager
 def _graph_nodes(root, *, connected=True, drop=False, broken=False):
   instances = json.loads(DEMO.read_text())["nodes"]
@@ -56,8 +96,6 @@ def _graph_nodes(root, *, connected=True, drop=False, broken=False):
   config = root / "mission.md"
   config.write_text("")
   owner = SimpleNamespace(
-    mission_config=config,
-    mission_data=root / "data",
     mission_profile={"profile_raw": {"controls": []}},
     custom_nodes=nodes,
   )
@@ -67,13 +105,21 @@ def _graph_nodes(root, *, connected=True, drop=False, broken=False):
     if not (drop and path == SKILL):
       links.deliver(path, item["port"], item["payload"])
 
+  resources = {"mission_memory_v1": {"config_file": config, "data_dir": root / "data"}}
   edges = []
   for path, cls in classes.items():
     instance = instances[path]
     nodes[path] = Runtime(
       cls,
       compile_node(cls),
-      NodeContext(instance, "run", "a" * 64),
+      NodeContext(
+        instance,
+        "run",
+        "a" * 64,
+        resource_paths=resources if path in {MEM, SKILL} else {},
+        path=path,
+        inputs_for=lambda source: instances[source]["inputs"],
+      ),
       lambda item, src=path: emit(src, item),
     )
     for port, binding in instance["inputs"].items():
@@ -85,7 +131,8 @@ def _graph_nodes(root, *, connected=True, drop=False, broken=False):
     instances[ENV]["inputs"]["skill_context"]["node"] = "other"
   try:
     for path, runtime in nodes.items():
-      runtime.node._bind_owner(owner, runtime, instances[path], path)
+      if path not in {MEM, SKILL}:
+        runtime.node._bind_owner(owner, runtime, instances[path], path)
       runtime.start()
     wait_until(lambda: nodes[ENV].node._memory is not None)
     yield nodes, log

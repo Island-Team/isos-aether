@@ -30,7 +30,7 @@ from ei.node.cognition.model.model import (
 )
 
 if TYPE_CHECKING:
-  from ei.node.cognition.model.infer import InferenceExecutionSettings
+  from ei.node.cognition.model.settings import InferenceExecutionSettings
 
 
 class InferenceAdmissionError(ValueError):
@@ -52,7 +52,7 @@ class InferenceNode:
     max_text_bytes: int | None = None,
     token_limits: tuple[int, int] | None = None,
   ) -> None:
-    from ei.node.cognition.model.infer import (
+    from ei.node.cognition.model.settings import (
       DirectMediaSettings,
       InferenceExecutionSettings,
       InferenceSettings,
@@ -223,7 +223,7 @@ class InferenceNode:
     call = HttpCall(self.settings.http_limits())
     client = self._client
     if client is None:
-      from ei.node.cognition.model.infer import InferenceSettings
+      from ei.node.cognition.model.settings import InferenceSettings
 
       assert isinstance(self.settings, InferenceSettings)
       address = (
