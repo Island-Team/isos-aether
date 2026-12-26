@@ -6,7 +6,6 @@ import {
   PREFERENCES_KEY,
   readPreferences,
   resolveLanguage,
-  resolveStartPage,
   updatePreferences,
   writePreferences,
   type PreferenceStorage,
@@ -33,10 +32,6 @@ describe('app preferences', () => {
       theme: 'system',
       accent: 'teal',
       language: null,
-      textSize: 'normal',
-      startPage: 'graph',
-      rememberLastPage: true,
-      lastPage: null,
       monitorModel: true,
       showShortcutHints: true,
       monitorOpacity: 80,
@@ -74,42 +69,22 @@ describe('app preferences', () => {
   it('writes the current preference record', () => {
     const storage = memoryStorage();
     const written = writePreferences(
-      updatePreferences(defaultPreferences(), {
-        theme: 'dark',
-        accent: 'pink',
-        lastPage: 'home',
-        textSize: 'large',
-        showShortcutHints: false,
-      }),
+      updatePreferences(defaultPreferences(), { theme: 'dark', accent: 'pink' }),
       storage,
     );
     expect(JSON.parse(storage.data[PREFERENCES_KEY] ?? '{}')).toEqual(written);
     expect(readPreferences(storage)).toEqual(written);
   });
 
-  it('defaults to normal text size when an existing record has no text size', () => {
-    const storage = memoryStorage({ [PREFERENCES_KEY]: '{"version":1,"theme":"dark"}' });
-    expect(readPreferences(storage)).toMatchObject({ theme: 'dark', textSize: 'normal' });
-  });
-
-  it('drops invalid patches instead of storing them', () => {
-    const patched = updatePreferences(defaultPreferences(), {
-      startPage: 'nope' as never,
-      rememberLastPage: false,
-    });
-    expect(patched.startPage).toBe('graph');
-    expect(patched.rememberLastPage).toBe(false);
-  });
-
-  it('opens the default page first, then the last page when remembering', () => {
-    const first = defaultPreferences();
-    expect(resolveStartPage(first)).toBe('graph');
-    const remembered = updatePreferences(first, { lastPage: 'home' });
-    expect(resolveStartPage(remembered)).toBe('home');
-    expect(resolveStartPage(updatePreferences(remembered, { rememberLastPage: false }))).toBe(
-      'graph',
-    );
-    expect(resolveStartPage(updatePreferences(first, { startPage: 'home' }))).toBe('home');
+  it('ignores legacy page choices and keeps appearance preferences', () => {
+    expect(
+      normalizePreferences({
+        startPage: 'home',
+        lastPage: 'home',
+        rememberLastPage: true,
+        theme: 'dark',
+      }),
+    ).toEqual({ ...defaultPreferences(), theme: 'dark' });
   });
 
   it('resolves the language from the URL, the preference, then the browser', () => {

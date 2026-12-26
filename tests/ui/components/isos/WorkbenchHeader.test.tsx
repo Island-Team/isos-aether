@@ -7,7 +7,7 @@ import { VisionCanvas } from '@/components/isos/monitor/VisionCanvas';
 import { initializePreferences, useNavigation } from '@/hooks/useNavigation';
 
 function Shell() {
-  const { lang, page, openPage, changeLanguage } = useNavigation(
+  const { lang, page, openPage, changeLanguage, updatePreferenceState } = useNavigation(
     React.useMemo(initializePreferences, []),
   );
   const visibility = useState(false);
@@ -21,6 +21,7 @@ function Shell() {
         onStop={async () => {}}
         onNavigate={openPage}
         onLanguage={changeLanguage}
+        onTheme={(theme) => updatePreferenceState({ theme })}
         monitorShown={visibility[0]}
         onMonitor={() => visibility[1]((shown) => !shown)}
       />
@@ -55,18 +56,26 @@ it('shares Monitor visibility with H and restores the launch page and language o
     expect(host.querySelector('button[aria-label="Monitor"]')?.getAttribute('aria-pressed')).toBe(
       'false',
     );
-    await click('Home');
-    expect(location.search).toBe('?page=home');
+    expect(host.querySelectorAll('.isos-workbench__links button')).toHaveLength(4);
+    expect(host.querySelectorAll('nav a')).toHaveLength(1);
+    expect(host.querySelector('nav a')?.getAttribute('href')).toBe('https://www.os-island.com');
+    await click('Toggle light and dark theme');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    await click('Monitor');
+    await act(async () => monitor.click());
+    expect(monitor.hidden).toBe(true);
+    await click('Settings');
+    expect(location.search).toBe('?page=settings');
     await click('Language');
     expect(document.documentElement.lang).toBe('zh-CN');
-    expect(host.querySelector('a[aria-label="节点图"]')?.getAttribute('href')).toBe(
-      '/cn/isos?page=graph',
-    );
+    expect(location.pathname).toBe('/cn/isos');
     history.replaceState(launch, '', '/en/isos');
     await act(async () => {
       window.dispatchEvent(new PopStateEvent('popstate', { state: launch }));
     });
-    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Graph');
+    expect(host.querySelector('button[aria-label="Settings"]')?.getAttribute('aria-pressed')).toBe(
+      'false',
+    );
     expect(document.documentElement.lang).toBe('en');
   } finally {
     await act(async () => root.unmount());

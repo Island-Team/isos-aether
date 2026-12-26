@@ -200,6 +200,9 @@ export function WorkspaceLayers({
       {(Object.keys(modules) as WorkspaceModule[]).map((module) => (
         <div
           key={module}
+          onClick={(event) => {
+            if (front === 'details' && event.target === event.currentTarget) onSwap();
+          }}
           className="workspace-layer"
           data-module={module}
           data-layer={module === front ? 'front' : 'back'}

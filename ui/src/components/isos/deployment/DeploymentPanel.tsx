@@ -58,7 +58,7 @@ import {
 } from '@/components/isos/deployment/deployment-feedback';
 import type { Language } from '@/types';
 import { publishUiMessage } from '@/services/isos/ui-messages';
-import './home.scss';
+import './deployment-panel.scss';
 
 const COPY = {
   en: {
@@ -212,7 +212,7 @@ interface Props {
   onStopIntent?: (runId: string | null) => void;
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
 }
-export function IsosHome({
+export function DeploymentPanel({
   lang,
   onOpenGraph,
   graphDirty,
@@ -492,12 +492,15 @@ export function IsosHome({
     (entry) => installedPackageKey(entry) === selectedConfig,
   );
   return (
-    <main className="isos-home workbench-article workbench-article--page">
+    <section
+      id="node-graph-deployment"
+      className="isos-deployment workbench-article workbench-article--page"
+    >
       <header className="workbench-article__intro">
         <h1>{copy.title}</h1>
         <p>{copy.subtitle}</p>
       </header>
-      <dl className="isos-home__overview" aria-label={copy.state}>
+      <dl className="isos-deployment__overview" aria-label={copy.state}>
         <div>
           <dt>{copy.state}</dt>
           <dd>
@@ -519,7 +522,7 @@ export function IsosHome({
           </dd>
         </div>
       </dl>
-      <div className="isos-home__controls">
+      <div className="isos-deployment__controls">
         <section className="workbench-article__actions" aria-label={copy.processes}>
           <button
             type="button"
@@ -538,7 +541,7 @@ export function IsosHome({
           </button>
           <button
             type="button"
-            className="isos-home__stop"
+            className="isos-deployment__stop"
             onClick={() => void control('stop')}
             disabled={stopping}
           >
@@ -573,7 +576,7 @@ export function IsosHome({
         </div>
       </div>
       <section
-        className="isos-home__owners workbench-article__section"
+        className="isos-deployment__owners workbench-article__section"
         aria-label={lang === 'cn' ? '归属方服务状态' : 'Owner service status'}
       >
         <h2>{lang === 'cn' ? '归属方服务' : 'Owner services'}</h2>
@@ -631,7 +634,7 @@ export function IsosHome({
       <section className="workbench-article__section">
         <h2>{copy.coreReadiness}</h2>
         {readiness?.cores.length ? (
-          <ul className="isos-home__readiness">
+          <ul className="isos-deployment__readiness">
             {readiness.cores.map((core) => (
               <li key={core.core}>
                 <strong>
@@ -668,7 +671,7 @@ export function IsosHome({
       </section>
       <section className="workbench-article__section" aria-label={copy.packages}>
         <h2>{copy.packages}</h2>
-        <div className="isos-home__package-views" role="group" aria-label={packageCopy.label}>
+        <div className="isos-deployment__package-views" role="group" aria-label={packageCopy.label}>
           {PACKAGE_VIEWS.map((view) => (
             <button
               key={view}
@@ -684,7 +687,7 @@ export function IsosHome({
           <section aria-label={copy.installed}>
             <h3>{copy.installed}</h3>
             {installed.length ? (
-              <ul className="isos-home__installed">
+              <ul className="isos-deployment__installed">
                 {installed.map((entry) => (
                   <li key={installedPackageKey(entry)}>
                     <strong>{entry.id}</strong>
@@ -723,7 +726,7 @@ export function IsosHome({
               (packageSelectionVerified && installedPackageSelectionCandidate(entry, slot)),
           );
           return (
-            <div className="isos-home__package-required" key={formatPackagePin(slot)}>
+            <div className="isos-deployment__package-required" key={formatPackagePin(slot)}>
               <strong>
                 {copy.required}:{' '}
                 <code>
@@ -757,9 +760,9 @@ export function IsosHome({
               document.getElementById('isos-package-id')?.focus();
             }}
           />
-          <div className="isos-home__package-install">
+          <div className="isos-deployment__package-install">
             {catalogCenter && (
-              <div className="isos-home__link-preview">
+              <div className="isos-deployment__link-preview">
                 <p>
                   {copy.catalogCenter} · <code>{catalogCenter}</code>
                 </p>
@@ -815,7 +818,7 @@ export function IsosHome({
             />
             {bundlePath.trim() && (
               <div
-                className="isos-home__link-preview"
+                className="isos-deployment__link-preview"
                 role={previewIssue || (linkPreview && !linkPreview.ready) ? 'alert' : 'status'}
               >
                 <strong>{copy.preview}</strong>
@@ -872,7 +875,7 @@ export function IsosHome({
         )}
       </section>
       <section
-        className="isos-home__configuration workbench-article__section"
+        className="isos-deployment__configuration workbench-article__section"
         aria-label={copy.packageConfiguration}
       >
         <h2>{copy.packageConfiguration}</h2>
@@ -916,7 +919,7 @@ export function IsosHome({
         )}
       </section>
 
-      <section className="isos-home__processes workbench-article__section">
+      <section className="isos-deployment__processes workbench-article__section">
         <h2>{copy.processes}</h2>
         {status?.processes.length ? (
           <ul>
@@ -938,7 +941,7 @@ export function IsosHome({
         )}
       </section>
       {logsOpen && !onOpenLogs && (
-        <div className="isos-home__logs">
+        <div className="isos-deployment__logs">
           <IsosLogsPanel
             lang={lang}
             sources={status?.processes.map((process) => process.id)}
@@ -949,6 +952,6 @@ export function IsosHome({
       {!onNoticesChange && (
         <NoticeItems notices={notices} onOpenLogs={onOpenLogs ?? (() => setLogsOpen(true))} />
       )}
-    </main>
+    </section>
   );
 }

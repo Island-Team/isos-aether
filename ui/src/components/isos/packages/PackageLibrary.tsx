@@ -201,7 +201,7 @@ export function PackageUpdates({
       {error && <p role="alert">{copy.error}</p>}
       {rows?.length === 0 && <p>{copy.empty}</p>}
       {rows && rows.length > 0 && (
-        <ul className="isos-home__installed">
+        <ul className="isos-deployment__installed">
           {rows.map((row) => {
             const { candidate } = row;
             return (

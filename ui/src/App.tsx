@@ -22,9 +22,6 @@ const GraphVision = lazy(async () => ({
 const NodeGraphManager = lazy(async () => ({
   default: (await import('@/components/isos/graph/NodeGraphManager')).NodeGraphManager,
 }));
-const IsosHome = lazy(async () => ({
-  default: (await import('@/pages/IsosHome')).IsosHome,
-}));
 
 export function App({
   initial,
@@ -34,10 +31,8 @@ export function App({
   const { lang, page, preferences, updatePreferenceState, openPage, changeLanguage } =
     useNavigation(initial);
   const [graphDirty, setGraphDirty] = useState(false);
-  const [graphLaunchAvailable, setGraphLaunchAvailable] = useState(false);
-  const graphLaunch = React.useRef<((operation?: 'run' | 'restart') => Promise<void>) | null>(null);
   const [graphNotices, setGraphNotices] = useState<WorkbenchNotice[]>([]);
-  const [homeNotices, setHomeNotices] = useState<WorkbenchNotice[]>([]);
+  const [deploymentNotices, setDeploymentNotices] = useState<WorkbenchNotice[]>([]);
   const [monitorDiagnostics, setMonitorDiagnostics] = useState<NodeGraphDiagnostic[]>([]);
   const [layerFocusRequest, setLayerFocusRequest] = useState(0);
   const monitorVisibility = useState(false);
@@ -83,7 +78,8 @@ export function App({
           unknownRun: 'Run identity unknown',
         };
   const navigate = (next: Page): void => {
-    if (next !== 'home') setLayerFocusRequest((request) => request + 1);
+    setMonitorShown(false);
+    setLayerFocusRequest((request) => request + 1);
     openPage(next);
   };
   const showLogs = (): void => {
@@ -103,7 +99,7 @@ export function App({
       : null,
     status?.run_id_state === 'unavailable' ? { text: labels.unknownRun, level: 'warn' } : null,
     stopFeedback ? { text: stopFeedback, level: stopAlert ? 'error' : 'info' } : null,
-    ...(page === 'home' ? homeNotices : graphNotices).filter(
+    ...[...graphNotices, ...deploymentNotices].filter(
       (notice) => !connectionError || !notice.text.includes(connectionError),
     ),
   ];
@@ -123,29 +119,13 @@ export function App({
           openPage('graph');
         }}
         onStop={stopDeployment}
+        onTheme={(theme) => updatePreferenceState({ theme })}
         onLanguage={changeLanguage}
         onNavigate={navigate}
       />
 
       <div className="isos-workbench__page">
-        {page === 'home' && (
-          <Suspense
-            fallback={<p role="status">{lang === 'cn' ? '正在加载首页…' : 'Loading Home…'}</p>}
-          >
-            <IsosHome
-              lang={lang}
-              onOpenGraph={() => openPage('graph')}
-              onOpenLogs={showLogs}
-              onStopIntent={onStopIntent}
-              onStopOutcome={onStopOutcome}
-              graphDirty={graphDirty}
-              onLaunch={(operation) => graphLaunch.current?.(operation)}
-              launchAvailable={graphLaunchAvailable}
-              onNoticesChange={setHomeNotices}
-            />
-          </Suspense>
-        )}
-        <div className="isos-workbench__graph-view" hidden={page === 'home'}>
+        <div className="isos-workbench__graph-view">
           <GraphErrorBoundary lang={lang} onOpenLogs={showLogs}>
             <Suspense
               fallback={
@@ -154,7 +134,8 @@ export function App({
             >
               <NodeGraphManager
                 lang={lang}
-                visible={page !== 'home'}
+                onReturnToGraph={() => navigate('graph')}
+                onDeploymentNotices={setDeploymentNotices}
                 showSettings={page === 'settings'}
                 layerFocusRequest={layerFocusRequest}
                 monitor={
@@ -174,10 +155,8 @@ export function App({
                       graph={visionGraph?.graph || null}
                       revision={visionGraph?.revision || ''}
                       status={status}
-                      visible={
-                        page !== 'home' && !isRunStopFenced(status?.run_id || null) && !graphDirty
-                      }
-                      historyVisible={page !== 'home'}
+                      visible={!isRunStopFenced(status?.run_id || null) && !graphDirty}
+                      historyVisible
                       preferences={preferences}
                       onChange={updatePreferenceState}
                       onStop={stopDeployment}
@@ -194,8 +173,6 @@ export function App({
                   />
                 }
                 onDirtyChange={setGraphDirty}
-                launchRef={graphLaunch}
-                onLaunchAvailability={setGraphLaunchAvailable}
                 onMonitorGraphChange={setEditorGraph}
                 onMonitorDiagnostics={setMonitorDiagnostics}
                 onNoticesChange={setGraphNotices}

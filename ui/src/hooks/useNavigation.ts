@@ -4,24 +4,21 @@ import {
   applyAppearance,
   readPreferences,
   resolveLanguage,
-  resolveStartPage,
   updatePreferences,
   writePreferences,
   type AppPreferences,
 } from '@/components/isos/preferences';
 
-export type Page = 'home' | 'graph' | 'settings';
+export type Page = 'graph' | 'settings';
 
 export function pageUrl(lang: Language, page: Page): string {
   return `/${lang}/isos?page=${page}`;
 }
 
-/** A page named by the URL, or `null` when the launch should follow the preferences. */
-function pageFromQuery(): Page | null {
-  const query = new URLSearchParams(window.location.search);
-  const segment = query.get('page');
-  if (segment === 'home' || segment === 'graph' || segment === 'settings') return segment;
-  return null;
+function pageFromQuery(): Page {
+  return new URLSearchParams(window.location.search).get('page') === 'settings'
+    ? 'settings'
+    : 'graph';
 }
 
 function applyDocumentLanguage(lang: Language): void {
@@ -54,18 +51,14 @@ export function useNavigation(initial: ReturnType<typeof initializePreferences>)
     return () => systemTheme.removeEventListener('change', onChange);
   }, [preferences]);
 
-  const [page, setPage] = useState<Page>(
-    () => pageFromQuery() ?? resolveStartPage(initial.preferences),
-  );
+  const [page, setPage] = useState<Page>(pageFromQuery);
   useEffect(() => {
-    // A bare launch URL can mean either page. Preserve its resolved choice for Back.
-    window.history.replaceState({ ...window.history.state, page }, '');
-    const onPop = (event: PopStateEvent): void => {
+    const onPop = (): void => {
       const stored = readPreferences();
       const language = resolveLanguage(stored, window.location.pathname, navigator.language);
       applyDocumentLanguage(language);
       setLang(language);
-      setPage(pageFromQuery() ?? event.state?.page ?? resolveStartPage(stored));
+      setPage(pageFromQuery());
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -74,7 +67,6 @@ export function useNavigation(initial: ReturnType<typeof initializePreferences>)
     if (next === page) return;
     window.history.pushState({ page: next }, '', pageUrl(lang, next));
     setPage(next);
-    if (next !== 'settings') updatePreferenceState({ lastPage: next });
   };
   const changeLanguage = (value: Language): void => {
     window.history.replaceState(window.history.state, '', pageUrl(value, page));

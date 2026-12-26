@@ -57,6 +57,40 @@ it('only starts middle-button panning on the active graph and ignores right drag
   }
 });
 
+it('returns to Graph only when clicking outside the Control window', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const swap = vi.fn();
+  try {
+    await act(async () =>
+      root.render(
+        <WorkspaceLayers
+          lang="en"
+          front="details"
+          onSwap={swap}
+          modules={{
+            details: (
+              <div>
+                <button>Settings</button>
+              </div>
+            ),
+            canvas: <div />,
+          }}
+        />,
+      ),
+    );
+    const layer = host.querySelector<HTMLElement>('[data-layer="front"]')!;
+    layer.querySelector('button')!.click();
+    expect(swap).not.toHaveBeenCalled();
+    layer.click();
+    expect(swap).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
 it('cancels a foreground marquee when capture is lost and never commits a late release', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const host = document.createElement('div');

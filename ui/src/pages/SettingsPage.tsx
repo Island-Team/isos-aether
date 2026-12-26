@@ -3,12 +3,9 @@ import React, { useState } from 'react';
 import type { Language } from '@/types';
 import {
   ACCENTS,
-  START_PAGES,
-  TEXT_SIZES,
   THEMES,
   defaultPreferences,
   type AppPreferences,
-  type StartPage,
   type ThemePreference,
 } from '@/components/isos/preferences';
 import { resetMonitorLayout } from '@/components/isos/monitor/MonitorPanel';
@@ -38,13 +35,6 @@ const COPY = {
     interface: 'Interface',
     language: 'Language',
     languageHint: 'A URL prefix (/en/ or /cn/) still wins when present.',
-    textSize: 'Text size',
-    textSizes: { small: 'Small', normal: 'Default', large: 'Large' },
-    startPage: 'Default page',
-    startPages: { graph: 'Node graph (2D)', home: 'Home' },
-    remember: 'Remember the last page',
-    rememberHint:
-      'A first launch opens the default page; later launches restore the page you used last.',
     monitor: 'Monitor',
     model: 'Model status',
     opacity: 'Panel opacity',
@@ -76,12 +66,6 @@ const COPY = {
     interface: '界面',
     language: '语言',
     languageHint: 'URL 前缀（/en/ 或 /cn/）存在时，仍以前缀为准。',
-    textSize: '字号',
-    textSizes: { small: '小', normal: '默认', large: '大' },
-    startPage: '默认打开页面',
-    startPages: { graph: '节点图（2D）', home: '首页' },
-    remember: '记住上次打开的页面',
-    rememberHint: '首次启动打开默认页面；之后启动恢复上次使用的页面。',
     monitor: '监控',
     model: '模型状态',
     opacity: '面板不透明度',
@@ -215,28 +199,6 @@ export function SettingsPage({
           onSelect={onLanguage}
           hint={copy.languageHint}
         />
-        <label className="isos-settings__field">
-          <span>{copy.startPage}</span>
-          <select
-            value={preferences.startPage}
-            onChange={(event) => onChange({ startPage: event.target.value as StartPage })}
-          >
-            {START_PAGES.map((value) => (
-              <option key={value} value={value}>
-                {copy.startPages[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <ToggleButton
-          label={copy.remember}
-          checked={preferences.rememberLastPage}
-          aria-describedby="isos-settings-remember-note"
-          onChange={(rememberLastPage) => onChange({ rememberLastPage })}
-        />
-        <small id="isos-settings-remember-note" className="isos-settings__hint">
-          {copy.defaultValue} {String(defaults.rememberLastPage)} · {copy.rememberHint}
-        </small>
       </section>
       <section
         className="isos-settings__section workbench-article__section"

@@ -3,11 +3,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SettingsPage } from '@/pages/SettingsPage';
-import {
-  defaultPreferences,
-  updatePreferences,
-  type AppPreferences,
-} from '@/components/isos/preferences';
+import { defaultPreferences, type AppPreferences } from '@/components/isos/preferences';
 
 const mounted: Array<{ root: Root; container: HTMLDivElement }> = [];
 
@@ -66,8 +62,6 @@ it('renders every preference section in both languages', async () => {
     '主题',
     '强调色',
     '语言',
-    '默认打开页面',
-    '记住上次打开的页面',
   ]) {
     expect(container.textContent).toContain(heading);
   }
@@ -92,32 +86,10 @@ it('reports theme and accent changes', async () => {
   expect(button(container, 'Follow system').getAttribute('aria-pressed')).toBe('true');
 });
 
-it('opens on the 2D node graph by default and offers another start page', async () => {
-  const { container, onChange } = await mount('cn');
-  const select = container.querySelector('select') as HTMLSelectElement;
-  expect(select.value).toBe('graph');
-  expect(select.selectedOptions[0]?.textContent).toBe('节点图（2D）');
-  await act(async () => {
-    select.value = 'home';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  expect(onChange).toHaveBeenCalledWith({ startPage: 'home' });
-});
-
-it('toggles remembering the last page', async () => {
-  const { container, onChange } = await mount(
-    'en',
-    updatePreferences(defaultPreferences(), { rememberLastPage: true }),
-  );
-  const checkbox = container.querySelector<HTMLButtonElement>('[role="switch"]')!;
-  expect(checkbox.getAttribute('aria-checked')).toBe('true');
-  expect(checkbox.textContent).toBe('');
-  const label = document.getElementById(checkbox.getAttribute('aria-labelledby')!);
-  expect(label).toBe(checkbox.previousElementSibling);
-  await act(async () => label!.click());
-  expect(onChange).not.toHaveBeenCalled();
-  await click(checkbox);
-  expect(onChange).toHaveBeenCalledWith({ rememberLastPage: false });
+it('omits the obsolete start page controls', async () => {
+  const { container } = await mount('en');
+  expect(container.textContent).not.toContain('Remember the last page');
+  expect(container.textContent).not.toContain('Default page');
 });
 
 it('switches the interface language through the settings page', async () => {

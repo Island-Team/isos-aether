@@ -4,14 +4,8 @@ import type { Language } from '@/types';
 export type ThemePreference = 'system' | 'light' | 'dark';
 /** Accent palettes rendered by the theme layer. */
 export type AccentPreference = 'teal' | 'pink' | 'green' | 'blue' | 'violet' | 'amber';
-/** Workbench pages a launch can open. */
-export type StartPage = 'graph' | 'home';
-
 export const THEMES: ThemePreference[] = ['system', 'light', 'dark'];
 export const ACCENTS: AccentPreference[] = ['teal', 'pink', 'green', 'blue', 'violet', 'amber'];
-export const START_PAGES: StartPage[] = ['graph', 'home'];
-export const TEXT_SIZES = ['small', 'normal', 'large'] as const;
-export type TextSize = (typeof TEXT_SIZES)[number];
 
 export const PREFERENCES_VERSION = 1;
 /** The one record every Web preference is stored in. */
@@ -23,12 +17,6 @@ export interface AppPreferences {
   accent: AccentPreference;
   /** `null` keeps the URL prefix, then the browser language, in charge. */
   language: Language | null;
-  textSize: TextSize;
-  /** The page a first launch opens; the node graph (2D) unless changed. */
-  startPage: StartPage;
-  /** Restore the last workbench page instead of `startPage` after a first launch. */
-  rememberLastPage: boolean;
-  lastPage: StartPage | null;
   monitorModel: boolean;
   showShortcutHints: boolean;
   monitorOpacity: number;
@@ -43,10 +31,6 @@ export function defaultPreferences(): AppPreferences {
     theme: 'system',
     accent: 'teal',
     language: null,
-    textSize: 'normal',
-    startPage: 'graph',
-    rememberLastPage: true,
-    lastPage: null,
     monitorModel: true,
     showShortcutHints: true,
     monitorOpacity: 80,
@@ -67,12 +51,6 @@ export function normalizePreferences(raw: unknown): AppPreferences {
     theme: oneOf(THEMES, data.theme) ? data.theme : defaults.theme,
     accent: oneOf(ACCENTS, data.accent) ? data.accent : defaults.accent,
     language: data.language === 'en' || data.language === 'cn' ? data.language : null,
-    textSize: oneOf(TEXT_SIZES, data.textSize) ? data.textSize : defaults.textSize,
-    startPage: oneOf(START_PAGES, data.startPage) ? data.startPage : defaults.startPage,
-    rememberLastPage:
-      typeof data.rememberLastPage === 'boolean'
-        ? data.rememberLastPage
-        : defaults.rememberLastPage,
     monitorModel:
       typeof data.monitorModel === 'boolean' ? data.monitorModel : defaults.monitorModel,
     showShortcutHints:
@@ -86,7 +64,6 @@ export function normalizePreferences(raw: unknown): AppPreferences {
       data.monitorOpacity <= 100
         ? data.monitorOpacity
         : defaults.monitorOpacity,
-    lastPage: oneOf(START_PAGES, data.lastPage) ? data.lastPage : null,
   };
 }
 
@@ -121,12 +98,6 @@ export function writePreferences(
     /* A read-only browser keeps the in-memory preferences. */
   }
   return normalized;
-}
-
-/** The page a launch opens when the URL names no page. */
-export function resolveStartPage(preferences: AppPreferences): StartPage {
-  if (preferences.rememberLastPage && preferences.lastPage) return preferences.lastPage;
-  return preferences.startPage;
 }
 
 /** The interface language: an explicit URL prefix wins, then the preference, then the browser. */

@@ -41,7 +41,7 @@ it('replaces native context menus, isolates shortcuts and offers node actions on
     await act(async () => {
       page.querySelector('button')!.click();
     });
-    expect(navigate).toHaveBeenCalledWith('home');
+    expect(navigate).toHaveBeenCalledWith('graph');
     expect(page.isConnected).toBe(false);
   } finally {
     await act(async () => root.unmount());

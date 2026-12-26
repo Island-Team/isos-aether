@@ -1,19 +1,19 @@
 @use '../../../styles/variables' as *;
 
-.isos-home__package-install {
+.isos-deployment__package-install {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: $space-2;
   margin-top: $space-3;
 }
-.isos-home__package-install label {
+.isos-deployment__package-install label {
   font-size: $font-size-small;
 }
-.isos-home__package-install :is(input:not([type='checkbox'], [type='radio']), select) {
+.isos-deployment__package-install :is(input:not([type='checkbox'], [type='radio']), select) {
   min-inline-size: 0;
   width: 100%;
 }
-.isos-home__package-install > div {
+.isos-deployment__package-install > div {
   display: flex;
   flex-wrap: wrap;
   gap: $space-2;
@@ -42,14 +42,14 @@
 .isos-discovery__history select {
   max-width: 100%;
 }
-.isos-home__installed {
+.isos-deployment__installed {
   display: grid;
   gap: 6px;
   margin: $space-2 0 $space-4;
   padding: 0;
   list-style: none;
 }
-.isos-home__installed li {
+.isos-deployment__installed li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -59,7 +59,7 @@
   font-size: $font-size-small;
   overflow-wrap: anywhere;
 }
-.isos-home__installed li span {
+.isos-deployment__installed li span {
   color: var(--text-secondary);
 }
 

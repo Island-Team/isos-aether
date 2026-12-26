@@ -158,8 +158,8 @@ interface Props {
   lang: Language;
   visible?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
-  launchRef?: React.MutableRefObject<((operation?: 'run' | 'restart') => Promise<void>) | null>;
-  onLaunchAvailability?: (available: boolean) => void;
+  onReturnToGraph?: () => void;
+  onDeploymentNotices?: (notices: WorkbenchNotice[]) => void;
   onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void;
   onMonitorDiagnostics?: (items: NodeGraphDiagnostic[]) => void;
   onNoticesChange?: (notices: WorkbenchNotice[]) => void;
@@ -169,6 +169,12 @@ interface Props {
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
 }
 type InspectorTarget = 'none' | 'package' | 'type' | 'node' | 'edge' | 'multi';
+const DeploymentPanel = React.lazy(() =>
+  import('../deployment/DeploymentPanel').then(({ DeploymentPanel }) => ({
+    default: DeploymentPanel,
+  })),
+);
+
 const COPY = {
   en: {
     title: 'Node graph',
@@ -291,8 +297,8 @@ export function NodeGraphManager({
   lang,
   visible = true,
   onDirtyChange,
-  launchRef,
-  onLaunchAvailability,
+  onReturnToGraph,
+  onDeploymentNotices,
   onMonitorGraphChange,
   onMonitorDiagnostics,
   onNoticesChange,
@@ -1407,16 +1413,6 @@ export function NodeGraphManager({
       setBusy(false);
     }
   };
-  useEffect(() => {
-    if (!launchRef) return;
-    launchRef.current = runPrimary;
-    return () => {
-      launchRef.current = null;
-    };
-  });
-  useEffect(() => {
-    onLaunchAvailability?.(launchAvailable);
-  }, [launchAvailable, onLaunchAvailability]);
   const stop = async (): Promise<void> => {
     if (stopping) return;
     const before = processStatus;
@@ -1903,10 +1899,14 @@ export function NodeGraphManager({
       });
     }
   };
-  const swapLayers = useCallback(
-    (): void => setFront((active) => (active === 'canvas' ? 'details' : 'canvas')),
-    [],
-  );
+  const returnToGraph = (): void => {
+    setFront('canvas');
+    onReturnToGraph?.();
+  };
+  const swapLayers = (): void => {
+    if (front === 'details') returnToGraph();
+    else setFront('details');
+  };
   const startMiddlePan = (): ((dx: number, dy: number) => void) | undefined => {
     if (!flowInstance) return;
     let previousX = 0;
@@ -2209,6 +2209,27 @@ export function NodeGraphManager({
                   />
                 </section>
                 <div className="node-graph-control-content">
+                  {front === 'details' && controlTab === 'deployment' && (
+                    <React.Suspense
+                      fallback={
+                        <p role="status">
+                          {lang === 'cn' ? '正在加载部署…' : 'Loading deployment…'}
+                        </p>
+                      }
+                    >
+                      <DeploymentPanel
+                        lang={lang}
+                        graphDirty={dirty}
+                        onLaunch={runPrimary}
+                        launchAvailable={launchAvailable}
+                        onOpenGraph={returnToGraph}
+                        onOpenLogs={onOpenPanel ? () => onOpenPanel('logs') : undefined}
+                        onStopIntent={onStopIntent}
+                        onStopOutcome={onStopOutcome}
+                        onNoticesChange={onDeploymentNotices}
+                      />
+                    </React.Suspense>
+                  )}
                   {settings && (
                     <div
                       id="node-graph-settings"

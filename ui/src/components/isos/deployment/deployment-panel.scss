@@ -1,11 +1,11 @@
-@use '../styles/variables' as *;
-@use '../styles/mixins';
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins';
 
-.isos-home {
+.isos-deployment {
   @include mixins.scrollable-content;
 }
 
-.isos-home__overview {
+.isos-deployment__overview {
   display: grid;
   gap: $space-2;
   margin: 0;
@@ -34,7 +34,7 @@
   }
 }
 
-.isos-home__controls {
+.isos-deployment__controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -49,12 +49,12 @@
     color: var(--primary);
   }
 
-  .isos-home__stop svg {
+  .isos-deployment__stop svg {
     color: var(--error);
   }
 }
 
-.isos-home__owners {
+.isos-deployment__owners {
   article {
     display: grid;
     grid-template-columns: 4em minmax(0, 1fr);
@@ -87,31 +87,31 @@
   }
 }
 
-.isos-home__package-views {
+.isos-deployment__package-views {
   display: flex;
   flex-wrap: wrap;
   gap: $space-2;
   padding-block-end: $space-2;
   border-block-end: 1px solid var(--border);
 }
-.isos-home__package-required {
+.isos-deployment__package-required {
   padding: $space-3;
   border: 1px solid var(--border);
   border-radius: $radius-sm;
   background: var(--bg-secondary);
 }
-.isos-home__package-required code {
+.isos-deployment__package-required code {
   overflow-wrap: anywhere;
 }
-.isos-home__configuration > p {
+.isos-deployment__configuration > p {
   color: var(--text-secondary);
 }
-.isos-home__configuration > label {
+.isos-deployment__configuration > label {
   display: block;
   margin-top: $space-2;
   font-weight: 600;
 }
-.isos-home__configuration > select {
+.isos-deployment__configuration > select {
   width: min(100%, 520px);
 }
 .isos-ready {
@@ -120,37 +120,37 @@
 .isos-attention {
   color: var(--warning);
 }
-.isos-home__processes > ul {
+.isos-deployment__processes > ul {
   padding: 0;
   list-style: none;
 }
-.isos-home__processes > ul li {
+.isos-deployment__processes > ul li {
   padding: 10px 0;
   border-top: 1px solid var(--border);
 }
-.isos-home__processes > ul li div {
+.isos-deployment__processes > ul li div {
   display: flex;
   flex-direction: column;
 }
-.isos-home__processes > ul li span,
-.isos-home__processes > ul li small {
+.isos-deployment__processes > ul li span,
+.isos-deployment__processes > ul li small {
   color: var(--text-secondary);
 }
-.isos-home__logs {
+.isos-deployment__logs {
   margin-top: 16px;
 }
-.isos-home__link-preview,
-.isos-home__readiness li {
+.isos-deployment__link-preview,
+.isos-deployment__readiness li {
   padding: $space-3;
   border: 1px solid var(--border);
   border-radius: $radius-sm;
   overflow-wrap: anywhere;
 }
-.isos-home__link-preview p,
-.isos-home__readiness p {
+.isos-deployment__link-preview p,
+.isos-deployment__readiness p {
   margin: $space-1 0;
 }
-.isos-home__readiness {
+.isos-deployment__readiness {
   display: grid;
   gap: $space-2;
   padding: 0;

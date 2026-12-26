@@ -23,8 +23,6 @@ ui/
     │   ├── useNavigation.ts
     │   └── useDeploymentStop.ts
     ├── pages/
-    │   ├── IsosHome.tsx
-    │   ├── home.scss
     │   ├── SettingsPage.tsx
     │   └── settings.scss
     ├── types.ts
@@ -75,6 +73,8 @@ ui/
     │       │   └── node-graph-manager.scss
     │       ├── deployment/
     │       │   ├── CoreStatusBadge.tsx
+    │       │   ├── DeploymentPanel.tsx
+    │       │   ├── deployment-panel.scss
     │       │   ├── deployment-control.ts
     │       │   └── deployment-feedback.ts
     │       ├── monitor/

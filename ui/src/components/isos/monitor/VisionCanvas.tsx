@@ -394,7 +394,7 @@ export function VisionCanvas({
       )
         return;
       const monitor = shell.current;
-      if (!monitor || monitor.parentElement?.closest('[hidden]')) return;
+      if (!monitor || monitor.parentElement?.closest('[hidden], [inert]')) return;
       event.preventDefault();
       if (monitor.contains(document.pointerLockElement)) document.exitPointerLock();
       if (monitor.contains(document.activeElement))
@@ -439,6 +439,9 @@ export function VisionCanvas({
       ref={shell}
       hidden={!windowsShown}
       className="monitor-overlays"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) setWindowsShown(false);
+      }}
       aria-label={lang === 'cn' ? '监控' : 'Monitor'}
       style={
         opacity === undefined

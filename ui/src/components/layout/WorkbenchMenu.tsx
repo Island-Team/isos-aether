@@ -1,5 +1,6 @@
 import Copy from 'lucide-react/icons/copy';
-import { workbenchSections } from './WorkbenchHeader';
+import Network from 'lucide-react/icons/network';
+import Settings from 'lucide-react/icons/settings';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Page } from '@/hooks/useNavigation';
@@ -86,9 +87,10 @@ export function WorkbenchMenu({ lang, onNavigate }: Props): React.ReactElement |
   const { text, node } = menu;
   if (text) actions.push([cn ? '复制所选文本' : 'Copy selection', Copy, () => void copy(text)]);
   if (node) actions.push([cn ? '复制节点路径' : 'Copy node path', Copy, () => void copy(node)]);
-  for (const { id, label, Icon } of workbenchSections(lang)) {
-    actions.push([label, Icon, () => onNavigate(id)]);
-  }
+  actions.push(
+    [cn ? '节点图' : 'Graph', Network, () => onNavigate('graph')],
+    [cn ? '设置' : 'Settings', Settings, () => onNavigate('settings')],
+  );
   return createPortal(
     <div
       className="workbench-menu"

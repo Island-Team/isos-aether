@@ -14,10 +14,6 @@
   min-height: 0;
   display: flex;
 }
-.isos-workbench__graph-view[hidden] {
-  display: none;
-}
-
 .isos-workbench__nav {
   display: flex;
   align-items: center;
@@ -59,31 +55,13 @@
   border-inline-start: 1px solid var(--border);
   padding-inline-start: $space-2;
 
-  a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 32px;
-    padding-inline: 9px;
-    border-radius: $radius-sm;
-    text-decoration: none;
-    font: 500 $font-size-control $font-mono;
-    color: var(--text-secondary);
-    @include mixins.focus-ring;
-    &:is(:hover, [aria-current]) {
-      color: var(--primary);
-      background: var(--primary-subtle);
-    }
+  :root:not([data-theme='dark']) & .theme-sun,
+  [data-theme='dark'] & .theme-moon {
+    display: none;
   }
   svg {
     width: 16px;
     height: 16px;
-  }
-  @media (min-width: 901px) and (max-width: 1200px), (max-width: 650px) {
-    a span {
-      display: none;
-    }
   }
 }
 .isos-workbench .isos-workbench__stop {
@@ -93,7 +71,7 @@
   }
 }
 @media (pointer: coarse) {
-  .isos-workbench__nav :is(button.icon-only, a:not(.isos-workbench__brand)) {
+  .isos-workbench__nav button.icon-only {
     min-width: 36px;
     min-height: 36px;
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { graphPackagePins, type NodeGraph } from '@/services/isos/node-graph';
 
-describe('Home package requirements', () => {
+describe('Deployment package requirements', () => {
   it('lists distinct exact pins from unrelated node families', () => {
     const graph: NodeGraph = {
       version: '0.2.2',

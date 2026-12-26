@@ -1,24 +1,16 @@
 import Monitor from 'lucide-react/icons/monitor';
-import House from 'lucide-react/icons/house';
+import Moon from 'lucide-react/icons/moon';
+import Sun from 'lucide-react/icons/sun';
 import Languages from 'lucide-react/icons/languages';
-import Network from 'lucide-react/icons/network';
 import Settings from 'lucide-react/icons/settings';
 import Square from 'lucide-react/icons/square';
-import { pageUrl, type Page } from '@/hooks/useNavigation';
+import type { Page } from '@/hooks/useNavigation';
 import type { Language } from '@/types';
-
-export function workbenchSections(lang: Language) {
-  const cn = lang === 'cn';
-  return [
-    { id: 'home', label: cn ? '首页' : 'Home', Icon: House },
-    { id: 'graph', label: cn ? '节点图' : 'Graph', Icon: Network },
-    { id: 'settings', label: cn ? '设置' : 'Settings', Icon: Settings },
-  ] as const;
-}
 
 interface HeaderProps {
   lang: Language;
   page: Page;
+  onTheme: (theme: 'light' | 'dark') => void;
   graphVersion?: string;
   isosVersion: string;
   monitorShown: boolean;
@@ -32,6 +24,7 @@ interface HeaderProps {
 export function WorkbenchHeader({
   lang,
   page,
+  onTheme,
   graphVersion,
   isosVersion,
   monitorShown,
@@ -43,7 +36,10 @@ export function WorkbenchHeader({
 }: HeaderProps) {
   const cn = lang === 'cn';
   const stop = cn ? '停止部署' : 'Stop deployment';
-  const sections = workbenchSections(lang);
+  const toggleTheme = (): void =>
+    onTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  const theme = cn ? '切换明暗主题' : 'Toggle light and dark theme';
+  const settings = cn ? '设置' : 'Settings';
   return (
     <>
       <main className="isos-workbench__rotate-screen" aria-labelledby="isos-rotate-title">
@@ -80,7 +76,36 @@ export function WorkbenchHeader({
         >
           <Square aria-hidden="true" />
         </button>
-        {page !== 'home' && (
+        <div className="isos-workbench__links">
+          <button
+            type="button"
+            className="icon-only"
+            aria-label={theme}
+            title={theme}
+            onClick={toggleTheme}
+          >
+            <Moon className="theme-moon" aria-hidden="true" />
+            <Sun className="theme-sun" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="icon-only"
+            aria-label={cn ? '语言' : 'Language'}
+            title={cn ? '切换为英文' : 'Switch to Chinese'}
+            onClick={() => onLanguage(cn ? 'en' : 'cn')}
+          >
+            <Languages aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="icon-only"
+            aria-label={settings}
+            title={settings}
+            aria-pressed={page === 'settings'}
+            onClick={() => onNavigate(page === 'settings' ? 'graph' : 'settings')}
+          >
+            <Settings aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="icon-only"
@@ -91,41 +116,6 @@ export function WorkbenchHeader({
             onClick={onMonitor}
           >
             <Monitor aria-hidden="true" />
-          </button>
-        )}
-        <div className="isos-workbench__links">
-          {sections.map(({ id, label, Icon }) => (
-            <a
-              key={id}
-              href={pageUrl(lang, id)}
-              title={label}
-              aria-label={label}
-              aria-current={page === id ? 'page' : undefined}
-              onClick={(event) => {
-                if (
-                  event.button !== 0 ||
-                  event.ctrlKey ||
-                  event.metaKey ||
-                  event.shiftKey ||
-                  event.altKey
-                )
-                  return;
-                event.preventDefault();
-                onNavigate(id);
-              }}
-            >
-              <Icon aria-hidden="true" />
-              <span>{label}</span>
-            </a>
-          ))}
-          <button
-            type="button"
-            className="icon-only"
-            aria-label={cn ? '语言' : 'Language'}
-            title={cn ? '切换为英文' : 'Switch to Chinese'}
-            onClick={() => onLanguage(cn ? 'en' : 'cn')}
-          >
-            <Languages aria-hidden="true" />
           </button>
         </div>
       </nav>

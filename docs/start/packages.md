@@ -95,7 +95,7 @@ isos pkg node-sets
 
 `pkg search` and `pkg info` query the official Package Center live. If the server rejects a release, use its diagnostic to resolve the issue. Local `pkg list` reports installed receipts. Search returns `items` and `next_offset`. Pass a non-null `next_offset` as `--offset` to continue the same query. Page size defaults to 20 and can be set up to 50. Online discovery is separate from local compatibility. Read the selected release's platform, provenance, contracts, and owner requirements before installing. Local validation uses the build-bundled support map and selected owner capability replies; it does not need a GitHub query to decide compatibility.
 
-In the workbench, open Home and use **Discover packages**. Open release details to inspect platforms and dependencies. **Use this release** fills the exact pin in the same install form used for manual entry. **Install from catalog** then opens the download approval.
+In Graph, press **Tab**, select **Deployment** and use **Discover packages**. Open release details to inspect platforms and dependencies. **Use this release** fills the exact pin in the same install form used for manual entry. **Install from catalog** then opens the download approval.
 
 <details>
 <summary>Signed sources, lineage, and recovery</summary>

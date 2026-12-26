@@ -296,7 +296,7 @@ export function PackageDiscovery({
     <section aria-label={copy.title}>
       <h3>{copy.title}</h3>
       <form
-        className="isos-home__package-install"
+        className="isos-deployment__package-install"
         onSubmit={(event) => {
           event.preventDefault();
           void find(input.trim(), 0, source ? filters : undefined);
@@ -401,7 +401,7 @@ export function PackageDiscovery({
       {error && <p role="alert">{error}</p>}
       <div aria-live="polite">
         {refreshResults.length > 0 && (
-          <ul aria-label={copy.refreshResults} className="isos-home__installed">
+          <ul aria-label={copy.refreshResults} className="isos-deployment__installed">
             {refreshResults.map(({ source: id, status, index: verified }) => {
               const failed = status === 'failed';
               const lastSuccess =
@@ -442,7 +442,7 @@ export function PackageDiscovery({
           {search.page.items.length === 0 ? (
             <p>{copy.empty}</p>
           ) : (
-            <ul className="isos-home__installed">
+            <ul className="isos-deployment__installed">
               {search.page.items.map((entry) => {
                 const versions = installedVersions(installed, source, entry.id);
                 const availability = packageAvailabilityLabel(lang, entry.availability);
@@ -715,7 +715,7 @@ function PackageReleaseDetails({
     properties.push([copy.capabilities, capabilities], [copy.nodes, nodes], [copy.types, types]);
 
   return (
-    <div className="isos-home__link-preview">
+    <div className="isos-deployment__link-preview">
       <strong>{current}</strong>
       {typeof release.description === 'string' && release.description && (
         <p>{release.description}</p>
