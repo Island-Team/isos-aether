@@ -126,8 +126,39 @@ run_native() {
   return "$status"
 }
 
+# Only the checkout launcher owns --all. Keep package builds and the installed
+# CLI on their native argument paths, including options named --all.
+build_checkout() {
+  local build=0 all=0 help=0
+  local -a selectors=()
+  while (( $# )); do
+    case "$1" in
+      build) (( build == 0 )) || return 0; build=1 ;;
+      --all) (( build && ! all )) || return 0; all=1 ;;
+      -h|--help) help=1 ;;
+      --profile|--deployment)
+        [[ -n "${2:-}" && "$2" != -* ]] || return 0
+        selectors+=("$1" "$2")
+        shift ;;
+      --profile=?*|--deployment=?*) selectors+=("$1") ;;
+      *) return 0 ;;
+    esac
+    shift
+  done
+  if (( help )); then
+    printf '%s\n' 'Checkout option: --all  Rebuild Rust, EI, Web and TUI with local caches before building the node library.'
+    (( all )) || return 0
+    exit 0
+  fi
+  (( all == 1 )) || return 0
+  exec "$ROOT/install_dev.sh" --rust --python --ui "${selectors[@]}"
+}
+
 case "$MODE" in
   dev)
+    if [[ "$LAUNCH_COMMAND" == build ]]; then
+      build_checkout "$@"
+    fi
     BIN="${CARGO_TARGET_DIR:-$ROOT/target}"
     [[ "$BIN" == /* ]] || BIN="$ROOT/$BIN"
     BIN="$BIN/debug/isos"

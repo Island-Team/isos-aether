@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   cat <<'HELP'
-Usage: ./install_dev.sh [--ui] [--rust] [--python] [--python-path PATH] [--packages] [--build-only]
+Usage: ./install_dev.sh [--ui] [--rust] [--python] [--python-path PATH] [--packages] [--build-only] [--profile NAME] [--deployment NAME]
 
   --ui          Build the local Web and TUI bundles.
   --rust        Build the Rust workspace.
@@ -13,6 +13,7 @@ Usage: ./install_dev.sh [--ui] [--rust] [--python] [--python-path PATH] [--packa
   --python-path PATH  Bind a local CPython 3.10–3.14 executable (default saved profile or system python3).
   --packages    Rebuild installed @source packages from registered checkouts.
   --build-only  Reuse the prepared npm and EI environments without npm ci or uv sync.
+  --profile NAME, --deployment NAME  Select the target for package and node library builds.
   -h, --help    Show this help.
 
 Without a component flag, build all components. Combine flags to select several.
@@ -25,6 +26,7 @@ BUILD_RUST=0
 BUILD_PYTHON=0
 BUILD_PACKAGES=0
 BUILD_ONLY=0
+SELECTORS=()
 PYTHON_PATH=""
 while (( $# )); do
   argument="$1"
@@ -38,6 +40,11 @@ while (( $# )); do
       PYTHON_PATH="$1"
       shift ;;
     --packages) BUILD_PACKAGES=1 ;;
+    --profile|--deployment)
+      [[ -n "${1:-}" && "$1" != -* ]] || { echo "install_dev: $argument requires a name" >&2; exit 2; }
+      SELECTORS+=("$argument" "$1")
+      shift ;;
+    --profile=?*|--deployment=?*) SELECTORS+=("$argument") ;;
     --build-only) BUILD_ONLY=1 ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'install_dev: unknown option: %s\n' "$argument" >&2; usage >&2; exit 2 ;;
@@ -196,8 +203,10 @@ if (( BUILD_PYTHON )); then
     ( cd "$ROOT" && "$CARGO_BIN" build --locked -p island-foundation -p island-node-sdk )
   fi
   stage_python_libraries
+  # Keep a current editable EI installed during dependency preparation. The
+  # second sync below still reconciles the complete environment exactly.
   if (( ! BUILD_ONLY )); then
-    ( cd "$ROOT/ei" && UV_PROJECT_ENVIRONMENT="$ROOT/ei/.venv" uv sync --locked --python "$PYTHON_PATH" --all-extras --no-install-project )
+    ( cd "$ROOT/ei" && UV_PROJECT_ENVIRONMENT="$ROOT/ei/.venv" uv sync --locked --python "$PYTHON_PATH" --all-extras --no-install-project --inexact )
   fi
   "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/ei/generate_eos_proto.py"
   if (( ! BUILD_ONLY )); then
@@ -236,7 +245,7 @@ if (( BUILD_UI )); then
 fi
 
 if (( BUILD_PACKAGES )); then
-  ISOS_MODE=dev "$ROOT/isos" pkg rebuild-sources
+  ISOS_MODE=dev "$ROOT/isos" "${SELECTORS[@]}" pkg rebuild-sources
 fi
 
 if (( BUILD_RUST && BUILD_PYTHON && BUILD_UI )); then
@@ -244,7 +253,12 @@ if (( BUILD_RUST && BUILD_PYTHON && BUILD_UI )); then
   mkdir -p "$ROOT/data/isos"
   target_dir="${CARGO_TARGET_DIR:-$ROOT/target}"
   [[ "$target_dir" == /* ]] || target_dir="$ROOT/$target_dir"
-  ( cd "$ROOT" && ISOS_MODE=dev ISOS_AETHER_BIN_DIR="$target_dir/debug"       ISOS_EI_BIN_DIR="$ROOT/ei/bin" "$target_dir/debug/isos" build )
+  (
+    cd "$ROOT"
+    export ISOS_MODE=dev ISOS_AETHER_BIN_DIR="$target_dir/debug" ISOS_EI_BIN_DIR="$ROOT/ei/bin"
+    export EI_PYTHON="$ROOT/ei/.venv/bin/python" ISOS_SYSTEM_PLATFORM_PROFILE="$ROOT/data/isos/system-platform.json"
+    "$target_dir/debug/isos" "${SELECTORS[@]}" build
+  )
   touch "$ROOT/data/isos/dev-build-ready"
   printf 'Development build ready. Run ./isos; restart an existing manager to use rebuilt binaries.\n'
 else

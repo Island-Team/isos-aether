@@ -81,6 +81,8 @@ By default, `install_dev.sh` builds the Rust workspace and the Web and TUI, prep
 
 Combine component options to select several components. A successful all-component build marks the checkout ready for local development. Run `./install_dev.sh --help` to list the options.
 
+**After editing source.** In development mode, `./isos build` only reviews graph packages and builds the node library. Use `./isos build --all` to also prepare EI and update the Rust workspace, local Web and TUI before building that library. Matching inputs and outputs reuse the cached builds. Reload the browser tab for Web changes. If the manager binary changed, confirm deployment Stop before restarting the manager. Registered `@source` packages have a separate rebuild step.
+
 Use `ISOS_PROFILE=NAME ./install_dev.sh --packages` to rebuild packages for a named profile. Register a checkout explicitly before using this workflow and complete Stop before replacing package bytes. After rebuilding, run `isos build` and Apply the saved graph again. [Package source installation][doc:packages]
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="run-the-software-demo"></a>

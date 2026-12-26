@@ -81,6 +81,8 @@ isos --version
 
 组合组件选项可选择多个组件。所有组件均构建成功后，脚本才将源码目录标记为可用于本地开发。运行 `./install_dev.sh --help` 查看选项。
 
+**修改源码后。** 开发模式下，`./isos build` 只检查图的软件包并构建节点库。运行 `./isos build --all` 可先准备 EI，并通过缓存更新 Rust 工作区、本地 Web 和 TUI。输入及构建产物均未改变时会复用已有构建。重新加载浏览器标签页即可查看 Web 更改。如果管理器二进制文件有更新，请在确认停止部署后重启管理器。此命令不会重建已登记的 `@source` 软件包。
+
 使用 `ISOS_PROFILE=NAME ./install_dev.sh --packages` 重新构建指定配置档案中的源码包。使用前请显式登记源码目录，并在替换包文件前完成 Stop。重新构建后，运行 `isos build`，再应用已保存的图。 [源码包安装][doc:packages]
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="运行软件演示"></a>
