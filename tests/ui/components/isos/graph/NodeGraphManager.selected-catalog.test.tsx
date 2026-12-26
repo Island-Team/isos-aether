@@ -48,6 +48,7 @@ function MockFlowInit({ onInit }: { onInit?: (instance: ReactFlowInstance) => vo
 
 vi.mock('@/services/isos/api-client', () => ({ request: mocks.wire }));
 vi.mock('reactflow', () => ({
+  useKeyPress: () => false,
   default: ({
     children,
     nodes,

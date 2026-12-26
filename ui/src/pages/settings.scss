@@ -74,3 +74,12 @@
   background: var(--primary-subtle);
   font-size: $font-size-small;
 }
+
+.isos-settings__interface-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.isos-settings__interface-row > * {
+  min-width: 0;
+}

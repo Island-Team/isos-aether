@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom';
 import ReactFlow, {
   MiniMap,
   ReactFlowProvider,
+  useKeyPress,
   type Connection,
   type Edge,
   type Node,
@@ -361,6 +362,7 @@ export function NodeGraphManager({
   const [boxSelection, setBoxSelection] = useState<React.CSSProperties | null>(null);
   const graphPicker = useRef<HTMLDetailsElement>(null);
   const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
+  const [deploymentOpened, setDeploymentOpened] = useState(false);
   const [controlTab, setControlTab] = useState<ControlTab>(showSettings ? 'settings' : 'graph');
   useEffect(() => {
     setFront(showSettings ? 'details' : 'canvas');
@@ -1923,9 +1925,11 @@ export function NodeGraphManager({
       previousY = dy;
     };
   };
+  const spacePan = useKeyPress('Space');
   const startBoxSelection = (target: Element, startX: number, startY: number) => {
     const canvas = canvasRef.current;
     if (
+      spacePan ||
       !canvas ||
       !flowInstance ||
       !canvas.contains(target) ||
@@ -2204,12 +2208,15 @@ export function NodeGraphManager({
                     lang={lang}
                     catalogLabel={copy.catalog}
                     selected={controlTab}
-                    onSelect={setControlTab}
+                    onSelect={(tab) => {
+                      if (tab === 'deployment') setDeploymentOpened(true);
+                      setControlTab(tab);
+                    }}
                     hasSettings={Boolean(settings)}
                   />
                 </section>
                 <div className="node-graph-control-content">
-                  {front === 'details' && controlTab === 'deployment' && (
+                  {deploymentOpened && (
                     <React.Suspense
                       fallback={
                         <p role="status">
@@ -2218,6 +2225,7 @@ export function NodeGraphManager({
                       }
                     >
                       <DeploymentPanel
+                        hidden={front !== 'details' || controlTab !== 'deployment'}
                         lang={lang}
                         graphDirty={dirty}
                         onLaunch={runPrimary}

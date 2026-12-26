@@ -158,7 +158,9 @@ The browser is a projection client with its own failure modes. A render error bo
 
 <a id="application-settings"></a>
 
-The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, model visibility and Monitor opacity. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
+The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, text size, shortcut hints, model visibility and Monitor opacity. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
+
+**Text size.** In **Settings → Interface**, choose **Small**, **Default** or **Large** next to **Language**. The Workbench applies the choice immediately and remembers it in the current browser.
 
 **Launch.** The client opens Graph unless the URL specifies `?page=settings`. Older page preferences are ignored. A URL prefix (`/en/` or `/cn/`) decides the interface language before the stored preference and the browser language.
 
@@ -188,7 +190,7 @@ Set overrides in the active configuration directory’s `ui.toml` or select an a
 
 On a narrow portrait screen, Workbench asks the operator to rotate the device or use a larger display. The prompt retains the deployment Stop control. Fieldsets start collapsed and animate unless reduced motion is enabled. Use **Add node** in the unified library to add nodes. The Control inspector holds node settings, hardware and resource bindings, and pool writer configuration.
 
-Drag with the left button from empty canvas to box-select nodes. The rectangle previews the area until release. Only the visible portions of measured cards that overlap the rectangle count. Press Escape to cancel. Drag with the middle button to pan Graph. Node and wire drags keep the viewport fixed. The lower-right hint shows the layer shortcut.
+Drag with the left button from empty canvas to box-select nodes. The rectangle previews the area until release. Only the visible portions of measured cards that overlap the rectangle count. Press Escape to cancel. Hold Space and drag or use the middle button to pan Graph. Node and wire drags keep the viewport fixed. The lower-left hint lists layer switching, Monitor visibility, node mirroring and canvas panning. Use **Window controls → Shortcut hints** to hide or restore it. Workbench remembers the choice in the current browser.
 
 Drag the grip on a port card to reorder it on its side, or focus the grip and use Up and Down. Save the canvas layout to keep the order. A side with one port needs no grip. The canvas draws a local action call from the caller to the provider's request port. The saved action binding still selects the provider by its result port.
 

@@ -27,6 +27,14 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+html[data-text-size='small'] {
+  --island-font-scale: 0.9;
+}
+
+html[data-text-size='large'] {
+  --island-font-scale: 1.15;
+}
+
 // Prevent horizontal overflow on all pages
 img,
 video,

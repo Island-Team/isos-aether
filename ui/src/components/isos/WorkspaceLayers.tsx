@@ -193,10 +193,24 @@ export function WorkspaceLayers({
         }
       }}
     >
-      <span className="canvas-hint">
-        <kbd>Tab</kbd> {lang === 'cn' ? '切换图与控制' : 'switch Graph / Control'} · <kbd>H</kbd>{' '}
-        {lang === 'cn' ? '显示或隐藏监控' : 'toggle Monitor windows'}
-      </span>
+      {showShortcutHints && (
+        <span className="canvas-hint canvas-hint--shortcuts">
+          <span>
+            <kbd>Tab</kbd> {lang === 'cn' ? '切换图层' : 'Switch layers'}
+          </span>
+          <span>
+            <kbd>H</kbd> {lang === 'cn' ? '显示或隐藏监控' : 'Toggle Monitor'}
+          </span>
+          <span>
+            <kbd>R</kbd> {lang === 'cn' ? '水平镜像选中节点' : 'Mirror selected nodes'}
+          </span>
+          <span>
+            {lang === 'cn'
+              ? '空格 + 拖动 / 中键拖动：平移画布'
+              : 'Space + drag / Middle-drag: pan canvas'}
+          </span>
+        </span>
+      )}
       {(Object.keys(modules) as WorkspaceModule[]).map((module) => (
         <div
           key={module}

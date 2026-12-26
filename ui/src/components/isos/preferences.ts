@@ -4,6 +4,9 @@ import type { Language } from '@/types';
 export type ThemePreference = 'system' | 'light' | 'dark';
 /** Accent palettes rendered by the theme layer. */
 export type AccentPreference = 'teal' | 'pink' | 'green' | 'blue' | 'violet' | 'amber';
+export const TEXT_SIZES = ['small', 'normal', 'large'] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+
 export const THEMES: ThemePreference[] = ['system', 'light', 'dark'];
 export const ACCENTS: AccentPreference[] = ['teal', 'pink', 'green', 'blue', 'violet', 'amber'];
 
@@ -17,6 +20,7 @@ export interface AppPreferences {
   accent: AccentPreference;
   /** `null` keeps the URL prefix, then the browser language, in charge. */
   language: Language | null;
+  textSize: TextSize;
   monitorModel: boolean;
   showShortcutHints: boolean;
   monitorOpacity: number;
@@ -31,6 +35,7 @@ export function defaultPreferences(): AppPreferences {
     theme: 'system',
     accent: 'teal',
     language: null,
+    textSize: 'normal',
     monitorModel: true,
     showShortcutHints: true,
     monitorOpacity: 80,
@@ -51,6 +56,7 @@ export function normalizePreferences(raw: unknown): AppPreferences {
     theme: oneOf(THEMES, data.theme) ? data.theme : defaults.theme,
     accent: oneOf(ACCENTS, data.accent) ? data.accent : defaults.accent,
     language: data.language === 'en' || data.language === 'cn' ? data.language : null,
+    textSize: oneOf(TEXT_SIZES, data.textSize) ? data.textSize : defaults.textSize,
     monitorModel:
       typeof data.monitorModel === 'boolean' ? data.monitorModel : defaults.monitorModel,
     showShortcutHints:

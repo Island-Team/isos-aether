@@ -32,6 +32,7 @@ describe('app preferences', () => {
       theme: 'system',
       accent: 'teal',
       language: null,
+      textSize: 'normal',
       monitorModel: true,
       showShortcutHints: true,
       monitorOpacity: 80,
@@ -69,11 +70,21 @@ describe('app preferences', () => {
   it('writes the current preference record', () => {
     const storage = memoryStorage();
     const written = writePreferences(
-      updatePreferences(defaultPreferences(), { theme: 'dark', accent: 'pink' }),
+      updatePreferences(defaultPreferences(), {
+        theme: 'dark',
+        accent: 'pink',
+        textSize: 'large',
+        showShortcutHints: false,
+      }),
       storage,
     );
     expect(JSON.parse(storage.data[PREFERENCES_KEY] ?? '{}')).toEqual(written);
     expect(readPreferences(storage)).toEqual(written);
+  });
+
+  it('defaults to normal text size when an existing record has no text size', () => {
+    const storage = memoryStorage({ [PREFERENCES_KEY]: '{"version":1,"theme":"dark"}' });
+    expect(readPreferences(storage)).toMatchObject({ theme: 'dark', textSize: 'normal' });
   });
 
   it('ignores legacy page choices and keeps appearance preferences', () => {

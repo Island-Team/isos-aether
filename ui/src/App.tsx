@@ -136,6 +136,7 @@ export function App({
                 lang={lang}
                 onReturnToGraph={() => navigate('graph')}
                 onDeploymentNotices={setDeploymentNotices}
+                showShortcutHints={preferences.showShortcutHints}
                 showSettings={page === 'settings'}
                 layerFocusRequest={layerFocusRequest}
                 monitor={

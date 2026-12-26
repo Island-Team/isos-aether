@@ -202,6 +202,7 @@ interface UpdateToReview {
 }
 
 interface Props {
+  hidden?: boolean;
   lang: Language;
   onOpenGraph: () => void;
   graphDirty: boolean;
@@ -213,6 +214,7 @@ interface Props {
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
 }
 export function DeploymentPanel({
+  hidden = false,
   lang,
   onOpenGraph,
   graphDirty,
@@ -485,7 +487,7 @@ export function DeploymentPanel({
       items.push({ text: copy.pending, level: 'warn' });
     return items;
   }, [graphNotice, lang, startup, copy, onNoticesChange, status?.active_revision, savedRevision]);
-  useEffect(() => onNoticesChange?.(notices), [notices, onNoticesChange]);
+  useEffect(() => onNoticesChange?.(hidden ? [] : notices), [hidden, notices, onNoticesChange]);
   useEffect(() => () => onNoticesChange?.([]), [onNoticesChange]);
   const configurablePackages = installed.filter((entry) => entry.configurable);
   const configEntry = configurablePackages.find(
@@ -494,6 +496,7 @@ export function DeploymentPanel({
   return (
     <section
       id="node-graph-deployment"
+      hidden={hidden}
       className="isos-deployment workbench-article workbench-article--page"
     >
       <header className="workbench-article__intro">

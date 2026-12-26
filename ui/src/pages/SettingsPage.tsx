@@ -4,6 +4,7 @@ import type { Language } from '@/types';
 import {
   ACCENTS,
   THEMES,
+  TEXT_SIZES,
   defaultPreferences,
   type AppPreferences,
   type ThemePreference,
@@ -33,6 +34,8 @@ const COPY = {
       amber: 'Amber',
     },
     interface: 'Interface',
+    textSize: 'Text size',
+    textSizes: { small: 'Small', normal: 'Default', large: 'Large' },
     language: 'Language',
     languageHint: 'A URL prefix (/en/ or /cn/) still wins when present.',
     monitor: 'Monitor',
@@ -64,6 +67,8 @@ const COPY = {
       amber: '琥珀',
     },
     interface: '界面',
+    textSize: '字号',
+    textSizes: { small: '小', normal: '默认', large: '大' },
     language: '语言',
     languageHint: 'URL 前缀（/en/ 或 /cn/）存在时，仍以前缀为准。',
     monitor: '监控',
@@ -85,6 +90,7 @@ const THEME_LABELS: Record<ThemePreference, 'themeSystem' | 'themeLight' | 'them
 };
 
 interface ChoiceFieldProps<T extends string> {
+  id?: string;
   label: string;
   options: readonly T[];
   selected: T;
@@ -94,6 +100,7 @@ interface ChoiceFieldProps<T extends string> {
 }
 
 function ChoiceField<T extends string>({
+  id: fieldId,
   label,
   options,
   selected,
@@ -101,7 +108,8 @@ function ChoiceField<T extends string>({
   onSelect,
   hint,
 }: ChoiceFieldProps<T>): React.ReactElement {
-  const id = React.useId();
+  const uniqueId = React.useId();
+  const id = fieldId ?? uniqueId;
   return (
     <div className="isos-settings__field">
       <span id={id}>{label}</span>
@@ -191,14 +199,25 @@ export function SettingsPage({
         aria-labelledby="isos-settings-interface"
       >
         <h2 id="isos-settings-interface">{copy.interface}</h2>
-        <ChoiceField
-          label={copy.language}
-          options={['en', 'cn'] as const}
-          selected={lang}
-          renderOption={(language) => (language === 'en' ? 'English' : '中文')}
-          onSelect={onLanguage}
-          hint={copy.languageHint}
-        />
+        <div className="isos-settings__interface-row">
+          <ChoiceField
+            id="isos-settings-language"
+            label={copy.language}
+            options={['en', 'cn'] as const}
+            selected={lang}
+            renderOption={(language) => (language === 'en' ? 'English' : '中文')}
+            onSelect={onLanguage}
+            hint={copy.languageHint}
+          />
+          <ChoiceField
+            id="isos-settings-text-size"
+            label={copy.textSize}
+            options={TEXT_SIZES}
+            selected={preferences.textSize}
+            renderOption={(value) => copy.textSizes[value]}
+            onSelect={(textSize) => onChange({ textSize })}
+          />
+        </div>
       </section>
       <section
         className="isos-settings__section workbench-article__section"
