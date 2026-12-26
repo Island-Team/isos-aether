@@ -29,11 +29,11 @@ for (const target of ['local', 'hosted']) {
   if (
     scripts.length < 2 ||
     scripts.some((src) => !src.startsWith(`${base}assets/`)) ||
-    document.querySelector('link[rel="icon"]')?.getAttribute('href') !== `${base}IslandTeam.png`
+    document.querySelector('link[rel="icon"]')?.getAttribute('href') !== `${base}isos-mark.svg`
   ) {
     throw new Error(`${target} HTML does not use ${base} assets`);
   }
-  for (const file of [...scripts.map((src) => src.slice(base.length)), 'IslandTeam.png']) {
+  for (const file of [...scripts.map((src) => src.slice(base.length)), 'isos-mark.svg']) {
     readFileSync(new URL(file, bundle));
   }
 }

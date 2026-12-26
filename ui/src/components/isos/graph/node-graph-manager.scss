@@ -71,13 +71,9 @@
   pointer-events: none;
   background: var(--bg-secondary);
 }
-// Keep the back layer readable while operating it with the secondary pointer.
-.workspace-layers:has(> [data-module='details'][data-layer='front']) .node-graph-layer-veil {
-  background: color-mix(in srgb, var(--ink) 58%, transparent);
-}
-.workspace-layers:has(> [data-layer='back']:focus-within, [data-layer='back'] [data-layer-hover])
+.workspace-layers:has(> [data-layer='back']:focus-within, > .workspace-select-options)
   .node-graph-layer-veil {
-  background: color-mix(in srgb, var(--bg-secondary) 30%, transparent);
+  background: transparent;
 }
 .node-graph-sidebar {
   display: grid;
@@ -93,7 +89,7 @@
     );
   margin: auto;
   border: 1px solid var(--border-hover);
-  background: color-mix(in srgb, var(--bg-elevated) 96%, transparent);
+  background: var(--bg-elevated);
   box-shadow: var(--shadow-lg);
 }
 .node-graph-sidebar > .node-graph-library {
@@ -449,14 +445,11 @@
   width: 100%;
   height: 100%;
 }
-.node-graph-canvas .react-flow__selection,
-.node-graph-background-selection {
+.node-graph-box-selection {
   border: 1px solid var(--primary);
   background: var(--primary-subtle);
-}
-.node-graph-background-selection {
   position: absolute;
-  z-index: 1;
+  z-index: 5;
   pointer-events: none;
 }
 // React Flow's group rectangle otherwise intercepts empty-space clicks and middle-button panning.

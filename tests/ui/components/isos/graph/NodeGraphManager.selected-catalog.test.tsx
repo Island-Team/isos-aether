@@ -974,7 +974,7 @@ it('clears package details when refreshed inventory removes the selection', asyn
   await act(async () => root.unmount());
 });
 
-it('focuses a background field on right-click and swaps layers with Tab', async () => {
+it('reveals the back layer before routing a right-click and swaps layers with Tab', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
   mocks.status.mockResolvedValue(status);
   const { container, root } = await mount();
@@ -991,6 +991,11 @@ it('focuses a background field on right-click and swaps layers with Tab', async 
     configurable: true,
   });
   try {
+    await act(async () =>
+      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
+    );
+    expect(document.activeElement).toBe(details);
+    expect(clicked).not.toHaveBeenCalled();
     await act(async () =>
       canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
     );
@@ -1019,11 +1024,18 @@ it('focuses a background field on right-click and swaps layers with Tab', async 
     await act(async () =>
       canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
     );
+    await act(async () =>
+      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
+    );
     const option = container.querySelectorAll<HTMLButtonElement>('[role="option"]')[1]!;
     await act(async () => option.click());
     expect(selector.value).toBe('second');
     expect(changed).toHaveBeenCalledOnce();
     selector.remove();
+    // Removing the focused field returns focus to the document and hides the layer.
+    await act(async () =>
+      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
+    );
     const paragraph = document.createElement('p');
     paragraph.textContent = 'background text';
     details.append(paragraph);
@@ -1786,7 +1798,7 @@ it('loads the disk demo and saves position changes against the layout revision',
   await openGraphPlane(container, 'demo');
   const pane = container.querySelector<HTMLElement>('.react-flow__pane')!;
   expect(pane.dataset).toMatchObject({
-    selectionOnDrag: 'true',
+    selectionOnDrag: 'false',
     nodeAutopan: 'false',
     wireAutopan: 'false',
   });

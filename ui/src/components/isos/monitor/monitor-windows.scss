@@ -99,7 +99,6 @@
     var(--canvas-card-surface) var(--monitor-opacity, 80%),
     transparent
   );
-  backdrop-filter: blur(8px);
   border: 1px solid var(--border-hover);
   box-shadow: var(--shadow-md);
   position: absolute;

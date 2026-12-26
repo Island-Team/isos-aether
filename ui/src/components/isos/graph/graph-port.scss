@@ -146,15 +146,9 @@
   }
 }
 
-.graph-port-anchor:is(
-  :hover,
-  :focus-visible,
-  [data-layer-hover],
-  .connecting,
-  .valid,
-  [data-compatible]
-) {
-  filter: drop-shadow(0 0 4px var(--primary)) drop-shadow(0 0 2px var(--port, var(--primary)));
+.graph-port-anchor:is(:hover, :focus-visible, .connecting, .valid, [data-compatible]) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .graph-port-anchor[data-compatible]::before {

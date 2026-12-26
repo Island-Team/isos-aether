@@ -108,7 +108,7 @@ function extendTextSelection(anchor: TextAnchor, x: number, y: number): boolean 
 
 export type WorkspaceModule = 'canvas' | 'details';
 
-interface BackgroundDrag {
+interface CanvasDrag {
   move: (x: number, y: number) => void;
   finish: (x: number, y: number) => void;
   cancel: () => void;
@@ -123,12 +123,11 @@ interface Props {
   enabled?: boolean;
   showShortcutHints?: boolean;
   onMiddlePanStart?: () => ((dx: number, dy: number) => void) | undefined;
-  onBackgroundDragStart?: (target: Element, x: number, y: number) => BackgroundDrag | undefined;
+  onCanvasDragStart?: (target: Element, x: number, y: number) => CanvasDrag | undefined;
 }
 
 const editable =
   'input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [contenteditable="true"]';
-const hoverable = '.node-graph-card, .graph-port-anchor, .monitor-panel';
 
 function scrollWithin(layer: HTMLElement, target: Element | null, event: WheelEvent): boolean {
   const mode = event.deltaMode;
@@ -166,19 +165,19 @@ export function WorkspaceLayers({
   enabled = true,
   showShortcutHints = true,
   onMiddlePanStart,
-  onBackgroundDragStart,
+  onCanvasDragStart,
 }: Props): React.ReactElement {
   const stage = useRef<HTMLDivElement>(null);
   const previousFront = useRef(front);
-  const hoverTarget = useRef<Element | null>(null);
   const options = useRef<HTMLDivElement>(null);
+  const paneGesture = useRef<{ id: number; drag: CanvasDrag } | null>(null);
   const rightGesture = useRef<{
     id: number;
     x: number;
     y: number;
     anchor: TextAnchor | null;
     grip: Element | null;
-    drag: BackgroundDrag | undefined;
+    drag: CanvasDrag | undefined;
     dragged: boolean;
     released: boolean;
     menuSeen: boolean;
@@ -197,7 +196,9 @@ export function WorkspaceLayers({
     );
   };
 
-  const cancelRightGesture = (): void => {
+  const cancelGestures = (): void => {
+    paneGesture.current?.drag.cancel();
+    paneGesture.current = null;
     const gesture = rightGesture.current;
     if (gesture?.grip && gesture.dragged && !gesture.released)
       monitorDrag(gesture.grip, 'cancel', gesture.id, gesture.x, gesture.y);
@@ -228,17 +229,9 @@ export function WorkspaceLayers({
       )?.focus();
   }, [picker]);
 
-  const clearHover = (): void => {
-    const target = hoverTarget.current;
-    hoverTarget.current = null;
-    target?.removeAttribute('data-layer-hover');
-    target?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
-  };
-
   useLayoutEffect(() => {
-    clearHover();
     releaseTextSelection();
-    cancelRightGesture();
+    cancelGestures();
     setPicker(null);
     const layers = stage.current?.querySelectorAll<HTMLElement>('.workspace-layer');
     layers?.forEach((layer) => {
@@ -248,7 +241,7 @@ export function WorkspaceLayers({
       stage.current?.querySelector<HTMLElement>('[data-layer="front"]')?.focus();
       previousFront.current = front;
     }
-  }, [front, back]);
+  }, [front, back, enabled]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -385,6 +378,12 @@ export function WorkspaceLayers({
 
   const clickBackground = (event: React.MouseEvent): void => {
     setPicker(null);
+    // The reveal click must never operate a control the user could not see.
+    const backLayer = stage.current?.querySelector<HTMLElement>('[data-layer="back"]');
+    if (!backLayer?.contains(document.activeElement)) {
+      withBackground((layer) => layer.focus({ preventScroll: true }));
+      return;
+    }
     withBackgroundTarget(event, (target, background) => {
       const label = target.closest('label');
       const field =
@@ -433,7 +432,6 @@ export function WorkspaceLayers({
     }
     if (inPicker) return;
     if (event.button === 2) {
-      clearHover();
       releaseTextSelection();
       setPicker(null);
       const gesture = {
@@ -442,18 +440,19 @@ export function WorkspaceLayers({
         y: event.clientY,
         anchor: null as TextAnchor | null,
         grip: null as Element | null,
-        drag: undefined as BackgroundDrag | undefined,
+        drag: undefined as CanvasDrag | undefined,
         dragged: false,
         released: false,
         menuSeen: false,
       };
-      withBackgroundTarget(event, (target, layer) => {
-        gesture.grip = target.closest('.monitor-panel__drag, .monitor-panel__resize');
-        if (!gesture.grip) {
-          gesture.drag = onBackgroundDragStart?.(target, gesture.x, gesture.y);
-          if (!gesture.drag) gesture.anchor = textAnchor(target, layer, gesture.x, gesture.y);
-        }
-      });
+      if (document.activeElement?.closest('[data-layer="back"]'))
+        withBackgroundTarget(event, (target, layer) => {
+          gesture.grip = target.closest('.monitor-panel__drag, .monitor-panel__resize');
+          if (!gesture.grip) {
+            gesture.drag = onCanvasDragStart?.(target, gesture.x, gesture.y);
+            if (!gesture.drag) gesture.anchor = textAnchor(target, layer, gesture.x, gesture.y);
+          }
+        });
       rightGesture.current = gesture;
       event.currentTarget.setPointerCapture?.(event.pointerId);
       event.preventDefault();
@@ -462,10 +461,9 @@ export function WorkspaceLayers({
     }
     if (event.button !== 0) return;
     middleGesture.current = null;
-    cancelRightGesture();
+    cancelGestures();
     setPicker(null);
     releaseTextSelection();
-    clearHover();
     if (event.target instanceof HTMLElement && event.target.dataset.layer === 'front')
       event.target.focus({ preventScroll: true });
     if (
@@ -473,6 +471,17 @@ export function WorkspaceLayers({
       document.activeElement.closest('[data-layer="back"]')
     )
       document.activeElement.blur();
+    if (front === 'canvas' && event.target.matches('.react-flow__pane')) {
+      const drag = onCanvasDragStart?.(event.target, event.clientX, event.clientY);
+      if (!drag) return;
+      paneGesture.current = { id: event.pointerId, drag };
+      event.currentTarget
+        .querySelector<HTMLElement>('[data-layer="front"]')
+        ?.focus({ preventScroll: true });
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+    }
   };
 
   const movePointer = (event: React.PointerEvent, released = false): void => {
@@ -509,32 +518,6 @@ export function WorkspaceLayers({
       if (extendTextSelection(anchor, event.clientX, event.clientY) && anchor.kind === 'document')
         textLayer.current = background;
     });
-  };
-
-  const hoverBackground = (event: React.MouseEvent): void => {
-    if (!(event.target instanceof Element) || event.target.closest('[data-layer="back"]')) return;
-    if (event.buttons) {
-      clearHover();
-      return;
-    }
-    let hovered: Element | null = null;
-    withBackgroundTarget(event, (target) => {
-      hovered = target.closest(hoverable);
-    });
-    if (hovered === hoverTarget.current) return;
-    clearHover();
-    if (!hovered) return;
-    const target: Element = hovered;
-    hoverTarget.current = target;
-    target.setAttribute('data-layer-hover', '');
-    if (!event.target.closest(hoverable))
-      target.dispatchEvent(
-        new MouseEvent('mouseover', {
-          bubbles: true,
-          clientX: event.clientX,
-          clientY: event.clientY,
-        }),
-      );
   };
 
   return (
@@ -577,9 +560,26 @@ export function WorkspaceLayers({
           middle.dragged ||= Math.hypot(dx, dy) >= 4;
           if (middle.dragged) middle.pan?.(dx, dy);
         }
+        const pane = paneGesture.current;
+        if (pane?.id === event.pointerId && event.buttons & 1) {
+          pane.drag.move(event.clientX, event.clientY);
+        }
         movePointer(event);
       }}
+      onLostPointerCapture={(event) => {
+        if (
+          paneGesture.current?.id === event.pointerId ||
+          (rightGesture.current?.id === event.pointerId && !rightGesture.current.released)
+        )
+          cancelGestures();
+      }}
       onPointerUpCapture={(event) => {
+        const pane = paneGesture.current;
+        if (event.button === 0 && pane?.id === event.pointerId) {
+          paneGesture.current = null;
+          pane.drag.finish(event.clientX, event.clientY);
+          return;
+        }
         const middle = middleGesture.current;
         if (event.button === 1 && middle?.id === event.pointerId) {
           event.preventDefault();
@@ -606,11 +606,9 @@ export function WorkspaceLayers({
       }}
       onPointerCancelCapture={() => {
         middleGesture.current = null;
-        cancelRightGesture();
+        cancelGestures();
         releaseTextSelection();
       }}
-      onMouseMove={hoverBackground}
-      onMouseLeave={clearHover}
       onBlurCapture={(event) => {
         const background = (event.target as HTMLElement).closest<HTMLElement>(
           '[data-layer="back"]',
@@ -637,6 +635,10 @@ export function WorkspaceLayers({
       onKeyDown={(event) => {
         const layer = (event.target as HTMLElement).closest<HTMLElement>('.workspace-layer');
         if (!layer || event.defaultPrevented) return;
+        if (event.key === 'Escape' && (paneGesture.current || rightGesture.current?.dragged)) {
+          cancelGestures();
+          event.preventDefault();
+        }
         if (event.key === 'Escape' && layer.dataset.layer === 'back') {
           event.preventDefault();
           stage.current?.querySelector<HTMLElement>('[data-layer="front"]')?.focus();

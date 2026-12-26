@@ -17,7 +17,6 @@ import { createPortal } from 'react-dom';
 import ReactFlow, {
   MiniMap,
   ReactFlowProvider,
-  SelectionMode,
   type Connection,
   type Edge,
   type Node,
@@ -108,6 +107,8 @@ import { interfaceVisual, dataTypeColor } from './node-visuals';
 import {
   applyNodeDimensions,
   applyNodeSelection,
+  selectionBox,
+  intersectsSelection,
   GRAPH_GRID,
   isPassageId,
   planeIds,
@@ -352,11 +353,10 @@ export function NodeGraphManager({
   const [showOverview, setShowOverview] = useState(false);
   const [flowInstance, setFlowInstance] = useState<ReactFlowInstance | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const [backgroundSelection, setBackgroundSelection] = useState<React.CSSProperties | null>(null);
+  const [boxSelection, setBoxSelection] = useState<React.CSSProperties | null>(null);
   const graphPicker = useRef<HTMLDetailsElement>(null);
   const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
   const back = front === 'canvas' ? 'details' : 'canvas';
-  const canvasFocused = front === 'canvas';
   const [controlTab, setControlTab] = useState<ControlTab>(showSettings ? 'settings' : 'graph');
   useEffect(() => {
     setFront(showSettings ? 'details' : 'canvas');
@@ -1930,7 +1930,7 @@ export function NodeGraphManager({
       previousY = dy;
     };
   };
-  const startBackgroundSelection = (target: Element, startX: number, startY: number) => {
+  const startBoxSelection = (target: Element, startX: number, startY: number) => {
     const canvas = canvasRef.current;
     if (
       !canvas ||
@@ -1940,39 +1940,44 @@ export function NodeGraphManager({
     )
       return undefined;
     initialFitDone.current = true;
-    const bounds = canvas.getBoundingClientRect();
-    const rectangle = (x: number, y: number) => ({
-      left: Math.min(startX, x),
-      top: Math.min(startY, y),
-      width: Math.abs(x - startX),
-      height: Math.abs(y - startY),
-    });
     return {
       move: (x: number, y: number) => {
-        const rect = rectangle(x, y);
-        setBackgroundSelection({
-          ...rect,
-          left: rect.left - bounds.left,
-          top: rect.top - bounds.top,
-        });
+        const bounds = canvas.getBoundingClientRect();
+        const box = selectionBox(bounds, startX, startY, x, y);
+        setBoxSelection(
+          box && {
+            left: box.left - bounds.left,
+            top: box.top - bounds.top,
+            width: box.right - box.left,
+            height: box.bottom - box.top,
+          },
+        );
       },
       finish: (x: number, y: number) => {
-        setBackgroundSelection(null);
-        const rect = rectangle(x, y);
-        const origin = flowInstance.flowToScreenPosition({ x: 0, y: 0 });
-        const zoom = flowInstance.getZoom();
-        const paths = flowInstance
-          .getIntersectingNodes(
-            {
-              x: (rect.left - origin.x) / zoom,
-              y: (rect.top - origin.y) / zoom,
-              width: rect.width / zoom,
-              height: rect.height / zoom,
-            },
-            true,
-          )
-          .filter((node) => node.selectable !== false && !node.hidden)
-          .map((node) => node.id);
+        setBoxSelection(null);
+        if (!canvas.isConnected || !canvas.contains(target)) return;
+        const box = selectionBox(canvas.getBoundingClientRect(), startX, startY, x, y);
+        const paths: string[] = [];
+        if (box) {
+          // React Flow includes unmeasured nodes in its drag selection. Recheck
+          // eligibility and actual rendered bounds only once, on pointer release.
+          const selectable = new Set(
+            flowInstance
+              .getNodes()
+              .filter((node) => node.selectable !== false && !node.hidden)
+              .map((node) => node.id),
+          );
+          for (const card of canvas.querySelectorAll<HTMLElement>('.react-flow__node[data-id]')) {
+            const id = card.dataset.id;
+            if (
+              id &&
+              selectable.has(id) &&
+              intersectsSelection(box, card.getBoundingClientRect()) &&
+              getComputedStyle(card).visibility === 'visible'
+            )
+              paths.push(id);
+          }
+        }
         setSelected(paths);
         setSelectedEdge('');
         setEdgeInputInvalid(false);
@@ -1986,7 +1991,7 @@ export function NodeGraphManager({
           if (actual.length > 1) setControlTab('graph');
         }
       },
-      cancel: () => setBackgroundSelection(null),
+      cancel: () => setBoxSelection(null),
     };
   };
   const workspaceControls = (
@@ -2211,7 +2216,7 @@ export function NodeGraphManager({
           back={back}
           onSwap={swapLayers}
           onMiddlePanStart={startMiddlePan}
-          onBackgroundDragStart={startBackgroundSelection}
+          onCanvasDragStart={startBoxSelection}
           modules={{
             details: (
               <div
@@ -2656,15 +2661,9 @@ export function NodeGraphManager({
                 className="node-graph-canvas"
                 ref={canvasRef}
                 aria-label={lang === 'cn' ? '图层' : 'Graph layer'}
-                onPointerDownCapture={(event) => {
+                onPointerDownCapture={() => {
                   // A delayed first fit must not move the canvas after interaction begins.
                   initialFitDone.current = true;
-                  if (
-                    canvasFocused &&
-                    event.button === 0 &&
-                    (event.target as HTMLElement).classList.contains('react-flow__pane')
-                  )
-                    event.currentTarget.parentElement?.focus({ preventScroll: true });
                 }}
                 onPointerCancelCapture={() => setConnectionStart(null)}
                 onMouseMove={revealOverview}
@@ -2710,10 +2709,9 @@ export function NodeGraphManager({
                     }}
                     onNodeDragStart={(_, node) => setFrontNode(node.id)}
                     selectionKeyCode={null}
-                    selectionOnDrag={canvasFocused}
+                    selectionOnDrag={false}
                     autoPanOnNodeDrag={false}
                     autoPanOnConnect={false}
-                    selectionMode={SelectionMode.Partial}
                     panOnDrag={false}
                     deleteKeyCode={null}
                     onPaneClick={() => {
@@ -2745,10 +2743,10 @@ export function NodeGraphManager({
                     </button>
                   </div>
                 )}
-                {backgroundSelection && (
+                {boxSelection && (
                   <div
-                    className="node-graph-background-selection"
-                    style={backgroundSelection}
+                    className="node-graph-box-selection"
+                    style={boxSelection}
                     aria-hidden="true"
                   />
                 )}

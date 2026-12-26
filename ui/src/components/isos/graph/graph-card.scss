@@ -44,21 +44,22 @@
   @include mixins.focus-ring(3px);
 }
 .node-graph-card:hover,
-.node-graph-card[data-layer-hover],
 .node-graph-card:focus-within {
   z-index: 5;
 }
-.node-graph-card:is(:hover, [data-layer-hover]):not(.node-graph-card--selected) {
-  --canvas-card-surface: color-mix(in srgb, var(--canvas-card-accent) 30%, var(--bg-elevated));
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--canvas-card-accent) 50%, transparent));
+.node-graph-card:hover:not(.node-graph-card--selected) {
+  --canvas-card-surface: color-mix(in srgb, var(--canvas-card-accent) 10%, var(--bg-elevated));
 }
 .node-graph-card--error {
   outline: 3px solid var(--error);
   outline-offset: 2px;
 }
 .node-graph-card--selected {
-  --canvas-card-surface: color-mix(in srgb, var(--canvas-card-accent) 42%, var(--bg-elevated));
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--canvas-card-accent) 65%, transparent));
+  --canvas-card-surface: color-mix(in srgb, var(--canvas-card-accent) 22%, var(--bg-elevated));
+  &:not(.node-graph-card--error) {
+    outline: 2px solid var(--node-group);
+    outline-offset: 2px;
+  }
 }
 .node-graph-card__badges {
   display: flex;
@@ -106,9 +107,7 @@
 }
 
 .node-graph-card--compatible {
-  box-shadow:
-    0 0 0 2px var(--primary),
-    0 0 12px var(--primary-glow);
+  box-shadow: 0 0 0 2px var(--primary);
 }
 
 .node-graph-card__ports {

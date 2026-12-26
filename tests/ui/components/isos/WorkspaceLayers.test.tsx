@@ -47,6 +47,11 @@ it('pans the graph on middle drag and routes a stationary middle click to keyboa
     await act(async () =>
       canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
     );
+    expect(document.activeElement).toBe(field.closest('[data-layer="back"]'));
+    expect(clickDetails).not.toHaveBeenCalled();
+    await act(async () =>
+      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
+    );
     expect(document.activeElement).toBe(field);
     clickDetails.mockClear();
     canvas.closest<HTMLElement>('[data-layer="front"]')!.focus();
@@ -190,6 +195,9 @@ it('routes a background Monitor grip drag without activating a foreground contro
     const grip = host.querySelector('.monitor-panel__drag')!;
     grip.addEventListener('isosui:monitor-drag', event => phases.push((event as CustomEvent).detail.phase));
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => grip });
+    await act(async () =>
+      foreground.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
+    );
 
     await act(async () => {
       foreground.dispatchEvent(pointer('pointerdown', 10, 2));
@@ -225,7 +233,7 @@ it('routes a right-button box drag on the background pane and preserves stationa
 
   try {
     await act(async () => root.render(<WorkspaceLayers lang="en" front="details" back="canvas"
-      onSwap={() => undefined} onBackgroundDragStart={start}
+      onSwap={() => undefined} onCanvasDragStart={start}
       modules={{
         canvas: <div className="react-flow__pane" onClick={click} />,
         details: <div id="front-controls" />,
@@ -234,6 +242,9 @@ it('routes a right-button box drag on the background pane and preserves stationa
     const foreground = host.querySelector('#front-controls')!;
     const pane = host.querySelector('.react-flow__pane')!;
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => pane });
+    await act(async () =>
+      foreground.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
+    );
     await act(async () => {
       foreground.dispatchEvent(pointer('pointerdown', 5, 15, 2));
       foreground.dispatchEvent(pointer('pointermove', 35, 45, 2));
@@ -256,6 +267,53 @@ it('routes a right-button box drag on the background pane and preserves stationa
     await act(async () => root.unmount());
     host.remove();
     Reflect.deleteProperty(document, 'elementFromPoint');
+    vi.unstubAllGlobals();
+  }
+});
+
+it('cancels a foreground marquee when capture is lost and never commits a late release', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const drag = { move: vi.fn(), finish: vi.fn(), cancel: vi.fn() };
+  try {
+    await act(async () =>
+      root.render(
+        <WorkspaceLayers
+          lang="en"
+          front="canvas"
+          back="details"
+          onSwap={() => undefined}
+          onCanvasDragStart={() => drag}
+          modules={{ canvas: <div className="react-flow__pane" />, details: <div /> }}
+        />,
+      ),
+    );
+    const pane = host.querySelector('.react-flow__pane')!;
+    const send = (type: string) =>
+      pane.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 3,
+          button: 0,
+          buttons: 1,
+          clientX: 51,
+          clientY: 27,
+          bubbles: true,
+        }),
+      );
+    await act(async () => {
+      send('pointerdown');
+      send('pointermove');
+      send('lostpointercapture');
+      send('pointerup');
+    });
+    expect(drag.move).toHaveBeenCalledWith(51, 27);
+    expect(drag.cancel).toHaveBeenCalledOnce();
+    expect(drag.finish).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
     vi.unstubAllGlobals();
   }
 });

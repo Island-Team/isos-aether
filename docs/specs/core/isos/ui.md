@@ -31,7 +31,7 @@ ui/
     ├── env.d.ts
     ├── assets/
     │   └── brand/
-    │       ├── IslandTeam.png
+    │       ├── isos-mark.svg
     │       ├── isos-lockup.svg
     │       └── isos-lockup-dark.svg
     ├── tui/
