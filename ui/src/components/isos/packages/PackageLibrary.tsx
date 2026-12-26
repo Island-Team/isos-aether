@@ -1,3 +1,4 @@
+import './packages.scss';
 import Package from 'lucide-react/icons/package';
 import React, { useEffect, useState } from 'react';
 import type { Language } from '@/types';
@@ -200,7 +201,7 @@ export function PackageUpdates({
       {error && <p role="alert">{copy.error}</p>}
       {rows?.length === 0 && <p>{copy.empty}</p>}
       {rows && rows.length > 0 && (
-        <ul className="isos-home__installed">
+        <ul className="isos-deployment__installed">
           {rows.map((row) => {
             const { candidate } = row;
             return (

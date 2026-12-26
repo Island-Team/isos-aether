@@ -126,13 +126,13 @@ it('distinguishes same-pin releases and scopes Check to the saved graph UUID', a
   mocks.health.mockResolvedValue({ owners: [] });
   mocks.readiness.mockResolvedValue({ cores: [] });
   mocks.setup.mockResolvedValue({ issues: [] });
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { DeploymentPanel } = await import('@/components/isos/deployment/DeploymentPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   try {
     await act(async () =>
-      root.render(<IsosHome lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
+      root.render(<DeploymentPanel lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
     );
     expect(mocks.inventory).toHaveBeenCalledWith(true);
     const select = container.querySelector<HTMLSelectElement>('#isos-package-config-select')!;
@@ -181,22 +181,22 @@ it('shows process status while graph and readiness requests remain pending', asy
       { core: 'ei', state: 'idle', run_id: null, revision: null },
     ],
   });
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { DeploymentPanel } = await import('@/components/isos/deployment/DeploymentPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () =>
-    root.render(<IsosHome lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
+    root.render(<DeploymentPanel lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
   );
-  expect(container.querySelector('.isos-home__overview')?.textContent).toContain('running');
-  expect(container.querySelector('.isos-home__overview')?.textContent).toContain(
+  expect(container.querySelector('.isos-deployment__overview')?.textContent).toContain('running');
+  expect(container.querySelector('.isos-deployment__overview')?.textContent).toContain(
     status.active_revision,
   );
-  expect(container.querySelector('.isos-home__owners')?.textContent).toContain('failed');
-  expect(container.querySelector('.isos-home__owners')?.textContent).toContain(
+  expect(container.querySelector('.isos-deployment__owners')?.textContent).toContain('failed');
+  expect(container.querySelector('.isos-deployment__owners')?.textContent).toContain(
     'Owner run identity differs',
   );
-  expect(container.querySelector('.isos-home__owners')?.textContent).toContain('idle');
+  expect(container.querySelector('.isos-deployment__owners')?.textContent).toContain('idle');
   await act(async () => root.unmount());
 });
 
@@ -210,12 +210,12 @@ it('polls status without repeating graph/package reads and skips an overlapping 
   const clear = vi.spyOn(window, 'clearInterval').mockImplementation(() => undefined);
   mocks.snapshot.mockResolvedValue(snapshot('b'.repeat(64)));
   mocks.status.mockResolvedValueOnce(status).mockImplementation(() => new Promise(() => undefined));
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { DeploymentPanel } = await import('@/components/isos/deployment/DeploymentPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () =>
-    root.render(<IsosHome lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
+    root.render(<DeploymentPanel lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
   );
   await act(async () => {
     tick();
@@ -239,14 +239,19 @@ it('shows source build progress and keeps logs available during startup', async 
     run_id_state: 'unknown',
     active_revision: null,
   });
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { DeploymentPanel } = await import('@/components/isos/deployment/DeploymentPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   const openLogs = vi.fn();
   await act(async () =>
     root.render(
-      <IsosHome lang="en" onOpenGraph={() => undefined} onOpenLogs={openLogs} graphDirty={false} />,
+      <DeploymentPanel
+        lang="en"
+        onOpenGraph={() => undefined}
+        onOpenLogs={openLogs}
+        graphDirty={false}
+      />,
     ),
   );
   expect(container.textContent).toContain('Building linked source package');
@@ -270,12 +275,12 @@ it('keeps the newer selected graph when an older refresh completes late', async 
     )
     .mockResolvedValueOnce(snapshot('b'.repeat(64)));
   mocks.status.mockResolvedValue(status);
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { DeploymentPanel } = await import('@/components/isos/deployment/DeploymentPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () =>
-    root.render(<IsosHome lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
+    root.render(<DeploymentPanel lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
   );
   await act(async () =>
     [...container.querySelectorAll('button')]
@@ -318,14 +323,19 @@ it('keeps Stop callable while a Run request is pending', async () => {
       processes: [],
     },
   });
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { DeploymentPanel } = await import('@/components/isos/deployment/DeploymentPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   const openLogs = vi.fn();
   await act(async () =>
     root.render(
-      <IsosHome lang="en" onOpenGraph={() => undefined} onOpenLogs={openLogs} graphDirty={false} />,
+      <DeploymentPanel
+        lang="en"
+        onOpenGraph={() => undefined}
+        onOpenLogs={openLogs}
+        graphDirty={false}
+      />,
     ),
   );
   const button = (text: string) =>
@@ -340,12 +350,12 @@ it('keeps Stop callable while a Run request is pending', async () => {
   expect(mocks.stop).toHaveBeenCalledOnce();
   await act(async () => finishRun(status));
   expect(mocks.stop).toHaveBeenCalledTimes(2);
-  expect(container.querySelector('.isos-home__overview')?.textContent).toContain('stopped');
+  expect(container.querySelector('.isos-deployment__overview')?.textContent).toContain('stopped');
   expect(mocks.snapshot).toHaveBeenCalledTimes(1);
   await act(async () => root.unmount());
 });
 
-it('fences Home Run when the workspace Stop arrives from another surface', async () => {
+it('fences Deployment Run when the workspace Stop arrives from another surface', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   mocks.snapshot.mockResolvedValue(snapshot('b'.repeat(64)));
   mocks.status.mockResolvedValue(status);
@@ -368,12 +378,12 @@ it('fences Home Run when the workspace Stop arrives from another surface', async
   const { stopDeploymentConverged } = await import(
     '@/components/isos/deployment/deployment-control'
   );
-  const { IsosHome } = await import('@/components/isos/IsosHome');
+  const { DeploymentPanel } = await import('@/components/isos/deployment/DeploymentPanel');
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () =>
-    root.render(<IsosHome lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
+    root.render(<DeploymentPanel lang="en" onOpenGraph={() => undefined} graphDirty={false} />),
   );
   await act(async () =>
     [...container.querySelectorAll('button')].find((item) => item.textContent === 'Run')!.click(),

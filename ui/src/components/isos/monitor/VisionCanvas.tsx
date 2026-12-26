@@ -357,6 +357,7 @@ export function VisionCanvas({
   children,
   onStop,
   opacity,
+  monitorVisibility,
   storageKey = 'isos-monitor-v1:unknown',
 }: {
   lang: Language;
@@ -364,12 +365,14 @@ export function VisionCanvas({
   children?: React.ReactNode;
   onStop?: () => Promise<void>;
   opacity?: number;
+  monitorVisibility?: [boolean, React.Dispatch<React.SetStateAction<boolean>>];
   storageKey?: string;
 }): React.ReactElement {
   const shell = useRef<HTMLElement>(null);
   const [error, setError] = useState('');
   const [stopping, setStopping] = useState(false);
-  const [windowsHidden, setWindowsHidden] = useState(false);
+  const localVisibility = useState(true);
+  const [windowsShown, setWindowsShown] = monitorVisibility ?? localVisibility;
   useEffect(() => {
     const toggleWindows = (event: KeyboardEvent): void => {
       if (
@@ -391,16 +394,16 @@ export function VisionCanvas({
       )
         return;
       const monitor = shell.current;
-      if (!monitor || monitor.parentElement?.closest('[hidden]')) return;
+      if (!monitor || monitor.parentElement?.closest('[hidden], [inert]')) return;
       event.preventDefault();
       if (monitor.contains(document.pointerLockElement)) document.exitPointerLock();
       if (monitor.contains(document.activeElement))
         monitor.closest<HTMLElement>('.workspace-layer')?.focus({ preventScroll: true });
-      setWindowsHidden((hidden) => !hidden);
+      setWindowsShown((shown) => !shown);
     };
     document.addEventListener('keydown', toggleWindows);
     return () => document.removeEventListener('keydown', toggleWindows);
-  }, []);
+  }, [setWindowsShown]);
   const fullscreen = async (): Promise<void> => {
     try {
       const target = shell.current?.closest('.isos-workbench');
@@ -434,8 +437,11 @@ export function VisionCanvas({
   return (
     <section
       ref={shell}
-      hidden={windowsHidden}
+      hidden={!windowsShown}
       className="monitor-overlays"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) setWindowsShown(false);
+      }}
       aria-label={lang === 'cn' ? '监控' : 'Monitor'}
       style={
         opacity === undefined

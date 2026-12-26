@@ -1,3 +1,6 @@
+import GripVertical from 'lucide-react/icons/grip-vertical';
+import MoveDiagonal2 from 'lucide-react/icons/move-diagonal-2';
+import X from 'lucide-react/icons/x';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Language } from '@/types';
 
@@ -115,8 +118,6 @@ function FloatingPanel({
   onClose?: () => void;
 }): React.ReactElement {
   const panel = useRef<HTMLElement>(null);
-  const moveHandle = useRef<HTMLButtonElement>(null);
-  const resizeHandle = useRef<HTMLButtonElement>(null);
   const gesture = useRef<{
     pointerId: number;
     startX: number;
@@ -234,22 +235,6 @@ function FloatingPanel({
   };
   const routeGesture = useRef(updateGesture);
   routeGesture.current = updateGesture;
-  useEffect(() => {
-    const move = moveHandle.current;
-    const resize = resizeHandle.current;
-    if (!move || !resize) return;
-    const handleMove = (event: Event): void =>
-      routeGesture.current((event as CustomEvent<MonitorDragEvent>).detail, false);
-    const handleResize = (event: Event): void =>
-      routeGesture.current((event as CustomEvent<MonitorDragEvent>).detail, true);
-    move.addEventListener('isosui:monitor-drag', handleMove);
-    resize.addEventListener('isosui:monitor-drag', handleResize);
-    return () => {
-      move.removeEventListener('isosui:monitor-drag', handleMove);
-      resize.removeEventListener('isosui:monitor-drag', handleResize);
-    };
-  }, []);
-
   const controls = (resize: boolean): React.ButtonHTMLAttributes<HTMLButtonElement> => ({
     onPointerDown: (event) => {
       if (event.button !== 0 || gesture.current) return;
@@ -309,13 +294,13 @@ function FloatingPanel({
     >
       <header>
         <button
-          ref={moveHandle}
           type="button"
           className="monitor-panel__drag"
           aria-label={lang === 'cn' ? `移动${title}` : `Move ${title}`}
           {...controls(false)}
         >
-          ⠿ {title}
+          <GripVertical aria-hidden="true" size={16} />
+          <span>{title}</span>
         </button>
         {onClose && (
           <button
@@ -324,19 +309,18 @@ function FloatingPanel({
             aria-label={lang === 'cn' ? `关闭${title}` : `Close ${title}`}
             onClick={onClose}
           >
-            ×
+            <X aria-hidden="true" size={16} />
           </button>
         )}
       </header>
       <div className="monitor-panel__content">{children}</div>
       <button
-        ref={resizeHandle}
         type="button"
         className="monitor-panel__resize icon-only"
         aria-label={lang === 'cn' ? `调整${title}大小` : `Resize ${title}`}
         {...controls(true)}
       >
-        ◢
+        <MoveDiagonal2 aria-hidden="true" size={16} />
       </button>
     </section>
   );

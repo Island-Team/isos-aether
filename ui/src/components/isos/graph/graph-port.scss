@@ -146,14 +146,7 @@
   }
 }
 
-.graph-port-anchor:is(
-  :hover,
-  :focus-visible,
-  [data-layer-hover],
-  .connecting,
-  .valid,
-  [data-compatible]
-) {
+.graph-port-anchor:is(:hover, :focus-visible, .connecting, .valid, [data-compatible]) {
   filter: drop-shadow(0 0 4px var(--primary)) drop-shadow(0 0 2px var(--port, var(--primary)));
 }
 

@@ -82,6 +82,25 @@ export function removeSelectedNodes(graph: NodeGraph, paths: string[]): NodeGrap
   return [...new Set(paths)].reduce((current, path) => removeNode(current, path), graph);
 }
 
+type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+
+/** Client coordinates keep the marquee and the measured cards in the same zoom space. */
+export function selectionBox(bounds: Bounds, startX: number, startY: number, x: number, y: number) {
+  const left = Math.max(bounds.left, Math.min(startX, x));
+  const top = Math.max(bounds.top, Math.min(startY, y));
+  const right = Math.min(bounds.right, Math.max(startX, x));
+  const bottom = Math.min(bounds.bottom, Math.max(startY, y));
+  if (right <= left || bottom <= top || Math.hypot(x - startX, y - startY) < 4) return null;
+  return { left, top, right, bottom };
+}
+
+export function intersectsSelection(box: Bounds, card: Bounds): boolean {
+  return (
+    Math.max(box.left, card.left) < Math.min(box.right, card.right) &&
+    Math.max(box.top, card.top) < Math.min(box.bottom, card.bottom)
+  );
+}
+
 export function applyNodeSelection(current: string[], changes: NodeChange[]): string[] {
   const selection = changes.filter(
     (change): change is Extract<NodeChange, { type: 'select' }> => change.type === 'select',

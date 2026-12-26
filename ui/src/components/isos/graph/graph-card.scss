@@ -6,6 +6,7 @@
 .node-graph-card {
   --node-group: var(--node-group-light);
   --canvas-card-accent: var(--node-layer);
+  --canvas-card-surface: color-mix(in srgb, var(--canvas-card-accent) 22%, var(--bg-elevated));
   position: relative;
   isolation: isolate;
   min-width: 240px;
@@ -44,11 +45,10 @@
   @include mixins.focus-ring(3px);
 }
 .node-graph-card:hover,
-.node-graph-card[data-layer-hover],
 .node-graph-card:focus-within {
   z-index: 5;
 }
-.node-graph-card:is(:hover, [data-layer-hover]):not(.node-graph-card--selected) {
+.node-graph-card:hover:not(.node-graph-card--selected) {
   --canvas-card-surface: color-mix(in srgb, var(--canvas-card-accent) 30%, var(--bg-elevated));
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--canvas-card-accent) 50%, transparent));
 }

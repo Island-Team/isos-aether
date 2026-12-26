@@ -1,0 +1,106 @@
+@use '../../../styles/variables' as *;
+
+.isos-deployment__package-install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $space-2;
+  margin-top: $space-3;
+}
+.isos-deployment__package-install label {
+  font-size: $font-size-small;
+}
+.isos-deployment__package-install :is(input:not([type='checkbox'], [type='radio']), select) {
+  min-inline-size: 0;
+  width: 100%;
+}
+.isos-deployment__package-install > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+.isos-discovery__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin: 0;
+  min-inline-size: 0;
+  padding: $space-3;
+  border: 1px solid var(--border);
+  border-radius: $radius-sm;
+}
+.isos-discovery__filters select {
+  display: block;
+  margin-top: 4px;
+}
+.isos-discovery__history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.isos-discovery__history select {
+  max-width: 100%;
+}
+.isos-deployment__installed {
+  display: grid;
+  gap: 6px;
+  margin: $space-2 0 $space-4;
+  padding: 0;
+  list-style: none;
+}
+.isos-deployment__installed li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: $font-size-small;
+  overflow-wrap: anywhere;
+}
+.isos-deployment__installed li span {
+  color: var(--text-secondary);
+}
+
+.isos-package-config fieldset {
+  min-inline-size: 0;
+  margin-block: $space-3;
+}
+.isos-package-config__field,
+.isos-package-config__field > label,
+.isos-package-config__raw {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+}
+.isos-package-config__field > button {
+  justify-self: start;
+}
+.isos-package-config__field > label {
+  margin: 0;
+}
+.isos-package-config__field > label > span {
+  font-weight: 600;
+}
+.isos-package-config small {
+  color: var(--text-secondary);
+}
+.isos-package-config :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  min-inline-size: 0;
+  width: 100%;
+}
+.isos-package-config textarea {
+  font: 0.8rem/1.5 $font-mono;
+}
+.isos-package-config__history {
+  max-height: 18rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.isos-package-config__history li + li {
+  margin-top: 8px;
+}
+.isos-package-config__history li p {
+  margin: $space-1 0;
+}

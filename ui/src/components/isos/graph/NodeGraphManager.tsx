@@ -1,5 +1,6 @@
+import ChevronDown from 'lucide-react/icons/chevron-down';
+import { GraphControlNav, type ControlTab } from './GraphControlNav';
 import Scan from 'lucide-react/icons/scan';
-import Layers from 'lucide-react/icons/layers';
 import Upload from 'lucide-react/icons/upload';
 import RefreshCw from 'lucide-react/icons/refresh-cw';
 import FolderPlus from 'lucide-react/icons/folder-plus';
@@ -15,7 +16,7 @@ import { createPortal } from 'react-dom';
 import ReactFlow, {
   MiniMap,
   ReactFlowProvider,
-  SelectionMode,
+  useKeyPress,
   type Connection,
   type Edge,
   type Node,
@@ -106,6 +107,8 @@ import { interfaceVisual, dataTypeColor } from './node-visuals';
 import {
   applyNodeDimensions,
   applyNodeSelection,
+  selectionBox,
+  intersectsSelection,
   GRAPH_GRID,
   isPassageId,
   planeIds,
@@ -156,8 +159,8 @@ interface Props {
   lang: Language;
   visible?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
-  launchRef?: React.MutableRefObject<((operation?: 'run' | 'restart') => Promise<void>) | null>;
-  onLaunchAvailability?: (available: boolean) => void;
+  onReturnToGraph?: () => void;
+  onDeploymentNotices?: (notices: WorkbenchNotice[]) => void;
   onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void;
   onMonitorDiagnostics?: (items: NodeGraphDiagnostic[]) => void;
   onNoticesChange?: (notices: WorkbenchNotice[]) => void;
@@ -167,6 +170,12 @@ interface Props {
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
 }
 type InspectorTarget = 'none' | 'package' | 'type' | 'node' | 'edge' | 'multi';
+const DeploymentPanel = React.lazy(() =>
+  import('../deployment/DeploymentPanel').then(({ DeploymentPanel }) => ({
+    default: DeploymentPanel,
+  })),
+);
+
 const COPY = {
   en: {
     title: 'Node graph',
@@ -207,7 +216,7 @@ const COPY = {
     undo: 'Undo',
     redo: 'Redo',
     disconnect: 'Disconnect line',
-    hint: 'Box-select nodes from empty canvas with the left button in front or the right button behind Control. Middle-button drag pans Graph. The wheel follows keyboard focus. Delete removes selected nodes.',
+    hint: 'Left-drag on empty canvas to select nodes. Middle-drag to pan. Delete removes selected nodes.',
     savedRevision: 'Saved',
     activeRevision: 'Active',
   },
@@ -250,7 +259,7 @@ const COPY = {
     undo: '撤销',
     redo: '重做',
     disconnect: '断开连线',
-    hint: '从画布空白处拖动可框选节点。图层在前景时用左键，在控制层后方时用右键。中键拖动平移图层，滚轮作用于拥有键盘焦点的层。Delete 删除选中节点。',
+    hint: '在画布空白处按住左键拖动可框选节点，中键拖动可平移画布。Delete 删除选中节点。',
     savedRevision: '已保存',
     activeRevision: '运行中',
   },
@@ -289,8 +298,8 @@ export function NodeGraphManager({
   lang,
   visible = true,
   onDirtyChange,
-  launchRef,
-  onLaunchAvailability,
+  onReturnToGraph,
+  onDeploymentNotices,
   onMonitorGraphChange,
   onMonitorDiagnostics,
   onNoticesChange,
@@ -350,14 +359,11 @@ export function NodeGraphManager({
   const [showOverview, setShowOverview] = useState(false);
   const [flowInstance, setFlowInstance] = useState<ReactFlowInstance | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const [backgroundSelection, setBackgroundSelection] = useState<React.CSSProperties | null>(null);
+  const [boxSelection, setBoxSelection] = useState<React.CSSProperties | null>(null);
   const graphPicker = useRef<HTMLDetailsElement>(null);
   const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
-  const back = front === 'canvas' ? 'details' : 'canvas';
-  const canvasFocused = front === 'canvas';
-  const [controlTab, setControlTab] = useState<'graph' | 'library' | 'wiring' | 'settings'>(
-    showSettings ? 'settings' : 'graph',
-  );
+  const [deploymentOpened, setDeploymentOpened] = useState(false);
+  const [controlTab, setControlTab] = useState<ControlTab>(showSettings ? 'settings' : 'graph');
   useEffect(() => {
     setFront(showSettings ? 'details' : 'canvas');
     if (showSettings) setControlTab('settings');
@@ -1409,16 +1415,6 @@ export function NodeGraphManager({
       setBusy(false);
     }
   };
-  useEffect(() => {
-    if (!launchRef) return;
-    launchRef.current = runPrimary;
-    return () => {
-      launchRef.current = null;
-    };
-  });
-  useEffect(() => {
-    onLaunchAvailability?.(launchAvailable);
-  }, [launchAvailable, onLaunchAvailability]);
   const stop = async (): Promise<void> => {
     if (stopping) return;
     const before = processStatus;
@@ -1803,10 +1799,6 @@ export function NodeGraphManager({
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (!visible) return;
-      const focused = document.activeElement?.closest<HTMLElement>(
-        '.workspace-layer, [data-keyboard-module]',
-      );
-      const keyboardModule = focused?.dataset.module || focused?.dataset.keyboardModule || front;
       const target = event.target;
       if (
         target instanceof Element &&
@@ -1817,8 +1809,7 @@ export function NodeGraphManager({
       if (
         !readOnly &&
         !event.defaultPrevented &&
-        (event.key === 'Delete' || (event.key === 'Backspace' && keyboardModule === 'canvas')) &&
-        (keyboardModule === 'canvas' || keyboardModule === 'details') &&
+        (event.key === 'Delete' || (event.key === 'Backspace' && front === 'canvas')) &&
         (edgeDetail || selectedNodes.length)
       ) {
         event.preventDefault();
@@ -1837,7 +1828,7 @@ export function NodeGraphManager({
         }
         return;
       }
-      if (keyboardModule !== 'canvas') return;
+      if (front !== 'canvas') return;
       if (
         event.key.toLowerCase() === 'r' &&
         !event.ctrlKey &&
@@ -1910,10 +1901,14 @@ export function NodeGraphManager({
       });
     }
   };
-  const swapLayers = useCallback(
-    (): void => setFront((active) => (active === 'canvas' ? 'details' : 'canvas')),
-    [],
-  );
+  const returnToGraph = (): void => {
+    setFront('canvas');
+    onReturnToGraph?.();
+  };
+  const swapLayers = (): void => {
+    if (front === 'details') returnToGraph();
+    else setFront('details');
+  };
   const startMiddlePan = (): ((dx: number, dy: number) => void) | undefined => {
     if (!flowInstance) return;
     let previousX = 0;
@@ -1930,9 +1925,11 @@ export function NodeGraphManager({
       previousY = dy;
     };
   };
-  const startBackgroundSelection = (target: Element, startX: number, startY: number) => {
+  const spacePan = useKeyPress('Space');
+  const startBoxSelection = (target: Element, startX: number, startY: number) => {
     const canvas = canvasRef.current;
     if (
+      spacePan ||
       !canvas ||
       !flowInstance ||
       !canvas.contains(target) ||
@@ -1940,39 +1937,44 @@ export function NodeGraphManager({
     )
       return undefined;
     initialFitDone.current = true;
-    const bounds = canvas.getBoundingClientRect();
-    const rectangle = (x: number, y: number) => ({
-      left: Math.min(startX, x),
-      top: Math.min(startY, y),
-      width: Math.abs(x - startX),
-      height: Math.abs(y - startY),
-    });
     return {
       move: (x: number, y: number) => {
-        const rect = rectangle(x, y);
-        setBackgroundSelection({
-          ...rect,
-          left: rect.left - bounds.left,
-          top: rect.top - bounds.top,
-        });
+        const bounds = canvas.getBoundingClientRect();
+        const box = selectionBox(bounds, startX, startY, x, y);
+        setBoxSelection(
+          box && {
+            left: box.left - bounds.left,
+            top: box.top - bounds.top,
+            width: box.right - box.left,
+            height: box.bottom - box.top,
+          },
+        );
       },
       finish: (x: number, y: number) => {
-        setBackgroundSelection(null);
-        const rect = rectangle(x, y);
-        const origin = flowInstance.flowToScreenPosition({ x: 0, y: 0 });
-        const zoom = flowInstance.getZoom();
-        const paths = flowInstance
-          .getIntersectingNodes(
-            {
-              x: (rect.left - origin.x) / zoom,
-              y: (rect.top - origin.y) / zoom,
-              width: rect.width / zoom,
-              height: rect.height / zoom,
-            },
-            true,
-          )
-          .filter((node) => node.selectable !== false && !node.hidden)
-          .map((node) => node.id);
+        setBoxSelection(null);
+        if (!canvas.isConnected || !canvas.contains(target)) return;
+        const box = selectionBox(canvas.getBoundingClientRect(), startX, startY, x, y);
+        const paths: string[] = [];
+        if (box) {
+          // React Flow includes unmeasured nodes in its drag selection. Recheck
+          // eligibility and actual rendered bounds only once, on pointer release.
+          const selectable = new Set(
+            flowInstance
+              .getNodes()
+              .filter((node) => node.selectable !== false && !node.hidden)
+              .map((node) => node.id),
+          );
+          for (const card of canvas.querySelectorAll<HTMLElement>('.react-flow__node[data-id]')) {
+            const id = card.dataset.id;
+            if (
+              id &&
+              selectable.has(id) &&
+              intersectsSelection(box, card.getBoundingClientRect()) &&
+              getComputedStyle(card).visibility === 'visible'
+            )
+              paths.push(id);
+          }
+        }
         setSelected(paths);
         setSelectedEdge('');
         setEdgeInputInvalid(false);
@@ -1986,21 +1988,9 @@ export function NodeGraphManager({
           if (actual.length > 1) setControlTab('graph');
         }
       },
-      cancel: () => setBackgroundSelection(null),
+      cancel: () => setBoxSelection(null),
     };
   };
-  const workspaceControls = (
-    <button
-      type="button"
-      className="icon-only"
-      aria-label={lang === 'cn' ? '控制层' : 'Control layer'}
-      title={lang === 'cn' ? '控制层' : 'Control layer'}
-      aria-pressed={front === 'details'}
-      onClick={swapLayers}
-    >
-      <Layers aria-hidden="true" />
-    </button>
-  );
   const graphExplorer = (
     <GraphPoolExplorer
       names={poolEntries.map((entry) => entry.name)}
@@ -2029,6 +2019,7 @@ export function NodeGraphManager({
           <span>
             {poolName || (lang === 'cn' ? '图库' : 'Graph pool')} / {planeLabel(plane, lang)}
           </span>
+          <ChevronDown aria-hidden="true" />
         </summary>
         <div className="node-graph-file-menu">
           {graphExplorer}
@@ -2083,7 +2074,7 @@ export function NodeGraphManager({
     <div className="node-graph-toolbar">
       <div className="node-graph-actions" role="toolbar" aria-label={copy.title}>
         <button
-          className="node-graph-icon-button icon-only"
+          className="icon-only"
           type="button"
           onClick={undo}
           disabled={readOnly || !undoStack.length || busy}
@@ -2093,7 +2084,7 @@ export function NodeGraphManager({
           <HistoryArrow />
         </button>
         <button
-          className="node-graph-icon-button icon-only"
+          className="icon-only"
           type="button"
           onClick={redo}
           disabled={readOnly || !redoStack.length || busy}
@@ -2188,12 +2179,6 @@ export function NodeGraphManager({
           lang={lang}
         />
       </div>
-      <nav
-        className="node-graph-workspace-controls"
-        aria-label={lang === 'cn' ? '工作台图层' : 'Workbench layers'}
-      >
-        {workspaceControls}
-      </nav>
     </div>
   );
   return (
@@ -2207,10 +2192,9 @@ export function NodeGraphManager({
           showShortcutHints={showShortcutHints}
           enabled={visible}
           front={front}
-          back={back}
           onSwap={swapLayers}
           onMiddlePanStart={startMiddlePan}
-          onBackgroundDragStart={startBackgroundSelection}
+          onCanvasDragStart={startBoxSelection}
           modules={{
             details: (
               <div
@@ -2220,47 +2204,40 @@ export function NodeGraphManager({
               >
                 <header className="node-graph-library-context">{fileControls}</header>
                 <section id="node-graph-library" className="node-graph-library">
-                  <nav
-                    className="node-graph-control-tabs"
-                    aria-label={lang === 'cn' ? '控制面板' : 'Control panels'}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={controlTab === 'graph'}
-                      aria-controls="node-graph-inspector"
-                      onClick={() => setControlTab('graph')}
-                    >
-                      {lang === 'cn' ? '图控制' : 'Graph controls'}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={controlTab === 'library'}
-                      aria-controls="node-graph-library-panel"
-                      onClick={() => setControlTab('library')}
-                    >
-                      {copy.catalog}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={controlTab === 'wiring'}
-                      aria-controls="node-graph-wiring"
-                      onClick={() => setControlTab('wiring')}
-                    >
-                      {lang === 'cn' ? '布线指南' : 'Wiring guide'}
-                    </button>
-                    {settings && (
-                      <button
-                        type="button"
-                        aria-pressed={controlTab === 'settings'}
-                        aria-controls="node-graph-settings"
-                        onClick={() => setControlTab('settings')}
-                      >
-                        {lang === 'cn' ? '设置' : 'Settings'}
-                      </button>
-                    )}
-                  </nav>
+                  <GraphControlNav
+                    lang={lang}
+                    catalogLabel={copy.catalog}
+                    selected={controlTab}
+                    onSelect={(tab) => {
+                      if (tab === 'deployment') setDeploymentOpened(true);
+                      setControlTab(tab);
+                    }}
+                    hasSettings={Boolean(settings)}
+                  />
                 </section>
                 <div className="node-graph-control-content">
+                  {deploymentOpened && (
+                    <React.Suspense
+                      fallback={
+                        <p role="status">
+                          {lang === 'cn' ? '正在加载部署…' : 'Loading deployment…'}
+                        </p>
+                      }
+                    >
+                      <DeploymentPanel
+                        hidden={front !== 'details' || controlTab !== 'deployment'}
+                        lang={lang}
+                        graphDirty={dirty}
+                        onLaunch={runPrimary}
+                        launchAvailable={launchAvailable}
+                        onOpenGraph={returnToGraph}
+                        onOpenLogs={onOpenPanel ? () => onOpenPanel('logs') : undefined}
+                        onStopIntent={onStopIntent}
+                        onStopOutcome={onStopOutcome}
+                        onNoticesChange={onDeploymentNotices}
+                      />
+                    </React.Suspense>
+                  )}
                   {settings && (
                     <div
                       id="node-graph-settings"
@@ -2687,15 +2664,9 @@ export function NodeGraphManager({
                 className="node-graph-canvas"
                 ref={canvasRef}
                 aria-label={lang === 'cn' ? '图层' : 'Graph layer'}
-                onPointerDownCapture={(event) => {
+                onPointerDownCapture={() => {
                   // A delayed first fit must not move the canvas after interaction begins.
                   initialFitDone.current = true;
-                  if (
-                    canvasFocused &&
-                    event.button === 0 &&
-                    (event.target as HTMLElement).classList.contains('react-flow__pane')
-                  )
-                    event.currentTarget.parentElement?.focus({ preventScroll: true });
                 }}
                 onPointerCancelCapture={() => setConnectionStart(null)}
                 onMouseMove={revealOverview}
@@ -2741,10 +2712,9 @@ export function NodeGraphManager({
                     }}
                     onNodeDragStart={(_, node) => setFrontNode(node.id)}
                     selectionKeyCode={null}
-                    selectionOnDrag={canvasFocused}
+                    selectionOnDrag={false}
                     autoPanOnNodeDrag={false}
                     autoPanOnConnect={false}
-                    selectionMode={SelectionMode.Partial}
                     panOnDrag={false}
                     deleteKeyCode={null}
                     onPaneClick={() => {
@@ -2759,6 +2729,8 @@ export function NodeGraphManager({
                   >
                     <CanvasGrid />
                     <MiniMap
+                      nodeColor="var(--primary)"
+                      maskColor="color-mix(in srgb, var(--bg-workspace) 72%, transparent)"
                       className={
                         showOverview ? 'node-graph-minimap--visible' : 'node-graph-minimap--hidden'
                       }
@@ -2774,10 +2746,10 @@ export function NodeGraphManager({
                     </button>
                   </div>
                 )}
-                {backgroundSelection && (
+                {boxSelection && (
                   <div
-                    className="node-graph-background-selection"
-                    style={backgroundSelection}
+                    className="node-graph-box-selection"
+                    style={boxSelection}
                     aria-hidden="true"
                   />
                 )}

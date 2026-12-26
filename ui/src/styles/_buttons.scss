@@ -1,31 +1,25 @@
 @use 'variables' as *;
+@use 'mixins';
 
-// Shared compact actions use the same height in every layout.
-@mixin base {
+// Text actions share the compact mono labels and animated baseline of Island-web.
+@mixin common {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  text-align: start;
+  justify-content: center;
   gap: $space-2;
   min-height: $control-height;
-  padding: 4px $control-padding-inline;
-  border-radius: 4px;
-  font-family: $font-mono;
-  font-size: $font-size-control;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0.08em;
+  padding: 2px 9px;
+  font: 500 #{$font-size-control}/ 1.35 $font-mono;
   text-decoration: none;
+  border: 1px solid transparent;
+  background: linear-gradient(currentColor, currentColor) center bottom / 0% 2px no-repeat;
+  color: var(--text);
   cursor: pointer;
-  transition:
-    color $duration-fast ease,
-    background-color $duration-fast ease,
-    border-color $duration-fast ease,
-    box-shadow $duration-fast ease;
+  @include mixins.focus-ring;
 
-  &:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+  &:where(:hover, :focus-visible, [aria-current='page'], [aria-pressed='true']):not(:disabled) {
+    background-size: calc(100% - 16px) 2px;
+    color: var(--primary);
   }
 
   &:disabled {
@@ -33,51 +27,35 @@
     opacity: 0.48;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-size 180ms ease-out,
+      background-color $duration-fast ease,
+      color $duration-fast ease;
   }
-}
-
-@mixin common {
-  @include base;
-  border: 1px solid transparent;
-  border-radius: $radius-sm;
-  background: transparent;
-  color: var(--control-button-text);
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-  }
-}
-
-// Navigation links and selected options share the same emphasis.
-@mixin navigation-selected {
-  color: var(--primary);
-  font-weight: 600;
-}
-
-@mixin disclosure {
-  justify-content: center;
-  text-align: center;
 }
 
 @mixin icon-only {
-  border-color: transparent;
+  padding: 0;
+  min-width: $control-height;
+  border-radius: $radius-sm;
   background: transparent;
-  box-shadow: none;
+  color: var(--text-secondary);
 
-  &:is(:hover, :active, :focus-visible, [aria-pressed='true'], [aria-current='page']) {
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-    outline: none;
+  &:where(:hover, :focus-visible, [aria-pressed='true'], [aria-current='page']):not(:disabled) {
+    background: var(--primary-subtle);
     color: var(--primary);
   }
+}
 
-  &:focus-visible {
-    filter: drop-shadow(0 0 3px var(--primary));
+.primary-action {
+  padding-inline: $control-padding-inline;
+  border-radius: $radius-sm;
+  background: var(--primary);
+  color: var(--text-inverse);
+
+  &:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--primary-hover);
+    color: var(--text-inverse);
   }
 }

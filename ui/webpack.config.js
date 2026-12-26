@@ -1,13 +1,12 @@
 const fs = require('node:fs');
 const path = require('path');
 const webpack = require('webpack');
-const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin');
 
 class WorkbenchHtmlPlugin {
   apply(compiler) {
     const name = 'WorkbenchHtmlPlugin';
     const templatePath = path.join(compiler.context, 'public/index.html');
-    const faviconPath = path.join(compiler.context, 'src/assets/brand/IslandTeam.png');
+    const faviconPath = path.join(compiler.context, 'src/assets/brand/isos-mark.svg');
     compiler.hooks.thisCompilation.tap(name, (compilation) => {
       compilation.fileDependencies.add(templatePath);
       compilation.fileDependencies.add(faviconPath);
@@ -21,16 +20,16 @@ class WorkbenchHtmlPlugin {
           const scripts = compilation.entrypoints
             .get('main')
             .getFiles()
-            .filter((file) => file.endsWith('.js'))
+            .filter((file) => file.endsWith('.js') && !file.endsWith('.hot-update.js'))
             .map((file) => `<script defer src="${base}${file}"></script>`)
             .join('\n');
-          const favicon = `<link rel="icon" href="${base}IslandTeam.png">`;
+          const favicon = `<link rel="icon" type="image/svg+xml" href="${base}isos-mark.svg">`;
           const html = fs
             .readFileSync(templatePath, 'utf8')
             .replace('</head>', `${favicon}\n${scripts}\n</head>`);
           compilation.emitAsset('index.html', new webpack.sources.RawSource(html));
           compilation.emitAsset(
-            'IslandTeam.png',
+            'isos-mark.svg',
             new webpack.sources.RawSource(fs.readFileSync(faviconPath)),
           );
         },
@@ -77,7 +76,7 @@ module.exports = (env = {}, argv = {}) => {
       clean: true,
       publicPath: target === 'hosted' ? '/isosui/' : '/',
     },
-    resolve: { extensions: ['.ts', '.tsx', '.js'], plugins: [new TsconfigPathsPlugin()] },
+    resolve: { extensions: ['.ts', '.tsx', '.js'], alias: { '@': path.resolve(__dirname, 'src') } },
     module: {
       rules: [
         {

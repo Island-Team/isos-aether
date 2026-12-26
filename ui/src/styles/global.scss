@@ -4,64 +4,11 @@
 @use 'controls';
 @use 'workbench-article';
 
-// Light theme (default)
-:root,
-[data-theme='light'] {
-  @include themes.emit-theme(themes.$theme-light);
-}
-
-// Dark theme
-[data-theme='dark'] {
-  @include themes.emit-theme(themes.$theme-dark);
-}
-
-// Accent layers (must follow base theme so tokens override)
-[data-theme='light'][data-accent='teal'] {
-  @include themes.emit-theme(themes.$accent-teal-light);
-}
-
-[data-theme='light'][data-accent='pink'] {
-  @include themes.emit-theme(themes.$accent-pink-light);
-}
-
-[data-theme='light'][data-accent='green'] {
-  @include themes.emit-theme(themes.$accent-green-light);
-}
-
-[data-theme='dark'][data-accent='teal'] {
-  @include themes.emit-theme(themes.$accent-teal-dark);
-}
-
-[data-theme='dark'][data-accent='pink'] {
-  @include themes.emit-theme(themes.$accent-pink-dark);
-}
-
-[data-theme='dark'][data-accent='green'] {
-  @include themes.emit-theme(themes.$accent-green-dark);
-}
-
-[data-theme='light'][data-accent='blue'] {
-  @include themes.emit-theme(themes.$accent-blue-light);
-}
-
-[data-theme='light'][data-accent='violet'] {
-  @include themes.emit-theme(themes.$accent-violet-light);
-}
-
-[data-theme='light'][data-accent='amber'] {
-  @include themes.emit-theme(themes.$accent-amber-light);
-}
-
-[data-theme='dark'][data-accent='blue'] {
-  @include themes.emit-theme(themes.$accent-blue-dark);
-}
-
-[data-theme='dark'][data-accent='violet'] {
-  @include themes.emit-theme(themes.$accent-violet-dark);
-}
-
-[data-theme='dark'][data-accent='amber'] {
-  @include themes.emit-theme(themes.$accent-amber-dark);
+:root {
+  --font-display: #{$font-display};
+  --font-subtitle: #{$font-display-sans};
+  --font-ui: #{$font-ui};
+  --font-mono: #{$font-mono};
 }
 
 // Keep the reset below shared and component styles in the cascade.
@@ -75,60 +22,9 @@
   }
 }
 
-// Smooth theme switching for all elements
-button,
-input,
-textarea,
-select,
-a,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p,
-li,
-span,
-label,
-small {
-  transition: color $duration-normal ease;
-}
-
-div,
-section,
-article,
-header,
-footer,
-nav,
-main,
-aside,
-form,
-ul,
-ol,
-figure,
-button,
-input,
-select,
-textarea,
-.card,
-[class*='card'],
-[class*='panel'],
-[class*='shell'],
-[class*='bg-'],
-[class*='--bg'] {
-  transition:
-    background-color $duration-normal ease,
-    border-color $duration-normal ease,
-    box-shadow $duration-normal ease;
-}
-
 html {
   font-size: calc(100% * var(--island-font-scale, 1));
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  -webkit-tap-highlight-color: transparent; // no gray flash on touch (iOS/Android)
-  -webkit-text-size-adjust: 100%; // stop iOS auto-zoom on rotate
+  -webkit-text-size-adjust: 100%;
 }
 
 html[data-text-size='small'] {
@@ -137,10 +33,6 @@ html[data-text-size='small'] {
 
 html[data-text-size='large'] {
   --island-font-scale: 1.15;
-}
-
-html::-webkit-scrollbar {
-  display: none;
 }
 
 // Prevent horizontal overflow on all pages
@@ -169,45 +61,9 @@ body {
   color: var(--text);
   min-height: 100vh;
   overflow-x: hidden;
-  line-height: 1.7;
-  letter-spacing: 0.01em;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition:
-    background-color $duration-normal ease,
-    color $duration-normal ease,
-    border-color $duration-normal ease;
-  background-image:
-    radial-gradient(ellipse 80% 55% at 18% 0%, var(--primary-glow), transparent 58%),
-    radial-gradient(ellipse 65% 45% at 92% 28%, rgba(244, 114, 182, 0.06), transparent 55%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-secondary) 100%);
-  background-attachment: fixed;
-}
-
-// Soft grid + grain atmosphere (Silicon Mirror inspired)
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--primary) 8%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--primary) 8%, transparent) 1px, transparent 1px);
-  background-size: 60px 60px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black, transparent 78%);
-  opacity: 0.7;
-}
-
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.04;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.8'/></svg>");
 }
 
 #root {
@@ -224,13 +80,17 @@ body::after {
   min-width: 0;
 }
 
-h1,
-h2,
-h3,
-h4 {
+h1 {
   font-family: $font-display;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+h2,
+h3,
+h4 {
+  font: 700 1em/1.35 $font-display-sans;
+  letter-spacing: -0.015em;
 }
 
 code,
@@ -244,7 +104,7 @@ a {
   text-decoration: none;
 }
 
-a:focus-visible {
+:where(a, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }

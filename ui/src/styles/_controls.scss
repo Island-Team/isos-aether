@@ -5,8 +5,8 @@
   padding: 3px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  border-radius: $radius-md;
+  background: color-mix(in srgb, var(--bg-elevated) 96%, transparent);
   backdrop-filter: var(--panel-backdrop, blur(6px));
   box-shadow: var(--shadow-lg);
 }
@@ -14,12 +14,16 @@
 // Applied to a text input or the container of a composite search field.
 @mixin underline {
   border: 0;
-  border-block-end: 1px solid color-mix(in srgb, var(--primary) 65%, var(--border-hover));
+  border-block-end: 1px solid var(--text-tertiary);
   border-radius: 0;
   background: transparent;
 
-  &:focus,
+  &:hover:not(:disabled) {
+    border-block-end-color: var(--primary);
+  }
+
   &:focus-within {
+    box-shadow: inset 0 -1px var(--primary);
     border-block-end-color: var(--primary);
     outline: none;
   }
@@ -35,7 +39,7 @@
   @include underline;
   min-width: 0;
   min-height: $control-height;
-  padding: 4px $control-padding-inline;
+  padding: 3px $space-1;
   color: var(--text);
 
   &::placeholder {
@@ -108,9 +112,10 @@
   max-inline-size: 100%;
   appearance: none;
   cursor: pointer;
-  padding-inline: $control-padding-inline ($control-padding-inline * 2);
+  padding-inline: $space-1 $space-5;
   font-size: $font-size-small;
-  font-weight: 500;
+  font-family: $font-mono;
+  font-weight: 400;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
     linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
@@ -119,10 +124,6 @@
     right 10px center;
   background-repeat: no-repeat;
   background-size: 4px 4px;
-
-  &:hover:not(:disabled) {
-    border-block-end-color: var(--primary);
-  }
 }
 
 :where(select option, select optgroup) {
@@ -173,7 +174,9 @@
         color $duration-fast ease;
 
       &:checked {
-        @include buttons.navigation-selected;
+        color: var(--primary);
+        background: var(--primary-subtle);
+        font-weight: 500;
       }
 
       &:is(:hover, :focus-visible):not(:disabled) {
@@ -243,7 +246,6 @@
   inline-size: 100%;
   gap: $space-2;
 
-  &::before,
   &::after {
     content: '';
     flex: 1;
@@ -251,14 +253,9 @@
     transition: border-color $duration-fast ease;
   }
 
-  &:is(:hover, :focus-within)::before,
   &:is(:hover, :focus-within)::after {
     border-color: var(--primary);
   }
-}
-
-:root {
-  --control-button-text: color-mix(in srgb, var(--text) 68%, var(--primary));
 }
 
 // Use the common Island-web button appearance throughout the Workbench.
@@ -268,9 +265,13 @@
 
 button[aria-current='page'],
 button[aria-pressed='true'],
-button[role='switch'][aria-checked='true'] { color: var(--primary); }
+button[role='switch'][aria-checked='true'] {
+  color: var(--primary);
+}
 
-button.icon-only { @include buttons.icon-only; }
+button.icon-only {
+  @include buttons.icon-only;
+}
 
 @media (pointer: coarse) {
   :where(button) {
@@ -279,13 +280,28 @@ button.icon-only { @include buttons.icon-only; }
   }
 }
 
-:where(.control-fieldset legend button) {
-  @include buttons.disclosure;
+:where(.control-fieldset > legend > button) {
+  text-align: start;
+  padding-inline-start: 0;
   flex: 0 1 auto;
   min-width: 0;
   max-inline-size: 90%;
   overflow-wrap: anywhere;
-  padding-inline: $control-padding-inline;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-inline: 4px;
+    border-inline-end: 2px solid var(--primary);
+    border-block-end: 2px solid var(--primary);
+    rotate: -45deg;
+  }
+
+  &[aria-expanded='true']::before {
+    rotate: 45deg;
+  }
 }
 
 .control-fieldset__fold {
@@ -313,7 +329,7 @@ button.icon-only { @include buttons.icon-only; }
   gap: 8px;
   padding: 4px $control-padding-inline 6px;
   border-radius: $radius-md;
-  background: color-mix(in srgb, var(--primary) 4%, transparent);
+  background: var(--primary-subtle);
 }
 
 @supports selector(::details-content) and (interpolate-size: allow-keywords) {
@@ -382,7 +398,11 @@ button.icon-only { @include buttons.icon-only; }
   }
 }
 
-.control-value-array { margin-block: 2px; padding-inline-start: 28px; overflow-wrap: anywhere; }
+.control-value-array {
+  margin-block: 2px;
+  padding-inline-start: 28px;
+  overflow-wrap: anywhere;
+}
 
 .control-value-list {
   display: grid;
@@ -399,8 +419,12 @@ button.icon-only { @include buttons.icon-only; }
   }
 }
 
-
-.workspace-select-options {
+.workbench-menu {
+  position: fixed;
+  z-index: 10000;
+  display: grid;
+  min-width: min(180px, calc(100vw - 8px));
+  max-height: calc(100dvh - 8px);
   @include selector-popup;
 
   button {
@@ -409,9 +433,10 @@ button.icon-only { @include buttons.icon-only; }
     border-color: transparent;
   }
 
-  button:is([aria-selected='true'], :hover, :focus-visible):not(:disabled) {
+  button:is(:hover, :focus):not(:disabled) {
+    background: var(--primary-subtle);
     color: var(--primary);
-    outline: none;
+    outline-offset: -2px;
   }
 }
 
@@ -434,8 +459,8 @@ button.icon-only { @include buttons.icon-only; }
   position: relative;
   flex: 0 0 28px;
   block-size: 16px;
-  border: 1px solid var(--border-hover);
-  border-radius: 999px;
+  border: 1px solid var(--text-tertiary);
+  border-radius: $radius-full;
   color: var(--text-secondary);
 }
 
@@ -452,7 +477,8 @@ button.icon-only { @include buttons.icon-only; }
 
 .control-toggle[aria-checked='true'] .control-toggle__track {
   border-color: var(--primary);
-  color: var(--primary);
+  background: var(--primary);
+  color: var(--text-inverse);
 }
 
 .control-toggle[aria-checked='true'] .control-toggle__track::after {

@@ -81,6 +81,8 @@ By default, `install_dev.sh` builds the Rust workspace and the Web and TUI, prep
 
 Combine component options to select several components. A successful all-component build marks the checkout ready for local development. Run `./install_dev.sh --help` to list the options.
 
+**After editing source.** In development mode, `./isos build` only reviews graph packages and builds the node library. Use `./isos build --all` to also prepare EI and update the Rust workspace, local Web and TUI before building that library. Matching inputs and outputs reuse the cached builds. Reload the browser tab for Web changes. If the manager binary changed, confirm deployment Stop before restarting the manager. Registered `@source` packages have a separate rebuild step.
+
 Use `ISOS_PROFILE=NAME ./install_dev.sh --packages` to rebuild packages for a named profile. Register a checkout explicitly before using this workflow and complete Stop before replacing package bytes. After rebuilding, run `isos build` and Apply the saved graph again. [Package source installation][doc:packages]
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="run-the-software-demo"></a>
@@ -116,7 +118,7 @@ IsOS starts with the bundled defaults. See the [configuration guide][doc:start.c
 
 See the [CLI guide](#doc-start-cli) for command groups, settings, clients and recovery, or [node debugging][doc:isos.first-use.debug-graph-nodes] for observing ports.
 
-Use Home’s **Discover packages** to install another signed release and select its exact configuration. Follow the [package operations guide][doc:packages] to bind a UUID release to a graph.
+Use **Discover packages** in the **Deployment** panel to install another signed release and select its exact configuration. Follow the [package operations guide][doc:packages] to bind a UUID release to a graph.
 
 <a id="doc-start-gui"></a><a id="gui-guide"></a>
 
@@ -124,8 +126,8 @@ Use Home’s **Discover packages** to install another signed release and select 
 
 The Workbench is the browser client for preparing, running and observing an IsOS deployment. The bundled demo works with the default settings after you install IsOS.
 
-1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then inspect setup and owner readiness in Home.
-2. In the Control sidebar, open a graph-pool file and use Node library to add nodes. Select a node to review its information, then edit its settings below. Changes remain a draft until Apply. Use Main, Memory, and Pool to organize larger graphs. [Canvas planes][doc:design.isos.ui.webui] explains how vias display cross-plane connections. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
+1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then press **Tab** and select **Deployment** to inspect setup and owner readiness. Click outside the window to return to Graph.
+2. Press **Tab** to open Control. In its sidebar, open a graph-pool file and use Node library to add nodes. Select a node to review its information, then edit its settings below. Changes remain a draft until Apply. Use Main, Memory, and Pool to organize larger graphs. [Canvas planes][doc:design.isos.ui.webui] explains how vias display cross-plane connections. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
 3. Select Launch. If Apply reports errors, correct the highlighted fields and select Launch again.
 4. Inspect the run in [Monitor](#monitor-a-run), then Stop.
 

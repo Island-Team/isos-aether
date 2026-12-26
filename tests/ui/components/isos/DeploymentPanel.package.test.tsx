@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { IsosApiError } from '@/services/isos/api-client';
-import { IsosHome } from '@/components/isos/IsosHome';
+import { DeploymentPanel } from '@/components/isos/deployment/DeploymentPanel';
 
 const mock = vi.hoisted(() => ({ request: vi.fn(), publishUiMessage: vi.fn() }));
 vi.mock('@/services/isos/api-client', async (importOriginal) => ({
@@ -131,7 +131,7 @@ it.each([
     document.body.append(container);
     const root = createRoot(container);
     await act(async () =>
-      root.render(<IsosHome lang={lang} onOpenGraph={() => {}} graphDirty={false} />),
+      root.render(<DeploymentPanel lang={lang} onOpenGraph={() => {}} graphDirty={false} />),
     );
     const click = async (title: string) => {
       const button = Array.from(container.querySelectorAll('button')).find(
@@ -152,7 +152,7 @@ it.each([
       await act(async () =>
         container
           .querySelector<HTMLButtonElement>(
-            '.isos-home__package-install .isos-home__link-preview button[role="switch"]',
+            '.isos-deployment__package-install .isos-deployment__link-preview button[role="switch"]',
           )!
           .click(),
       );
@@ -298,7 +298,7 @@ it.each([false, true])(
     };
     try {
       await act(async () =>
-        root.render(<IsosHome lang="en" onOpenGraph={() => {}} graphDirty={false} />),
+        root.render(<DeploymentPanel lang="en" onOpenGraph={() => {}} graphDirty={false} />),
       );
       expect(requested('/packages/updates/signed')).toBe(false);
       await click('Updates');
@@ -419,14 +419,14 @@ it.each([
       );
     try {
       await act(async () =>
-        root.render(<IsosHome lang={lang} onOpenGraph={() => {}} graphDirty={false} />),
+        root.render(<DeploymentPanel lang={lang} onOpenGraph={() => {}} graphDirty={false} />),
       );
       await act(async () =>
         container
-          .querySelectorAll<HTMLButtonElement>('.isos-home__package-views button')[1]
+          .querySelectorAll<HTMLButtonElement>('.isos-deployment__package-views button')[1]
           .click(),
       );
-      expect(container.querySelectorAll('.isos-home__installed button')).toHaveLength(2);
+      expect(container.querySelectorAll('.isos-deployment__installed button')).toHaveLength(2);
 
       await clickUninstall();
       expect(mock.request).toHaveBeenCalledWith('/packages/uninstall-preview', 'POST', selector);
@@ -440,7 +440,7 @@ it.each([
         approval: 'exact-removal',
       });
       expect(changed).toHaveBeenCalledTimes(1);
-      expect(container.querySelectorAll('.isos-home__installed button')).toHaveLength(1);
+      expect(container.querySelectorAll('.isos-deployment__installed button')).toHaveLength(1);
       expect(container.querySelector(`button[aria-label="${action} ${label}"]`)).toBeNull();
     } finally {
       window.removeEventListener('isosui:packages-changed', changed);
@@ -494,12 +494,16 @@ it('reports uninstall conflicts and rejects a preview of a different slot', asyn
   const root = createRoot(container);
   try {
     await act(async () =>
-      root.render(<IsosHome lang="en" onOpenGraph={() => {}} graphDirty={false} />),
+      root.render(<DeploymentPanel lang="en" onOpenGraph={() => {}} graphDirty={false} />),
     );
     await act(async () =>
-      container.querySelectorAll<HTMLButtonElement>('.isos-home__package-views button')[1].click(),
+      container
+        .querySelectorAll<HTMLButtonElement>('.isos-deployment__package-views button')[1]
+        .click(),
     );
-    const button = container.querySelector<HTMLButtonElement>('.isos-home__installed button')!;
+    const button = container.querySelector<HTMLButtonElement>(
+      '.isos-deployment__installed button',
+    )!;
     await act(async () => button.click());
     expect(mock.publishUiMessage).toHaveBeenLastCalledWith(guardMessage, 'error');
 
@@ -514,7 +518,7 @@ it('reports uninstall conflicts and rejects a preview of a different slot', asyn
     await act(async () => button.click());
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(mock.publishUiMessage).toHaveBeenLastCalledWith(guardMessage, 'error');
-    expect(container.querySelector('.isos-home__installed button')).toBe(button);
+    expect(container.querySelector('.isos-deployment__installed button')).toBe(button);
     expect(button.disabled).toBe(false);
   } finally {
     await act(async () => root.unmount());

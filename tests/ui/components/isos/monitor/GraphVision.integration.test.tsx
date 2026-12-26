@@ -248,7 +248,9 @@ it('sends text once during a data-admitted degraded run', async () => {
     run_id: 'run-1',
     active_revision: revision,
   });
-  expect(container.querySelector('li.is-outgoing')?.textContent).toContain('Inspect');
+  expect(container.querySelector('.monitor-chat [aria-label="You"]')?.textContent).toContain(
+    'Inspect',
+  );
 });
 
 it('exposes control without opening a frame subscription for an unwired input', async () => {
@@ -759,7 +761,9 @@ it('lists monitor windows without bindings and explains what is missing when ope
       />,
     ),
   );
-  const switches = Array.from(container.querySelectorAll<HTMLButtonElement>('button[role="switch"]'));
+  const switches = Array.from(
+    container.querySelectorAll<HTMLButtonElement>('button[role="switch"]'),
+  );
   for (const [title, message] of [
     ['Mission', 'This graph has no Mission Memory node.'],
     ['Model request context', 'This graph has no Model request context monitor node.'],
@@ -768,7 +772,8 @@ it('lists monitor windows without bindings and explains what is missing when ope
   ]) {
     const toggle = switches.find(
       (button) =>
-        document.getElementById(button.getAttribute('aria-labelledby') ?? '')?.textContent === title,
+        document.getElementById(button.getAttribute('aria-labelledby') ?? '')?.textContent ===
+        title,
     );
     expect(toggle).toBeTruthy();
     await act(async () => toggle!.click());

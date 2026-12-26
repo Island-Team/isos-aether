@@ -81,6 +81,8 @@ isos --version
 
 组合组件选项可选择多个组件。所有组件均构建成功后，脚本才将源码目录标记为可用于本地开发。运行 `./install_dev.sh --help` 查看选项。
 
+**修改源码后。** 开发模式下，`./isos build` 只检查图的软件包并构建节点库。运行 `./isos build --all` 可先准备 EI，并通过缓存更新 Rust 工作区、本地 Web 和 TUI。输入及构建产物均未改变时会复用已有构建。重新加载浏览器标签页即可查看 Web 更改。如果管理器二进制文件有更新，请在确认停止部署后重启管理器。此命令不会重建已登记的 `@source` 软件包。
+
 使用 `ISOS_PROFILE=NAME ./install_dev.sh --packages` 重新构建指定配置档案中的源码包。使用前请显式登记源码目录，并在替换包文件前完成 Stop。重新构建后，运行 `isos build`，再应用已保存的图。 [源码包安装][doc:packages]
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="运行软件演示"></a>
@@ -116,7 +118,7 @@ IsOS 使用随附默认值启动。各文件的用途与覆盖选择器见[配�
 
 按任务查找命令、设置、客户端和恢复步骤，见[命令行指南][doc:isos.commands]。观察端口见[图节点调试][doc:isos.first-use.debug-graph-nodes]。
 
-在首页使用 **发现软件包** 安装其他签名发行版并选择其精确配置。按[软件包操作指南][doc:packages]将 UUID 发行版绑定到图。
+在**部署**面板使用 **发现软件包** 安装其他签名发行版并选择其精确配置。按[软件包操作指南][doc:packages]将 UUID 发行版绑定到图。
 
 <a id="doc-start-gui"></a><a id="gui-使用指南"></a>
 
@@ -124,8 +126,8 @@ IsOS 使用随附默认值启动。各文件的用途与覆盖选择器见[配�
 
 Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。安装 IsOS 后，随附的演示可使用默认设置运行。
 
-1. 启动管理器并等待就绪，然后打开 `/en/isos` 或 `/cn/isos`，在 Home 检查配置及归属方就绪状态。
-2. 在控制层侧栏打开图库文件，通过节点库添加节点。选中节点后，先查看信息，再在下方编辑设置，修改在 Apply 前保持为草稿。使用主平面、记忆平面和池平面组织较大的图。[画布平面][doc:design.isos.ui.webui]说明过孔如何显示跨平面连线。精确包与服务设置见[软件包配置][doc:packages.configure-and-compose]。
+1. 启动管理器并等待就绪，然后打开 `/en/isos` 或 `/cn/isos`，按 **Tab** 并选择**部署**检查配置及归属方就绪状态。单击窗口外部返回节点图。
+2. 按 **Tab** 打开控制层，在侧栏打开图库文件，通过节点库添加节点。选中节点后，先查看信息，再在下方编辑设置，修改在 Apply 前保持为草稿。使用主平面、记忆平面和池平面组织较大的图。[画布平面][doc:design.isos.ui.webui]说明过孔如何显示跨平面连线。精确包与服务设置见[软件包配置][doc:packages.configure-and-compose]。
 3. 选择 Launch。若 Apply 报错，修复标记的字段后再次选择 Launch。
 4. 打开 [Monitor](#监控运行) 检查运行结果，然后 Stop。
 

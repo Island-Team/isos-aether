@@ -1,3 +1,4 @@
+import './packages.scss';
 import { DescriptionFields } from '@/components/ui/StructuredValue';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -119,7 +120,7 @@ export function PackageCenterSources({
               {entries.length === 0 ? (
                 <p>{copy.empty}</p>
               ) : (
-                <ul className="isos-home__installed">
+                <ul className="isos-deployment__installed">
                   {entries.map((entry) => (
                     <li key={entry.id}>
                       <strong>{entry.id}</strong>
@@ -175,7 +176,7 @@ export function PackageCenterSources({
                 </ul>
               )}
               <form
-                className="isos-home__package-install"
+                className="isos-deployment__package-install"
                 onSubmit={(event) => {
                   event.preventDefault();
                   const form = event.currentTarget;

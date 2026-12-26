@@ -12,8 +12,8 @@ $space-12: 96px;
 // Border radii
 $radius-sm: 6px;
 $radius-md: 12px;
-$radius-lg: 20px;
-$radius-xl: 28px;
+$radius-lg: 12px;
+$radius-xl: 16px;
 $radius-full: 9999px;
 
 // Shared interactive control geometry.
@@ -23,14 +23,14 @@ $touch-target: $control-height;
 $control-padding-inline: 14px;
 
 // Typography — editorial reading type, restrained UI sans, technical mono.
-$font-reading: 'Noto Serif SC', 'Songti SC', Georgia, 'Times New Roman', serif;
+$font-reading: Georgia, 'Noto Serif SC', 'Songti SC', 'Times New Roman', serif;
 $font-ui: 'Space Grotesk', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
 $font-display: $font-reading;
 $font-display-latin: Georgia, 'Noto Serif SC', 'Times New Roman', serif;
 $font-display-sans: $font-ui;
 $font-display-kai: $font-reading;
 $font-body: $font-ui;
-$font-mono: 'JetBrains Mono', 'Space Grotesk', 'Fira Code', monospace;
+$font-mono: 'JetBrains Mono', 'Noto Sans SC', 'Fira Code', monospace;
 
 // Shared type sizes scale with the root font preference.
 $font-size-caption: 0.75rem;

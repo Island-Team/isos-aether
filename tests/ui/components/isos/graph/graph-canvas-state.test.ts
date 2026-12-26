@@ -3,6 +3,8 @@ import { nodePathParts, type NodeGraph } from '@/services/isos/node-graph';
 import {
   applyNodeDimensions,
   applyNodeSelection,
+  selectionBox,
+  intersectsSelection,
   demoNodePositions,
   persistedGraphLayout,
   restoredGraphLayout,
@@ -172,5 +174,26 @@ it('reads geometry from the graph layout document', () => {
   expect(restoredGraphLayout({ revision: 'saved', layout })).toEqual({
     positions: layout.positions,
     mirrors: layout.mirrors,
+  });
+});
+
+describe('canvas marquee in screen coordinates', () => {
+  const viewport = { left: 40, top: 80, right: 740, bottom: 490 };
+  it('clips reversed drags and excludes cards beyond the visible canvas', () => {
+    const box = selectionBox(viewport, 630, 350, -80, 5)!;
+    expect(box).toEqual({ left: 40, top: 80, right: 630, bottom: 350 });
+    expect(intersectsSelection(box, { left: -5, top: 92, right: 40, bottom: 100 })).toBe(false);
+    expect(intersectsSelection(box, { left: -5, top: 92, right: 40.5, bottom: 100 })).toBe(true);
+    expect(intersectsSelection(box, { left: 60, top: 92, right: 60, bottom: 110 })).toBe(false);
+  });
+  it('ignores tiny and flat drags and clamps a release past the bottom right', () => {
+    expect(selectionBox(viewport, 100, 120, 102, 122)).toBeNull();
+    expect(selectionBox(viewport, 100, 120, 100, 500)).toBeNull();
+    expect(selectionBox(viewport, 100, 120, 920, 700)).toEqual({
+      left: 100,
+      top: 120,
+      right: 740,
+      bottom: 490,
+    });
   });
 });

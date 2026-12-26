@@ -1,3 +1,7 @@
+import Network from 'lucide-react/icons/network';
+import RefreshCw from 'lucide-react/icons/refresh-cw';
+import ScrollText from 'lucide-react/icons/scroll-text';
+import Square from 'lucide-react/icons/square';
 import { ToggleButton } from '@/components/ui/ToggleButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -33,11 +37,11 @@ import {
   type SetupStatus,
   type CoreReadiness,
 } from '@/services/isos/deployment';
-import { NoticeItems, type WorkbenchNotice } from './monitor/UiMessages';
-import { IsosLogsPanel } from './monitor/IsosLogsPanel';
-import { PackageConfigPanel } from './packages/PackageConfigPanel';
-import { PackageDiscovery } from './packages/PackageDiscovery';
-import { PackageUpdates } from './packages/PackageLibrary';
+import { NoticeItems, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
+import { IsosLogsPanel } from '@/components/isos/monitor/IsosLogsPanel';
+import { PackageConfigPanel } from '@/components/isos/packages/PackageConfigPanel';
+import { PackageDiscovery } from '@/components/isos/packages/PackageDiscovery';
+import { PackageUpdates } from '@/components/isos/packages/PackageLibrary';
 import {
   deploymentStopEpoch,
   refreshWorkbenchStatus,
@@ -45,16 +49,16 @@ import {
   useWorkbenchStatus,
   runDeployment,
   stopDeploymentConverged,
-} from './deployment/deployment-control';
+} from '@/components/isos/deployment/deployment-control';
 import { IsosApiError } from '@/services/isos/api-client';
 import {
   startupPhaseText,
   stopReplyFeedback,
   stopFailureFeedback,
-} from './deployment/deployment-feedback';
+} from '@/components/isos/deployment/deployment-feedback';
 import type { Language } from '@/types';
 import { publishUiMessage } from '@/services/isos/ui-messages';
-import './workbench.scss';
+import './deployment-panel.scss';
 
 const COPY = {
   en: {
@@ -198,6 +202,7 @@ interface UpdateToReview {
 }
 
 interface Props {
+  hidden?: boolean;
   lang: Language;
   onOpenGraph: () => void;
   graphDirty: boolean;
@@ -208,7 +213,8 @@ interface Props {
   onStopIntent?: (runId: string | null) => void;
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
 }
-export function IsosHome({
+export function DeploymentPanel({
+  hidden = false,
   lang,
   onOpenGraph,
   graphDirty,
@@ -481,19 +487,23 @@ export function IsosHome({
       items.push({ text: copy.pending, level: 'warn' });
     return items;
   }, [graphNotice, lang, startup, copy, onNoticesChange, status?.active_revision, savedRevision]);
-  useEffect(() => onNoticesChange?.(notices), [notices, onNoticesChange]);
+  useEffect(() => onNoticesChange?.(hidden ? [] : notices), [hidden, notices, onNoticesChange]);
   useEffect(() => () => onNoticesChange?.([]), [onNoticesChange]);
   const configurablePackages = installed.filter((entry) => entry.configurable);
   const configEntry = configurablePackages.find(
     (entry) => installedPackageKey(entry) === selectedConfig,
   );
   return (
-    <main className="isos-home workbench-article workbench-article--page">
+    <section
+      id="node-graph-deployment"
+      hidden={hidden}
+      className="isos-deployment workbench-article workbench-article--page"
+    >
       <header className="workbench-article__intro">
         <h1>{copy.title}</h1>
         <p>{copy.subtitle}</p>
       </header>
-      <dl className="isos-home__overview" aria-label={copy.state}>
+      <dl className="isos-deployment__overview" aria-label={copy.state}>
         <div>
           <dt>{copy.state}</dt>
           <dd>
@@ -515,49 +525,61 @@ export function IsosHome({
           </dd>
         </div>
       </dl>
-      <section className="workbench-article__actions" aria-label={copy.processes}>
-        <button
-          type="button"
-          onClick={() => void control('run')}
-          disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
-        >
-          {copy.run}
-        </button>
-        <button
-          type="button"
-          onClick={() => void control('restart')}
-          disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
-        >
-          {copy.restart}
-        </button>
-        <button type="button" onClick={() => void control('stop')} disabled={stopping}>
-          {copy.stop}
-        </button>
-      </section>
-      <div className="workbench-article__actions">
-        <button
-          type="button"
-          onClick={() => {
-            refreshWorkbenchStatus();
-            void refresh();
-          }}
-          disabled={busy}
-        >
-          {copy.refresh}
-        </button>
-        <button type="button" onClick={onOpenGraph}>
-          {copy.graph}
-        </button>
-        <button
-          type="button"
-          aria-expanded={onOpenLogs ? undefined : logsOpen}
-          onClick={() => (onOpenLogs ? onOpenLogs() : setLogsOpen((open) => !open))}
-        >
-          {copy.logs}
-        </button>
+      <div className="isos-deployment__controls">
+        <section className="workbench-article__actions" aria-label={copy.processes}>
+          <button
+            type="button"
+            className="primary-action"
+            onClick={() => void control('run')}
+            disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
+          >
+            {copy.run}
+          </button>
+          <button
+            type="button"
+            onClick={() => void control('restart')}
+            disabled={busy || stopping || (onLaunch ? !launchAvailable : !revision || graphDirty)}
+          >
+            {copy.restart}
+          </button>
+          <button
+            type="button"
+            className="isos-deployment__stop"
+            onClick={() => void control('stop')}
+            disabled={stopping}
+          >
+            <Square size={15} aria-hidden="true" />
+            {copy.stop}
+          </button>
+        </section>
+        <div className="workbench-article__actions">
+          <button
+            type="button"
+            onClick={() => {
+              refreshWorkbenchStatus();
+              void refresh();
+            }}
+            disabled={busy}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {copy.refresh}
+          </button>
+          <button type="button" onClick={onOpenGraph}>
+            <Network size={15} aria-hidden="true" />
+            {copy.graph}
+          </button>
+          <button
+            type="button"
+            aria-expanded={onOpenLogs ? undefined : logsOpen}
+            onClick={() => (onOpenLogs ? onOpenLogs() : setLogsOpen((open) => !open))}
+          >
+            <ScrollText size={15} aria-hidden="true" />
+            {copy.logs}
+          </button>
+        </div>
       </div>
       <section
-        className="isos-home__owners workbench-article__section"
+        className="isos-deployment__owners workbench-article__section"
         aria-label={lang === 'cn' ? '归属方服务状态' : 'Owner service status'}
       >
         <h2>{lang === 'cn' ? '归属方服务' : 'Owner services'}</h2>
@@ -615,7 +637,7 @@ export function IsosHome({
       <section className="workbench-article__section">
         <h2>{copy.coreReadiness}</h2>
         {readiness?.cores.length ? (
-          <ul className="isos-home__readiness">
+          <ul className="isos-deployment__readiness">
             {readiness.cores.map((core) => (
               <li key={core.core}>
                 <strong>
@@ -637,6 +659,8 @@ export function IsosHome({
         ) : (
           <p>{readiness ? copy.noIssues : '—'}</p>
         )}
+      </section>
+      <section className="workbench-article__section">
         <h2>{copy.setup}</h2>
         {setup?.issues?.length ? (
           <ul>
@@ -650,7 +674,7 @@ export function IsosHome({
       </section>
       <section className="workbench-article__section" aria-label={copy.packages}>
         <h2>{copy.packages}</h2>
-        <div className="isos-home__package-views" role="group" aria-label={packageCopy.label}>
+        <div className="isos-deployment__package-views" role="group" aria-label={packageCopy.label}>
           {PACKAGE_VIEWS.map((view) => (
             <button
               key={view}
@@ -666,7 +690,7 @@ export function IsosHome({
           <section aria-label={copy.installed}>
             <h3>{copy.installed}</h3>
             {installed.length ? (
-              <ul className="isos-home__installed">
+              <ul className="isos-deployment__installed">
                 {installed.map((entry) => (
                   <li key={installedPackageKey(entry)}>
                     <strong>{entry.id}</strong>
@@ -705,7 +729,7 @@ export function IsosHome({
               (packageSelectionVerified && installedPackageSelectionCandidate(entry, slot)),
           );
           return (
-            <div className="isos-home__package-required" key={formatPackagePin(slot)}>
+            <div className="isos-deployment__package-required" key={formatPackagePin(slot)}>
               <strong>
                 {copy.required}:{' '}
                 <code>
@@ -739,9 +763,9 @@ export function IsosHome({
               document.getElementById('isos-package-id')?.focus();
             }}
           />
-          <div className="isos-home__package-install">
+          <div className="isos-deployment__package-install">
             {catalogCenter && (
-              <div className="isos-home__link-preview">
+              <div className="isos-deployment__link-preview">
                 <p>
                   {copy.catalogCenter} · <code>{catalogCenter}</code>
                 </p>
@@ -797,7 +821,7 @@ export function IsosHome({
             />
             {bundlePath.trim() && (
               <div
-                className="isos-home__link-preview"
+                className="isos-deployment__link-preview"
                 role={previewIssue || (linkPreview && !linkPreview.ready) ? 'alert' : 'status'}
               >
                 <strong>{copy.preview}</strong>
@@ -854,7 +878,7 @@ export function IsosHome({
         )}
       </section>
       <section
-        className="isos-home__configuration workbench-article__section"
+        className="isos-deployment__configuration workbench-article__section"
         aria-label={copy.packageConfiguration}
       >
         <h2>{copy.packageConfiguration}</h2>
@@ -898,7 +922,7 @@ export function IsosHome({
         )}
       </section>
 
-      <section className="isos-home__processes workbench-article__section">
+      <section className="isos-deployment__processes workbench-article__section">
         <h2>{copy.processes}</h2>
         {status?.processes.length ? (
           <ul>
@@ -920,7 +944,7 @@ export function IsosHome({
         )}
       </section>
       {logsOpen && !onOpenLogs && (
-        <div className="isos-home__logs">
+        <div className="isos-deployment__logs">
           <IsosLogsPanel
             lang={lang}
             sources={status?.processes.map((process) => process.id)}
@@ -931,6 +955,6 @@ export function IsosHome({
       {!onNoticesChange && (
         <NoticeItems notices={notices} onOpenLogs={onOpenLogs ?? (() => setLogsOpen(true))} />
       )}
-    </main>
+    </section>
   );
 }

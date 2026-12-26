@@ -91,7 +91,7 @@ it('restores and resets the per-robot panel dimensions and position', async () =
   }
 });
 
-it('moves an embedded panel on a native pointer stream and resizes it on a routed gesture', async () => {
+it('moves and resizes an embedded panel with native pointer gestures', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const container = document.createElement('div');
   Object.defineProperties(container, {
@@ -133,15 +133,14 @@ it('moves an embedded panel on a native pointer stream and resizes it on a route
 
     const route = (phase: string, x: number, y: number): Promise<void> =>
       act(async () => {
-        resize.dispatchEvent(
-          new CustomEvent('isosui:monitor-drag', { detail: { phase, pointerId: 20, x, y } }),
-        );
+        const target = phase === 'down' ? resize : window;
+        target.dispatchEvent(pointer('pointer' + phase, x, y));
       });
-    await route('start', 600, 500);
+    await route('down', 600, 500);
     await route('move', 640, 460);
     expect(panel.style.width).toBe('600px');
     expect(panel.style.height).toBe('400px');
-    await route('end', 640, 460);
+    await route('up', 640, 460);
     expect(JSON.parse(localStorage.getItem(key)!)).toEqual({
       x: 74,
       y: 104,
@@ -149,7 +148,7 @@ it('moves an embedded panel on a native pointer stream and resizes it on a route
       height: 400,
     });
 
-    await route('start', 640, 460);
+    await route('down', 640, 460);
     await route('move', 680, 420);
     await route('cancel', 680, 420);
     expect(panel.style.width).toBe('600px');

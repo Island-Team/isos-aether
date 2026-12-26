@@ -6,7 +6,6 @@ import {
   PREFERENCES_KEY,
   readPreferences,
   resolveLanguage,
-  resolveStartPage,
   updatePreferences,
   writePreferences,
   type PreferenceStorage,
@@ -34,9 +33,6 @@ describe('app preferences', () => {
       accent: 'teal',
       language: null,
       textSize: 'normal',
-      startPage: 'graph',
-      rememberLastPage: true,
-      lastPage: null,
       monitorModel: true,
       showShortcutHints: true,
       monitorOpacity: 80,
@@ -77,7 +73,6 @@ describe('app preferences', () => {
       updatePreferences(defaultPreferences(), {
         theme: 'dark',
         accent: 'pink',
-        lastPage: 'home',
         textSize: 'large',
         showShortcutHints: false,
       }),
@@ -92,24 +87,15 @@ describe('app preferences', () => {
     expect(readPreferences(storage)).toMatchObject({ theme: 'dark', textSize: 'normal' });
   });
 
-  it('drops invalid patches instead of storing them', () => {
-    const patched = updatePreferences(defaultPreferences(), {
-      startPage: 'nope' as never,
-      rememberLastPage: false,
-    });
-    expect(patched.startPage).toBe('graph');
-    expect(patched.rememberLastPage).toBe(false);
-  });
-
-  it('opens the default page first, then the last page when remembering', () => {
-    const first = defaultPreferences();
-    expect(resolveStartPage(first)).toBe('graph');
-    const remembered = updatePreferences(first, { lastPage: 'home' });
-    expect(resolveStartPage(remembered)).toBe('home');
-    expect(resolveStartPage(updatePreferences(remembered, { rememberLastPage: false }))).toBe(
-      'graph',
-    );
-    expect(resolveStartPage(updatePreferences(first, { startPage: 'home' }))).toBe('home');
+  it('ignores legacy page choices and keeps appearance preferences', () => {
+    expect(
+      normalizePreferences({
+        startPage: 'home',
+        lastPage: 'home',
+        rememberLastPage: true,
+        theme: 'dark',
+      }),
+    ).toEqual({ ...defaultPreferences(), theme: 'dark' });
   });
 
   it('resolves the language from the URL, the preference, then the browser', () => {
