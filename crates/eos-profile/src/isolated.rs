@@ -51,7 +51,7 @@ pub trait EmergencyStopService {
   fn request_stop(&mut self, run_id: &str, reason: &str) -> Result<String, ProfileError>;
 }
 struct StopAdapter<S>(S);
-impl<S: EmergencyStopService> eos_builtin_nodes::safety::device::estop::EmergencyStopService
+impl<S: EmergencyStopService> eos_builtin_nodes::safety::device::EmergencyStopService
   for StopAdapter<S>
 {
   fn request_stop(&mut self, run_id: &str, reason: &str) -> Result<String, DirectError> {
@@ -62,11 +62,11 @@ impl<S: EmergencyStopService> eos_builtin_nodes::safety::device::estop::Emergenc
   }
 }
 pub struct IsolatedEstop<S: EmergencyStopService>(
-  eos_builtin_nodes::safety::device::estop::IsolatedEstop<StopAdapter<S>>,
+  eos_builtin_nodes::safety::device::IsolatedEstop<StopAdapter<S>>,
 );
 impl<S: EmergencyStopService> IsolatedEstop<S> {
   pub fn start(run_id: &str, service: S) -> Result<Self, ProfileError> {
-    eos_builtin_nodes::safety::device::estop::IsolatedEstop::start(run_id, StopAdapter(service))
+    eos_builtin_nodes::safety::device::IsolatedEstop::start(run_id, StopAdapter(service))
       .map(Self)
       .map_err(profile)
   }
@@ -90,7 +90,7 @@ impl<S: EmergencyStopService> IsolatedEstop<S> {
 }
 
 /// Owner supplies the storage root; graph settings cannot choose paths.
-pub struct EpisodeRecorder(eos_builtin_nodes::evidence::episode::recorder::EpisodeRecorder);
+pub struct EpisodeRecorder(eos_builtin_nodes::evidence::episode::EpisodeRecorder);
 impl EpisodeRecorder {
   pub fn start(
     root: &Path,
@@ -98,7 +98,7 @@ impl EpisodeRecorder {
     episode_id: &str,
     max_bytes: u64,
   ) -> Result<Self, ProfileError> {
-    eos_builtin_nodes::evidence::episode::recorder::EpisodeRecorder::start(
+    eos_builtin_nodes::evidence::episode::EpisodeRecorder::start(
       root, run_id, episode_id, max_bytes,
     )
     .map(Self)
@@ -115,14 +115,14 @@ impl EpisodeRecorder {
   }
 }
 
-pub struct DatasetManifest(eos_builtin_nodes::dataset::export::manifest::DatasetManifest);
+pub struct DatasetManifest(eos_builtin_nodes::dataset::export::DatasetManifest);
 impl DatasetManifest {
   pub fn start(
     root: &Path,
     run_id: &str,
     authorized: BTreeSet<String>,
   ) -> Result<Self, ProfileError> {
-    eos_builtin_nodes::dataset::export::manifest::DatasetManifest::start(root, run_id, authorized)
+    eos_builtin_nodes::dataset::export::DatasetManifest::start(root, run_id, authorized)
       .map(Self)
       .map_err(profile)
   }

@@ -3,27 +3,35 @@
 import json
 from unittest.mock import Mock
 
-from ei.core.mission.memory import SkillContext, SkillSelection
+from ei.core.mission.memory import Skill, SkillInfo, SkillLibrary
+from ei.node.mission.memory.skill import SkillContext, SkillSelection, SkillSettings
 
 
 def test_catalog_selection_and_atomic_utf8_budget():
   text = '[["b","观察"]]'
-  search = Mock(return_value=("a",))
-  read = Mock(side_effect={"a": "观察。", "b": "观察", "c": "x"}.__getitem__)
+  items = (SkillInfo("a", "first"), SkillInfo("b", "second"), SkillInfo("c", "third"))
+  bodies = {
+    item.name: Skill(item, body)
+    for item, body in zip(items, ("观察。", "观察", "x"), strict=True)
+  }
+  library = Mock(spec=SkillLibrary)
+  library.list_skills.return_value = items
+  library.search.return_value = items[:1]
+  library.get_skill.side_effect = bodies.__getitem__
   context = SkillContext(
-    {"a": "first", "b": "second", "c": "third"},
-    search,
-    read,
-    candidate_limit=3,
-    max_loaded=1,
-    max_bytes=len(text.encode()),
-    metadata_bytes=29,
-    max_rounds=12,
+    library,
+    SkillSettings(
+      candidate_limit=3,
+      max_loaded=1,
+      context_max_bytes=len(text.encode()),
+      metadata_max_bytes=29,
+      max_rounds=12,
+    ),
   )
   context.begin("one", " 桌面 ")
   context.begin("one", "桌面")
-  search.assert_called_once_with("桌面", 3)
-  read.assert_not_called()
+  library.search.assert_called_once_with("桌面", 3)
+  library.get_skill.assert_not_called()
   context.apply([{"op": "list_skills"}])
   assert context.selection.candidates == ("a", "b", "c")
   assert (

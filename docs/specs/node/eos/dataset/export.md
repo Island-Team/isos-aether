@@ -69,7 +69,7 @@ There are no graph settings. The caller supplies the storage root, run identity 
 
 ## Links and verification
 
-Check the declaration and the [manifest implementation](../../../../../crates/eos-builtin-nodes/dataset/export/manifest/runtime.rs). [Rust direct-call library][doc:sdk.eos.library.isolated-eos-node-library]
+Check the declaration and the [manifest implementation](../../../../../crates/eos-builtin-nodes/dataset/export/export/manifest.rs). [Rust direct-call library][doc:sdk.eos.library.isolated-eos-node-library]
 
 <!-- doc-links:start -->
 [doc:node.eos-dataset.export:zh]: <../../../../../docs_cn/specs/node/eos/dataset/export_cn.md>

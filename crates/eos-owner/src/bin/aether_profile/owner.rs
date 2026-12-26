@@ -4333,7 +4333,7 @@ fn lifecycle(
     return json!({"ok":false,"error":"debug_output_unsupported"});
   }
   if op == "text-monitor" {
-    use eos_builtin_nodes::hardware::speech::speak::{OUTPUT_PORT, OUTPUT_TYPE};
+    use eos_builtin_nodes::hardware::speech::{OUTPUT_PORT, OUTPUT_TYPE};
 
     const FIELDS: [&str; 6] = ["schema_version", "core", "op", "run_id", "revision", "node"];
     if request.as_object().is_none_or(|value| {

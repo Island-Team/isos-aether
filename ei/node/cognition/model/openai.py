@@ -11,15 +11,15 @@ from pydantic import ConfigDict, Field, SecretStr, field_validator, model_valida
 
 from ei.lib.contracts import descriptor
 from ei.lib.node import ExecutionSettings, node
-from ei.node.cognition.model.infer import InferenceExecutionSettings
+from ei.node.cognition.model.graph import GraphInference
 from ei.node.cognition.model.infer.client import OpenAICompatibleClient
 from ei.node.cognition.model.legacy_connection import LegacyModelConnectionSettings
-from ei.node.cognition.model.llama import GraphInference
+from ei.node.cognition.model.settings import GraphExecutionSettings
 
 IMAGE_QUEUE_BYTES: int = descriptor("image_frame@v0.2")["max_payload_bytes"]
 
 
-class OpenAISettings(InferenceExecutionSettings, LegacyModelConnectionSettings):
+class OpenAISettings(GraphExecutionSettings, LegacyModelConnectionSettings):
   model_config = ConfigDict(hide_input_in_errors=True)
 
   base_url: str = Field(

@@ -1,9 +1,6 @@
 //! eos.evidence.episode.recorder@v0.2 declaration.
 
-#[path = "recorder/runtime.rs"]
-mod runtime;
-
-pub use runtime::EpisodeRecorder;
+pub use super::EpisodeRecorder;
 
 /// Authoritative graph declaration consumed by the compiled registry.
 pub fn declaration() -> serde_json::Value {

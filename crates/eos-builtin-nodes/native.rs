@@ -1,8 +1,9 @@
-//! Compatibility ABI host for the demo joint-position node.
+//! Compatibility ABI host for built-in native callbacks.
 use std::{ffi::c_void, mem};
 use serde_json::Value;
 
-use crate::skill::demo::Skill;
+pub(crate) type Callback = fn(&Value) -> Value;
+include!(concat!(env!("OUT_DIR"), "/native_nodes.rs"));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -26,7 +27,7 @@ pub struct Api {
 }
 struct Handle {
   host: Host,
-  skill: Skill,
+  callback: Callback,
   started: bool,
   stopped: bool,
 }
@@ -53,12 +54,12 @@ unsafe extern "C" fn create(
   let kind = config["instance"]["node"]["node_type"]
     .as_str()
     .or_else(|| config["node_type"].as_str());
-  let Some(skill) = kind.and_then(Skill::from_type) else {
+  let Some(callback) = kind.and_then(native_callback) else {
     return -1;
   };
   *out = Box::into_raw(Box::new(Handle {
     host,
-    skill,
+    callback,
     started: false,
     stopped: false,
   }))
@@ -86,7 +87,7 @@ unsafe extern "C" fn input(node: *mut c_void, bytes: *const u8, length: usize) -
   else {
     return -1;
   };
-  let output = node.skill.output(&envelope);
+  let output = (node.callback)(&envelope);
   let Ok(payload) = serde_json::to_vec(&output) else {
     return -1;
   };
@@ -188,22 +189,5 @@ mod tests {
       0
     );
     unsafe { destroy(node) };
-  }
-  #[test]
-  fn joint_position_skill_requires_current_joint_state() {
-    let missing = crate::skill::demo::Skill::JointPosition
-      .output(&serde_json::json!({"payload":{"kind":"activate","event_id":"click-1"}}));
-    assert_eq!(missing["port"], "error");
-    let current = serde_json::json!({"payload":{"kind":"activate","event_id":"click-1"},"context":{"joint_state":{"joint_names":["a","b","c","d","e","f"],"position_rad":[0.0,0.0,0.0,0.0,0.0,0.0]}}});
-    let output = crate::skill::demo::Skill::JointPosition.output(&current);
-    assert_eq!(output["port"], "command");
-    assert_eq!(
-      output["payload"]["joint_names"],
-      current["context"]["joint_state"]["joint_names"]
-    );
-    assert_eq!(
-      output["payload"]["position_rad"],
-      serde_json::json!([0.05, -0.04, 0.03, -0.02, 0.01, -0.01])
-    );
   }
 }

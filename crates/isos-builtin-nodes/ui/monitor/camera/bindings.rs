@@ -10,8 +10,7 @@ pub struct Edge {
   pub routed: bool,
   pub data_type: String,
 }
-use super::{Config, Encoding};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
@@ -28,6 +27,24 @@ pub struct Binding {
   pub control_node: Option<String>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub ingress_path: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Encoding {
+  #[default]
+  Any,
+  Jpeg,
+  Rgb8,
+}
+
+impl Encoding {
+  pub fn accepts(self, encoding: &str) -> bool {
+    matches!(
+      (self, encoding),
+      (Self::Any | Self::Jpeg, "jpeg") | (Self::Any | Self::Rgb8, "rgb8")
+    )
+  }
 }
 
 fn node<'a>(graph: &'a Value, path: &str) -> Option<&'a Value> {
@@ -167,7 +184,7 @@ pub fn bindings(graph: &Value, _catalog: &Value, edges: &[Edge]) -> Result<Vec<B
     return Ok(result);
   };
   for (id, monitor) in monitors {
-    if monitor["node_type"] != super::TYPE {
+    if crate::workbench_host(monitor) != Some(crate::Host::Camera) {
       continue;
     }
     let monitor_path = format!("isos/ui/monitor/{id}");
@@ -195,14 +212,14 @@ pub fn bindings(graph: &Value, _catalog: &Value, edges: &[Edge]) -> Result<Vec<B
     if frame.is_none() && !monitor_input.is_null() {
       return Err(format!("{monitor_path}: frame requires one EOS source"));
     }
-    let config: Config = monitor
-      .get("settings")
-      .map(|settings| {
-        serde_json::from_value(settings.clone())
-          .map_err(|error| format!("{monitor_path}: invalid monitor settings: {error}"))
-      })
-      .transpose()?
-      .unwrap_or_default();
+    let empty = serde_json::json!({});
+    let settings = crate::resolve_workbench_settings(
+      monitor,
+      monitor.get("settings").unwrap_or(&empty),
+    )
+    .map_err(|error| format!("{monitor_path}: invalid monitor settings: {error}"))?;
+    let encoding: Encoding = serde_json::from_value(settings["encoding"].clone())
+      .map_err(|error| format!("{monitor_path}: invalid monitor encoding: {error}"))?;
     let mut capture = None;
     let control_node = control_edge.map(|_| monitor_path.clone());
     let ingress_path = control_edge.map(|edge| edge.target.clone());
@@ -236,7 +253,7 @@ pub fn bindings(graph: &Value, _catalog: &Value, edges: &[Edge]) -> Result<Vec<B
       };
       if capture.unwrap_or(producer)["settings"]["frame_encoding"]
         .as_str()
-        .is_some_and(|encoding| !config.encoding.accepts(encoding))
+        .is_some_and(|source_encoding| !encoding.accepts(source_encoding))
       {
         return Err(format!(
           "{monitor_path}: camera encoding does not match the monitor input"
@@ -274,7 +291,7 @@ pub fn bindings(graph: &Value, _catalog: &Value, edges: &[Edge]) -> Result<Vec<B
         .unwrap_or(id)
         .into(),
       interval_ms: None,
-      encoding: config.encoding,
+      encoding,
       single_frame: false,
       control_node,
       ingress_path,

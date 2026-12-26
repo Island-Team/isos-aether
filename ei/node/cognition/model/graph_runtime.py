@@ -1,4 +1,4 @@
-"""Llama-specific inference with standard text messages and separate image input."""
+"""Shared graph inference with standard text messages and separate image input."""
 
 from __future__ import annotations
 
@@ -15,18 +15,15 @@ from ei.lib.node import (
   input_sources,
   shared_payload,
 )
+from ei.node.cognition.model.graph_input import bind_model_input, bind_request
 from ei.node.cognition.model.infer.client import OpenAIClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
-from ei.node.cognition.model.llama.input import bind_model_input, bind_request
 
 if TYPE_CHECKING:
-  from ei.node.cognition.model.llama import GraphInferenceSettings
-  from ei.node.cognition.model.openai import OpenAISettings
+  from ei.node.cognition.model.settings import GraphExecutionSettings
 
 
-GraphSettings = TypeVar(
-  "GraphSettings", bound="GraphInferenceSettings | OpenAISettings"
-)
+GraphSettings = TypeVar("GraphSettings", bound="GraphExecutionSettings")
 
 
 class GraphRuntime(Node[GraphSettings]):
@@ -53,14 +50,9 @@ class GraphRuntime(Node[GraphSettings]):
     return True
 
   def _node_path(self) -> str:
-    if hasattr(self, "_owner_node_path"):
-      return self._owner_node_path
-    return compile_node(type(self)).id.split("@")[0].replace(".", "/")
-
-  def _bind_owner(
-    self, owner: Any, runtime: Any, instance: dict[str, Any], node_path: str
-  ) -> None:
-    self._owner_node_path = node_path
+    return self.context.path or compile_node(type(self)).id.split("@")[0].replace(
+      ".", "/"
+    )
 
   def on_start(self) -> None:
     self._lock = threading.RLock()

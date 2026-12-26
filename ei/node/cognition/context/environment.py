@@ -6,7 +6,7 @@ import base64
 import hashlib
 import threading
 from collections import deque
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 
 from isos_foundation.identity import new_id
 from pydantic import Field
@@ -55,12 +55,58 @@ class EnvironmentSettings(Settings):
   )
 
 
+def text_input(request: dict[str, Any], owner: Any) -> tuple[int, dict[str, Any]]:
+  expected = {
+    "schema_version",
+    "core",
+    "op",
+    "run_id",
+    "revision",
+    "node",
+    "port",
+    "payload",
+    "source_id",
+    "event_id",
+  }
+  if (
+    set(request) != expected
+    or not isinstance(request.get("node"), str)
+    or request["port"] != "hear_text"
+  ):
+    return 400, {"error": "invalid_text_input"}
+  if (
+    request.get("run_id") != owner.run_id
+    or request.get("revision") != owner.revision
+    or owner.data_closed_run == (owner.run_id, owner.revision)
+  ):
+    return 409, {"error": "run_identity_mismatch"}
+  runtime = owner.custom_nodes.get(request.get("node"))
+
+  if (
+    not isinstance(runtime, Runtime)
+    or not isinstance(runtime.node, Environment)
+    or not all(
+      isinstance(request[k], str) for k in ("source_id", "event_id", "payload")
+    )
+  ):
+    return 422, {"error": "text_input_unavailable"}
+  try:
+    cast(Environment, runtime.node).receive_text(
+      runtime, request["source_id"], request["event_id"], request["payload"]
+    )
+  except (ValueError, TypeError, OSError):
+    return 422, {"error": "text_input_rejected"}
+  return 200, {"ok": True, "run_id": owner.run_id, "revision": owner.revision}
+
+
 @node(
   "ei.cognition.context.environment@v0.2",
   settings=EnvironmentSettings,
   documentation="ei/cognition/context.md",
 )
 class Environment(Node[EnvironmentSettings]):
+  owner_handlers: ClassVar = {"text-input": text_input}
+
   def setup(self, setup: Setup) -> None:
     setup.input(
       "hear_text",
@@ -397,47 +443,3 @@ class Environment(Node[EnvironmentSettings]):
     self._active_order_id = None
     self._goals.clear()
     self._frame = None
-
-
-def text_input(request: dict[str, Any], owner: Any) -> tuple[int, dict[str, Any]]:
-  expected = {
-    "schema_version",
-    "core",
-    "op",
-    "run_id",
-    "revision",
-    "node",
-    "port",
-    "payload",
-    "source_id",
-    "event_id",
-  }
-  if (
-    set(request) != expected
-    or not isinstance(request.get("node"), str)
-    or request["port"] != "hear_text"
-  ):
-    return 400, {"error": "invalid_text_input"}
-  if (
-    request.get("run_id") != owner.run_id
-    or request.get("revision") != owner.revision
-    or owner.data_closed_run == (owner.run_id, owner.revision)
-  ):
-    return 409, {"error": "run_identity_mismatch"}
-  runtime = owner.custom_nodes.get(request.get("node"))
-
-  if (
-    not isinstance(runtime, Runtime)
-    or not isinstance(runtime.node, Environment)
-    or not all(
-      isinstance(request[k], str) for k in ("source_id", "event_id", "payload")
-    )
-  ):
-    return 422, {"error": "text_input_unavailable"}
-  try:
-    cast(Environment, runtime.node).receive_text(
-      runtime, request["source_id"], request["event_id"], request["payload"]
-    )
-  except (ValueError, TypeError, OSError):
-    return 422, {"error": "text_input_rejected"}
-  return 200, {"ok": True, "run_id": owner.run_id, "revision": owner.revision}

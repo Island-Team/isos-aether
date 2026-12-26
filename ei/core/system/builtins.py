@@ -6,7 +6,7 @@ import copy
 import importlib
 import pkgutil
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from functools import lru_cache
 from types import MappingProxyType, ModuleType
@@ -19,6 +19,7 @@ from ei.lib.node.types import Emit, Node, NodeContext, NodeDefinition
 def collect(items: Iterable[NodeDefinition]) -> Mapping[str, NodeDefinition]:
   result: dict[str, NodeDefinition] = {}
   payloads = []
+  owner_operations: set[str] = set()
   for definition in items:
     if not isinstance(definition, NodeDefinition) or not re.fullmatch(
       r"ei\.[a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+@v0\.2", definition.id
@@ -26,6 +27,10 @@ def collect(items: Iterable[NodeDefinition]) -> Mapping[str, NodeDefinition]:
       raise ValueError("invalid built-in node definition")
     if definition.id in result:
       raise ValueError(f"duplicate built-in node: {definition.id}")
+    for operation, callback in definition.owner_handlers.items():
+      if operation in owner_operations or not callable(callback):
+        raise ValueError(f"invalid or duplicate built-in owner handler: {operation}")
+      owner_operations.add(operation)
     catalog = definition.catalog()
     layer, group = definition.placement
     if any(
@@ -93,6 +98,14 @@ def definitions() -> Mapping[str, NodeDefinition]:
         raise ValueError(f"built-in node module must match its identity: {spec.id}")
       descriptors.append(spec.definition())
   return collect(descriptors)
+
+
+def owner_handler(operation: str) -> Callable[..., Any] | None:
+  """Resolve an existing owner operation against trusted shipped declarations."""
+  for definition in definitions().values():
+    if operation in definition.owner_handlers:
+      return definition.owner_handlers[operation]
+  return None
 
 
 def create(

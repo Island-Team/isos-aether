@@ -138,7 +138,8 @@ pub(crate) fn validate(
         })?;
       for (index, source) in sources.values().iter().enumerate() {
         let path = pointer(target, input_name, sources.is_many().then_some(index));
-        if target.node_type == eos_builtin_nodes::dispatcher::parts::control_remote::TYPE_ID
+        if crate::is_dispatcher_type(&target.node_type)
+          && input.transport == Some(PortTransport::UnixSocket)
           && matches!(input_name.as_str(), "request" | "step")
           && (!source.node.starts_with("ei/mission/command/")
             || source.output

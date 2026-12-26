@@ -26,6 +26,7 @@ pub(crate) fn discover_nodes(root: &std::path::Path, output: &std::path::Path) {
   let mut inference = String::from("fn definition_entries() -> Vec<&'static Definition> { vec![\n");
   let mut direct =
     String::from("pub(crate) fn definitions() -> Vec<&'static DirectDefinition> { vec![\n");
+  let mut native = String::from("fn native_callback(id: &str) -> Option<Callback> {\n");
   for layer in layers {
     let layer_name = layer.file_name().unwrap().to_str().unwrap();
     let layer_root = layer.join(format!("{layer_name}.rs"));
@@ -71,6 +72,12 @@ pub(crate) fn discover_nodes(root: &std::path::Path, output: &std::path::Path) {
         println!("cargo:rerun-if-changed={}", node.display());
         group_modules.push_str(&format!("#[path = {:?}] pub mod {node_name};\n", node));
         let source = fs::read_to_string(&node).unwrap();
+        if source.contains("pub(crate) const NATIVE:") {
+          let module = format!("crate::{layer_name}::{group_name}::{node_name}");
+          native.push_str(&format!(
+            "if {module}::TYPE == id {{ return Some({module}::NATIVE); }}\n"
+          ));
+        }
         if source.contains("pub const HOST:") {
           bindings.push_str(&format!("(crate::{layer_name}::{group_name}::{node_name}::declaration()[\"id\"].as_str().expect(\"node identity\").to_owned(), crate::{layer_name}::{group_name}::{node_name}::HOST),\n"));
         }
@@ -117,6 +124,8 @@ pub(crate) fn discover_nodes(root: &std::path::Path, output: &std::path::Path) {
   fs::write(output.join("node_modules.rs"), root_modules).unwrap();
   fs::write(output.join("node_bindings.rs"), bindings).unwrap();
   fs::write(output.join("direct_nodes.rs"), direct).unwrap();
+  native.push_str("None }\n");
+  fs::write(output.join("native_nodes.rs"), native).unwrap();
   fs::write(output.join("node_registry.rs"), registry).unwrap();
   println!("cargo:rerun-if-changed={}", root.display());
 }

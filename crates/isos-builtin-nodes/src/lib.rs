@@ -49,6 +49,19 @@ pub fn workbench_host(instance: &Value) -> Option<Host> {
     .find_map(|(id, host)| (id == node_type).then_some(host))
 }
 
+/// Use the settings schema of the discovered node for owner-side projections.
+fn resolve_workbench_settings(instance: &Value, settings: &Value) -> Result<Value> {
+  static NODES: std::sync::LazyLock<Result<Vec<CompiledNode>>> =
+    std::sync::LazyLock::new(compiled_nodes);
+  let node = NODES
+    .as_ref()
+    .map_err(|error| SdkError(error.to_string()))?
+    .iter()
+    .find(|node| instance["node_type"] == node.id())
+    .ok_or_else(|| SdkError("unknown Workbench node".into()))?;
+  node.resolve_settings(settings)
+}
+
 /// Invoke the browser event of one applied, built-in Workbench node.
 /// Callers own run/revision admission and delivery of its declared publication.
 pub fn dispatch_ui_event(instance: &Value, event: &str, payload: Value) -> Result<Value> {

@@ -7,8 +7,9 @@ from typing import Any, Literal
 from ei.core.cognition.model_types import ModelResponse
 from ei.lib.http import HttpCall
 from ei.lib.node import node
+from ei.node.cognition.model.graph import GraphInference
 from ei.node.cognition.model.infer.client import LlamaClientError, OpenAIClient
-from ei.node.cognition.model.llama import GraphInference, GraphInferenceSettings
+from ei.node.cognition.model.settings import GraphInferenceSettings
 
 
 class AnthropicSettings(GraphInferenceSettings):

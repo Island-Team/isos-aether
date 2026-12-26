@@ -16,7 +16,7 @@ For a `mission_replace` record, Memory checks the expected digest and atomically
 
 ## Skill
 
-[`ei.mission.memory.skill@v0.2`](../../../../../ei/node/mission/memory/skill.py) serves one Environment and its Decision. At Start, `mission_memory_v1` supplies the Mission file location. Skill reads the adjacent [skills directory][doc:sdk.ei.library.memory-stores-recall] once. A missing or empty directory returns empty context with tools disabled. Invalid catalogs fail Start. Stop releases the snapshot and pending identity.
+[`ei.mission.memory.skill@v0.2`](../../../../../ei/node/mission/memory/skill.py) serves one Environment and its Decision. The node checks its feedback loop and obtains its Mission file location through the [SDK topology and resource paths][doc:sdk.ei.authoring.graph-connections-and-execution-settings]. Skill reads the adjacent [skills directory][doc:sdk.ei.library.memory-stores-recall] once. A missing or empty directory returns empty context with tools disabled. Invalid catalogs fail Start. Stop releases the snapshot and pending identity.
 
 Connect all three in-process event links. Each uses `mission_event@v0.1` with a distinct EI port contract at version 1.
 

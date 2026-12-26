@@ -1,10 +1,6 @@
 //! Built-in mock arm and its graph-bound observation endpoint.
 
-#[path = "arm/runtime.rs"]
-mod runtime;
-
-pub use super::{MAX_EVENTS_PER_RUN, STOP, valid_button_source, valid_dispatcher_source, valid_id};
-pub use runtime::Arm;
+pub use super::{Arm, MAX_EVENTS_PER_RUN, STOP, valid_button_source, valid_dispatcher_source, valid_id};
 
 /// Authoritative graph declaration consumed by the compiled registry.
 pub fn declaration() -> serde_json::Value {

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from pydantic import Field
 
 from ei.core.mission.journal import MissionMemory, MissionMemoryError
@@ -51,17 +49,16 @@ class Memory(Node[MemorySettings]):
       "context", event_codec(), contract=EVENT_CONTRACT
     )
 
-  def _bind_owner(self, owner: Any, runtime: Any, instance: dict, path: str) -> None:
-    if owner.mission_config is None or owner.mission_data is None:
-      raise ValueError("EI owner did not bind Mission configuration and data.")
-    self._config_file = owner.mission_config
-    self._data_dir = owner.mission_data
-
   def on_start(self) -> None:
+    binding = self.context.resource_paths.get("mission_memory_v1", {})
+    if "config_file" not in binding or "data_dir" not in binding:
+      raise ValueError("EI owner did not bind Mission configuration and data.")
     self._plan: dict = {}
     self._resume = None
     self._poll_failed = False
-    self._memory = MissionMemory(self._config_file, self._data_dir, clock=self.clock)
+    self._memory = MissionMemory(
+      binding["config_file"], binding["data_dir"], clock=self.clock
+    )
     self._memory.start_run(
       self.context.run_id,
       self.context.revision,

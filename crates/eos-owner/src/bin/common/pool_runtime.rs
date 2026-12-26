@@ -598,10 +598,7 @@ impl OutputPools {
       .get("capabilities")
       .cloned()
       .unwrap_or_else(|| json!({}));
-    eos_builtin_nodes::pool::status::status_snapshot::capability_availability(
-      &mut capabilities,
-      &members,
-    );
+    capability_availability(&mut capabilities, &members);
     // Exclude residence age: an unchanged measurement vector keeps its evidence identity.
     let identities: Vec<_> = members
       .iter()
@@ -1613,4 +1610,24 @@ mod snapshot_tests {
       .status_snapshot(reader, &json!({"min_members":0}))
       .is_err());
   }
+}
+
+/// Observation eligibility is distinct from live Dispatcher admission and Stop.
+/// Retain every selected contract and attach reasons instead of dropping rules.
+fn capability_availability(capabilities: &mut serde_json::Value, members: &[serde_json::Value]) {
+  use serde_json::json;
+  if capabilities["format"] != "protobuf_capabilities/1" {
+    return;
+  }
+  let controls = capabilities["controls"]
+    .as_array()
+    .cloned()
+    .unwrap_or_default();
+  capabilities["availability"] = json!(controls.iter().map(|control| {
+    let missing: Vec<_> = control["prerequisites"].as_array().into_iter().flatten()
+      .filter(|id| !members.iter().any(|member| member["id"] == **id)).cloned().collect();
+    json!({"control_id":control["id"], "state":if missing.is_empty() {"eligible"} else {"unavailable"},
+      "reason_code":if missing.is_empty() {serde_json::Value::Null} else {json!("observation_unavailable")},
+      "missing_members":missing})
+  }).collect::<Vec<_>>());
 }

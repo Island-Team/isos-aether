@@ -83,7 +83,7 @@ There are no graph settings. The caller supplies the storage root, run identity,
 
 ## Links and verification
 
-Check the declaration and the [recorder implementation](../../../../../crates/eos-builtin-nodes/evidence/episode/recorder/runtime.rs). [Rust direct-call library][doc:sdk.eos.library.isolated-eos-node-library]
+Check the declaration and the [recorder implementation](../../../../../crates/eos-builtin-nodes/evidence/episode/episode/recorder.rs). [Rust direct-call library][doc:sdk.eos.library.isolated-eos-node-library]
 
 <!-- doc-links:start -->
 [doc:node.eos-evidence.episode:zh]: <../../../../../docs_cn/specs/node/eos/evidence/episode_cn.md>

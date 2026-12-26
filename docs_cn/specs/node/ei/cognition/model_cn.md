@@ -207,7 +207,7 @@ Stop 关闭准入并取消本地推理 I/O。工作线程未能在配置时限�
 
 这是已实现的 EI 软件节点，位置为 `ei/cognition/model/<id>`，通过独立运行的 llama.cpp HTTP 服务执行一次有界文本或图像辅助推理。后端拥有权重与计算资源；节点拥有请求准入、本地 HTTP 生命周期与保留结果。节点不隐式下载模型、启动后端、执行规划、调用工具或驱动执行器。
 
-声明位于 [`infer/__init__.py`](../../../../../ei/node/cognition/model/infer/__init__.py)，也在同一文件中声明节点设置。`infer/runtime.py` 管理工作线程生命周期。
+声明位于 [`infer/__init__.py`](../../../../../ei/node/cognition/model/infer/__init__.py)，并从模型组的 `settings.py` 选择设置。`infer/runtime.py` 管理工作线程生命周期。
 
 节点可通过带运行围栏的 EI owner `POST /v1/node-input` 执行。[上下文编译器][doc:nodes.ei.cognition.context] 提供显式请求，完成结果可连接 [Cognition 输出转换器][doc:node.ei-cognition.output]。转换器须接收同一编译器请求；只有推理结果快照不能授权提案。这些路由提供显式请求与结果链。独立的 [Mission 图][doc:nodes.ei.mission] 消费模型的 Python 源码。端口不表示任意注册路由。每个准入输入发布一个结果快照。终态结果会保留，并由 10 Hz SDK 定时器发布。就绪仅表示本地准入开放，不证明后端可用性或模态支持；后端不可用产生失败结果。
 

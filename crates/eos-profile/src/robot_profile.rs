@@ -4,10 +4,10 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub use eos_builtin_nodes::pool::status::robot_profile::TYPE_ID;
+pub use eos_lib::ROBOT_PROFILE_NODE as TYPE_ID;
 pub(crate) fn reservation(profile: &Profile) -> u64 {
   if profile.all_nodes().any(|node| node.node_type == TYPE_ID) {
-    2 * eos_builtin_nodes::pool::status::robot_profile::MAX_BYTES as u64
+    2 * eos_lib::ROBOT_PROFILE_MAX_BYTES as u64
   } else {
     0
   }

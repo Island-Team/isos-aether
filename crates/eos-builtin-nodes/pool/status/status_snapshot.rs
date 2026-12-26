@@ -56,23 +56,6 @@ pub fn declaration() -> serde_json::Value { serde_json::json!({
 }) }
 pub const HOST: crate::runtime::Binding = crate::runtime::Binding::new(crate::runtime::Host::Pool);
 
-/// Observation eligibility is distinct from live Dispatcher admission and Stop.
-/// Retain every selected contract and attach reasons instead of dropping rules.
-pub fn capability_availability(capabilities: &mut serde_json::Value, members: &[serde_json::Value]) {
-  use serde_json::json;
-  if capabilities["format"] != "protobuf_capabilities/1" {
-    return;
-  }
-  let controls = capabilities["controls"].as_array().cloned().unwrap_or_default();
-  capabilities["availability"] = json!(controls.iter().map(|control| {
-    let missing: Vec<_> = control["prerequisites"].as_array().into_iter().flatten()
-      .filter(|id| !members.iter().any(|member| member["id"] == **id)).cloned().collect();
-    json!({"control_id":control["id"], "state":if missing.is_empty() {"eligible"} else {"unavailable"},
-      "reason_code":if missing.is_empty() {serde_json::Value::Null} else {json!("observation_unavailable")},
-      "missing_members":missing})
-  }).collect::<Vec<_>>());
-}
-
 /// Explicitly qualified EOS-to-EI observation route; grants no actuator authority.
 pub fn routes() -> Vec<serde_json::Value> {
   [

@@ -8,8 +8,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 pub const TYPE_ID: &str = "eos.hardware.speech.speak@v0.2";
-pub const OUTPUT_PORT: &str = "speak_text";
-pub const OUTPUT_TYPE: &str = "string@v0.1";
+pub use super::{OUTPUT_PORT, OUTPUT_TYPE};
 const TEXT_MESSAGE: &str = "text_message@v0.1";
 const PUBLISH_TIMEOUT: Duration = Duration::from_millis(100);
 

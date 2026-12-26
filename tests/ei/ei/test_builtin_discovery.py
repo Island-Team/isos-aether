@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import dataclasses
+import json
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from ei.core.system.builtins import claims, collect, create, definitions
@@ -147,6 +150,37 @@ def test_settings_defaults_and_bounds_are_shared_with_catalog():
     definition.validate_settings({"port": fields["port"]["max"] + 1})
 
 
+def test_each_shipped_node_can_be_removed_by_its_declaration_alone(tmp_path):
+  import ei.node
+
+  root = tmp_path / "node"
+  shutil.copytree(
+    Path(ei.node.__file__).parent, root, ignore=shutil.ignore_patterns("__pycache__")
+  )
+  identifiers = set(definitions())
+  script = """import json, sys
+import ei.node
+ei.node.__path__ = [sys.argv[1]]
+from ei.core.system.setup import _setup_reply
+catalog = _setup_reply({"op": "catalog", "packages": []})["catalog"]
+print(json.dumps([node["id"] for node in catalog["stage_types"]]))
+"""
+  for identifier in sorted(identifiers):
+    module = root.joinpath(*identifier.split("@")[0].split(".")[1:])
+    declaration = module / "__init__.py"
+    if not declaration.is_file():
+      declaration = module.with_suffix(".py")
+    hidden = declaration.rename(tmp_path / "hidden.py")
+    try:
+      result = subprocess.run(
+        [sys.executable, "-B", "-c", script, str(root)], capture_output=True, text=True
+      )
+      assert result.returncode == 0, f"{identifier}: {result.stderr}"
+      assert set(json.loads(result.stdout)) == identifiers - {identifier}
+    finally:
+      hidden.rename(declaration)
+
+
 def test_conflicting_payload_and_missing_runtime_fail_explicitly():
   definition = definitions()["ei.cognition.model.infer@v0.2"]
   data_type = {**definition.data_types[0], "purpose": "conflicting fixture"}
@@ -211,9 +245,6 @@ def test_removed_graph_nodes_are_not_discovered_or_admitted(identifier):
 
 
 def test_catalog_matches_shipped_contracts():
-  import json
-  from pathlib import Path
-
   baseline = json.loads(
     (Path(__file__).parents[1] / "fixtures/builtin_catalog.json").read_text()
   )

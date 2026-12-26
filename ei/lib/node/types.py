@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from functools import cached_property
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from pydantic import BaseModel
@@ -37,6 +38,9 @@ class NodeContext:
   diagnostics: NodeLogSink | None = None
   environment_prompt: EnvironmentPrompt | None = None
   record_input: Callable[[str], None] | None = None
+  path: str | None = None
+  inputs_for: Callable[[str], dict[str, Any]] | None = None
+  resource_paths: Mapping[str, Mapping[str, Path]] = field(default_factory=dict)
 
   @cached_property
   def environment(self) -> EnvironmentPrompt:
@@ -66,6 +70,8 @@ class NodeDefinition:
   validate_input_binding: (
     Callable[[dict[str, Any], str, list[dict[str, Any]]], None] | None
   ) = None
+
+  owner_handlers: Mapping[str, Callable[..., Any]] = field(default_factory=dict)
 
   @property
   def placement(self) -> tuple[str, str]:

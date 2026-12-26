@@ -1,6 +1,5 @@
 //! Optional frame display and free-camera controls. Owner supervision retains fencing.
-#[path = "camera/bindings.rs"]
-pub mod bindings;
+pub use super::bindings::{self, Encoding};
 
 use isos_node_interface::{
   CompiledNode, Datatype, DeliveryMode, Node, Payload, PortContract, PortOptions, Result, Runtime,
@@ -11,24 +10,6 @@ use serde_json::{json, Value};
 
 pub const HOST: crate::Host = crate::Host::Camera;
 pub const TYPE: &str = "isos.ui.monitor.camera@v0.2";
-
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum Encoding {
-  #[default]
-  Any,
-  Jpeg,
-  Rgb8,
-}
-
-impl Encoding {
-  pub fn accepts(self, encoding: &str) -> bool {
-    matches!(
-      (self, encoding),
-      (Self::Any | Self::Jpeg, "jpeg") | (Self::Any | Self::Rgb8, "rgb8")
-    )
-  }
-}
 
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]

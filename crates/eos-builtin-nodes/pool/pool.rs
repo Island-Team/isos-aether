@@ -31,6 +31,14 @@ pub fn export_type(node_type: &str) -> Option<&'static str> {
     .as_str()
 }
 
+/// Match an owner-hosted pool export by its declared output contract.
+pub fn exports_port(node_type: &str, port: &str, data_type: &str) -> bool {
+  EXPORTS.iter().any(|node| {
+    node["id"] == node_type && node["outputs"].as_array().is_some_and(|outputs|
+      outputs.iter().any(|output| output["name"] == port && output["data_type"] == data_type))
+  })
+}
+
 pub fn node_types() -> Vec<Value> {
   EXPORTS.clone()
 }

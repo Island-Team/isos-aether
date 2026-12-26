@@ -1,9 +1,6 @@
 //! eos.dataset.export.manifest@v0.2 declaration.
 
-#[path = "manifest/runtime.rs"]
-mod runtime;
-
-pub use runtime::DatasetManifest;
+pub use super::DatasetManifest;
 
 /// Authoritative graph declaration consumed by the compiled registry.
 pub fn declaration() -> serde_json::Value {
