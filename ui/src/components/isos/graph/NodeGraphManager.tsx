@@ -1,7 +1,6 @@
 import ChevronDown from 'lucide-react/icons/chevron-down';
 import { GraphControlNav, type ControlTab } from './GraphControlNav';
 import Scan from 'lucide-react/icons/scan';
-import Layers from 'lucide-react/icons/layers';
 import Upload from 'lucide-react/icons/upload';
 import RefreshCw from 'lucide-react/icons/refresh-cw';
 import FolderPlus from 'lucide-react/icons/folder-plus';
@@ -210,7 +209,7 @@ const COPY = {
     undo: 'Undo',
     redo: 'Redo',
     disconnect: 'Disconnect line',
-    hint: 'Box-select nodes from empty canvas with the left button in front or the right button behind Control. Middle-button drag pans Graph. The wheel follows keyboard focus. Delete removes selected nodes.',
+    hint: 'Left-drag on empty canvas to select nodes. Middle-drag to pan. Delete removes selected nodes.',
     savedRevision: 'Saved',
     activeRevision: 'Active',
   },
@@ -253,7 +252,7 @@ const COPY = {
     undo: '撤销',
     redo: '重做',
     disconnect: '断开连线',
-    hint: '从画布空白处拖动可框选节点。图层在前景时用左键，在控制层后方时用右键。中键拖动平移图层，滚轮作用于拥有键盘焦点的层。Delete 删除选中节点。',
+    hint: '在画布空白处按住左键拖动可框选节点，中键拖动可平移画布。Delete 删除选中节点。',
     savedRevision: '已保存',
     activeRevision: '运行中',
   },
@@ -356,7 +355,6 @@ export function NodeGraphManager({
   const [boxSelection, setBoxSelection] = useState<React.CSSProperties | null>(null);
   const graphPicker = useRef<HTMLDetailsElement>(null);
   const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
-  const back = front === 'canvas' ? 'details' : 'canvas';
   const [controlTab, setControlTab] = useState<ControlTab>(showSettings ? 'settings' : 'graph');
   useEffect(() => {
     setFront(showSettings ? 'details' : 'canvas');
@@ -1803,10 +1801,6 @@ export function NodeGraphManager({
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (!visible) return;
-      const focused = document.activeElement?.closest<HTMLElement>(
-        '.workspace-layer, [data-keyboard-module]',
-      );
-      const keyboardModule = focused?.dataset.module || focused?.dataset.keyboardModule || front;
       const target = event.target;
       if (
         target instanceof Element &&
@@ -1817,8 +1811,7 @@ export function NodeGraphManager({
       if (
         !readOnly &&
         !event.defaultPrevented &&
-        (event.key === 'Delete' || (event.key === 'Backspace' && keyboardModule === 'canvas')) &&
-        (keyboardModule === 'canvas' || keyboardModule === 'details') &&
+        (event.key === 'Delete' || (event.key === 'Backspace' && front === 'canvas')) &&
         (edgeDetail || selectedNodes.length)
       ) {
         event.preventDefault();
@@ -1837,7 +1830,7 @@ export function NodeGraphManager({
         }
         return;
       }
-      if (keyboardModule !== 'canvas') return;
+      if (front !== 'canvas') return;
       if (
         event.key.toLowerCase() === 'r' &&
         !event.ctrlKey &&
@@ -1994,18 +1987,6 @@ export function NodeGraphManager({
       cancel: () => setBoxSelection(null),
     };
   };
-  const workspaceControls = (
-    <button
-      type="button"
-      className="icon-only"
-      aria-label={lang === 'cn' ? '控制层' : 'Control layer'}
-      title={lang === 'cn' ? '控制层' : 'Control layer'}
-      aria-pressed={front === 'details'}
-      onClick={swapLayers}
-    >
-      <Layers aria-hidden="true" />
-    </button>
-  );
   const graphExplorer = (
     <GraphPoolExplorer
       names={poolEntries.map((entry) => entry.name)}
@@ -2194,12 +2175,6 @@ export function NodeGraphManager({
           lang={lang}
         />
       </div>
-      <nav
-        className="node-graph-workspace-controls"
-        aria-label={lang === 'cn' ? '工作台图层' : 'Workbench layers'}
-      >
-        {workspaceControls}
-      </nav>
     </div>
   );
   return (
@@ -2213,7 +2188,6 @@ export function NodeGraphManager({
           showShortcutHints={showShortcutHints}
           enabled={visible}
           front={front}
-          back={back}
           onSwap={swapLayers}
           onMiddlePanStart={startMiddlePan}
           onCanvasDragStart={startBoxSelection}

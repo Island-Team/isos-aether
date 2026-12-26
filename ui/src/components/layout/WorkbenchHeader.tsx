@@ -7,6 +7,15 @@ import Square from 'lucide-react/icons/square';
 import { pageUrl, type Page } from '@/hooks/useNavigation';
 import type { Language } from '@/types';
 
+export function workbenchSections(lang: Language) {
+  const cn = lang === 'cn';
+  return [
+    { id: 'home', label: cn ? '首页' : 'Home', Icon: House },
+    { id: 'graph', label: cn ? '节点图' : 'Graph', Icon: Network },
+    { id: 'settings', label: cn ? '设置' : 'Settings', Icon: Settings },
+  ] as const;
+}
+
 interface HeaderProps {
   lang: Language;
   page: Page;
@@ -34,11 +43,7 @@ export function WorkbenchHeader({
 }: HeaderProps) {
   const cn = lang === 'cn';
   const stop = cn ? '停止部署' : 'Stop deployment';
-  const sections = [
-    { id: 'home', label: cn ? '首页' : 'Home', Icon: House },
-    { id: 'graph', label: cn ? '节点图' : 'Graph', Icon: Network },
-    { id: 'settings', label: cn ? '设置' : 'Settings', Icon: Settings },
-  ] as const;
+  const sections = workbenchSections(lang);
   return (
     <>
       <main className="isos-workbench__rotate-screen" aria-labelledby="isos-rotate-title">

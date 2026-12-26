@@ -36,44 +36,24 @@
   isolation: isolate;
   overflow: hidden;
 }
-.workspace-layer,
-.node-graph-layer-veil {
-  grid-area: 1 / 1;
+.workspace-layers {
+  background: var(--bg-secondary);
 }
 .workspace-layer {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
-.workspace-layer[hidden] {
-  display: none;
-}
-.workspace-layer[data-layer='front'] {
-  z-index: 2;
-}
+// Keep the canvas measurable while Control is active so switching preserves its viewport.
 .workspace-layer[data-layer='back'] {
-  z-index: 0;
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-}
-.workspace-layers--hit-test > :not([data-layer='back']),
-.workspace-layers--hit-test > :not([data-layer='back']) * {
-  pointer-events: none !important;
-}
-.workspace-layers--hit-test > [data-layer='back'] {
-  pointer-events: auto;
 }
 .workspace-layer > .node-graph-canvas {
   flex: 1;
-}
-.node-graph-layer-veil {
-  z-index: 1;
-  pointer-events: none;
-  background: var(--bg-secondary);
-}
-.workspace-layers:has(> [data-layer='back']:focus-within, > .workspace-select-options)
-  .node-graph-layer-veil {
-  background: transparent;
 }
 .node-graph-sidebar {
   display: grid;
@@ -194,15 +174,11 @@
   min-width: 0;
 }
 
-.node-graph-file-bar,
-.node-graph-workspace-controls {
+.node-graph-file-bar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-}
-.node-graph-workspace-controls {
-  margin-inline-start: auto;
 }
 .node-graph-file-picker {
   position: relative;
@@ -892,21 +868,4 @@ details[open] > summary > .explorer-folder-icon--open {
 
 :is(.node-library-folder--package, .node-package-library__entry) > summary > .explorer-folder-icon {
   color: var(--package-accent);
-}
-
-.workspace-layer[data-layer='back']
-  :is(button, input, textarea, select, summary, a, [tabindex], [contenteditable='true']):focus {
-  outline: none;
-  box-shadow: none;
-}
-.workspace-layer[data-layer='back'] :is(input, textarea, select, [contenteditable='true']):focus {
-  border-color: var(--border);
-}
-
-.workspace-select-options {
-  position: absolute;
-  z-index: 4;
-  display: grid;
-  align-content: start;
-  max-height: min(40dvh, 212px);
 }

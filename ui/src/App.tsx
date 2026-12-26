@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { useNavigation, type initializePreferences } from '@/hooks/useNavigation';
+import { useNavigation, type Page, type initializePreferences } from '@/hooks/useNavigation';
 import { useDeploymentStop } from '@/hooks/useDeploymentStop';
+import { WorkbenchMenu } from '@/components/layout/WorkbenchMenu';
 import { WorkbenchHeader } from '@/components/layout/WorkbenchHeader';
 import { useWorkbenchStatus } from '@/components/isos/deployment/deployment-control';
 import { publishUiMessage } from '@/services/isos/ui-messages';
@@ -81,6 +82,10 @@ export function App({
           stale: 'Saved and active revisions differ',
           unknownRun: 'Run identity unknown',
         };
+  const navigate = (next: Page): void => {
+    if (next !== 'home') setLayerFocusRequest((request) => request + 1);
+    openPage(next);
+  };
   const showLogs = (): void => {
     setMonitorShown(true);
     setMonitorWindows((current) => ({ ...current, logs: true }));
@@ -104,6 +109,7 @@ export function App({
   ];
   return (
     <div className="isos-workbench">
+      <WorkbenchMenu lang={lang} onNavigate={navigate} />
       <WorkbenchHeader
         lang={lang}
         page={page}
@@ -118,10 +124,7 @@ export function App({
         }}
         onStop={stopDeployment}
         onLanguage={changeLanguage}
-        onNavigate={(next) => {
-          if (next !== 'home') setLayerFocusRequest((request) => request + 1);
-          openPage(next);
-        }}
+        onNavigate={navigate}
       />
 
       <div className="isos-workbench__page">

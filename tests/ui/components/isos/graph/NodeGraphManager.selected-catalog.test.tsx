@@ -974,7 +974,7 @@ it('clears package details when refreshed inventory removes the selection', asyn
   await act(async () => root.unmount());
 });
 
-it('reveals the back layer before routing a right-click and swaps layers with Tab', async () => {
+it('keeps inactive layers inert on right-click and switches only with Tab', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
   mocks.status.mockResolvedValue(status);
   const { container, root } = await mount();
@@ -982,125 +982,13 @@ it('reveals the back layer before routing a right-click and swaps layers with Ta
   const details = container.querySelector<HTMLDivElement>('[data-module="details"]')!;
   expect(details.inert).toBe(true);
 
-  const control = document.createElement('input');
-  details.append(control);
-  const clicked = vi.fn();
-  control.addEventListener('click', clicked);
-  Object.defineProperty(document, 'elementFromPoint', {
-    value: () => control,
-    configurable: true,
+  await act(async () => {
+    canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F6', bubbles: true }));
   });
-  try {
-    await act(async () =>
-      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
-    );
-    expect(document.activeElement).toBe(details);
-    expect(clicked).not.toHaveBeenCalled();
-    await act(async () =>
-      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
-    );
-    expect(clicked).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(control);
-    expect(details.inert).toBe(false);
-    expect(details.getAttribute('data-layer')).toBe('back');
-    await act(async () =>
-      canvas.dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true })),
-    );
-    expect(clicked).toHaveBeenCalledTimes(2);
-    await act(async () =>
-      control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
-    );
-    expect(document.activeElement).toBe(canvas);
-    expect(details.inert).toBe(true);
-    const selector = document.createElement('select');
-    selector.append(new Option('First', 'first'), new Option('Second', 'second'));
-    details.append(selector);
-    const changed = vi.fn();
-    selector.addEventListener('change', changed);
-    Object.defineProperty(document, 'elementFromPoint', {
-      value: () => selector,
-      configurable: true,
-    });
-    await act(async () =>
-      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
-    );
-    await act(async () =>
-      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
-    );
-    const option = container.querySelectorAll<HTMLButtonElement>('[role="option"]')[1]!;
-    await act(async () => option.click());
-    expect(selector.value).toBe('second');
-    expect(changed).toHaveBeenCalledOnce();
-    selector.remove();
-    // Removing the focused field returns focus to the document and hides the layer.
-    await act(async () =>
-      canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })),
-    );
-    const paragraph = document.createElement('p');
-    paragraph.textContent = 'background text';
-    details.append(paragraph);
-    const text = paragraph.firstChild!;
-    Object.defineProperty(document, 'elementFromPoint', {
-      value: () => paragraph,
-      configurable: true,
-    });
-    Object.defineProperty(document, 'caretPositionFromPoint', {
-      value: (x: number) => ({ offsetNode: text, offset: x === 10 ? 0 : 10 }),
-      configurable: true,
-    });
-    const click = vi.fn();
-    paragraph.addEventListener('click', click);
-    const pointer = (name: string, x: number, buttons: number): MouseEvent => {
-      const event = new MouseEvent(name, {
-        button: 2,
-        buttons,
-        clientX: x,
-        bubbles: true,
-      });
-      Object.defineProperty(event, 'pointerId', { value: 1 });
-      return event;
-    };
-    try {
-      await act(async () => {
-        canvas.dispatchEvent(pointer('pointerdown', 10, 2));
-        canvas.dispatchEvent(pointer('pointermove', 30, 2));
-        canvas.dispatchEvent(pointer('pointerup', 30, 0));
-        canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true }));
-      });
-      expect(document.getSelection()?.toString()).toBe('background');
-      expect(click).not.toHaveBeenCalled();
-      expect(details.getAttribute('data-layer')).toBe('back');
-      expect(document.activeElement).toBe(details);
-
-      control.value = 'editable text';
-      vi.spyOn(control, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 24));
-      Object.defineProperty(document, 'elementFromPoint', {
-        value: () => control,
-        configurable: true,
-      });
-      Object.defineProperty(document, 'caretPositionFromPoint', {
-        value: (x: number) => ({
-          offsetNode: document.body.lastElementChild?.firstChild,
-          offset: x === 10 ? 0 : 8,
-        }),
-        configurable: true,
-      });
-      await act(async () => {
-        canvas.dispatchEvent(pointer('pointerdown', 10, 2));
-        canvas.dispatchEvent(pointer('pointermove', 30, 2));
-        canvas.dispatchEvent(pointer('pointerup', 30, 0));
-      });
-      expect(document.activeElement).toBe(control);
-      expect(control.value.slice(control.selectionStart!, control.selectionEnd!)).toBe('editable');
-    } finally {
-      Reflect.deleteProperty(document, 'caretPositionFromPoint');
-      document.getSelection()?.removeAllRanges();
-      paragraph.remove();
-    }
-  } finally {
-    control.remove();
-    Reflect.deleteProperty(document, 'elementFromPoint');
-  }
+  expect(details.inert).toBe(true);
+  expect(details.getAttribute('aria-hidden')).toBe('true');
+  expect(canvas.inert).toBe(false);
   await act(async () =>
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })),
   );

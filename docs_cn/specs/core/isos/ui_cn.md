@@ -39,6 +39,7 @@ ui/
     ├── components/
     │   ├── layout/
     │   │   ├── WorkbenchHeader.tsx
+    │   │   ├── WorkbenchMenu.tsx
     │   │   └── workbench.scss
     │   ├── ui/
     │   │   ├── CollapsibleFieldset.tsx
@@ -127,7 +128,7 @@ ui/
 | 目标 | 移动或合并 |
 | --- | --- |
 | `index.tsx`、`App.tsx`、`hooks/` 和 `pages/` | 入口在首次渲染前应用偏好。App 组合页面、共享导航和监控窗口，切换页面时保留图草稿。导航和停止确认各用独立的 hook，页面样式与组件放在一起。 |
-| `components/isos/WorkspaceLayers.tsx` | 将工作区文本选择逻辑移入处理鼠标和键盘事件的工作区层。 |
+| `components/isos/WorkspaceLayers.tsx` | 保留非活动层布局并禁用其交互，在此处理 Tab 切换和画布手势。 |
 | `components/isos/graph/NodeGraphManager.tsx` 和 `GraphInspector.tsx` | 管理器负责版本和草稿协调。将节点配置、部件绑定与池写入编辑移入检查器。可复用的设置编辑器和节点限制控件保留为独立组件。 |
 | `components/isos/graph/GraphPlanes.tsx`、`FlowNode.tsx` 和 `GraphPorts.tsx` | 将画布网格移入平面视图，卡片定位移入节点组件，端口角色解析移入端口渲染组件。显示与保存共用同一套布局计算。 |
 | `components/isos/graph/EdgeInspector.tsx` 和 `edge-editing.ts` | 将 IDL 与 QoS 面板合并为一个检查器。连线查找、诊断匹配与 QoS 编辑共用一个模块。 |

@@ -14,8 +14,7 @@
   flex: 1;
   column-gap: $space-2;
 
-  .node-graph-primary-action:not(:disabled),
-  .node-graph-workspace-controls button[aria-pressed='true'] {
+  .node-graph-primary-action:not(:disabled) {
     color: var(--primary);
     background: var(--primary-subtle);
   }
@@ -158,22 +157,14 @@
 .node-graph-toolbar {
   --workbench-tool-size: #{$control-height};
 }
-:is(
-  .node-graph-file-bar,
-  .node-graph-toolbar > .node-graph-actions,
-  .node-graph-toolbar > .node-graph-workspace-controls
-) {
+:is(.node-graph-file-bar, .node-graph-toolbar > .node-graph-actions) {
   gap: 4px;
 }
-.node-graph-toolbar
-  > :is(.node-graph-actions, .node-graph-core-statuses, .node-graph-workspace-controls) {
+.node-graph-toolbar > :is(.node-graph-actions, .node-graph-core-statuses) {
   padding-inline-start: 8px;
   border-inline-start: 1px solid var(--border);
 }
-:is(
-  .node-graph-file-bar > button,
-  .node-graph-toolbar :is(.node-graph-actions, .node-graph-workspace-controls) button
-) {
+:is(.node-graph-file-bar > button, .node-graph-toolbar .node-graph-actions button) {
   inline-size: var(--workbench-tool-size);
   min-block-size: var(--workbench-tool-size);
   padding: 0;

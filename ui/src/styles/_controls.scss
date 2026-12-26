@@ -419,7 +419,12 @@ button.icon-only {
   }
 }
 
-.workspace-select-options {
+.workbench-menu {
+  position: fixed;
+  z-index: 10000;
+  display: grid;
+  min-width: min(180px, calc(100vw - 8px));
+  max-height: calc(100dvh - 8px);
   @include selector-popup;
 
   button {
@@ -428,7 +433,7 @@ button.icon-only {
     border-color: transparent;
   }
 
-  button:is([aria-selected='true'], :hover, :focus-visible):not(:disabled) {
+  button:is(:hover, :focus):not(:disabled) {
     background: var(--primary-subtle);
     color: var(--primary);
     outline-offset: -2px;
