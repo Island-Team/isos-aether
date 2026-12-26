@@ -2701,7 +2701,7 @@ export function NodeGraphManager({
                     <CanvasGrid />
                     <MiniMap
                       nodeColor="var(--primary)"
-                      maskColor="color-mix(in srgb, var(--bg-secondary) 72%, transparent)"
+                      maskColor="color-mix(in srgb, var(--bg-workspace) 72%, transparent)"
                       className={
                         showOverview ? 'node-graph-minimap--visible' : 'node-graph-minimap--hidden'
                       }
