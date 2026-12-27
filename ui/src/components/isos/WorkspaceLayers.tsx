@@ -1,5 +1,4 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
-import type { Language } from '@/types';
 
 export type WorkspaceModule = 'canvas' | 'details';
 
@@ -10,23 +9,21 @@ interface CanvasDrag {
 }
 
 interface Props {
-  lang: Language;
   front: WorkspaceModule;
   modules: Partial<Record<WorkspaceModule, React.ReactNode>>;
   onSwap: () => void;
   enabled?: boolean;
-  showShortcutHints?: boolean;
+  shortcutHints?: React.ReactNode;
   onMiddlePanStart?: () => ((dx: number, dy: number) => void) | undefined;
   onCanvasDragStart?: (target: Element, x: number, y: number) => CanvasDrag | undefined;
 }
 
 export function WorkspaceLayers({
-  lang,
   front,
   modules,
   onSwap,
   enabled = true,
-  showShortcutHints = true,
+  shortcutHints,
   onMiddlePanStart,
   onCanvasDragStart,
 }: Props): React.ReactElement {
@@ -193,24 +190,7 @@ export function WorkspaceLayers({
         }
       }}
     >
-      {showShortcutHints && (
-        <span className="canvas-hint canvas-hint--shortcuts">
-          <span>
-            <kbd>Tab</kbd> {lang === 'cn' ? '切换图层' : 'Switch layers'}
-          </span>
-          <span>
-            <kbd>H</kbd> {lang === 'cn' ? '显示或隐藏监控' : 'Toggle Monitor'}
-          </span>
-          <span>
-            <kbd>R</kbd> {lang === 'cn' ? '水平镜像选中节点' : 'Mirror selected nodes'}
-          </span>
-          <span>
-            {lang === 'cn'
-              ? '空格 + 拖动 / 中键拖动：平移画布'
-              : 'Space + drag / Middle-drag: pan canvas'}
-          </span>
-        </span>
-      )}
+      {shortcutHints}
       {(Object.keys(modules) as WorkspaceModule[]).map((module) => (
         <div
           key={module}

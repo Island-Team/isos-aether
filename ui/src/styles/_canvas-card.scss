@@ -42,10 +42,4 @@ span.canvas-hint {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  color: #fff;
-  background: color-mix(in srgb, var(--ink) var(--surface-opacity), transparent);
-}
-
-.canvas-hint--shortcuts kbd {
-  color: inherit;
 }

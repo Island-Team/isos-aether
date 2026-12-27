@@ -56,6 +56,8 @@ vi.mock('reactflow', () => ({
     onInit,
     onNodesChange,
     onNodeClick,
+    onNodeMouseEnter,
+    onNodeMouseLeave,
     onEdgeClick,
     onConnectStart,
     onConnectEnd,
@@ -87,6 +89,8 @@ vi.mock('reactflow', () => ({
     }[];
     onNodesChange?: (changes: NodeChange[]) => void;
     onNodeClick?: (event: React.MouseEvent, node: { id: string }) => void;
+    onNodeMouseEnter?: (event: React.MouseEvent, node: { id: string }) => void;
+    onNodeMouseLeave?: (event: React.MouseEvent, node: { id: string }) => void;
     onEdgeClick?: (event: React.MouseEvent, edge: { id: string }) => void;
     onConnectStart?: (event: React.MouseEvent, start: OnConnectStartParams) => void;
     onConnectEnd?: () => void;
@@ -104,6 +108,8 @@ vi.mock('reactflow', () => ({
         <button
           key={node.id}
           type="button"
+          className="react-flow__node"
+          data-id={node.id}
           data-x={node.position.x}
           data-y={node.position.y}
           data-error={node.data?.error}
@@ -127,6 +133,8 @@ vi.mock('reactflow', () => ({
             ])
           }
           onClick={(event) => onNodeClick?.(event, node)}
+          onMouseEnter={(event) => onNodeMouseEnter?.(event, node)}
+          onMouseLeave={(event) => onNodeMouseLeave?.(event, node)}
         >
           Select {node.id}
         </button>
@@ -397,6 +405,48 @@ async function mount(
   await act(async () => root.render(<Graph />));
   return { container, root };
 }
+
+it('updates shortcut hints as the pointer and focus move between graph nodes', async () => {
+  const revision = 'b'.repeat(64);
+  const nodes = Object.fromEntries(
+    ['first', 'second'].map((id) => [
+      id,
+      { id, node_type: 'isos.ui.demo.test@v0.2', label: id, description: '' },
+    ]),
+  );
+  const savedGraph = {
+    ...graph,
+    cores: { ...graph.cores, isos: { layers: { ui: { groups: { demo: { nodes } } } } } },
+  };
+  mocks.pool.mockResolvedValue({ graphs: [{ name: 'demo', revision, version: '0.2.2' }] });
+  mocks.poolEntry.mockResolvedValue({ name: 'demo', revision, graph: savedGraph });
+  mocks.snapshot.mockResolvedValue(snapshot(revision));
+  const { container, root } = await mount();
+  try {
+    await openGraphPlane(container, 'demo');
+    const hints = () => container.querySelector('.canvas-hint--shortcuts')!.textContent;
+    const [first, second] = container.querySelectorAll<HTMLButtonElement>('.react-flow__node');
+    expect(hints()).toContain('pan canvas');
+    await act(async () => first.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    expect(hints()).toContain('Click to select node');
+    await act(async () => first.click());
+    expect(hints()).toContain('Mirror selected nodes');
+    await act(async () => first.focus());
+    expect(hints()).toContain('Move selected nodes');
+    await act(async () =>
+      first.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: second })),
+    );
+    expect(hints()).toContain('Click to select node');
+    expect(hints()).not.toContain('Delete selected nodes');
+    await act(async () => {
+      first.blur();
+      second.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    });
+    expect(hints()).toContain('pan canvas');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
 
 it('fits each opened graph once all nodes on its visible plane are measured', async () => {
   const names = ['first', 'second'];

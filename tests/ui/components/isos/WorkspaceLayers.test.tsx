@@ -16,7 +16,6 @@ it('only starts middle-button panning on the active graph and ignores right drag
     act(async () =>
       root.render(
         <WorkspaceLayers
-          lang="en"
           front={front}
           onSwap={swap}
           onMiddlePanStart={() => pan}
@@ -66,7 +65,6 @@ it('returns to Graph only when clicking outside the Control window', async () =>
     await act(async () =>
       root.render(
         <WorkspaceLayers
-          lang="en"
           front="details"
           onSwap={swap}
           modules={{
@@ -101,7 +99,6 @@ it('cancels a foreground marquee when capture is lost and never commits a late r
     await act(async () =>
       root.render(
         <WorkspaceLayers
-          lang="en"
           front="canvas"
           onSwap={() => undefined}
           onCanvasDragStart={() => drag}
