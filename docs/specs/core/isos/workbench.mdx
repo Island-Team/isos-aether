@@ -162,7 +162,7 @@ The browser is a projection client with its own failure modes. A render error bo
 
 The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, text size, shortcut hints, model visibility and global opacity. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
 
-**Global opacity.** Under **Settings → Appearance**, choose 20–100% for window, node card, menu and toolbar backgrounds. The default is 80%. Existing browsers inherit their previous Monitor setting. Text, icons and camera images stay clear.
+**Global opacity.** Under **Settings → Appearance**, choose 20–100% for window, menu and toolbar backgrounds. Graph node cards use solid backgrounds. The default is 80%. Existing browsers inherit their previous Monitor setting. Text, icons and camera images stay clear.
 
 **Text size.** In **Settings → Interface**, choose **Small**, **Default** or **Large** next to **Language**. The Workbench applies the choice immediately and remembers it in the current browser.
 
