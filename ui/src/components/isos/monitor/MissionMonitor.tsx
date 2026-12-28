@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StructuredValue } from '@/components/ui/StructuredValue';
+import { StructuredText, StructuredValue } from '@/components/ui/StructuredValue';
 import {
   getMissionMonitor,
   type MissionMonitorEvent,
@@ -150,7 +150,9 @@ function RunContents({
               <SmallId value={snapshot.mission.digest} />
             </div>
             {source ? (
-              <pre>{snapshot.mission.text}</pre>
+              <div className="mission-monitor__source">
+                <StructuredText text={snapshot.mission.text} />
+              </div>
             ) : (
               <MissionMarkdown text={snapshot.mission.text} />
             )}

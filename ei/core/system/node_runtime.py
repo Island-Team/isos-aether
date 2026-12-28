@@ -414,8 +414,6 @@ class GatewayStage:
     elif port == "health":
       self._latest_health = data
       self._emit({"port": "health", "payload": data})
-    elif port in ("gateway", "proposal"):
-      pass  # fixed inputs, owner-internal
     elif port == "result":
       self._emit({"port": "result", "payload": data})
     else:

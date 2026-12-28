@@ -30,7 +30,7 @@ describe('app preferences', () => {
     expect(defaultPreferences()).toEqual({
       version: 1,
       theme: 'system',
-      accent: 'teal',
+      accent: 'slate',
       language: null,
       textSize: 'normal',
       monitorModel: true,
@@ -139,7 +139,7 @@ describe('app preferences', () => {
     const system = defaultPreferences();
     const lightTarget: { dataset: Record<string, string | undefined> } = { dataset: {} };
     applyAppearance(system, lightTarget, false);
-    expect(lightTarget.dataset).toEqual({ theme: 'light', accent: 'teal', textSize: 'normal' });
+    expect(lightTarget.dataset).toEqual({ theme: 'light', accent: 'slate', textSize: 'normal' });
     const darkTarget: { dataset: Record<string, string | undefined> } = { dataset: {} };
     applyAppearance(system, darkTarget, true);
     expect(darkTarget.dataset.theme).toBe('dark');

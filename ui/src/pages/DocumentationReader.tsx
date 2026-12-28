@@ -1,4 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  readJsonContainer,
+  StructuredCode,
+  StructuredValue,
+} from '@/components/ui/StructuredValue';
 import { docs } from '@/docs.generated.js';
 import type { Language } from '@/types';
 import './documentation-reader.scss';
@@ -6,6 +11,28 @@ import './documentation-reader.scss';
 const source = 'https://github.com/Island-Team/isos-aether/blob/master/';
 type Page = (typeof docs)[number];
 type Destination = { page: Page; anchor: string };
+
+function JsonExample({ text, cn }: { text: string; cn: boolean }) {
+  const [status, setStatus] = useState('');
+  const value = useMemo(() => JSON.parse(text), [text]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(cn ? '已复制' : 'Copied');
+    } catch {
+      setStatus(cn ? '无法复制' : 'Unable to copy');
+    }
+  }
+  return (
+    <div className="docs-json-example">
+      <StructuredValue value={value} />
+      <button type="button" onClick={copy}>
+        {cn ? '复制 JSON' : 'Copy JSON'}
+      </button>
+      <span role="status">{status}</span>
+    </div>
+  );
+}
 
 function linkTarget(path: string, href: string) {
   try {
@@ -79,6 +106,18 @@ export function DocumentationReader({ lang }: { lang: Language }) {
 
   const components = useMemo(
     () => ({
+      code: StructuredCode,
+      pre: function CodeBlock({ children, ...props }: React.ComponentProps<'pre'>) {
+        if (
+          React.isValidElement<{ className?: string; children?: string }>(children) &&
+          typeof children.props.children === 'string' &&
+          (children.props.className === 'language-json' ||
+            (!children.props.className && readJsonContainer(children.props.children)))
+        ) {
+          return <JsonExample text={children.props.children} cn={cn} />;
+        }
+        return <pre {...props}>{children}</pre>;
+      },
       a: function Link({ href, ...props }: React.ComponentProps<'a'>) {
         if (!href) return <a {...props} />;
         const target = linkTarget(page.path, href);
@@ -98,7 +137,7 @@ export function DocumentationReader({ lang }: { lang: Language }) {
         );
       },
     }),
-    [page],
+    [page, cn],
   );
 
   const body = useMemo(() => Content && <Content components={components} />, [Content, components]);

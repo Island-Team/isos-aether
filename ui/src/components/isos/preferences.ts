@@ -3,12 +3,12 @@ import type { Language } from '@/types';
 /** Theme choices; `system` follows the operating system preference. */
 export type ThemePreference = 'system' | 'light' | 'dark';
 /** Accent palettes rendered by the theme layer. */
-export type AccentPreference = 'teal' | 'pink' | 'green' | 'blue' | 'violet' | 'amber';
+export const ACCENTS = ['slate', 'teal', 'pink', 'green', 'blue', 'violet', 'amber'] as const;
+export type AccentPreference = (typeof ACCENTS)[number];
 export const TEXT_SIZES = ['small', 'normal', 'large'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
 
 export const THEMES: ThemePreference[] = ['system', 'light', 'dark'];
-export const ACCENTS: AccentPreference[] = ['teal', 'pink', 'green', 'blue', 'violet', 'amber'];
 
 export const PREFERENCES_VERSION = 1;
 /** The one record every Web preference is stored in. */
@@ -33,7 +33,7 @@ export function defaultPreferences(): AppPreferences {
   return {
     version: PREFERENCES_VERSION,
     theme: 'system',
-    accent: 'teal',
+    accent: 'slate',
     language: null,
     textSize: 'normal',
     monitorModel: true,

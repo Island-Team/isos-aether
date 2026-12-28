@@ -32,29 +32,11 @@
     "dataset_manifest_reference.v0.2.schema.json",
     "depth_frame_ref.v0.2.schema.json",
     "device_status.v0.2.schema.json",
-    "discovery_result.v0.2.schema.json",
-    "ei.stage.body.v0.1.schema.json",
-    "ei.stage.discovery.v0.1.schema.json",
-    "ei.stage.endpoint.v0.1.schema.json",
-    "ei.stage.health.v0.1.schema.json",
-    "ei.stage.hearing.v0.1.schema.json",
-    "ei.stage.intent.v0.1.schema.json",
-    "ei.stage.lifecycle.v0.1.schema.json",
-    "ei.stage.memory.v0.1.schema.json",
-    "ei.stage.observations.v0.1.schema.json",
-    "ei.stage.plan_state.v0.1.schema.json",
-    "ei.stage.proposal.v0.1.schema.json",
-    "ei.stage.resource.v0.1.schema.json",
-    "ei.stage.result.v0.1.schema.json",
-    "ei.stage.selected.v0.1.schema.json",
-    "ei.stage.snapshot.v0.1.schema.json",
-    "ei.stage.status.v0.1.schema.json",
     "end_effector_pose_command.v0.1.schema.json",
     "episode_reference.v0.2.schema.json",
     "evidence_record.v0.2.schema.json",
     "force_torque_sample.v0.2.schema.json",
     "gap_record.v0.2.schema.json",
-    "gateway_endpoint.v0.2.schema.json",
     "gimbal_orientation_command.v0.1.schema.json",
     "gripper_binary_command.v0.2.schema.json",
     "gripper_state.v0.2.schema.json",
@@ -1151,182 +1133,6 @@
       }
     },
     {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.body@v0.1",
-        "schema": {
-          "$ref": "ei.stage.body.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.discovery@v0.1",
-        "schema": {
-          "$ref": "ei.stage.discovery.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.endpoint@v0.1",
-        "schema": {
-          "$ref": "ei.stage.endpoint.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.health@v0.1",
-        "schema": {
-          "$ref": "ei.stage.health.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.hearing@v0.1",
-        "schema": {
-          "$ref": "ei.stage.hearing.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.intent@v0.1",
-        "schema": {
-          "$ref": "ei.stage.intent.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.lifecycle@v0.1",
-        "schema": {
-          "$ref": "ei.stage.lifecycle.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.memory@v0.1",
-        "schema": {
-          "$ref": "ei.stage.memory.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.observations@v0.1",
-        "schema": {
-          "$ref": "ei.stage.observations.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.plan_state@v0.1",
-        "schema": {
-          "$ref": "ei.stage.plan_state.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.proposal@v0.1",
-        "schema": {
-          "$ref": "ei.stage.proposal.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.resource@v0.1",
-        "schema": {
-          "$ref": "ei.stage.resource.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.result@v0.1",
-        "schema": {
-          "$ref": "ei.stage.result.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.selected@v0.1",
-        "schema": {
-          "$ref": "ei.stage.selected.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.snapshot@v0.1",
-        "schema": {
-          "$ref": "ei.stage.snapshot.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "stage",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "ei.stage.status@v0.1",
-        "schema": {
-          "$ref": "ei.stage.status.v0.1.schema.json"
-        }
-      }
-    },
-    {
       "group": "ei",
       "owner": "ei",
       "preserve_local_refs": false,
@@ -1403,38 +1209,6 @@
         "purpose": "Validated model action intent; execution still requires configured Bridge mapping and EOS admission.",
         "schema": {
           "$ref": "semantic_action.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "ei",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "gateway_endpoint@v0.2",
-        "version": "0.2",
-        "codec": "json_v1",
-        "media_type": "application/json",
-        "max_payload_bytes": 65536,
-        "purpose": "Owner-managed gateway endpoint configuration; graph-authored inputs are forbidden.",
-        "schema": {
-          "$ref": "gateway_endpoint.v0.2.schema.json"
-        }
-      }
-    },
-    {
-      "group": "ei",
-      "owner": "ei",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "discovery_result@v0.2",
-        "version": "0.2",
-        "codec": "json_v1",
-        "media_type": "application/json",
-        "max_payload_bytes": 65536,
-        "purpose": "Owner-managed backend discovery result; no executable graph route is implied.",
-        "schema": {
-          "$ref": "discovery_result.v0.2.schema.json"
         }
       }
     },

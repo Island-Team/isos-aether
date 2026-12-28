@@ -309,14 +309,13 @@ pub fn resolve(manifest: &Value, documents: &BTreeMap<String, Value>) -> Result<
       || !matches!(owner, "isos" | "ei" | "eos")
       || !matches!(
         group,
-        "registry" | "pool" | "inference" | "ei" | "isolated" | "model" | "stage"
+        "registry" | "pool" | "inference" | "ei" | "isolated" | "model"
       )
     {
       return Err(format!("invalid payload namespace or version: {id}"));
     }
-    if (group == "stage") != id.starts_with("ei.stage.")
-      || (group == "inference") != id.starts_with("inference_")
-      || (matches!(group, "ei" | "isolated" | "model" | "stage") && owner != "ei")
+    if (group == "inference") != id.starts_with("inference_")
+      || (matches!(group, "ei" | "isolated" | "model") && owner != "ei")
       || (matches!(group, "pool" | "inference") && owner != "eos")
     {
       return Err(format!("payload namespace ownership mismatch: {id}"));
@@ -324,13 +323,12 @@ pub fn resolve(manifest: &Value, documents: &BTreeMap<String, Value>) -> Result<
     if !seen.insert(id) {
       return Err(format!("duplicate or conflicting payload definition: {id}"));
     }
-    if group != "stage"
-      && (descriptor["version"] != version
-        || descriptor["codec"] != "json_v1"
-        || descriptor["media_type"] != "application/json"
-        || descriptor["max_payload_bytes"]
-          .as_u64()
-          .is_none_or(|value| value == 0))
+    if descriptor["version"] != version
+      || descriptor["codec"] != "json_v1"
+      || descriptor["media_type"] != "application/json"
+      || descriptor["max_payload_bytes"]
+        .as_u64()
+        .is_none_or(|value| value == 0)
     {
       return Err(format!("invalid payload descriptor: {id}"));
     }

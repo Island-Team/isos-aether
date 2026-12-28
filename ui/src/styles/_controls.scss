@@ -396,25 +396,82 @@ button.icon-only {
   }
 }
 
-.control-value-array {
-  margin-block: 2px;
-  padding-inline-start: 28px;
+.structured-value,
+.structured-branch {
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-
-.control-value-list {
+.structured-fields,
+.structured-items {
+  margin: 0;
+  padding: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.structured-fields > div {
   display: grid;
-  gap: 4px;
-  margin-block: 2px;
-  padding-inline: 8px;
+  grid-template-columns: minmax(5ch, 1fr) minmax(0, 2fr);
+  gap: 8px;
+  padding: 4px 6px;
+  border-block-end: 1px solid var(--border);
+}
+.structured-fields dt,
+.structured-items > li::marker,
+.structured-muted {
+  color: var(--text-secondary);
+}
+.structured-fields dd {
+  min-inline-size: 0;
+  margin: 0;
+}
+.structured-items {
+  padding-inline-start: 3ch;
+}
+.structured-items li {
+  padding-block: 2px;
+}
+.structured-branch > summary {
+  color: var(--primary);
+  cursor: pointer;
+}
+.structured-branch[open] {
+  border-inline-start: 2px solid var(--border-hover);
+  padding-inline-start: 5px;
+}
+.structured-number,
+.structured-boolean {
+  font-family: $font-mono;
+  color: var(--primary);
+}
+.structured-boolean {
+  border-radius: 4px;
+  padding-inline: 4px;
+  background: var(--primary-subtle);
+}
+.structured-text {
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
-
-  dt {
-    color: var(--text-secondary);
+}
+.structured-inline {
+  display: inline;
+  padding: 0 $space-1;
+  color: var(--primary);
+  font: inherit;
+}
+.structured-dialog {
+  inline-size: min(34rem, 90vw);
+  max-block-size: 75vh;
+  overflow: auto;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: $radius-sm;
+  form {
+    margin-block-start: $space-2;
   }
-  dd {
-    margin-inline-start: 12px;
-  }
+}
+.structured-more {
+  justify-self: start;
 }
 
 .workbench-menu {

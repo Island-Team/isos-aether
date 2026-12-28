@@ -47,16 +47,12 @@ def validate_descriptor(
 
 
 def canonical_descriptors() -> list[dict[str, Any]]:
-  """Read runtime payloads; legacy schema-only stages have a separate contract."""
+  """Read canonical runtime payloads from the configured contract tree."""
   from ei.lib.contracts import MANIFEST, load_json, resolve_catalog, source_paths
 
   manifest = load_json(MANIFEST)
   documents = {path: load_json(path) for path in source_paths(manifest)}
-  return [
-    entry["descriptor"]
-    for entry in resolve_catalog(manifest, documents)
-    if entry["group"] != "stage"
-  ]
+  return [entry["descriptor"] for entry in resolve_catalog(manifest, documents)]
 
 
 class DataTypeRegistry:

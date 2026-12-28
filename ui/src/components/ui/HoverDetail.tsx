@@ -108,7 +108,7 @@ export function WorkbenchHoverDetails(): React.ReactElement | null {
       const next = findTrigger(event.target);
       if (event.buttons || next === trigger) return;
       hide();
-      if (!next) return;
+      if (!next || next.classList.contains('icon-toggle')) return;
       claimHoverDetail(hide);
       trigger = next;
       const position = { left: event.clientX + 16, top: event.clientY + 16 };

@@ -36,6 +36,8 @@ export function PortRateEdge({
   targetPosition,
   data,
   style,
+  label,
+  selected,
   ...props
 }: EdgeProps<PortRates>): React.ReactElement {
   const [path, labelX, labelY] = getBezierPath({
@@ -61,7 +63,14 @@ export function PortRateEdge({
   ]);
   return (
     <>
-      <BaseEdge {...props} path={path} labelX={labelX} labelY={labelY} style={style} />
+      <BaseEdge
+        {...props}
+        label={selected ? label : undefined}
+        path={path}
+        labelX={labelX}
+        labelY={labelY}
+        style={style}
+      />
       {hasRate && (
         <path
           ref={pathRef}

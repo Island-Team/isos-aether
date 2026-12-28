@@ -6,6 +6,8 @@ A datatype descriptor gives the IsOS, EI, and EOS cores one contract for the val
 
 **Descriptors.** A descriptor fixes a payload's versioned identity, encoding, schema, and byte bound. Ports use its exact ID.
 
+**When ports can share a type.** Use the same descriptor when the receiving node can interpret the same encoded value with the same units, attribution and bounds. The model monitor’s `result` and `info` ports both carry `model_result@v0.2`. Their port names and protocol contracts identify which updates each accepts. Similarly, an image frame keeps its type across local and bridge ports. Direction, cardinality, delivery mode and transport belong to the port. A bare string and an attributed text message need separate types because the latter carries source identity, time and sequence. Absolute joint targets and relative joint deltas also need separate types because the same number would command different motion.
+
 **Built-in types.** The [descriptor catalog](#doc-built-in-descriptors) lists owner-profile and scene IDs and links to their payload contracts.
 
 **Contract sources.** Schema development starts with the [authored sources](#doc-contract-sources). The product builds and checks generated resources against the shared lock.
@@ -170,7 +172,7 @@ The catalog ships under `share/isos/contract/`. Its paths remain relative to tha
 
 ### Unified contract validation
 
-`manifest.lock.json` pins catalog coverage, artifact digests and schema identities. Duplicate identities with different definitions, unclassified artifacts, unresolved or remote references and changes to an already pinned schema identity fail validation. Give changed schemas new identities and review semantic compatibility at the owning interface. The catalog’s `retired_schema_ids` records explicitly withdrawn identities without retaining their schema definitions.
+`manifest.lock.json` pins catalog coverage, artifact digests and schema identities. Duplicate identities with different definitions, unclassified artifacts, unresolved or remote references and changes to an already pinned schema identity fail validation. Give changed schemas new identities and review semantic compatibility at the owning interface. The catalog’s `retired_schema_ids` records explicitly withdrawn identities. The SDK reserves withdrawn payload IDs so a package cannot reuse them with another meaning.
 
 **Refresh generated outputs.** Review additions and assign new identities where schemas change before running these commands.
 

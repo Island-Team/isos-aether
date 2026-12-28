@@ -17,7 +17,12 @@
   cursor: pointer;
   @include mixins.focus-ring;
 
-  &:where(:hover, :focus-visible, [aria-current='page'], [aria-pressed='true']):not(:disabled) {
+  &:where(
+      :hover:not(.icon-toggle),
+      :focus-visible,
+      [aria-current='page'],
+      [aria-pressed='true']
+    ):not(:disabled) {
     background-size: calc(100% - 16px) 2px;
     color: var(--primary);
   }
@@ -43,9 +48,24 @@
   background: transparent;
   color: var(--text-secondary);
 
-  &:where(:hover, :focus-visible, [aria-pressed='true'], [aria-current='page']):not(:disabled) {
+  &:where(
+      :hover:not(.icon-toggle),
+      :focus-visible,
+      [aria-pressed='true'],
+      [aria-current='page']
+    ):not(:disabled) {
     background: var(--primary-subtle);
     color: var(--primary);
+  }
+}
+
+.danger-action {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  color: var(--danger);
+
+  &:is(:hover, :focus-visible):not(:disabled) {
+    color: var(--danger);
   }
 }
 

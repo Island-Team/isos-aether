@@ -1,3 +1,4 @@
+import { StructuredText } from '@/components/ui/StructuredValue';
 import React, { useEffect, useRef, useState } from 'react';
 import { newEventId } from '../../../services/isos/node-events';
 import { getTextMonitorSnapshot } from '../../../services/isos/monitor';
@@ -206,12 +207,12 @@ function Conversation({
       <div className="monitor-chat__messages">
         {submitted !== null && (
           <div className="monitor-chat__bubble monitor-chat__bubble--operator" aria-label={cn ? '我' : 'You'}>
-            {submitted}
+            <StructuredText text={submitted} />
           </div>
         )}
         {speech !== null && (
           <div className="monitor-chat__bubble" role="status" aria-label={cn ? '扬声器' : 'Speaker'}>
-            {speech}
+            <StructuredText text={speech} />
           </div>
         )}
         {!runId && <small>{cn ? '等待所选图启动' : 'Waiting for the selected graph to run'}</small>}

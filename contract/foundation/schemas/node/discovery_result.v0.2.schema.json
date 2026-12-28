@@ -1,5 +1,0 @@
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "egia.contracts.node.discovery_result.v0.2",
-  "type": "object"
-}

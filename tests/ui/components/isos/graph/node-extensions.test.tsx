@@ -229,6 +229,7 @@ it('preserves an inherited default on blur and clears optional booleans without 
   );
   expect(change).not.toHaveBeenCalled();
   expect(container.querySelector('input')!.placeholder).toBe('8');
+  expect(container.textContent).not.toContain('Default 8');
   expect(container.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
   await act(async () => container.querySelector<HTMLButtonElement>('[role="switch"]')!.click());
   expect(change).toHaveBeenLastCalledWith(false);
