@@ -27,13 +27,13 @@ Apply 前核对已验证的节点目录与所选硬件节点。图声明设备�
 **Mission 运行。** 使用 OpenAI 演示，或通过 `scripts/robot_graph.py --system2-model MODEL_ALIAS` 为本地 OpenAI 兼容服务编排自定义图，可选 `--model-port PORT`。模型别名用于本地模型的推理。随附演示启动后等待 Chat 指令。使用旧的已保存图时，启动前先核对 Environment 的 `autonomous_turns`。用实时 `config/mission.md` 设置持续目标，通过 Chat 补充指令。[EI 首次使用][doc:ei.first-use]
 
 <!-- doc-links:start -->
-[doc:design.eos.dispatcher]: <../../docs_cn/specs/core/eos/dispatcher_cn.md>
-[doc:ei.first-use]: <../../docs_cn/start/ei_cn.md>
-[doc:isos.first-use]: <../../docs_cn/start_cn.md>
-[doc:nodes.ei.cognition.context]: <../../docs_cn/specs/node/ei/cognition/context_cn.md>
-[doc:nodes.ei.mission]: <../../docs_cn/specs/node/ei/mission_cn.md>
-[doc:sdk.eos.hardware]: <../../docs_cn/specs/core/eos/adapters_cn.md>
-[doc:sdk.eos.pools]: <../../docs_cn/specs/core/eos/pool-sdk_cn.md>
-[doc:start.cli.configuration]: <../../docs_cn/start/configuration_cn.md>
+[doc:design.eos.dispatcher]: <../../docs_cn/specs/core/eos/dispatcher_cn.mdx>
+[doc:ei.first-use]: <../../docs_cn/start/ei_cn.mdx>
+[doc:isos.first-use]: <../../docs_cn/start_cn.mdx>
+[doc:nodes.ei.cognition.context]: <../../docs_cn/specs/node/ei/cognition/context_cn.mdx>
+[doc:nodes.ei.mission]: <../../docs_cn/specs/node/ei/mission_cn.mdx>
+[doc:sdk.eos.hardware]: <../../docs_cn/specs/core/eos/adapters_cn.mdx>
+[doc:sdk.eos.pools]: <../../docs_cn/specs/core/eos/pool-sdk_cn.mdx>
+[doc:start.cli.configuration]: <../../docs_cn/start/configuration_cn.mdx>
 [doc:start.graph-pool:en]: <README.md>
 <!-- doc-links:end -->

@@ -14,8 +14,8 @@ Thank you to everyone who contributes to IslandOS and its cores. Add your name t
 8. [chaerjohn](https://github.com/chaerjohn)
 
 <!-- doc-links:start -->
-[doc:contributing]: <docs/contributing.md>
-[doc:contributing:zh]: <docs_cn/contributing_cn.md>
+[doc:contributing]: <docs/contributing.mdx>
+[doc:contributing:zh]: <docs_cn/contributing_cn.mdx>
 [doc:contributors:zh]: <CONTRIBUTORS_cn.md>
-[doc:system.overview]: <docs/architecture.md>
+[doc:system.overview]: <docs/architecture.mdx>
 <!-- doc-links:end -->

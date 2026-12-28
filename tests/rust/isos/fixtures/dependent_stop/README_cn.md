@@ -15,6 +15,6 @@
 原因优先级已冻结：选中 EOS 管道上的错误运行 ID 为 `eos_receipt_invalid`；只有其他管道有收据时，选中收据仍为 `eos_receipt_missing`。终结结果未决定时，达到或超过总期限先于 EOS 宽限或解析原因选择 `stop_deadline_exceeded`。严格早于总期限的过晚收据为 `eos_receipt_late`；已发布结果不再改变。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
+[doc:contributing]: <../../../../../docs_cn/contributing_cn.mdx>
 [doc:crates.isos.tests.fixtures.dependent-stop:en]: <README.md>
 <!-- doc-links:end -->

@@ -56,7 +56,7 @@ def owner_snapshot(request: dict[str, Any], server: Any) -> tuple[int, dict[str,
   }
 
 
-@node("ei.system.transfer.model_monitor@v0.2", documentation="ei/system/transfer.md")
+@node("ei.system.transfer.model_monitor@v0.2", documentation="ei/system/transfer.mdx")
 class ModelMonitor(Node):
   owner_handlers: ClassVar = {"model-monitor": owner_snapshot}
 

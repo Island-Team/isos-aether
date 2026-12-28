@@ -13,6 +13,6 @@ ei/.venv/bin/python tests/fixtures/ei_model_inference/graph_replay.py \
 `ei.cognition.model.anthropic@v0.2` 目前是预留占位节点。它接受通用 C2 输入，但会返回 `backend_unavailable`，不会读取凭据或发起网络请求。实时回放脚本暂不提供此选项。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs_cn/contributing_cn.md>
+[doc:contributing]: <../../../docs_cn/contributing_cn.mdx>
 [doc:tests.fixtures.ei-model-inference:en]: <README.md>
 <!-- doc-links:end -->

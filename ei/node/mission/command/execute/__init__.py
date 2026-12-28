@@ -21,7 +21,7 @@ class ExecuteSettings(Settings):
 @node(
   "ei.mission.command.execute@v0.2",
   settings=ExecuteSettings,
-  documentation="ei/mission/command.md",
+  documentation="ei/mission/command.mdx",
   stop_timeout="stop_timeout_seconds",
 )
 class Execute(ExecuteRuntime):

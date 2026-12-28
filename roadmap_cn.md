@@ -27,8 +27,8 @@
 
 ## Mission 验证
 
-[Mission 图](docs_cn/specs/node/ei/mission_cn.md)定义当前任务与步骤行为。后续验证应针对已安装的确切仿真器和模型组合重复执行模型轮次，覆盖多部件步骤结果、Python 错误后的修正、重启后的 Memory 历史及 Stop 确认。在 Dispatcher 边界记录观测结果，并将本地模型与设备证据留在相应 Run。
+[Mission 图](docs_cn/specs/node/ei/mission_cn.mdx)定义当前任务与步骤行为。后续验证应针对已安装的确切仿真器和模型组合重复执行模型轮次，覆盖多部件步骤结果、Python 错误后的修正、重启后的 Memory 历史及 Stop 确认。在 Dispatcher 边界记录观测结果，并将本地模型与设备证据留在相应 Run。
 
 ## 已应用的机器人硬件配置档
 
-[硬件与池配置档](docs_cn/specs/core/isos/robot-profile_cn.md)说明已实现的 Apply 产物和固定输出。仍需使用已安装产品、精确验证的执行器软件包完成验证。部署支持多个 EOS 实例后，再验证跨归属方发布。增加消费者时单独验证图路由。
+[硬件与池配置档](docs_cn/specs/core/isos/robot-profile_cn.mdx)说明已实现的 Apply 产物和固定输出。仍需使用已安装产品、精确验证的执行器软件包完成验证。部署支持多个 EOS 实例后，再验证跨归属方发布。增加消费者时单独验证图路由。

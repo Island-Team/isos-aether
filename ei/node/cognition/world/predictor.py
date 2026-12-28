@@ -54,7 +54,7 @@ class PredictorHandler:
 @node(
   "ei.cognition.world.predictor@v0.2",
   settings=PredictorSettings,
-  documentation="ei/cognition/world.md",
+  documentation="ei/cognition/world.mdx",
   graph_error="isolated_node_only",
   availability="ready_for_direct_invocation",
   package_required=False,

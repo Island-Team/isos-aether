@@ -13,6 +13,6 @@
 IsOS 候选预检还须在停止活动部署前执行所选技能 P01 版本限制（包 ID 最多 96 字节、版本最多 64 字节及归属语法）。该预检是另一个待完成实现门禁。EOS worker 回收与 R06 物理停止顺序各需独立证据；日志行不能证明执行器已停止。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
+[doc:contributing]: <../../../../../docs_cn/contributing_cn.mdx>
 [doc:crates.isos.tests.fixtures.r04-skill-events:en]: <README.md>
 <!-- doc-links:end -->

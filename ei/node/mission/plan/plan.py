@@ -126,7 +126,7 @@ def apply_edits(
   return updated, finished, mission
 
 
-@node("ei.mission.plan.plan@v0.2", documentation="ei/mission/queue.md")
+@node("ei.mission.plan.plan@v0.2", documentation="ei/mission/queue.mdx")
 class Plan(Node):
   def setup(self, setup: Setup) -> None:
     setup.input(

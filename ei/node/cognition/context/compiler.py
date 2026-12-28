@@ -54,7 +54,7 @@ class CompilerSettings(BaseModel):
   )
 
 
-@node(COMPILER, documentation="ei/cognition/context.md")
+@node(COMPILER, documentation="ei/cognition/context.mdx")
 class ContextCompiler(Node[CompilerSettings]):
   """Compile latest fresh part sections and an operator goal on explicit request."""
 

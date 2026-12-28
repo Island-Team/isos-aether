@@ -27,13 +27,13 @@ The selected hardware package owns device-specific settings, capabilities and ph
 **Mission runtime.** Use the OpenAI demo or compose a custom graph for a local OpenAI-compatible server with `scripts/robot_graph.py --system2-model MODEL_ALIAS` and optional `--model-port PORT`. The alias selects the local model for inference. The shipped demo waits for a Chat order after Launch. Check Environment’s `autonomous_turns` in older saved graphs before starting. Set the continuing goal in live `config/mission.md` and use Chat for additional instructions. [EI first use][doc:ei.first-use]
 
 <!-- doc-links:start -->
-[doc:design.eos.dispatcher]: <../../docs/specs/core/eos/dispatcher.md>
-[doc:ei.first-use]: <../../docs/start/ei.md>
-[doc:isos.first-use]: <../../docs/start.md>
-[doc:nodes.ei.cognition.context]: <../../docs/specs/node/ei/cognition/context.md>
-[doc:nodes.ei.mission]: <../../docs/specs/node/ei/mission.md>
-[doc:sdk.eos.hardware]: <../../docs/specs/core/eos/adapters.md>
-[doc:sdk.eos.pools]: <../../docs/specs/core/eos/pool-sdk.md>
-[doc:start.cli.configuration]: <../../docs/start/configuration.md>
+[doc:design.eos.dispatcher]: <../../docs/specs/core/eos/dispatcher.mdx>
+[doc:ei.first-use]: <../../docs/start/ei.mdx>
+[doc:isos.first-use]: <../../docs/start.mdx>
+[doc:nodes.ei.cognition.context]: <../../docs/specs/node/ei/cognition/context.mdx>
+[doc:nodes.ei.mission]: <../../docs/specs/node/ei/mission.mdx>
+[doc:sdk.eos.hardware]: <../../docs/specs/core/eos/adapters.mdx>
+[doc:sdk.eos.pools]: <../../docs/specs/core/eos/pool-sdk.mdx>
+[doc:start.cli.configuration]: <../../docs/start/configuration.mdx>
 [doc:start.graph-pool:zh]: <README_cn.md>
 <!-- doc-links:end -->

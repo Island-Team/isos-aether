@@ -102,7 +102,7 @@ def text_input(request: dict[str, Any], owner: Any) -> tuple[int, dict[str, Any]
 @node(
   "ei.cognition.context.environment@v0.2",
   settings=EnvironmentSettings,
-  documentation="ei/cognition/context.md",
+  documentation="ei/cognition/context.mdx",
 )
 class Environment(Node[EnvironmentSettings]):
   owner_handlers: ClassVar = {"text-input": text_input}

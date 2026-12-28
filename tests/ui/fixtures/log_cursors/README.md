@@ -7,6 +7,6 @@ These cases describe how the Workbench log view keeps its selection and cursor a
 `cases.json` freezes 30 UI state and service-boundary cases. `check_log_cursors.py` validates stable IDs, bounds, exact P07 query/response names, required safety assertions and English/Chinese documentation links. These fixtures specify target behavior, not implemented UI. Implementation tests should turn every case into a reducer or stub HTTP replay, including an actual IsOS rotation and collector recovery replay. Save complete output under ignored `data/test/<run-id>/`.
 
 <!-- doc-links:start -->
-[doc:design.isos.logger]: <../../../../docs/specs/core/isos/logs.md>
+[doc:design.isos.logger]: <../../../../docs/specs/core/isos/logs.mdx>
 [doc:ui.tests.fixtures.log-cursors:zh]: <README_cn.md>
 <!-- doc-links:end -->

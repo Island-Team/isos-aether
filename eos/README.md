@@ -22,9 +22,9 @@ Cargo package names, binary names, public graph IDs and ABI identities retain th
 Existing test media assets retain their original paths; source modules resolve them explicitly.
 
 <!-- doc-links:start -->
-[doc:design.eos.sdk]: <../docs/specs/core/eos/node-host.md>
-[doc:eos.first-use]: <../docs/start/eos.md>
+[doc:design.eos.sdk]: <../docs/specs/core/eos/node-host.mdx>
+[doc:eos.first-use]: <../docs/start/eos.mdx>
 [doc:eos:zh]: <README_cn.md>
-[doc:sdk.eos]: <../docs/specs/core/eos/node-sdk.md>
-[doc:sdk.eos.pools]: <../docs/specs/core/eos/pool-sdk.md>
+[doc:sdk.eos]: <../docs/specs/core/eos/node-sdk.mdx>
+[doc:sdk.eos.pools]: <../docs/specs/core/eos/pool-sdk.mdx>
 <!-- doc-links:end -->

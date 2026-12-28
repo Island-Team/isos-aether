@@ -57,429 +57,429 @@ zh = "tests/rust/isos/fixtures/skill_selection/README_cn.md"
 parent = "contributing"
 
 [pages."interfaces"]
-en = "docs/api.md"
-zh = "docs_cn/api_cn.md"
+en = "docs/api.mdx"
+zh = "docs_cn/api_cn.mdx"
 parent = "system.overview"
 
 [pages."sdk"]
-en = "docs/api/node/authoring.md"
-zh = "docs_cn/api/node/authoring_cn.md"
+en = "docs/api/node/authoring.mdx"
+zh = "docs_cn/api/node/authoring_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.ei.authoring"]
-en = "docs/specs/core/ei/node-sdk.md"
-zh = "docs_cn/specs/core/ei/node-sdk_cn.md"
+en = "docs/specs/core/ei/node-sdk.mdx"
+zh = "docs_cn/specs/core/ei/node-sdk_cn.mdx"
 parent = "design.ei"
 
 [pages."sdk.ei.library"]
-en = "docs/specs/core/ei/library.md"
-zh = "docs_cn/specs/core/ei/library_cn.md"
+en = "docs/specs/core/ei/library.mdx"
+zh = "docs_cn/specs/core/ei/library_cn.mdx"
 parent = "design.ei"
 
 [pages."sdk.ei.worker"]
-en = "docs/specs/core/ei/worker.md"
-zh = "docs_cn/specs/core/ei/worker_cn.md"
+en = "docs/specs/core/ei/worker.mdx"
+zh = "docs_cn/specs/core/ei/worker_cn.mdx"
 parent = "design.ei"
 
 [pages."sdk.eos"]
-en = "docs/specs/core/eos/node-sdk.md"
-zh = "docs_cn/specs/core/eos/node-sdk_cn.md"
+en = "docs/specs/core/eos/node-sdk.mdx"
+zh = "docs_cn/specs/core/eos/node-sdk_cn.mdx"
 parent = "design.eos"
 
 [pages."sdk.eos.hardware"]
-en = "docs/specs/core/eos/adapters.md"
-zh = "docs_cn/specs/core/eos/adapters_cn.md"
+en = "docs/specs/core/eos/adapters.mdx"
+zh = "docs_cn/specs/core/eos/adapters_cn.mdx"
 parent = "design.eos"
 
 [pages."sdk.eos.library"]
-en = "docs/specs/core/eos/library.md"
-zh = "docs_cn/specs/core/eos/library_cn.md"
+en = "docs/specs/core/eos/library.mdx"
+zh = "docs_cn/specs/core/eos/library_cn.mdx"
 parent = "design.eos"
 
 [pages."sdk.eos.pools"]
-en = "docs/specs/core/eos/pool-sdk.md"
-zh = "docs_cn/specs/core/eos/pool-sdk_cn.md"
+en = "docs/specs/core/eos/pool-sdk.mdx"
+zh = "docs_cn/specs/core/eos/pool-sdk_cn.mdx"
 parent = "design.eos"
 
 [pages."sdk.foundation"]
-en = "docs/api/node/foundation.md"
-zh = "docs_cn/api/node/foundation_cn.md"
+en = "docs/api/node/foundation.mdx"
+zh = "docs_cn/api/node/foundation_cn.mdx"
 parent = "sdk"
 
 [pages."sdk.infra"]
-en = "docs/api/node/infra.md"
-zh = "docs_cn/api/node/infra_cn.md"
+en = "docs/api/node/infra.mdx"
+zh = "docs_cn/api/node/infra_cn.mdx"
 parent = "sdk"
 
 [pages."sdk.isos"]
-en = "docs/specs/core/isos/node-sdk.md"
-zh = "docs_cn/specs/core/isos/node-sdk_cn.md"
+en = "docs/specs/core/isos/node-sdk.mdx"
+zh = "docs_cn/specs/core/isos/node-sdk_cn.mdx"
 parent = "design.isos"
 
 [pages."sdk.native"]
-en = "docs/api/node/native.md"
-zh = "docs_cn/api/node/native_cn.md"
+en = "docs/api/node/native.mdx"
+zh = "docs_cn/api/node/native_cn.mdx"
 parent = "sdk"
 
 [pages."sdk.node.declaration"]
-en = "docs/api/node/declaration.md"
-zh = "docs_cn/api/node/declaration_cn.md"
+en = "docs/api/node/declaration.mdx"
+zh = "docs_cn/api/node/declaration_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.node.data-and-connections"]
-en = "docs/api/node/data-and-connections.md"
-zh = "docs_cn/api/node/data-and-connections_cn.md"
+en = "docs/api/node/data-and-connections.mdx"
+zh = "docs_cn/api/node/data-and-connections_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.node.protobuf"]
-en = "docs/api/node/protobuf.md"
-zh = "docs_cn/api/node/protobuf_cn.md"
+en = "docs/api/node/protobuf.mdx"
+zh = "docs_cn/api/node/protobuf_cn.mdx"
 parent = "sdk.node.data-and-connections"
 
 [pages."sdk.node.registry-and-inspection"]
-en = "docs/api/node/registry-and-inspection.md"
-zh = "docs_cn/api/node/registry-and-inspection_cn.md"
+en = "docs/api/node/registry-and-inspection.mdx"
+zh = "docs_cn/api/node/registry-and-inspection_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.node.saved-instances"]
-en = "docs/api/node/saved-instances.md"
-zh = "docs_cn/api/node/saved-instances_cn.md"
+en = "docs/api/node/saved-instances.mdx"
+zh = "docs_cn/api/node/saved-instances_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.package.manifest"]
-en = "docs/api/package/manifest.md"
-zh = "docs_cn/api/package/manifest_cn.md"
+en = "docs/api/package/manifest.mdx"
+zh = "docs_cn/api/package/manifest_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.package.configuration"]
-en = "docs/api/package/configuration.md"
-zh = "docs_cn/api/package/configuration_cn.md"
+en = "docs/api/package/configuration.mdx"
+zh = "docs_cn/api/package/configuration_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.package.contributions"]
-en = "docs/api/package/contributions.md"
-zh = "docs_cn/api/package/contributions_cn.md"
+en = "docs/api/package/contributions.mdx"
+zh = "docs_cn/api/package/contributions_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.package.verification"]
-en = "docs/api/server/package-admission.md"
-zh = "docs_cn/api/server/package-admission_cn.md"
+en = "docs/api/server/package-admission.mdx"
+zh = "docs_cn/api/server/package-admission_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.package.qualification"]
-en = "docs/api/package/qualification.md"
-zh = "docs_cn/api/package/qualification_cn.md"
+en = "docs/api/package/qualification.mdx"
+zh = "docs_cn/api/package/qualification_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.package.scaffolds"]
-en = "docs/api/package/scaffolds.md"
-zh = "docs_cn/api/package/scaffolds_cn.md"
+en = "docs/api/package/scaffolds.mdx"
+zh = "docs_cn/api/package/scaffolds_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.package.bindings"]
-en = "docs/api/package/bindings.md"
-zh = "docs_cn/api/package/bindings_cn.md"
+en = "docs/api/package/bindings.mdx"
+zh = "docs_cn/api/package/bindings_cn.mdx"
 parent = "interfaces"
 
 [pages."sdk.package.native-example"]
-en = "docs/api/package/native-example.md"
-zh = "docs_cn/api/package/native-example_cn.md"
+en = "docs/api/package/native-example.mdx"
+zh = "docs_cn/api/package/native-example_cn.mdx"
 parent = "interfaces"
 
 [pages."interfaces.server.ei"]
-en = "docs/api/server/ei.md"
-zh = "docs_cn/api/server/ei_cn.md"
+en = "docs/api/server/ei.mdx"
+zh = "docs_cn/api/server/ei_cn.mdx"
 parent = "interfaces"
 
 [pages."interfaces.server.eos"]
-en = "docs/api/server/eos.md"
-zh = "docs_cn/api/server/eos_cn.md"
+en = "docs/api/server/eos.mdx"
+zh = "docs_cn/api/server/eos_cn.mdx"
 parent = "interfaces"
 
 [pages."interfaces.server.isos"]
-en = "docs/api/server/isos.md"
-zh = "docs_cn/api/server/isos_cn.md"
+en = "docs/api/server/isos.mdx"
+zh = "docs_cn/api/server/isos_cn.mdx"
 parent = "interfaces"
 
 [pages."types.descriptors"]
-en = "docs/api/type/descriptors.md"
-zh = "docs_cn/api/type/descriptors_cn.md"
+en = "docs/api/type/descriptors.mdx"
+zh = "docs_cn/api/type/descriptors_cn.mdx"
 parent = "interfaces"
 
 [pages."types.cognition"]
-en = "docs/api/type/cognition.md"
-zh = "docs_cn/api/type/cognition_cn.md"
+en = "docs/api/type/cognition.mdx"
+zh = "docs_cn/api/type/cognition_cn.mdx"
 parent = "interfaces"
 
 [pages."types.hardware"]
-en = "docs/api/type/hardware.md"
-zh = "docs_cn/api/type/hardware_cn.md"
+en = "docs/api/type/hardware.mdx"
+zh = "docs_cn/api/type/hardware_cn.mdx"
 parent = "interfaces"
 
 [pages."types.hardware.base"]
-en = "docs/api/type/hardware/base.md"
-zh = "docs_cn/api/type/hardware/base_cn.md"
+en = "docs/api/type/hardware/base.mdx"
+zh = "docs_cn/api/type/hardware/base_cn.mdx"
 parent = "types.hardware"
 
 [pages."types.hardware.manipulator"]
-en = "docs/api/type/hardware/manipulator.md"
-zh = "docs_cn/api/type/hardware/manipulator_cn.md"
+en = "docs/api/type/hardware/manipulator.mdx"
+zh = "docs_cn/api/type/hardware/manipulator_cn.mdx"
 parent = "types.hardware"
 
 [pages."types.hardware.camera"]
-en = "docs/api/type/hardware/camera.md"
-zh = "docs_cn/api/type/hardware/camera_cn.md"
+en = "docs/api/type/hardware/camera.mdx"
+zh = "docs_cn/api/type/hardware/camera_cn.mdx"
 parent = "types.hardware"
 
 [pages."types.hardware.hand"]
-en = "docs/api/type/hardware/hand.md"
-zh = "docs_cn/api/type/hardware/hand_cn.md"
+en = "docs/api/type/hardware/hand.mdx"
+zh = "docs_cn/api/type/hardware/hand_cn.mdx"
 parent = "types.hardware"
 
 [pages."types.hardware.auxiliary"]
-en = "docs/api/type/hardware/auxiliary.md"
-zh = "docs_cn/api/type/hardware/auxiliary_cn.md"
+en = "docs/api/type/hardware/auxiliary.mdx"
+zh = "docs_cn/api/type/hardware/auxiliary_cn.mdx"
 parent = "types.hardware"
 
 [pages."types.scene"]
-en = "docs/api/type/scene.md"
-zh = "docs_cn/api/type/scene_cn.md"
+en = "docs/api/type/scene.mdx"
+zh = "docs_cn/api/type/scene_cn.mdx"
 parent = "interfaces"
 
 [pages."system.overview"]
-en = "docs/architecture.md"
-zh = "docs_cn/architecture_cn.md"
+en = "docs/architecture.mdx"
+zh = "docs_cn/architecture_cn.mdx"
 parent = "project"
 
 [pages."versions"]
-en = "docs/changelog.md"
-zh = "docs_cn/changelog_cn.md"
+en = "docs/changelog.mdx"
+zh = "docs_cn/changelog_cn.mdx"
 parent = "system.overview"
 
 [pages."contributing"]
-en = "docs/contributing.md"
-zh = "docs_cn/contributing_cn.md"
+en = "docs/contributing.mdx"
+zh = "docs_cn/contributing_cn.mdx"
 parent = "project"
 
 [pages."develop.node-execution"]
-en = "docs/develop/node-execution.md"
-zh = "docs_cn/develop/node-execution_cn.md"
+en = "docs/develop/node-execution.mdx"
+zh = "docs_cn/develop/node-execution_cn.mdx"
 parent = "contributing"
 
 [pages."conventions"]
-en = "docs/conventions.v2.0.3.md"
-zh = "docs_cn/conventions.v2.0.3_cn.md"
+en = "docs/conventions.v2.0.3.mdx"
+zh = "docs_cn/conventions.v2.0.3_cn.mdx"
 parent = "contributing"
 folder_navigation = false
 
 [pages."design.ei"]
-en = "docs/specs/core/ei.md"
-zh = "docs_cn/specs/core/ei_cn.md"
+en = "docs/specs/core/ei.mdx"
+zh = "docs_cn/specs/core/ei_cn.mdx"
 parent = "system.overview"
 
 [pages."design.ei.cognition.context"]
-en = "docs/specs/core/ei/context.md"
-zh = "docs_cn/specs/core/ei/context_cn.md"
+en = "docs/specs/core/ei/context.mdx"
+zh = "docs_cn/specs/core/ei/context_cn.mdx"
 parent = "design.ei"
 
 [pages."design.ei.cognition.model"]
-en = "docs/specs/core/ei/inference.md"
-zh = "docs_cn/specs/core/ei/inference_cn.md"
+en = "docs/specs/core/ei/inference.mdx"
+zh = "docs_cn/specs/core/ei/inference_cn.mdx"
 parent = "design.ei"
 
 [pages."design.ei.mission.decision"]
-en = "docs/specs/core/ei/decision.md"
-zh = "docs_cn/specs/core/ei/decision_cn.md"
+en = "docs/specs/core/ei/decision.mdx"
+zh = "docs_cn/specs/core/ei/decision_cn.mdx"
 parent = "design.ei"
 
 [pages."design.ei.mission.memory"]
-en = "docs/specs/core/ei/memory.md"
-zh = "docs_cn/specs/core/ei/memory_cn.md"
+en = "docs/specs/core/ei/memory.mdx"
+zh = "docs_cn/specs/core/ei/memory_cn.mdx"
 parent = "design.ei"
 
 [pages."design.ei.mission.missions"]
-en = "docs/specs/core/ei/mission-queue.md"
-zh = "docs_cn/specs/core/ei/mission-queue_cn.md"
+en = "docs/specs/core/ei/mission-queue.mdx"
+zh = "docs_cn/specs/core/ei/mission-queue_cn.mdx"
 parent = "design.ei"
 
 [pages."design.ei.runtime.bridge"]
-en = "docs/specs/core/ei/bridge.md"
-zh = "docs_cn/specs/core/ei/bridge_cn.md"
+en = "docs/specs/core/ei/bridge.mdx"
+zh = "docs_cn/specs/core/ei/bridge_cn.mdx"
 parent = "design.ei"
 
 [pages."design.ei.runtime.runtime"]
-en = "docs/specs/core/ei/supervision.md"
-zh = "docs_cn/specs/core/ei/supervision_cn.md"
+en = "docs/specs/core/ei/supervision.mdx"
+zh = "docs_cn/specs/core/ei/supervision_cn.mdx"
 parent = "design.ei"
 
 [pages."design.ei.runtime.sdk"]
-en = "docs/specs/core/ei/node-host.md"
-zh = "docs_cn/specs/core/ei/node-host_cn.md"
+en = "docs/specs/core/ei/node-host.mdx"
+zh = "docs_cn/specs/core/ei/node-host_cn.mdx"
 parent = "design.ei"
 
 [pages."design.eos"]
-en = "docs/specs/core/eos.md"
-zh = "docs_cn/specs/core/eos_cn.md"
+en = "docs/specs/core/eos.mdx"
+zh = "docs_cn/specs/core/eos_cn.mdx"
 parent = "system.overview"
 
 [pages."design.eos.dispatcher"]
-en = "docs/specs/core/eos/dispatcher.md"
-zh = "docs_cn/specs/core/eos/dispatcher_cn.md"
+en = "docs/specs/core/eos/dispatcher.mdx"
+zh = "docs_cn/specs/core/eos/dispatcher_cn.mdx"
 parent = "design.eos"
 
 [pages."design.eos.gateway"]
-en = "docs/specs/core/eos/gateway.md"
-zh = "docs_cn/specs/core/eos/gateway_cn.md"
+en = "docs/specs/core/eos/gateway.mdx"
+zh = "docs_cn/specs/core/eos/gateway_cn.mdx"
 parent = "design.eos"
 
 [pages."design.eos.hardware"]
-en = "docs/specs/core/eos/hardware.md"
-zh = "docs_cn/specs/core/eos/hardware_cn.md"
+en = "docs/specs/core/eos/hardware.mdx"
+zh = "docs_cn/specs/core/eos/hardware_cn.mdx"
 parent = "design.eos"
 
 [pages."design.eos.pools"]
-en = "docs/specs/core/eos/pools.md"
-zh = "docs_cn/specs/core/eos/pools_cn.md"
+en = "docs/specs/core/eos/pools.mdx"
+zh = "docs_cn/specs/core/eos/pools_cn.mdx"
 parent = "design.eos"
 
 [pages."design.eos.providers"]
-en = "docs/specs/core/eos/providers.md"
-zh = "docs_cn/specs/core/eos/providers_cn.md"
+en = "docs/specs/core/eos/providers.mdx"
+zh = "docs_cn/specs/core/eos/providers_cn.mdx"
 parent = "design.eos"
 
 [pages."design.eos.runtime"]
-en = "docs/specs/core/eos/hardware-runtime.md"
-zh = "docs_cn/specs/core/eos/hardware-runtime_cn.md"
+en = "docs/specs/core/eos/hardware-runtime.mdx"
+zh = "docs_cn/specs/core/eos/hardware-runtime_cn.mdx"
 parent = "design.eos"
 
 [pages."design.eos.sdk"]
-en = "docs/specs/core/eos/node-host.md"
-zh = "docs_cn/specs/core/eos/node-host_cn.md"
+en = "docs/specs/core/eos/node-host.mdx"
+zh = "docs_cn/specs/core/eos/node-host_cn.mdx"
 parent = "design.eos"
 
 [pages."design.isos"]
-en = "docs/specs/core/isos.md"
-zh = "docs_cn/specs/core/isos_cn.md"
+en = "docs/specs/core/isos.mdx"
+zh = "docs_cn/specs/core/isos_cn.mdx"
 parent = "system.overview"
 
 [pages."design.isos.logger"]
-en = "docs/specs/core/isos/logs.md"
-zh = "docs_cn/specs/core/isos/logs_cn.md"
+en = "docs/specs/core/isos/logs.mdx"
+zh = "docs_cn/specs/core/isos/logs_cn.mdx"
 parent = "design.isos"
 
 [pages."design.isos.pkg"]
-en = "docs/specs/core/isos/packages.md"
-zh = "docs_cn/specs/core/isos/packages_cn.md"
+en = "docs/specs/core/isos/packages.mdx"
+zh = "docs_cn/specs/core/isos/packages_cn.mdx"
 parent = "design.isos"
 
 [pages."design.isos.robot"]
-en = "docs/specs/core/isos/robot.md"
-zh = "docs_cn/specs/core/isos/robot_cn.md"
+en = "docs/specs/core/isos/robot.mdx"
+zh = "docs_cn/specs/core/isos/robot_cn.mdx"
 parent = "design.isos"
 
 [pages."design.isos.robot-profile"]
-en = "docs/specs/core/isos/robot-profile.md"
-zh = "docs_cn/specs/core/isos/robot-profile_cn.md"
+en = "docs/specs/core/isos/robot-profile.mdx"
+zh = "docs_cn/specs/core/isos/robot-profile_cn.mdx"
 parent = "design.isos.robot"
 
 [pages."design.isos.runtime"]
-en = "docs/specs/core/isos/deployment.md"
-zh = "docs_cn/specs/core/isos/deployment_cn.md"
+en = "docs/specs/core/isos/deployment.mdx"
+zh = "docs_cn/specs/core/isos/deployment_cn.mdx"
 parent = "design.isos"
 
 [pages."design.isos.sdk"]
-en = "docs/specs/core/isos/node-host.md"
-zh = "docs_cn/specs/core/isos/node-host_cn.md"
+en = "docs/specs/core/isos/node-host.mdx"
+zh = "docs_cn/specs/core/isos/node-host_cn.mdx"
 parent = "design.isos"
 
 [pages."design.isos.ui.source"]
-en = "docs/specs/core/isos/ui.md"
-zh = "docs_cn/specs/core/isos/ui_cn.md"
+en = "docs/specs/core/isos/ui.mdx"
+zh = "docs_cn/specs/core/isos/ui_cn.mdx"
 parent = "design.isos.ui.webui"
 
 [pages."design.isos.ui.webui"]
-en = "docs/specs/core/isos/workbench.md"
-zh = "docs_cn/specs/core/isos/workbench_cn.md"
+en = "docs/specs/core/isos/workbench.mdx"
+zh = "docs_cn/specs/core/isos/workbench_cn.mdx"
 parent = "design.isos"
 
 [pages."nodes.ei.bridge"]
-en = "docs/specs/node/ei/composition.md"
-zh = "docs_cn/specs/node/ei/composition_cn.md"
+en = "docs/specs/node/ei/composition.mdx"
+zh = "docs_cn/specs/node/ei/composition_cn.mdx"
 parent = "system.overview"
 
 [pages."nodes.ei.bridge.command"]
-en = "docs/specs/node/ei/mission/command.md"
-zh = "docs_cn/specs/node/ei/mission/command_cn.md"
+en = "docs/specs/node/ei/mission/command.mdx"
+zh = "docs_cn/specs/node/ei/mission/command_cn.mdx"
 parent = "nodes.ei.bridge"
 
 [pages."nodes.ei.cognition.context"]
-en = "docs/specs/node/ei/cognition/context.md"
-zh = "docs_cn/specs/node/ei/cognition/context_cn.md"
+en = "docs/specs/node/ei/cognition/context.mdx"
+zh = "docs_cn/specs/node/ei/cognition/context_cn.mdx"
 parent = "node.ei-cognition"
 
 [pages."nodes.ei.cognition.model"]
-en = "docs/specs/node/ei/cognition/model.md"
-zh = "docs_cn/specs/node/ei/cognition/model_cn.md"
+en = "docs/specs/node/ei/cognition/model.mdx"
+zh = "docs_cn/specs/node/ei/cognition/model_cn.mdx"
 parent = "node.ei-cognition"
 
 [pages."nodes.ei.mission"]
-en = "docs/specs/node/ei/mission.md"
-zh = "docs_cn/specs/node/ei/mission_cn.md"
+en = "docs/specs/node/ei/mission.mdx"
+zh = "docs_cn/specs/node/ei/mission_cn.mdx"
 parent = "system.overview"
 
 [pages."nodes.eos.hardware"]
-en = "docs/specs/node/eos/hardware.md"
-zh = "docs_cn/specs/node/eos/hardware_cn.md"
+en = "docs/specs/node/eos/hardware.mdx"
+zh = "docs_cn/specs/node/eos/hardware_cn.mdx"
 parent = "system.overview"
 
 [pages."nodes.eos.inference"]
-en = "docs/specs/node/eos/inference.md"
-zh = "docs_cn/specs/node/eos/inference_cn.md"
+en = "docs/specs/node/eos/inference.mdx"
+zh = "docs_cn/specs/node/eos/inference_cn.mdx"
 parent = "system.overview"
 
 [pages."nodes.eos.interface"]
-en = "docs/specs/node/eos/interface.md"
-zh = "docs_cn/specs/node/eos/interface_cn.md"
+en = "docs/specs/node/eos/interface.mdx"
+zh = "docs_cn/specs/node/eos/interface_cn.mdx"
 parent = "system.overview"
 
 [pages."nodes.eos.pool"]
-en = "docs/specs/node/eos/pool.md"
-zh = "docs_cn/specs/node/eos/pool_cn.md"
+en = "docs/specs/node/eos/pool.mdx"
+zh = "docs_cn/specs/node/eos/pool_cn.mdx"
 parent = "system.overview"
 
 [pages."nodes.isos.ui.input"]
-en = "docs/specs/node/isos/ui/button.md"
-zh = "docs_cn/specs/node/isos/ui/button_cn.md"
+en = "docs/specs/node/isos/ui/button.mdx"
+zh = "docs_cn/specs/node/isos/ui/button_cn.mdx"
 parent = "node.isos-ui"
 
 [pages."nodes.isos.ui.monitor"]
-en = "docs/specs/node/isos/ui/monitor.md"
-zh = "docs_cn/specs/node/isos/ui/monitor_cn.md"
+en = "docs/specs/node/isos/ui/monitor.mdx"
+zh = "docs_cn/specs/node/isos/ui/monitor_cn.mdx"
 parent = "node.isos-ui"
 
 [pages."packages"]
-en = "docs/start/packages.md"
-zh = "docs_cn/start/packages_cn.md"
+en = "docs/start/packages.mdx"
+zh = "docs_cn/start/packages_cn.mdx"
 parent = "isos.first-use"
 
 [pages."release"]
-en = "docs/release.md"
-zh = "docs_cn/release_cn.md"
+en = "docs/release.mdx"
+zh = "docs_cn/release_cn.mdx"
 parent = "system.overview"
 
 [pages."ei.first-use"]
-en = "docs/start/ei.md"
-zh = "docs_cn/start/ei_cn.md"
+en = "docs/start/ei.mdx"
+zh = "docs_cn/start/ei_cn.mdx"
 parent = "isos.first-use"
 
 [pages."eos.first-use"]
-en = "docs/start/eos.md"
-zh = "docs_cn/start/eos_cn.md"
+en = "docs/start/eos.mdx"
+zh = "docs_cn/start/eos_cn.mdx"
 parent = "isos.first-use"
 
 [pages."isos.first-use"]
-en = "docs/start.md"
-zh = "docs_cn/start_cn.md"
+en = "docs/start.mdx"
+zh = "docs_cn/start_cn.mdx"
 parent = "project"
 
 [pages."ei.examples"]
@@ -538,18 +538,18 @@ zh = "tests/ui/fixtures/log_cursors/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."start.cli.commands"]
-en = "docs/start/commands.md"
-zh = "docs_cn/start/commands_cn.md"
+en = "docs/start/commands.mdx"
+zh = "docs_cn/start/commands_cn.mdx"
 parent = "isos.first-use"
 
 [pages."start.cli.configuration"]
-en = "docs/start/configuration.md"
-zh = "docs_cn/start/configuration_cn.md"
+en = "docs/start/configuration.mdx"
+zh = "docs_cn/start/configuration_cn.mdx"
 parent = "isos.first-use"
 
 [pages."start.cli.debug"]
-en = "docs/start/debug.md"
-zh = "docs_cn/start/debug_cn.md"
+en = "docs/start/debug.mdx"
+zh = "docs_cn/start/debug_cn.mdx"
 parent = "isos.first-use"
 
 [topics."project.deployment-lifecycle"]
@@ -1185,98 +1185,98 @@ page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-pool-origin"
 
 [pages."node.ei-bridge.input"]
-en = "docs/specs/node/ei/system/transfer/trigger.md"
-zh = "docs_cn/specs/node/ei/system/transfer/trigger_cn.md"
+en = "docs/specs/node/ei/system/transfer/trigger.mdx"
+zh = "docs_cn/specs/node/ei/system/transfer/trigger_cn.mdx"
 parent = "node.ei-system.transfer"
 
 [pages."node.ei-bridge.link"]
-en = "docs/specs/node/ei/cognition/link.md"
-zh = "docs_cn/specs/node/ei/cognition/link_cn.md"
+en = "docs/specs/node/ei/cognition/link.mdx"
+zh = "docs_cn/specs/node/ei/cognition/link_cn.mdx"
 parent = "nodes.ei.bridge"
 
 [pages."node.ei-bridge.monitor"]
-en = "docs/specs/node/ei/cognition/monitor.md"
-zh = "docs_cn/specs/node/ei/cognition/monitor_cn.md"
+en = "docs/specs/node/ei/cognition/monitor.mdx"
+zh = "docs_cn/specs/node/ei/cognition/monitor_cn.mdx"
 parent = "nodes.ei.bridge"
 
 [pages."node.ei-bridge.output"]
-en = "docs/specs/node/eos/hardware/speech.md"
-zh = "docs_cn/specs/node/eos/hardware/speech_cn.md"
+en = "docs/specs/node/eos/hardware/speech.mdx"
+zh = "docs_cn/specs/node/eos/hardware/speech_cn.mdx"
 parent = "nodes.eos.hardware"
 
 [pages."node.ei-mission.queue"]
-en = "docs/specs/node/ei/mission/queue.md"
-zh = "docs_cn/specs/node/ei/mission/queue_cn.md"
+en = "docs/specs/node/ei/mission/queue.mdx"
+zh = "docs_cn/specs/node/ei/mission/queue_cn.mdx"
 parent = "nodes.ei.mission"
 
 [pages."node.ei-mission.decision"]
-en = "docs/specs/node/ei/mission/decision.md"
-zh = "docs_cn/specs/node/ei/mission/decision_cn.md"
+en = "docs/specs/node/ei/mission/decision.mdx"
+zh = "docs_cn/specs/node/ei/mission/decision_cn.mdx"
 parent = "nodes.ei.mission"
 
 [pages."node.eos-dispatcher.parts"]
-en = "docs/specs/node/eos/dispatcher/parts.md"
-zh = "docs_cn/specs/node/eos/dispatcher/parts_cn.md"
+en = "docs/specs/node/eos/dispatcher/parts.mdx"
+zh = "docs_cn/specs/node/eos/dispatcher/parts_cn.mdx"
 parent = "system.overview"
 
 [pages."node.eos-hardware.mock"]
-en = "docs/specs/node/eos/hardware/mock.md"
-zh = "docs_cn/specs/node/eos/hardware/mock_cn.md"
+en = "docs/specs/node/eos/hardware/mock.mdx"
+zh = "docs_cn/specs/node/eos/hardware/mock_cn.mdx"
 parent = "nodes.eos.hardware"
 
 [pages."node.eos-hardware.status"]
-en = "docs/specs/node/eos/hardware/status.md"
-zh = "docs_cn/specs/node/eos/hardware/status_cn.md"
+en = "docs/specs/node/eos/hardware/status.mdx"
+zh = "docs_cn/specs/node/eos/hardware/status_cn.mdx"
 parent = "nodes.eos.hardware"
 
 [pages."node.eos-inference.vision"]
-en = "docs/specs/node/eos/inference/vision.md"
-zh = "docs_cn/specs/node/eos/inference/vision_cn.md"
+en = "docs/specs/node/eos/inference/vision.mdx"
+zh = "docs_cn/specs/node/eos/inference/vision_cn.mdx"
 parent = "nodes.eos.inference"
 
 [pages."node.eos-inference.audio"]
-en = "docs/specs/node/eos/inference/audio.md"
-zh = "docs_cn/specs/node/eos/inference/audio_cn.md"
+en = "docs/specs/node/eos/inference/audio.mdx"
+zh = "docs_cn/specs/node/eos/inference/audio_cn.mdx"
 parent = "nodes.eos.inference"
 
 [pages."node.eos-interface.ingress"]
-en = "docs/specs/node/eos/interface/ingress.md"
-zh = "docs_cn/specs/node/eos/interface/ingress_cn.md"
+en = "docs/specs/node/eos/interface/ingress.mdx"
+zh = "docs_cn/specs/node/eos/interface/ingress_cn.mdx"
 parent = "nodes.eos.interface"
 
 [pages."node.eos-interface.egress"]
-en = "docs/specs/node/eos/interface/egress.md"
-zh = "docs_cn/specs/node/eos/interface/egress_cn.md"
+en = "docs/specs/node/eos/interface/egress.mdx"
+zh = "docs_cn/specs/node/eos/interface/egress_cn.mdx"
 parent = "nodes.eos.interface"
 
 [pages."node.eos-pool.ingest"]
-en = "docs/specs/node/eos/pool/ingest.md"
-zh = "docs_cn/specs/node/eos/pool/ingest_cn.md"
+en = "docs/specs/node/eos/pool/ingest.mdx"
+zh = "docs_cn/specs/node/eos/pool/ingest_cn.mdx"
 parent = "nodes.eos.pool"
 
 [pages."node.eos-skill.demo"]
-en = "docs/specs/node/eos/skill/demo.md"
-zh = "docs_cn/specs/node/eos/skill/demo_cn.md"
+en = "docs/specs/node/eos/skill/demo.mdx"
+zh = "docs_cn/specs/node/eos/skill/demo_cn.mdx"
 parent = "system.overview"
 
 [pages."node.isos-ui.text"]
-en = "docs/specs/node/isos/ui/text.md"
-zh = "docs_cn/specs/node/isos/ui/text_cn.md"
+en = "docs/specs/node/isos/ui/text.mdx"
+zh = "docs_cn/specs/node/isos/ui/text_cn.mdx"
 parent = "node.isos-ui"
 
 [pages."node.isos-ui.model"]
-en = "docs/specs/node/isos/ui/model.md"
-zh = "docs_cn/specs/node/isos/ui/model_cn.md"
+en = "docs/specs/node/isos/ui/model.mdx"
+zh = "docs_cn/specs/node/isos/ui/model_cn.mdx"
 parent = "node.isos-ui"
 
 [pages."node.ei-cognition"]
-en = "docs/specs/node/ei/cognition.md"
-zh = "docs_cn/specs/node/ei/cognition_cn.md"
+en = "docs/specs/node/ei/cognition.mdx"
+zh = "docs_cn/specs/node/ei/cognition_cn.mdx"
 parent = "system.overview"
 
 [pages."node.isos-ui"]
-en = "docs/specs/node/isos/ui.md"
-zh = "docs_cn/specs/node/isos/ui_cn.md"
+en = "docs/specs/node/isos/ui.mdx"
+zh = "docs_cn/specs/node/isos/ui_cn.mdx"
 parent = "system.overview"
 
 [topics."nodes.eos.inference.envelope"]
@@ -1376,38 +1376,38 @@ page = "sdk.eos.library"
 anchor = "doc-sdk-eos-library-resource-map"
 
 [pages."node.ei-cognition.policy"]
-en = "docs/specs/node/ei/cognition/policy.md"
-zh = "docs_cn/specs/node/ei/cognition/policy_cn.md"
+en = "docs/specs/node/ei/cognition/policy.mdx"
+zh = "docs_cn/specs/node/ei/cognition/policy_cn.mdx"
 parent = "node.ei-cognition"
 
 [pages."node.ei-cognition.world"]
-en = "docs/specs/node/ei/cognition/world.md"
-zh = "docs_cn/specs/node/ei/cognition/world_cn.md"
+en = "docs/specs/node/ei/cognition/world.mdx"
+zh = "docs_cn/specs/node/ei/cognition/world_cn.mdx"
 parent = "node.ei-cognition"
 
 [pages."node.ei-mission.memory"]
-en = "docs/specs/node/ei/mission/memory.md"
-zh = "docs_cn/specs/node/ei/mission/memory_cn.md"
+en = "docs/specs/node/ei/mission/memory.mdx"
+zh = "docs_cn/specs/node/ei/mission/memory_cn.mdx"
 parent = "nodes.ei.mission"
 
 [pages."node.eos-perception.physical"]
-en = "docs/specs/node/eos/perception/physical.md"
-zh = "docs_cn/specs/node/eos/perception/physical_cn.md"
+en = "docs/specs/node/eos/perception/physical.mdx"
+zh = "docs_cn/specs/node/eos/perception/physical_cn.mdx"
 parent = "system.overview"
 
 [pages."node.eos-safety.device"]
-en = "docs/specs/node/eos/safety/device.md"
-zh = "docs_cn/specs/node/eos/safety/device_cn.md"
+en = "docs/specs/node/eos/safety/device.mdx"
+zh = "docs_cn/specs/node/eos/safety/device_cn.mdx"
 parent = "system.overview"
 
 [pages."node.eos-evidence.episode"]
-en = "docs/specs/node/eos/evidence/episode.md"
-zh = "docs_cn/specs/node/eos/evidence/episode_cn.md"
+en = "docs/specs/node/eos/evidence/episode.mdx"
+zh = "docs_cn/specs/node/eos/evidence/episode_cn.mdx"
 parent = "system.overview"
 
 [pages."node.eos-dataset.export"]
-en = "docs/specs/node/eos/dataset/export.md"
-zh = "docs_cn/specs/node/eos/dataset/export_cn.md"
+en = "docs/specs/node/eos/dataset/export.mdx"
+zh = "docs_cn/specs/node/eos/dataset/export_cn.mdx"
 parent = "system.overview"
 
 [topics."nodes.eos.dataset"]
@@ -1455,36 +1455,36 @@ page = "nodes.eos.inference"
 anchor = "doc-node-eos-inference-language"
 
 [pages."node.eos-pool.vision-group"]
-en = "docs/specs/node/eos/pool/vision.md"
-zh = "docs_cn/specs/node/eos/pool/vision_cn.md"
+en = "docs/specs/node/eos/pool/vision.mdx"
+zh = "docs_cn/specs/node/eos/pool/vision_cn.mdx"
 parent = "nodes.eos.pool"
 
 [pages."node.eos-pool.status-group"]
-en = "docs/specs/node/eos/pool/status.md"
-zh = "docs_cn/specs/node/eos/pool/status_cn.md"
+en = "docs/specs/node/eos/pool/status.mdx"
+zh = "docs_cn/specs/node/eos/pool/status_cn.mdx"
 parent = "nodes.eos.pool"
 
 [pages."node.eos-pool.point-cloud-group"]
-en = "docs/specs/node/eos/pool/point_cloud.md"
-zh = "docs_cn/specs/node/eos/pool/point_cloud_cn.md"
+en = "docs/specs/node/eos/pool/point_cloud.mdx"
+zh = "docs_cn/specs/node/eos/pool/point_cloud_cn.mdx"
 parent = "nodes.eos.pool"
 
 [pages."node.isos-system.transfer"]
-en = "docs/specs/node/isos/system/transfer.md"
-zh = "docs_cn/specs/node/isos/system/transfer_cn.md"
+en = "docs/specs/node/isos/system/transfer.mdx"
+zh = "docs_cn/specs/node/isos/system/transfer_cn.mdx"
 parent = "design.isos.ui.webui"
 
 [pages."node.ei-cognition.input"]
-en = "docs/specs/node/ei/cognition/input.md"
-zh = "docs_cn/specs/node/ei/cognition/input_cn.md"
+en = "docs/specs/node/ei/cognition/input.mdx"
+zh = "docs_cn/specs/node/ei/cognition/input_cn.mdx"
 parent = "node.ei-cognition"
 
 [pages."node.ei-system.transfer"]
-en = "docs/specs/node/ei/system/transfer.md"
-zh = "docs_cn/specs/node/ei/system/transfer_cn.md"
+en = "docs/specs/node/ei/system/transfer.mdx"
+zh = "docs_cn/specs/node/ei/system/transfer_cn.mdx"
 parent = "nodes.ei.bridge"
 
 [pages."node.ei-cognition.output"]
-en = "docs/specs/node/ei/cognition/output.md"
-zh = "docs_cn/specs/node/ei/cognition/output_cn.md"
+en = "docs/specs/node/ei/cognition/output.mdx"
+zh = "docs_cn/specs/node/ei/cognition/output_cn.mdx"
 parent = "node.ei-cognition"

@@ -13,6 +13,6 @@ The JSON fixtures exercise EOS validation of IsOS-owned format `0.2.0` graphs wi
 Mutation tests report precise graph pointers for invalid data types, transports, cardinality, QoS, command sources, and cycles.
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs/contributing.md>
+[doc:contributing]: <../../../docs/contributing.mdx>
 [doc:tests.fixtures.edge-contract:zh]: <README_cn.md>
 <!-- doc-links:end -->

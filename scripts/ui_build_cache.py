@@ -12,7 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 UI = ROOT / "ui"
 INPUTS = (
   "package.json", "package-lock.json", "webpack.config.js", "tsconfig.json",
-  "scripts/build-tui.mjs", "scripts/write-manifest.mjs", "scripts/verify-bundles.mjs",
+  "scripts/build-docs.mjs", "scripts/build-tui.mjs", "scripts/write-manifest.mjs", "scripts/verify-bundles.mjs",
 )
 
 
@@ -28,7 +28,12 @@ def fingerprint(mode: str) -> str:
   if mode == "release":
     directories.append(ROOT / "tests/ui")
     files.append(ROOT / "scripts/generate_client_contracts.mjs")
-  files += sorted(path for directory in directories for path in directory.rglob("*") if path.is_file())
+  for tree in ("docs", "docs_cn"):
+    files += sorted((ROOT / tree).rglob("*.mdx"))
+  files += sorted(
+    path for directory in directories for path in directory.rglob("*")
+    if path.is_file() and path.name != "docs.generated.js" and "docs.generated" not in path.parts
+  )
   for path in files:
     digest.update(str(path.relative_to(ROOT)).encode())
     digest.update(b"\0")

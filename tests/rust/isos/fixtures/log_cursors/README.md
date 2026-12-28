@@ -8,5 +8,5 @@ These cases define how current-run log queries stay bound to their scope and con
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.log-cursors:zh]: <README_cn.md>
-[doc:design.isos.logger]: <../../../../../docs/specs/core/isos/logs.md>
+[doc:design.isos.logger]: <../../../../../docs/specs/core/isos/logs.mdx>
 <!-- doc-links:end -->

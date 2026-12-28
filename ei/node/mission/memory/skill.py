@@ -158,7 +158,7 @@ class SkillSettings(Settings):
 @node(
   "ei.mission.memory.skill@v0.2",
   settings=SkillSettings,
-  documentation="ei/mission/memory.md",
+  documentation="ei/mission/memory.mdx",
 )
 class Skill(Node[SkillSettings]):
   owner_dependencies = ("mission_memory_v1",)

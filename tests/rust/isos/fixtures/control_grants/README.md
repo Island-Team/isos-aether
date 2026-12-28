@@ -13,6 +13,6 @@ Half-managed EOS launches with only the selected profile or only the verifier fa
 The implementation runner must map each `id` to a unit or clean-home boundary test, record the command, selected EOS/IsOS commits and result under ignored `data/test/<run-id>/`, then obtain independent review. Run `python3 tests/rust/isos/fixtures/control_grants/check_cases.py` to validate the design matrix and bilingual links.
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../../../docs/contributing.md>
+[doc:contributing]: <../../../../../docs/contributing.mdx>
 [doc:crates.isos.tests.fixtures.control-grants:zh]: <README_cn.md>
 <!-- doc-links:end -->

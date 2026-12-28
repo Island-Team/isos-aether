@@ -232,6 +232,7 @@ def main() -> int:
             cwd=ROOT,
             text=True,
         ).splitlines()
+        if name not in {"config/mission.md", "config/prompt.md"}
     ]
     errors.extend(repository_mirror_errors(ROOT, repository_pages))
     checked_pages.update(

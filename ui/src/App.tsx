@@ -9,13 +9,15 @@ import '@/components/layout/workbench.scss';
 import '@/styles/_canvas-card.scss';
 import { GraphErrorBoundary } from '@/components/isos/graph/GraphErrorBoundary';
 import { UiMessages, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
-import { SettingsPage } from '@/pages/SettingsPage';
 import { getIsosVersion } from '@/services/isos/deployment';
 import {
   subscribeSavedGraph,
   type NodeGraph,
   type NodeGraphDiagnostic,
 } from '@/services/isos/node-graph';
+const SettingsPage = lazy(async () => ({
+  default: (await import('@/pages/SettingsPage')).SettingsPage,
+}));
 const GraphVision = lazy(async () => ({
   default: (await import('@/components/isos/monitor/GraphVision')).GraphVision,
 }));

@@ -13,6 +13,6 @@
 实现测试应将每个 `id` 映射到单元或干净 home 的边界测试，在忽略的 `data/test/<run-id>/` 记录命令、所选 EOS/IsOS 提交与结果，然后获得独立审查。运行 `python3 tests/rust/isos/fixtures/control_grants/check_cases.py` 验证设计矩阵与双语链接。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
+[doc:contributing]: <../../../../../docs_cn/contributing_cn.mdx>
 [doc:crates.isos.tests.fixtures.control-grants:en]: <README.md>
 <!-- doc-links:end -->

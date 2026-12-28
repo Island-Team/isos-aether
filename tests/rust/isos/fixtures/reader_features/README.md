@@ -10,6 +10,6 @@ The [package verification contract][doc:sdk.package.verified-package-admission] 
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.reader-features:zh]: <README_cn.md>
-[doc:interfaces]: <../../../../../docs/api.md>
-[doc:sdk.package.verified-package-admission]: <../../../../../docs/api/server/package-admission.md#doc-sdk-package-verified-package-admission>
+[doc:interfaces]: <../../../../../docs/api.mdx>
+[doc:sdk.package.verified-package-admission]: <../../../../../docs/api/server/package-admission.mdx#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

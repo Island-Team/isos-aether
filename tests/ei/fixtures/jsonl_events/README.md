@@ -9,6 +9,6 @@ These fixtures define the EI event policy and provide representative JSONL recor
 Implementation should replay every named case with fake clocks, stub EOS receipts, isolated local core JSONL. Then select an actual EI child under IsOS and inspect the accepted event in `data/ei/log/<deployment>/ei.jsonl`, verify the first failure and terminal event, and prove owner control survives a local logging failure. A startup failure before EI can safely emit belongs to IsOS supervision. Preserve full output under ignored `data/test/<run-id>/` and summarize commands/results in the design page.
 
 <!-- doc-links:start -->
-[doc:design.isos.logger]: <../../../../docs/specs/core/isos/logs.md>
+[doc:design.isos.logger]: <../../../../docs/specs/core/isos/logs.mdx>
 [doc:ei.tests.fixtures.jsonl-events:zh]: <README_cn.md>
 <!-- doc-links:end -->

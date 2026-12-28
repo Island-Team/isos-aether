@@ -37,7 +37,7 @@ class MemorySettings(Settings):
 @node(
   "ei.mission.memory.history@v0.2",
   settings=MemorySettings,
-  documentation="ei/mission/memory.md",
+  documentation="ei/mission/memory.mdx",
 )
 class Memory(Node[MemorySettings]):
   owner_dependencies = ("mission_memory_v1",)

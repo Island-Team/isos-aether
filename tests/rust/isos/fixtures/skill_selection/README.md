@@ -16,6 +16,6 @@ python3 tests/rust/isos/fixtures/skill_selection/preflight_cases.py
 The owner tests cover revision-bound generation, package mutation rejection, EOS-only handoff, candidate preflight, and checked Stop. The worker and catalog tests in `tests/rust/aether-runtime/` cover verified staging and bounded worker lifecycle. Record complete integrated replay output and exact binary revisions under ignored `data/test/<run-id>/`.
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../../../docs/contributing.md>
+[doc:contributing]: <../../../../../docs/contributing.mdx>
 [doc:crates.isos.tests.fixtures.skill-selection:zh]: <README_cn.md>
 <!-- doc-links:end -->

@@ -13,6 +13,6 @@ JSON 夹具用于验证 EOS 对 IsOS 所拥有的 0.2.0 图格式及唯一 isos 
 变异测试对无效的数据类型、传输、基数、QoS、命令来源和环路报告精确的图指针。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs_cn/contributing_cn.md>
+[doc:contributing]: <../../../docs_cn/contributing_cn.mdx>
 [doc:tests.fixtures.edge-contract:en]: <README.md>
 <!-- doc-links:end -->

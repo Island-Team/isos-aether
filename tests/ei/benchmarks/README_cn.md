@@ -174,7 +174,7 @@ PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.ei.benchmarks.demo_contex
 该有界检查最多允许 16 个请求，保留 demo 编译器的默认请求预算。报告调用方观察到的部件输入及编译 HTTP 往返耗时，以及跨状态/目标/编译请求的状态到上下文验证完成耗时。计时包含请求构造、socket 交换、校验、路由及响应处理；编译区间还包含语义输出验证。保留第一次冷调用，不进行预热，也不宣称吞吐能力。报告记录 demo 文件 SHA-256、原始节点声明、绑定证据、原始输出、环境/源码哈希、成功 Stop、Stop 后拒绝，并确认 demo 文件未改变。该检查直接执行现有 demo 的内置本地上下文路由；EOS 到这些内置节点的交付仍受已记录的载体及 owner 路由缺口阻塞，不属于本检查已验证的能力。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs_cn/contributing_cn.md>
-[doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs_cn/specs/core/ei/bridge_cn.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
+[doc:contributing]: <../../../docs_cn/contributing_cn.mdx>
+[doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs_cn/specs/core/ei/bridge_cn.mdx#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
 [doc:ei.tests.benchmarks:en]: <README.md>
 <!-- doc-links:end -->

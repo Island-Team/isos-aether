@@ -13,6 +13,6 @@ For the cursor scenarios, submit each accepted raw event through a real selected
 The selected-skill P01 pin limit (96-byte package ID, 64-byte version and owner grammar) must also be enforced in IsOS candidate preflight before an active deployment is stopped. That preflight is a separate remaining implementation gate. EOS worker reap and R06 physical stop ordering require their own evidence; a log line never proves an actuator stopped.
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../../../docs/contributing.md>
+[doc:contributing]: <../../../../../docs/contributing.mdx>
 [doc:crates.isos.tests.fixtures.r04-skill-events:zh]: <README_cn.md>
 <!-- doc-links:end -->

@@ -13,6 +13,6 @@ ei/.venv/bin/python tests/fixtures/ei_model_inference/graph_replay.py \
 The `ei.cognition.model.anthropic@v0.2` node is a reserved placeholder. It accepts the shared C2 inputs but returns `backend_unavailable` without reading credentials or making a network request. It is not included in the live replay options.
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs/contributing.md>
+[doc:contributing]: <../../../docs/contributing.mdx>
 [doc:tests.fixtures.ei-model-inference:zh]: <README_cn.md>
 <!-- doc-links:end -->

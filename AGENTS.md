@@ -2,11 +2,11 @@
 
 Start at the [repository README][doc:project], the sole top-level documentation entry, and follow the [IslandTeam conventions][doc:conventions]. The [documentation map][doc:docs] is a subordinate guide. This file is a short map of the current repository, not a second source for product contracts. Before changing behavior, read the relevant first-use, SDK/server, built-in node, package-manager, and runtime-design pages for the owning component. The owning interface defines public behavior. Keep English `docs/` and Chinese `docs_cn/` pages, examples, and links aligned.
 
-`docs/architecture.md` owns system architecture. `docs/start.md` introduces first deployment and links to the GUI, CLI and TUI guides. Package operations live in `docs/start/packages.md`. `docs/api.md` introduces nodes, packages, datatypes and servers and links to their owning interfaces. Implementation detail belongs in `docs/specs/core/` and `docs/specs/node/`. The Chinese tree mirrors the reading structure.
+`docs/architecture.mdx` owns system architecture. `docs/start.mdx` introduces first deployment and links to the GUI, CLI and TUI guides. Package operations live in `docs/start/packages.mdx`. `docs/api.mdx` introduces nodes, packages, datatypes and servers and links to their owning interfaces. Implementation detail belongs in `docs/specs/core/` and `docs/specs/node/`. The Chinese tree mirrors the reading structure.
 
 The standalone root roadmap and its Chinese mirror own remaining work, dependencies and milestone gates. Keep links outbound from these plans. Evolve the existing [MuJoCo demo](data/graph-pool/demo-mujoco.nodes.json) for integration. Follow the [graph pool guide][doc:start.graph-pool] and [Environment interface][doc:nodes.ei.cognition.context]. Initialization preserves saved graphs. For a requested migration, compare the active manager’s saved graph with the template, preserve local settings and layout, save against the exact revision and verify the selected catalog ports. Distinguish template changes, saved edits, Apply and Launch in reports.
 
-Use `docs/specs/node/<core>/<layer>.md` for layer guides and `<core>/<layer>/<group>.md` for group guides and small nodes. Use a group subdirectory for complex nodes and their linked algorithm pages. A built-in page owns its ports, carrier, rates, settings, availability, concrete behavior and Stop. Specs owns owner-specific SDKs and direct libraries. API owns shared node and datatype registration, shared payload semantics, external package authoring and core server interfaces. Start owns operator workflows. Put runtime algorithms, dataflow, module roles, concurrency and limits in `docs/specs/core/<core>/<module>.md`, with module ownership introduced in the [architecture overview][doc:system.overview]. `contributing.md` owns repo/node/package documentation conventions and version-change work; `changelog.md` owns full-repository history and current version identities. Give every explanation, definition, procedure and example one authoritative home; other pages use a label and stable link. Use bold lead-ins for short notes rather than a heading for every paragraph. Preserve assets paths.
+Use `docs/specs/node/<core>/<layer>.mdx` for layer guides and `<core>/<layer>/<group>.mdx` for group guides and small nodes. Use a group subdirectory for complex nodes and their linked algorithm pages. A built-in page owns its ports, carrier, rates, settings, availability, concrete behavior and Stop. Specs owns owner-specific SDKs and direct libraries. API owns shared node and datatype registration, shared payload semantics, external package authoring and core server interfaces. Start owns operator workflows. Put runtime algorithms, dataflow, module roles, concurrency and limits in `docs/specs/core/<core>/<module>.mdx`, with module ownership introduced in the [architecture overview][doc:system.overview]. `contributing.mdx` owns repo/node/package documentation conventions and version-change work; `changelog.mdx` owns full-repository history and current version identities. Give every explanation, definition, procedure and example one authoritative home; other pages use a label and stable link. Use bold lead-ins for short notes rather than a heading for every paragraph. Preserve assets paths.
 
 **Reading paths and references:** Introduce concepts before detail and give each detailed guide a primary reading parent, opening context and deeper links. Overviews explain their subject before presenting choices; generated folder navigation follows authored reading guidance. Related-reading links, troubleshooting shortcuts and direct reference access may cross the recommended hierarchy. Maintain stable page/topic identities, bilingual destinations and primary parents in `docs/topics.toml`; use `[label][doc:topic.id]` references in authored documentation prose. Edit a destination once per language in the registry and regenerate the marked Markdown definition blocks through the documentation formatter. Preserve existing anchors, use stable explicit anchors where needed, and do not hand-edit generated definitions. Ordinary links remain appropriate for source files, assets and external URLs. All reading paths originate at the root README; its Chinese mirror is the same entry in another language. See [documentation ownership][doc:contributing.documentation-ownership] for the workflow.
 
@@ -115,23 +115,23 @@ For shared time, diagnostics and transport primitives, start with the [foundatio
 Node and API guides describe implemented contracts. The unified architecture explicitly labels current foundations and future targets; focused core roadmaps track remaining acceptance work. Keep detailed runtime mechanisms in core, current operating instructions in the three start guides, and development verification in contributing. Keep shared `docs/` conventions separate from repository-specific layout changes. Do not duplicate wire fields or payload definitions outside the owning interface. Keep private hardware identities, credentials, calibration, endpoints, and field evidence out of public source and docs.
 
 <!-- doc-links:start -->
-[doc:contributing.documentation-ownership]: <docs/contributing.md#doc-contributing-documentation-ownership>
-[doc:contributing.verify-the-changed-boundary]: <docs/contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:conventions]: <docs/conventions.v2.0.3.md>
-[doc:conventions.change-and-release-workflow]: <docs/conventions.v2.0.3.md#doc-conventions-change-and-release-workflow>
-[doc:conventions.documentation-structure-and-writing]: <docs/conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
-[doc:design.eos.dispatcher]: <docs/specs/core/eos/dispatcher.md>
-[doc:design.eos.hardware]: <docs/specs/core/eos/hardware.md>
-[doc:design.isos.ui.webui]: <docs/specs/core/isos/workbench.md>
-[doc:docs]: <docs/architecture.md#doc-documentation-map>
-[doc:nodes.ei]: <docs/architecture.md#doc-specs-nodes-ei>
-[doc:nodes.ei.cognition.context]: <docs/specs/node/ei/cognition/context.md>
-[doc:nodes.eos]: <docs/architecture.md#doc-specs-nodes-eos>
-[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <docs/specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
+[doc:contributing.documentation-ownership]: <docs/contributing.mdx#doc-contributing-documentation-ownership>
+[doc:contributing.verify-the-changed-boundary]: <docs/contributing.mdx#doc-contributing-verify-the-changed-boundary>
+[doc:conventions]: <docs/conventions.v2.0.3.mdx>
+[doc:conventions.change-and-release-workflow]: <docs/conventions.v2.0.3.mdx#doc-conventions-change-and-release-workflow>
+[doc:conventions.documentation-structure-and-writing]: <docs/conventions.v2.0.3.mdx#doc-conventions-documentation-structure-and-writing>
+[doc:design.eos.dispatcher]: <docs/specs/core/eos/dispatcher.mdx>
+[doc:design.eos.hardware]: <docs/specs/core/eos/hardware.mdx>
+[doc:design.isos.ui.webui]: <docs/specs/core/isos/workbench.mdx>
+[doc:docs]: <docs/architecture.mdx#doc-documentation-map>
+[doc:nodes.ei]: <docs/architecture.mdx#doc-specs-nodes-ei>
+[doc:nodes.ei.cognition.context]: <docs/specs/node/ei/cognition/context.mdx>
+[doc:nodes.eos]: <docs/architecture.mdx#doc-specs-nodes-eos>
+[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <docs/specs/node/eos/hardware/mock.mdx#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:project]: <README.md>
-[doc:sdk.foundation]: <docs/api/node/foundation.md>
-[doc:sdk.package]: <docs/api.md#doc-api-packages>
+[doc:sdk.foundation]: <docs/api/node/foundation.mdx>
+[doc:sdk.package]: <docs/api.mdx#doc-api-packages>
 [doc:start.graph-pool]: <data/graph-pool/README.md>
-[doc:system.overview]: <docs/architecture.md>
-[doc:system.overview.isos]: <docs/architecture.md#doc-system-overview-isos>
+[doc:system.overview]: <docs/architecture.mdx>
+[doc:system.overview.isos]: <docs/architecture.mdx#doc-system-overview-isos>
 <!-- doc-links:end -->
