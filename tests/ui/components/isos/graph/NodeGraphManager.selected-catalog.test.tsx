@@ -349,6 +349,10 @@ async function openGraphPlane(
   return button;
 }
 
+function revisionDetail(container: HTMLElement): string | undefined {
+  return container.querySelector<HTMLElement>('[aria-label="Graph revision"]')?.dataset.tooltip;
+}
+
 async function mount(
   onOpenPanel?: (name: 'logs') => void,
   onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void,
@@ -677,7 +681,7 @@ it('renders a revision checked graph while optional status and readiness are sta
   mocks.sets.mockImplementation(() => new Promise(() => undefined));
   const { container, root } = await mount();
   expect(container.querySelector('.node-graph-canvas .react-flow__pane')).toBeTruthy();
-  expect(container.textContent).toContain('Saved: aaaaaaaa');
+  expect(revisionDetail(container)).toContain('Saved: aaaaaaaa');
   expect(container.textContent).not.toContain('Package node sets');
   expect(mocks.sets).not.toHaveBeenCalled();
   await act(async () => root.unmount());
@@ -1023,7 +1027,7 @@ it('saves a newly created empty plane without changing the graph', async () => {
   );
   const create = container.querySelector<HTMLButtonElement>('[aria-label="New plane"]')!;
   await act(async () => create.click());
-  const save = container.querySelector<HTMLButtonElement>('[title="Apply graph"]')!;
+  const save = container.querySelector<HTMLButtonElement>('[data-tooltip="Apply graph"]')!;
   await act(async () => save.click());
   expect(mocks.putLayout).toHaveBeenCalledWith(
     'sample',
@@ -1051,7 +1055,7 @@ it('reports a missing disk demo without substituting a bundled draft', async () 
   const { container, root } = await mount();
   await openGraphPlane(container, 'demo');
   expect(mocks.poolEntry).toHaveBeenCalledWith('demo');
-  expect(container.textContent).toContain('Saved: bbbbbbbb');
+  expect(revisionDetail(container)).toContain('Saved: bbbbbbbb');
   expect(mocks.putPool).not.toHaveBeenCalled();
   expect(mocks.apply).not.toHaveBeenCalled();
   expect(mocks.control).not.toHaveBeenCalled();
@@ -1162,7 +1166,7 @@ it('restores file geometry, saves moved nodes and reloads them without browser s
   localStorage.setItem('isosui-v2-layout:test', JSON.stringify({ [nodePath]: { x: 1, y: 2 } }));
   const { container, root } = await mount();
   await openGraphPlane(container, 'demo');
-  expect(container.textContent).toContain('Saved ·');
+  expect(revisionDetail(container)).toContain('Saved ·');
   const node = [...container.querySelectorAll('button')].find(
     (button) => button.textContent === `Select ${nodePath}`,
   )!;
@@ -1172,7 +1176,7 @@ it('restores file geometry, saves moved nodes and reloads them without browser s
   expect(container.textContent).toContain('Read-only monitor pass');
   expect(container.textContent).toContain('forward_rate_hz');
   await act(async () => node.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  expect(container.textContent).toContain('Unsaved changes');
+  expect(revisionDetail(container)).toContain('Unsaved changes');
   mocks.putLayout.mockImplementation(async (_name: string, _revision: string, layout: unknown) => {
     const document = { revision: 'layout-r2', layout };
     mocks.layout.mockResolvedValue(document);
@@ -1190,7 +1194,7 @@ it('restores file geometry, saves moved nodes and reloads them without browser s
       positions: expect.objectContaining({ [nodePath]: { x: 1234, y: 567 } }),
     }),
   );
-  expect(container.textContent).toContain('Saved ·');
+  expect(revisionDetail(container)).toContain('Saved ·');
   await act(async () => root.unmount());
   localStorage.clear();
   const reopened = await mount();
@@ -1403,6 +1407,7 @@ it('loads the inspected profile on demand and presents its settings and limits',
     group: 'monitor',
     kind: 'software',
     lifecycle: 'internal',
+    description: 'Displays joint status.',
     inputs: [],
     outputs: [],
     settings: [
@@ -1461,6 +1466,22 @@ it('loads the inspected profile on demand and presents its settings and limits',
     const info = panel.querySelector('.node-graph-profile-info')!;
     const settings = panel.querySelector('.node-graph-profile-settings')!;
     expect(info.querySelector('input, textarea, select')).toBeNull();
+    const description = settings.querySelector('textarea')!;
+    expect(description.placeholder).toBe(type.description);
+    const summary = panel.querySelector('header p')!;
+    for (const [text, expected] of [
+      ['Left arm monitor', 'Left arm monitor'],
+      ['   ', type.description],
+    ]) {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+          description,
+          text,
+        );
+        description.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(summary.textContent).toBe(expected);
+    }
     const fields = [...settings.querySelectorAll('label')];
     const model = fields
       .find((field) => field.textContent?.startsWith('model'))!
@@ -1502,9 +1523,9 @@ it('keeps the last graph visible while an explicit snapshot reload is slow', asy
       .click(),
   );
   expect(container.querySelector('.node-graph-canvas .react-flow__pane')).toBeTruthy();
-  expect(container.textContent).toContain('Saved: aaaaaaaa');
+  expect(revisionDetail(container)).toContain('Saved: aaaaaaaa');
   await act(async () => finishReload(snapshot('b'.repeat(64))));
-  expect(container.textContent).toContain('Saved: bbbbbbbb');
+  expect(revisionDetail(container)).toContain('Saved: bbbbbbbb');
   await act(async () => root.unmount());
 });
 
@@ -1916,7 +1937,7 @@ it('preserves a node moved while its file layout refresh is pending', async () =
   )!;
   expect(retained.getAttribute('data-x')).toBe('1234');
   expect(retained.getAttribute('data-y')).toBe('567');
-  expect(container.textContent).toContain('Unsaved changes');
+  expect(revisionDetail(container)).toContain('Unsaved changes');
   await act(async () => root.unmount());
 });
 
@@ -2078,7 +2099,7 @@ it('opens and saves a named layout while the package catalog is pending or unava
   expect(mocks.putPool).toHaveBeenCalledTimes(2);
   expect(mocks.validate).not.toHaveBeenCalled();
   expect(mocks.apply).toHaveBeenLastCalledWith('demo', savedRevision, draft);
-  expect(container.textContent).toContain(`Saved: ${savedRevision.slice(0, 8)}`);
+  expect(revisionDetail(container)).toContain(`Saved: ${savedRevision.slice(0, 8)}`);
   await act(async () => button('Apply graph').click());
   expect(mocks.putPool).toHaveBeenLastCalledWith('demo', savedRevision, draft);
   expect(mocks.control).not.toHaveBeenCalled();
@@ -2426,10 +2447,10 @@ it('saves a declared private profile for any node without changing the saved gra
   expect(inspector.textContent).toContain('Private settings saved.');
   expect(input('api_key').value).toBe('');
   expect(container.textContent).not.toContain('fixture-key');
-  expect(container.textContent).not.toContain('Unsaved changes');
+  expect(revisionDetail(container)).not.toContain('Unsaved changes');
   expect(mocks.putPool).not.toHaveBeenCalled();
   await act(async () => findButton('Unlink private profile').click());
-  expect(container.textContent).toContain('Unsaved changes');
+  expect(revisionDetail(container)).toContain('Unsaved changes');
   expect(inspector.querySelectorAll('[type="password"]')).toHaveLength(1);
   const profileInput = [...inspector.querySelectorAll('label')]
     .find((element) => element.textContent === 'Private profile')!

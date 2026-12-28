@@ -5,6 +5,8 @@ from ei.lib.node import Node, Setup, node, package_payload
 
 @node("ei.cognition.__GROUP__.echo@v0.2")
 class Echo(Node):
+  """Publish each received Sample on the result port."""
+
   def setup(self, setup: Setup) -> None:
     sample = package_payload("__PROTO_PACKAGE__.Sample")
     self.result = setup.output("result", sample)

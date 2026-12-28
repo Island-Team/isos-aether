@@ -905,7 +905,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "model",
-        "description": "C2-compatible placeholder that never makes a network request.",
+        "description": "Reserve the Anthropic model interface and report backend_unavailable on inference requests.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -1907,7 +1907,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "policy",
-        "description": "Isolated EI cognition node; direct owner invocation only.",
+        "description": "Call a verified native policy directly to turn a grounded goal into a motion proposal.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -2032,7 +2032,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "policy",
-        "description": "Isolated EI cognition node; direct owner invocation only.",
+        "description": "Call a verified Python policy directly to turn a grounded goal into a motion proposal.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -2157,7 +2157,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "policy",
-        "description": "Isolated EI cognition node; direct owner invocation only.",
+        "description": "Use a verified model in a direct call to ground an instruction in an image and robot state.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -2282,7 +2282,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "world",
-        "description": "Isolated EI cognition node; direct owner invocation only.",
+        "description": "Predict the first joint delta of a candidate motion proposal in a direct shadow-mode call.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {

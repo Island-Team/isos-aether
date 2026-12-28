@@ -15,7 +15,7 @@ from ei.node.node import DirectDeclaration
   implementation="built_in",
 )
 class System1Native(DirectDeclaration):
-  """Isolated EI cognition node; direct owner invocation only."""
+  """Call a verified native policy directly to turn a grounded goal into a motion proposal."""
 
   handler = PolicyHandler
   input_type = "grounded_goal@v0.2"

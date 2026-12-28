@@ -154,10 +154,83 @@ it('loads a missing description only for the hovered profile and reuses the resu
     await act(async () => vi.advanceTimersByTime(550));
     expect(tooltip()?.textContent).toBe(profile.description);
     expect(fetchProfile).toHaveBeenCalledTimes(2);
+    fetchProfile.mockRejectedValueOnce(new Error('Disconnected'));
+    await act(async () => root.render(<FlowNode {...props('other-key')} />));
+    expect(tooltip()?.textContent).toBe('No node description available.');
+    await leave();
+    await hover();
+    await act(async () => vi.advanceTimersByTime(550));
+    expect(tooltip()?.textContent).toBe(profile.description);
+    await act(async () => root.render(<FlowNode {...props('')} />));
+    expect(tooltip()?.textContent).toBe('No node description available.');
   } finally {
     await act(async () => root.unmount());
     container.remove();
     fetchProfile.mockRestore();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+it('transfers a focused preview between nodes and toolbar controls without moving keyboard focus', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.useFakeTimers();
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
+  const { WorkbenchHoverDetails } = await import('@/components/ui/HoverDetail');
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const props = (id: string) =>
+    ({
+      id,
+      data: {
+        lang: 'en',
+        entry: { path: id, node: { id, node_type: id, description: id } },
+      },
+    }) as unknown as Parameters<typeof FlowNode>[0];
+  const visible = () =>
+    Array.from(document.querySelectorAll('[role="tooltip"]'), (el) => el.textContent);
+  const hover = async (target: Element) => {
+    await act(async () => {
+      target.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+      target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      vi.advanceTimersByTime(550);
+    });
+  };
+  try {
+    await act(async () =>
+      root.render(
+        <>
+          <WorkbenchHoverDetails />
+          <FlowNode {...props('first')} />
+          <FlowNode {...props('second')} />
+          <button data-tooltip="Settings" aria-describedby="existing">
+            Settings
+          </button>
+        </>,
+      ),
+    );
+    const [first, second] = container.querySelectorAll<HTMLElement>('.node-graph-card');
+    const button = container.querySelector('button')!;
+    await act(async () => first.focus());
+    expect(visible()).toEqual(['first']);
+    await hover(second);
+    expect(document.activeElement).toBe(first);
+    expect(visible()).toEqual(['second']);
+    expect(first.hasAttribute('aria-describedby')).toBe(false);
+    await act(async () =>
+      first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    );
+    expect(visible()).toEqual([]);
+    await hover(second);
+    await hover(button);
+    expect(visible()).toEqual(['Settings']);
+    expect(second.hasAttribute('aria-describedby')).toBe(false);
+    await hover(first);
+    expect(visible()).toEqual(['first']);
+    expect(button.getAttribute('aria-describedby')).toBe('existing');
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   }
@@ -229,7 +302,7 @@ it('opens node details by focus and hover without card action buttons covering p
     node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     node.dispatchEvent(new Event('pointerup', { bubbles: true }));
   });
-  expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
+  expect(document.body.querySelector('.hover-detail')).toBeNull();
   vi.useFakeTimers();
   await act(async () =>
     node.dispatchEvent(

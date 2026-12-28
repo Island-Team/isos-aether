@@ -61,7 +61,7 @@ class PredictorHandler:
   implementation="built_in",
 )
 class Predictor(DirectDeclaration):
-  """Isolated EI cognition node; direct owner invocation only."""
+  """Predict the first joint delta of a candidate motion proposal in a direct shadow-mode call."""
 
   handler = PredictorHandler
 

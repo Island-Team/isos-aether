@@ -1,10 +1,15 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  claimHoverDetail,
+  HoverDetail,
+  hoverDelay,
+  releaseHoverDetail,
+} from '@/components/ui/HoverDetail';
 import { useUpdateNodeInternals, type NodeProps } from 'reactflow';
 import { getNodeProfile } from '@/services/isos/node-graph';
 import type { GraphRunIdentity } from '@/services/isos/deployment';
 import { type Language } from '@/types';
-import { type GraphNode } from './node-graph-edits';
+import { nodeDescription, type GraphNode } from './node-graph-edits';
 import { GraphPorts, type PoolReadPort } from './GraphPorts';
 import type { PortDirection, PortOrder } from './port-presentation';
 import { nodeVisualStyle } from './node-visuals';
@@ -58,12 +63,23 @@ export function FlowNode({
   ]);
   const [location, setLocation] = useState<{ left: number; top: number } | null>(null);
   const tooltipId = React.useId();
-  const localDescription = entry.node.description?.trim() || entry.definition?.description?.trim();
+  const localDescription = nodeDescription(entry);
   const definition = entry.definition;
   const profileKey =
     definition && 'key' in definition && typeof definition.key === 'string' ? definition.key : '';
   const [detail, setDetail] = useState<{ key: string; description: string } | null>(null);
-  const description = localDescription || (detail?.key === profileKey ? detail.description : '');
+  const [failed, setFailed] = useState<{ key: string; location: typeof location } | null>(null);
+  const unavailable =
+    !profileKey ||
+    detail?.key === profileKey ||
+    (failed?.key === profileKey && failed.location === location);
+  const description =
+    nodeDescription(entry, detail?.key === profileKey ? detail.description : undefined) ||
+    (unavailable
+      ? data.lang === 'cn'
+        ? '未提供节点描述。'
+        : 'No node description available.'
+      : '');
   useEffect(() => {
     if (!location || localDescription || !profileKey || detail?.key === profileKey) return;
     const controller = new AbortController();
@@ -73,7 +89,7 @@ export function FlowNode({
           setDetail({ key: profileKey, description: profile.description?.trim() || '' });
       })
       .catch(() => {
-        // A later hover retries the detail request.
+        if (!controller.signal.aborted) setFailed({ key: profileKey, location });
       });
     return () => controller.abort();
   }, [location, localDescription, profileKey, detail]);
@@ -86,7 +102,6 @@ export function FlowNode({
   const eventPollAbort = useRef<AbortController | null>(null);
   const hoverTimer = useRef<number | null>(null);
   const pointerFocus = useRef(false);
-  const cardRef = useRef<HTMLElement | null>(null);
   const currentFence = interactionRun ? `${interactionRun.runId}:${interactionRun.revision}` : null;
   const currentFenceRef = useRef(currentFence);
   currentFenceRef.current = currentFence;
@@ -96,51 +111,40 @@ export function FlowNode({
       hoverTimer.current = null;
     }
   }, []);
-  useEffect(() => cancelHover, [cancelHover]);
-  const hide = (): void => {
+  const hide = React.useCallback((): void => {
     cancelHover();
+    releaseHoverDetail(hide);
     setLocation(null);
-  };
+  }, [cancelHover]);
+  useEffect(
+    () => () => {
+      releaseHoverDetail(hide);
+      cancelHover();
+    },
+    [hide, cancelHover],
+  );
   const show = (x: number, y: number): void => {
+    claimHoverDetail(hide);
     cancelHover();
     setLocation({ left: x + 16, top: y + 16 });
   };
   const previewOnHover = (event: React.MouseEvent): void => {
     if (
-      (!description && !profileKey) ||
       pointerFocus.current ||
       event.buttons ||
       data.compatiblePorts?.size ||
-      (event.target as Element).closest('.graph-port-anchor')
+      (event.target as Element).closest('.graph-port-anchor, [data-tooltip]')
     ) {
       hide();
       return;
     }
     if (!location && hoverTimer.current === null) {
+      claimHoverDetail(hide);
       const { clientX, clientY } = event;
-      hoverTimer.current = window.setTimeout(() => show(clientX, clientY), 550);
+      hoverTimer.current = window.setTimeout(() => show(clientX, clientY), hoverDelay);
     }
   };
   useEffect(() => () => eventPollAbort.current?.abort(), []);
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (!location || !card) return;
-    const clamp = (): void => {
-      const position = clampInfoCard(
-        location.left,
-        location.top,
-        card.offsetWidth,
-        card.offsetHeight,
-        window.innerWidth,
-        window.innerHeight,
-      );
-      card.style.left = position.left + 'px';
-      card.style.top = position.top + 'px';
-    };
-    clamp();
-    window.addEventListener('resize', clamp);
-    return () => window.removeEventListener('resize', clamp);
-  }, [location, description]);
   const component = entry.node.package ? undefined : workbenchComponent(entry.definition);
   const buttonNode = component === 'button';
   const activate = async (): Promise<void> => {
@@ -290,7 +294,7 @@ export function FlowNode({
             type="button"
             className="node-graph-passage__jump icon-only nodrag nopan"
             aria-label={data.passage.jumpLabel}
-            title={data.passage.peer}
+            data-tooltip={data.passage.peer}
             onClick={(event) => {
               event.stopPropagation();
               data.passage?.jump?.();
@@ -365,30 +369,9 @@ export function FlowNode({
         mirrored={data.mirrored}
         lang={data.lang}
       />
-      {location &&
-        description &&
-        createPortal(
-          <aside ref={cardRef} id={tooltipId} className="node-graph-info-card" role="tooltip">
-            <span>{description}</span>
-          </aside>,
-          document.body,
-        )}
+      {location && description && (
+        <HoverDetail id={tooltipId} position={location} text={description} compact />
+      )}
     </div>
   );
-}
-
-/** Keep a node preview inside the viewport while leaving the node ports accessible. */
-export function clampInfoCard(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  viewportWidth: number,
-  viewportHeight: number,
-): { left: number; top: number } {
-  const margin = 8;
-  return {
-    left: Math.max(margin, Math.min(x, Math.max(margin, viewportWidth - width - margin))),
-    top: Math.max(margin, Math.min(y, Math.max(margin, viewportHeight - height - margin))),
-  };
 }

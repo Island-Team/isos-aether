@@ -14,6 +14,8 @@ class Config(Settings):
 
 @node("ei.cognition.__GROUP__.echo@v0.2")
 class Echo(Node[Config]):
+  """Prepend the configured prefix to each text input and publish the result."""
+
   def setup(self, setup: Setup) -> None:
     self.result = setup.output("result", Text)
     setup.input("text", Text, self.receive)

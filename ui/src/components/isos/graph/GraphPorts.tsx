@@ -123,6 +123,7 @@ export function GraphPorts({
                     key={name}
                     className={`graph-port ${visual.className}`}
                     style={visual.style as React.CSSProperties}
+                    data-tooltip={title}
                     data-shape={receiving ? 'notch' : 'tab'}
                     data-carrier-shape={carrierShape(port.transport)}
                     data-port-types={
@@ -156,14 +157,13 @@ export function GraphPorts({
                       data-compatible={compatiblePorts?.has(portId) || undefined}
                       role="img"
                       aria-label={title}
-                      title={title}
                     />
                     {movable && (
                       <button
                         className="graph-port__reorder nodrag nopan"
                         type="button"
                         draggable
-                        title={
+                        data-tooltip={
                           cn ? '拖动或使用上下方向键排序' : 'Drag or use Up and Down to reorder'
                         }
                         aria-label={cn ? `移动端口 ${name}` : `Reorder port ${name}`}

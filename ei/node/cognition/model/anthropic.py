@@ -31,7 +31,7 @@ class _UnavailableAnthropicClient(OpenAICompatibleClient):
   stop_timeout="stop_timeout_seconds",
 )
 class AnthropicInference(GraphInference[AnthropicSettings]):
-  """C2-compatible placeholder that never makes a network request."""
+  """Reserve the Anthropic model interface and report backend_unavailable on inference requests."""
 
   def _provider(self) -> OpenAICompatibleClient:
     return _UnavailableAnthropicClient(

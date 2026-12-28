@@ -58,6 +58,8 @@ class Reading(Payload):
 
 @node("ei.cognition.example.scale@v0.2")
 class Scale(Node[Config]):
+  """Multiply each reading by the configured gain."""
+
   def setup(self, setup: Setup) -> None:
     self.result = setup.output("result", Reading)
     setup.input("reading", Reading, self.receive)

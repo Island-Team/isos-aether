@@ -2037,7 +2037,7 @@ export function NodeGraphManager({
         type="button"
         className="icon-only"
         aria-label={lang === 'cn' ? '刷新当前图' : 'Refresh current graph'}
-        title={lang === 'cn' ? '刷新当前图' : 'Refresh current graph'}
+        data-tooltip={lang === 'cn' ? '刷新当前图' : 'Refresh current graph'}
         disabled={busy}
         onClick={() => void (poolName ? loadPoolGraph(poolName, true, plane) : refresh(true))}
       >
@@ -2050,7 +2050,7 @@ export function NodeGraphManager({
         type="button"
         className="icon-only"
         aria-label={lang === 'cn' ? '新建平面' : 'New plane'}
-        title={lang === 'cn' ? '新建平面' : 'New plane'}
+        data-tooltip={lang === 'cn' ? '新建平面' : 'New plane'}
         disabled={busy || !graph || !currentGraphFormat}
         onClick={newPlane}
       >
@@ -2060,7 +2060,7 @@ export function NodeGraphManager({
         type="button"
         className="icon-only"
         aria-label={lang === 'cn' ? '新建图库图' : 'New graph in pool'}
-        title={lang === 'cn' ? '新建图库图' : 'New graph in pool'}
+        data-tooltip={lang === 'cn' ? '新建图库图' : 'New graph in pool'}
         disabled={busy}
         onClick={() => void newPackageGraph()}
       >
@@ -2077,7 +2077,7 @@ export function NodeGraphManager({
           type="button"
           onClick={undo}
           disabled={readOnly || !undoStack.length || busy}
-          title={`${copy.undo} (Ctrl+Z)`}
+          data-tooltip={`${copy.undo} (Ctrl+Z)`}
           aria-label={copy.undo}
         >
           <HistoryArrow />
@@ -2087,7 +2087,7 @@ export function NodeGraphManager({
           type="button"
           onClick={redo}
           disabled={readOnly || !redoStack.length || busy}
-          title={`${copy.redo} (Ctrl+Shift+Z)`}
+          data-tooltip={`${copy.redo} (Ctrl+Shift+Z)`}
           aria-label={copy.redo}
         >
           <HistoryArrow redo />
@@ -2095,7 +2095,7 @@ export function NodeGraphManager({
         <button
           type="button"
           className="icon-only"
-          title={lang === 'cn' ? '显示全图' : 'Fit graph'}
+          data-tooltip={lang === 'cn' ? '显示全图' : 'Fit graph'}
           onClick={() => {
             browserLog(
               'info',
@@ -2114,7 +2114,7 @@ export function NodeGraphManager({
           className="node-graph-primary-action icon-only"
           onClick={() => void runPrimary()}
           disabled={!launchAvailable}
-          title={primaryLabel}
+          data-tooltip={primaryLabel}
         >
           <Play aria-hidden="true" />
           <span className="sr-only">{primaryLabel}</span>
@@ -2126,7 +2126,7 @@ export function NodeGraphManager({
             onClick={() => void stop()}
             disabled={stopping}
             aria-label={lang === 'cn' ? '停止部署' : 'Stop deployment'}
-            title={lang === 'cn' ? '停止部署' : 'Stop deployment'}
+            data-tooltip={lang === 'cn' ? '停止部署' : 'Stop deployment'}
           >
             <Square aria-hidden="true" />
             <span className="sr-only">{lang === 'cn' ? '停止' : 'Stop'}</span>
@@ -2135,27 +2135,21 @@ export function NodeGraphManager({
         <button
           type="button"
           className="icon-only"
-          title={copy.apply}
+          data-tooltip={copy.apply}
           onClick={() => void apply()}
           disabled={readOnly || busy || !graph || edgeInputInvalid}
         >
           <Upload aria-hidden="true" />
           <span className="sr-only">{copy.apply}</span>
         </button>
-        <div className="graph-hover-info">
-          <button
-            type="button"
-            className="icon-only"
-            aria-label={lang === 'cn' ? '图修订' : 'Graph revision'}
-          >
-            <Info aria-hidden="true" />
-          </button>
-          <span className="graph-hover-info__detail">
-            {dirty || layoutDirty ? copy.dirty : copy.clean} · {copy.savedRevision}:{' '}
-            {revision.slice(0, 8) || '—'} · {copy.activeRevision}:{' '}
-            {processStatus?.active_revision?.slice(0, 8) || '—'}
-          </span>
-        </div>
+        <button
+          type="button"
+          className="icon-only"
+          aria-label={lang === 'cn' ? '图修订' : 'Graph revision'}
+          data-tooltip={`${dirty || layoutDirty ? copy.dirty : copy.clean} · ${copy.savedRevision}: ${revision.slice(0, 8) || '—'} · ${copy.activeRevision}: ${processStatus?.active_revision?.slice(0, 8) || '—'}`}
+        >
+          <Info aria-hidden="true" />
+        </button>
       </div>
       <div
         className="node-graph-core-statuses"

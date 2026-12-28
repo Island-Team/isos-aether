@@ -15,7 +15,7 @@ from ei.node.node import DirectDeclaration
   implementation="built_in",
 )
 class Vla(DirectDeclaration):
-  """Isolated EI cognition node; direct owner invocation only."""
+  """Use a verified model in a direct call to ground an instruction in an image and robot state."""
 
   handler = PolicyHandler
   input_type = "vla_input@v0.2"

@@ -422,7 +422,7 @@ export function IsosLogsPanel({
         {onClose && <strong>{copy.title}</strong>}
         <select
           aria-label={copy.source}
-          title={copy.source}
+          data-tooltip={copy.source}
           value={source}
           onChange={(event) => setSource(event.target.value)}
         >
@@ -434,7 +434,7 @@ export function IsosLogsPanel({
         </select>
         <select
           aria-label={copy.level}
-          title={copy.level}
+          data-tooltip={copy.level}
           value={level}
           onChange={(event) => setLevel(event.target.value as LogLevel)}
         >
@@ -448,7 +448,7 @@ export function IsosLogsPanel({
         <button
           type="button"
           aria-label={copy.jump}
-          title={copy.jump}
+          data-tooltip={copy.jump}
           onClick={() => anchorRef.current?.scrollIntoView({ block: 'nearest' })}
           disabled={source === 'browser' || !current.anchor?.event}
         >

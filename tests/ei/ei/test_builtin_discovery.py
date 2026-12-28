@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import json
 import shutil
 import subprocess
@@ -10,7 +11,9 @@ import sys
 from pathlib import Path
 
 import pytest
+
 from ei.core.system.builtins import claims, collect, create, definitions
+from ei.lib.node.definition import REGISTRY
 from ei.lib.node.types import NodeContext
 
 
@@ -19,6 +22,9 @@ def test_discovery_is_deterministic_and_catalogs_have_one_identity():
   assert list(nodes) == sorted(nodes)
   for identifier, definition in nodes.items():
     assert definition.catalog()["id"] == identifier
+    authored_description = REGISTRY[identifier].cls.__doc__
+    assert authored_description and authored_description.strip(), identifier
+    assert definition.catalog()["description"] == inspect.cleandoc(authored_description)
     assert definition.placement == (
       definition.catalog()["layer"],
       definition.catalog()["group"],

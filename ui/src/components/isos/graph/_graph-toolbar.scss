@@ -73,14 +73,12 @@
   top: calc(100% + #{$space-1});
   right: 0;
   width: min(320px, 85vw);
-  padding: $space-3;
-  @include mixins.elevated-panel($radius-sm);
+  @include mixins.hover-detail;
   white-space: normal;
-  overflow-wrap: anywhere;
 }
 .node-graph-core-status__detail p {
   margin: 5px 0 0;
-  font-size: 0.76rem;
+  font-size: inherit;
 }
 .node-graph-core-status__detail code {
   overflow-wrap: anywhere;
@@ -94,7 +92,7 @@
 .node-graph-core-status__progress progress {
   width: clamp(32px, 5vw, 68px);
   height: 7px;
-  accent-color: var(--primary);
+  accent-color: currentColor;
 }
 .node-graph-core-status__processes {
   margin-block: 8px;
@@ -111,44 +109,12 @@
   justify-content: space-between;
   gap: 8px;
   padding-block: 4px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
 .node-graph-core-status__processes li > :last-child {
   flex-shrink: 0;
-  color: var(--text-secondary);
 }
 
-.graph-hover-info {
-  position: relative;
-  display: inline-flex;
-}
-.graph-hover-info > button svg {
-  width: 16px;
-  height: 16px;
-}
-.graph-hover-info__detail {
-  visibility: hidden;
-  opacity: 0;
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline-start: 0;
-  width: max-content;
-  max-width: min(320px, 60vw);
-  padding: 8px 12px;
-  z-index: 40;
-  color: var(--text);
-  font: 500 #{$font-size-caption}/ 1.6 $font-mono;
-  overflow-wrap: anywhere;
-  @include mixins.elevated-panel($radius-sm);
-}
-.graph-hover-info:hover > .graph-hover-info__detail,
-.graph-hover-info:focus-within > .graph-hover-info__detail {
-  visibility: visible;
-  opacity: 1;
-  transition:
-    opacity 0.12s 0.45s,
-    visibility 0s 0.45s;
-}
 .node-graph-core-status:not([open]) .node-graph-core-status__detail {
   display: none;
 }

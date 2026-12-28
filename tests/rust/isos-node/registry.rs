@@ -3,6 +3,19 @@ use isos_node_interface::{Payload, Result};
 use serde_json::{Value, json};
 
 #[test]
+fn every_builtin_describes_its_purpose() {
+  for node in isos_builtin_nodes::declarations().unwrap() {
+    let description = node["description"].as_str().unwrap_or_default().trim();
+    assert!(
+      !description.is_empty(),
+      "missing description for {}",
+      node["id"]
+    );
+    assert_ne!(node["id"], description, "description repeats the type ID");
+  }
+}
+
+#[test]
 fn compiled_builtin_catalog_preserves_existing_public_declarations() -> Result<()> {
   assert_eq!(
     declarations()?

@@ -131,7 +131,7 @@ export function DocumentationReader({ lang }: { lang: Language }) {
             <button
               type="button"
               key={item.path}
-              title={item.path}
+              data-tooltip={item.path}
               aria-current={item === page ? 'page' : undefined}
               onClick={() => open({ page: item, anchor: '' })}
             >

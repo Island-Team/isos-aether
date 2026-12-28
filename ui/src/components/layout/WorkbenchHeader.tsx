@@ -71,7 +71,7 @@ export function WorkbenchHeader({
           type="button"
           className="isos-workbench__top-stop isos-workbench__stop icon-only"
           aria-label={stop}
-          title={stop}
+          data-tooltip={stop}
           onClick={() => void onStop()}
         >
           <Square aria-hidden="true" />
@@ -81,7 +81,7 @@ export function WorkbenchHeader({
             type="button"
             className="icon-only"
             aria-label={theme}
-            title={theme}
+            data-tooltip={theme}
             onClick={toggleTheme}
           >
             <Moon className="theme-moon" aria-hidden="true" />
@@ -91,7 +91,7 @@ export function WorkbenchHeader({
             type="button"
             className="icon-only"
             aria-label={cn ? '语言' : 'Language'}
-            title={cn ? '切换为英文' : 'Switch to Chinese'}
+            data-tooltip={cn ? '切换为英文' : 'Switch to Chinese'}
             onClick={() => onLanguage(cn ? 'en' : 'cn')}
           >
             <Languages aria-hidden="true" />
@@ -100,7 +100,7 @@ export function WorkbenchHeader({
             type="button"
             className="icon-only"
             aria-label={settings}
-            title={settings}
+            data-tooltip={settings}
             aria-pressed={page === 'settings'}
             onClick={() => onNavigate(page === 'settings' ? 'graph' : 'settings')}
           >
@@ -112,7 +112,7 @@ export function WorkbenchHeader({
             aria-label={cn ? '监控' : 'Monitor'}
             aria-pressed={monitorShown}
             aria-keyshortcuts="H"
-            title={cn ? '监控 (H)' : 'Monitor (H)'}
+            data-tooltip={cn ? '监控 (H)' : 'Monitor (H)'}
             onClick={onMonitor}
           >
             <Monitor aria-hidden="true" />

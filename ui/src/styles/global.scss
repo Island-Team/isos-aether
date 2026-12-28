@@ -2,6 +2,7 @@
 @use 'mixins' as *;
 @use 'themes';
 @use 'controls';
+@use 'hover-detail';
 @use 'workbench-article';
 
 :root {
@@ -100,8 +101,17 @@ h6 {
   }
 }
 
+h3,
+h4,
+h5,
+h6 {
+  font-family: $font-body;
+}
+
 code,
 pre,
+kbd,
+samp,
 .mono {
   font-family: $font-mono;
 }

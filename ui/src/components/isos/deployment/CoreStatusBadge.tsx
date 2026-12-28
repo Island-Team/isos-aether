@@ -4,6 +4,7 @@ import {
   type CoreReadinessEntry,
   type SystemHealth,
 } from '@/services/isos/deployment';
+import { hoverDelay } from '@/components/ui/HoverDetail';
 import type { Language } from '@/types';
 
 const PROCESS_LABELS = {
@@ -164,7 +165,7 @@ export function CoreStatusBadge({
       open={hover || pinned}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse')
-          hoverTimer.current = window.setTimeout(() => setHover(true), 500);
+          hoverTimer.current = window.setTimeout(() => setHover(true), hoverDelay);
       }}
       onPointerLeave={cancelHover}
       onFocus={(event) => {

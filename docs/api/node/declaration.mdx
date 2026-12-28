@@ -15,6 +15,8 @@ A node declaration identifies a reusable implementation and tells its execution 
 | Ports | Stable names, directions, exact payload types and delivery contracts. Reuse SDK types where possible. Custom payloads require a versioned descriptor. Nodes without graph I/O can leave their ports empty. |
 | Settings and dependencies | Declare the node's operational settings and dependencies, with types, defaults, units, bounds, and selection sources where applicable. A hardware adapter declares its accepted selector and constraints. Nodes without settings can leave them empty. |
 
+**Node description.** Write one sentence describing what the node does. Workbench uses the registered type’s `description` when the saved instance has no description of its own. For Python EI nodes, put the sentence in the decorated class’s docstring. For Rust IsOS and EOS nodes, set `description` in `Node::metadata()`. For declaration-only nodes, set the same field on the registered definition.
+
 <a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a>
 
 ## Names and scope

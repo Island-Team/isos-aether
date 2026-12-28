@@ -15,6 +15,7 @@ import {
 import { type Language } from '@/types';
 import {
   claimedHardware,
+  nodeDescription,
   disconnectInput,
   poolWriterType,
   setDispatcherParts,
@@ -441,7 +442,7 @@ export function GraphInspector({
       <header className="workbench-article__intro">
         <h1>{entry.node.label || entry.node.id}</h1>
         <p>
-          {entry.definition?.description ||
+          {nodeDescription(entry) ||
             (lang === 'cn'
               ? '当前目录没有定义说明。'
               : 'No definition description in this catalog.')}
@@ -500,7 +501,8 @@ export function GraphInspector({
             {lang === 'cn' ? '实例描述' : 'Instance description'}
             <textarea
               rows={2}
-              value={entry.node.description}
+              value={entry.node.description ?? ''}
+              placeholder={entry.definition?.description?.trim()}
               onChange={(event) => onChange({ description: event.target.value })}
             />
           </label>

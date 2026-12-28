@@ -50,7 +50,7 @@
 
 // Island-web form control typography and field treatment.
 :where(input, textarea, select) {
-  font-family: $font-ui;
+  font-family: $font-mono;
   font-size: inherit;
   color: inherit;
 }

@@ -5,6 +5,19 @@ use std::fs;
 mod codegen;
 
 #[test]
+fn every_builtin_describes_its_purpose() {
+  for node in eos_builtin_nodes::declarations::node_types() {
+    let description = node["description"].as_str().unwrap_or_default().trim();
+    assert!(
+      !description.is_empty(),
+      "missing description for {}",
+      node["id"]
+    );
+    assert_ne!(node["id"], description, "description repeats the type ID");
+  }
+}
+
+#[test]
 fn discovers_a_single_file_without_helper_or_central_registry_edits() {
   let temp = tempfile::tempdir().unwrap();
   let root = temp.path().join("node");

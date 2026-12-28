@@ -610,27 +610,6 @@ div.node-graph-setting > button {
   font-size: $font-size-caption;
   line-height: 1.55;
 }
-.node-graph-setting__hint {
-  position: absolute;
-  z-index: 4;
-  top: calc(100% - 3px);
-  left: 0;
-  width: min(300px, 80vw);
-  padding: 8px 10px;
-  color: var(--text);
-  background: var(--surface-bg);
-  border: 1px solid var(--primary);
-  border-radius: $radius-sm;
-  box-shadow: var(--shadow-md);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.node-graph-setting:hover .node-graph-setting__hint,
-.node-graph-setting:focus-within .node-graph-setting__hint {
-  opacity: 1;
-  visibility: visible;
-}
 .node-graph-hardware-fields h3 {
   margin: 8px 0 0;
 }
@@ -681,27 +660,6 @@ div.node-graph-setting > button {
   padding: 0;
 }
 
-.node-graph-info-card {
-  position: fixed;
-  z-index: 1000;
-  box-sizing: border-box;
-  width: min(340px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
-  pointer-events: none;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  padding: $space-2 $space-3;
-  @include mixins.elevated-panel($radius-sm);
-  color: var(--text);
-  font-size: $font-size-control;
-  line-height: 1.4;
-  > span {
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
-}
 .node-part-binding {
   margin-block: 8px;
 }
@@ -792,7 +750,7 @@ div.node-graph-setting > button {
   gap: $space-2;
   padding: $space-2;
   border-radius: $radius-sm;
-  font: 500 $font-size-control $font-ui;
+  font: 500 $font-size-control $font-mono;
   @include mixins.focus-ring;
   overflow-wrap: anywhere;
   cursor: pointer;

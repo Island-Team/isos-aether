@@ -28,6 +28,15 @@
   box-shadow: var(--shadow-lg);
 }
 
+@mixin hover-detail {
+  border-radius: $radius-sm;
+  background: var(--text);
+  color: var(--bg);
+  padding: $space-1 $space-2;
+  font: 600 #{$font-size-control}/1.4 $font-body;
+  overflow-wrap: anywhere;
+}
+
 @mixin scrollable-content {
   flex: 1;
   min-height: 0;

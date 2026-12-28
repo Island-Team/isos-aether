@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigation, type Page, type initializePreferences } from '@/hooks/useNavigation';
 import { useDeploymentStop } from '@/hooks/useDeploymentStop';
 import { WorkbenchMenu } from '@/components/layout/WorkbenchMenu';
+import { WorkbenchHoverDetails } from '@/components/ui/HoverDetail';
 import { WorkbenchHeader } from '@/components/layout/WorkbenchHeader';
 import { useWorkbenchStatus } from '@/components/isos/deployment/deployment-control';
 import { publishUiMessage } from '@/services/isos/ui-messages';
@@ -109,6 +110,7 @@ export function App({
   ];
   return (
     <div className="isos-workbench">
+      <WorkbenchHoverDetails />
       <WorkbenchMenu lang={lang} onNavigate={navigate} />
       <WorkbenchHeader
         lang={lang}

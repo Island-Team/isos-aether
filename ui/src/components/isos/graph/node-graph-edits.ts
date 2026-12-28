@@ -24,6 +24,15 @@ export interface GraphNode {
   node: NodeInstance;
   definition?: NodeTypeDefinition;
 }
+export function nodeDescription(entry: GraphNode, profileDescription?: string): string {
+  return (
+    entry.node.description?.trim() ||
+    entry.definition?.description?.trim() ||
+    profileDescription?.trim() ||
+    ''
+  );
+}
+
 export interface PartBinding {
   hardware_node: string;
   hardware_input: string;
