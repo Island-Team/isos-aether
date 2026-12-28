@@ -120,14 +120,18 @@ class RobotGraphTest(unittest.TestCase):
         other = json.loads(json.dumps(fragment()).replace("eos/primary/", "eos/other/"))
         nodes = compose(other, system2_model="local-model", model_port=1234)["nodes"]
         self.assertEqual(
-            nodes["ei/cognition/model/llama"]["settings"],
-            {"input_protocol": "model_input/1", "model": "local-model", "port": 1234},
+            nodes["ei/cognition/model/openai_1"]["settings"],
+            {
+                "input_protocol": "model_input/1",
+                "model": "local-model",
+                "base_url": "http://127.0.0.1:1234/v1",
+            },
         )
         self.assertNotIn("eos/primary/", json.dumps(nodes))
-        self.assertNotIn("ei/cognition/model/openai_1", json.dumps(nodes))
+        self.assertNotIn("mujoco-openai", json.dumps(nodes))
         self.assertEqual(
-            nodes["ei/cognition/model/llama"]["node_type"],
-            "ei.cognition.model.llama@v0.2",
+            nodes["ei/cognition/model/openai_1"]["node_type"],
+            "ei.cognition.model.openai@v0.2",
         )
         self.assertEqual(
             nodes["ei/cognition/context/observations"]["settings"],
@@ -165,13 +169,12 @@ class RobotGraphTest(unittest.TestCase):
         memory = "ei/mission/memory/history"
         plan = "ei/mission/plan/plan"
         execute = "ei/mission/command/execute"
-        for nodes, model in (
-            (demo, "ei/cognition/model/openai_1"),
-            (generated, "ei/cognition/model/llama"),
-        ):
+        model = "ei/cognition/model/openai_1"
+        for nodes in (demo, generated):
             context_inputs = nodes[context]["inputs"]
             self.assertEqual(
-                set(context_inputs), {"snapshot", "image", "hear_text", "memory"}
+                set(context_inputs),
+                {"snapshot", "image", "hear_text", "memory", "skill_context"},
             )
             self.assertEqual(
                 context_inputs["memory"], {"node": memory, "output": "context"}
@@ -208,7 +211,7 @@ class RobotGraphTest(unittest.TestCase):
                 {"node": execute, "output": "step"},
             )
             # Memory latches the model context feedback.
-            feedback = {(context, "memory")}
+            feedback = {(context, "memory"), (context, "skill_context")}
             dependencies = {
                 path: {
                     link["node"]
@@ -313,7 +316,7 @@ class RobotGraphTest(unittest.TestCase):
         control["motion"] = {"kind": "torso_relative"}
         self.assertNotIn("motion", motion_capabilities(source)["controls"][0])
 
-    def test_model_monitor_receives_result_and_info_from_llama(self):
+    def test_model_monitor_receives_result_and_info_from_openai(self):
         graph = compose(fragment(), system2_model="test")
         nodes = graph["nodes"]
         transfer = nodes["ei/system/transfer/model_monitor"]
@@ -323,7 +326,7 @@ class RobotGraphTest(unittest.TestCase):
             self.assertEqual(link["output"], port)
             self.assertEqual(
                 link["node"],
-                "ei/cognition/model/llama",
+                "ei/cognition/model/openai_1",
             )
             self.assertEqual(
                 nodes["isos/ui/model/monitor"]["inputs"][port],
@@ -472,7 +475,7 @@ class RobotGraphTest(unittest.TestCase):
         self.assertEqual(pool["capacity_bytes"], 2 * 1024 * 1024)
         self.assertNotIn("pool_budget_bytes", graph["eos_instances"]["primary"])
         self.assertEqual(
-            graph["nodes"]["ei/cognition/model/llama"]["settings"],
+            graph["nodes"]["ei/cognition/model/openai_1"]["settings"],
             {"model": "test", "input_protocol": "model_input/1"},
         )
         overrides = compose(
@@ -482,8 +485,12 @@ class RobotGraphTest(unittest.TestCase):
             pool_budget_bytes=2 * 1024**3,
         )
         self.assertEqual(
-            overrides["nodes"]["ei/cognition/model/llama"]["settings"],
-            {"model": "test", "input_protocol": "model_input/1", "port": 18011},
+            overrides["nodes"]["ei/cognition/model/openai_1"]["settings"],
+            {
+                "model": "test",
+                "input_protocol": "model_input/1",
+                "base_url": "http://127.0.0.1:18011/v1",
+            },
         )
         self.assertEqual(
             overrides["eos_instances"]["primary"]["pool_budget_bytes"], 2 * 1024**3
@@ -493,15 +500,15 @@ class RobotGraphTest(unittest.TestCase):
         graph = compose(fragment(), system2_model="test")
         nodes = graph["nodes"]
         context = "ei/cognition/context/environment"
-        llama = "ei/cognition/model/llama"
+        openai = "ei/cognition/model/openai_1"
         bridge = "ei/mission/command/execute"
         dispatcher = "eos/primary/dispatcher/parts/control"
         self.assertEqual(
-            nodes[llama]["inputs"]["request"], {"node": context, "output": "request"}
+            nodes[openai]["inputs"]["request"], {"node": context, "output": "request"}
         )
         self.assertEqual(
             nodes["ei/mission/decision/mission"]["inputs"]["result"],
-            {"node": llama, "output": "result"},
+            {"node": openai, "output": "result"},
         )
         self.assertEqual(
             nodes[dispatcher]["inputs"]["step"],
