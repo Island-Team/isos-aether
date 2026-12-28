@@ -2,6 +2,21 @@ const fs = require('node:fs');
 const path = require('path');
 const webpack = require('webpack');
 
+const chillRoundDir = path.dirname(require.resolve('@chinese-fonts/hcqyt/package.json')) + path.sep;
+
+function workbenchStyles(source, { resourcePath }) {
+  if (!resourcePath.startsWith(chillRoundDir)) return source;
+
+  // The package names the bold face separately. Group both weights and leave
+  // Latin glyphs to the existing UI, heading and monospace font stacks.
+  return source
+    .replaceAll('font-family:"寒蝉全圆体 Bold"', 'font-family:"寒蝉全圆体"')
+    .replace(/@font-face\s*\{[^}]*unicode-range:([^;}]+)[^}]*\}/g, (face, ranges) => {
+      const cjk = ranges.split(',').filter((range) => parseInt(range.slice(2), 16) >= 0x3000);
+      return cjk.length ? face.replace(ranges, cjk.join(',')) : '';
+    });
+}
+
 class WorkbenchHtmlPlugin {
   apply(compiler) {
     const name = 'WorkbenchHtmlPlugin';
@@ -99,7 +114,10 @@ module.exports = (env = {}, argv = {}) => {
           use: [
             'style-loader',
             'css-loader',
-            { loader: 'sass-loader', options: { sassOptions: { charset: false } } },
+            {
+              loader: 'sass-loader',
+              options: { sassOptions: { charset: false }, additionalData: workbenchStyles },
+            },
           ],
         },
       ],

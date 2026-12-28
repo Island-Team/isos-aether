@@ -99,26 +99,67 @@ it('switches the interface language through the settings page', async () => {
 });
 
 it.each([
-  ['en', 'Text size', 'Default', 'Large'],
-  ['cn', '字号', '默认', '大'],
-] as const)('offers text size next to the language in %s', async (lang, label, normal, large) => {
-  const { container, onChange } = await mount(lang);
-  const language = container.querySelector(
-    '[role="group"][aria-labelledby="isos-settings-language"]',
-  );
-  const sizes = container.querySelector<HTMLElement>(
-    '[role="group"][aria-labelledby="isos-settings-text-size"]',
-  )!;
-  expect(language?.parentElement?.nextElementSibling).toBe(sizes.parentElement);
-  expect(container.querySelector('#isos-settings-text-size')?.textContent).toBe(label);
-  expect(button(sizes, normal).getAttribute('aria-pressed')).toBe('true');
-  await click(button(sizes, large));
-  expect(onChange).toHaveBeenCalledWith({ textSize: 'large' });
+  ['en', 'UI size'],
+  ['cn', '界面大小'],
+] as const)(
+  'offers a UI size slider and preview next to the language in %s',
+  async (lang, label) => {
+    const { container, onChange } = await mount(lang, {
+      ...defaultPreferences(),
+      textSize: 93,
+    });
+    const language = container.querySelector(
+      '[role="group"][aria-labelledby="isos-settings-language"]',
+    );
+    const slider = container.querySelector<HTMLInputElement>(
+      '.isos-settings__interface-row input[type="range"]',
+    )!;
+    expect(language?.parentElement?.nextElementSibling).toBe(slider.labels?.[0]);
+    expect(slider.labels?.[0]?.firstElementChild?.textContent).toBe(label);
+    expect(slider.labels?.[0]?.textContent).toContain('93%');
+    expect(slider).toMatchObject({ min: '75', max: '150', step: '1', value: '93' });
+    expect(slider.getAttribute('aria-valuetext')).toBe('93%');
+    expect(slider.nextElementSibling?.textContent).toBe('A');
+    for (const textSize of [75, 106, 107, 150]) {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+          slider,
+          String(textSize),
+        );
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(onChange).toHaveBeenLastCalledWith({ textSize });
+    }
+  },
+);
+
+it('holds the UI size track in place during a drag and reveals the resized field on release', async () => {
+  const { container } = await mount('en');
+  const slot = container.querySelector<HTMLElement>('.isos-settings__size-slot')!;
+  const track = slot.querySelector<HTMLElement>('.isos-settings__size-control')!;
+  const slider = track.querySelector('input')!;
+  const label = slider.labels![0];
+  vi.spyOn(slot, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 80, 260, 44));
+  slider.setPointerCapture = vi.fn();
+  label.scrollIntoView = vi.fn();
+  const pointer = { pointerId: 3, isPrimary: true, bubbles: true, button: 0 };
+  await act(async () => {
+    slider.dispatchEvent(new PointerEvent('pointerdown', pointer));
+  });
+  expect(slider.setPointerCapture).toHaveBeenCalledWith(3);
+  expect(track.style.left).toBe('40px');
+  expect(track.style.top).toBe('80px');
+  expect(track.style.width).toBe('260px');
+  await act(async () => {
+    slider.dispatchEvent(new PointerEvent('lostpointercapture', pointer));
+  });
+  expect(track.style.width).toBe('');
+  expect(label.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
 });
 
 it('updates the single opacity slider under Appearance', async () => {
   const { container, onChange } = await mount('en');
-  expect(container.querySelectorAll('input[type=range]')).toHaveLength(1);
+  expect(container.querySelectorAll('input[aria-label="Global opacity"]')).toHaveLength(1);
   const range = container.querySelector<HTMLInputElement>(
     '[aria-labelledby=isos-settings-appearance] input[aria-label="Global opacity"]',
   )!;

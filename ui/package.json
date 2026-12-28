@@ -23,6 +23,7 @@
     "docs:build": "node scripts/build-docs.mjs"
   },
   "dependencies": {
+    "@chinese-fonts/hcqyt": "2.0.0",
     "@fontsource-variable/manrope": "5.3.2",
     "@fontsource-variable/nunito": "5.3.1",
     "@fontsource/dm-mono": "5.3.1",

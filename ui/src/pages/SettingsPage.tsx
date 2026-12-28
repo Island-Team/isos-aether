@@ -4,7 +4,8 @@ import type { Language } from '@/types';
 import {
   ACCENTS,
   THEMES,
-  TEXT_SIZES,
+  UI_SIZE_MIN,
+  UI_SIZE_MAX,
   defaultPreferences,
   type AppPreferences,
   type ThemePreference,
@@ -34,8 +35,7 @@ const COPY = {
       amber: 'Amber',
     },
     interface: 'Interface',
-    textSize: 'Text size',
-    textSizes: { small: 'Small', normal: 'Default', large: 'Large' },
+    uiSize: 'UI size',
     language: 'Language',
     languageHint: 'A URL prefix (/en/ or /cn/) still wins when present.',
     monitor: 'Monitor',
@@ -67,8 +67,7 @@ const COPY = {
       amber: '琥珀',
     },
     interface: '界面',
-    textSize: '字号',
-    textSizes: { small: '小', normal: '默认', large: '大' },
+    uiSize: '界面大小',
     language: '语言',
     languageHint: 'URL 前缀（/en/ 或 /cn/）存在时，仍以前缀为准。',
     monitor: '监控',
@@ -136,6 +135,60 @@ function ChoiceField<T extends string>({
         </small>
       )}
     </div>
+  );
+}
+
+function UiSizeField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (percent: number) => void;
+}): React.ReactElement {
+  const [dragStyle, setDragStyle] = useState<React.CSSProperties>();
+
+  // Resizing the page moves the field. Pin the native track until the drag ends.
+  function startDrag(event: React.PointerEvent<HTMLSpanElement>) {
+    if (!event.isPrimary || event.button !== 0 || !(event.target instanceof HTMLInputElement))
+      return;
+    event.target.setPointerCapture(event.pointerId);
+    const { left, top, width } = event.currentTarget.getBoundingClientRect();
+    setDragStyle({ left, top, width });
+  }
+
+  return (
+    <label
+      className="isos-settings__field"
+      onLostPointerCapture={(event) => {
+        setDragStyle(undefined);
+        event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }}
+    >
+      <span>{label}</span>
+      <span className="isos-settings__size-slot" onPointerDown={startDrag}>
+        <span
+          className="isos-settings__size-control"
+          data-dragging={dragStyle ? true : undefined}
+          style={dragStyle}
+        >
+          <input
+            type="range"
+            min={UI_SIZE_MIN}
+            max={UI_SIZE_MAX}
+            step={1}
+            value={value}
+            aria-valuetext={`${value}%`}
+            onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+          />
+          <span className="isos-settings__size-preview" aria-hidden="true">
+            A
+          </span>
+          <span aria-hidden="true">{value}%</span>
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -223,13 +276,10 @@ export function SettingsPage({
             onSelect={onLanguage}
             hint={copy.languageHint}
           />
-          <ChoiceField
-            id="isos-settings-text-size"
-            label={copy.textSize}
-            options={TEXT_SIZES}
-            selected={preferences.textSize}
-            renderOption={(value) => copy.textSizes[value]}
-            onSelect={(textSize) => onChange({ textSize })}
+          <UiSizeField
+            label={copy.uiSize}
+            value={preferences.textSize}
+            onChange={(textSize) => onChange({ textSize })}
           />
         </div>
       </section>

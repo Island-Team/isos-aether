@@ -4,8 +4,8 @@ import type { Language } from '@/types';
 export type ThemePreference = 'system' | 'light' | 'dark';
 /** Accent palettes rendered by the theme layer. */
 export type AccentPreference = 'teal' | 'pink' | 'green' | 'blue' | 'violet' | 'amber';
-export const TEXT_SIZES = ['small', 'normal', 'large'] as const;
-export type TextSize = (typeof TEXT_SIZES)[number];
+export const UI_SIZE_MIN = 75;
+export const UI_SIZE_MAX = 150;
 
 export const THEMES: ThemePreference[] = ['system', 'light', 'dark'];
 export const ACCENTS: AccentPreference[] = ['teal', 'pink', 'green', 'blue', 'violet', 'amber'];
@@ -20,7 +20,8 @@ export interface AppPreferences {
   accent: AccentPreference;
   /** `null` keeps the URL prefix, then the browser language, in charge. */
   language: Language | null;
-  textSize: TextSize;
+  /** Root font size as a percentage of the browser default. */
+  textSize: number;
   monitorModel: boolean;
   showShortcutHints: boolean;
   opacity: number;
@@ -35,7 +36,7 @@ export function defaultPreferences(): AppPreferences {
     theme: 'system',
     accent: 'teal',
     language: null,
-    textSize: 'normal',
+    textSize: 100,
     monitorModel: true,
     showShortcutHints: true,
     opacity: 80,
@@ -44,6 +45,19 @@ export function defaultPreferences(): AppPreferences {
 
 function oneOf<T extends string>(allowed: readonly T[], value: unknown): value is T {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value);
+}
+
+function normalizeTextSize(value: unknown, fallback: number): number {
+  // Older v1 records stored named presets at these exact scales.
+  if (value === 'small') return 90;
+  if (value === 'normal') return 100;
+  if (value === 'large') return 115;
+  return typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= UI_SIZE_MIN &&
+    value <= UI_SIZE_MAX
+    ? value
+    : fallback;
 }
 
 /** Coerce a stored or patched record into a complete, valid preference set. */
@@ -58,7 +72,7 @@ export function normalizePreferences(raw: unknown): AppPreferences {
     theme: oneOf(THEMES, data.theme) ? data.theme : defaults.theme,
     accent: oneOf(ACCENTS, data.accent) ? data.accent : defaults.accent,
     language: data.language === 'en' || data.language === 'cn' ? data.language : null,
-    textSize: oneOf(TEXT_SIZES, data.textSize) ? data.textSize : defaults.textSize,
+    textSize: normalizeTextSize(data.textSize, defaults.textSize),
     monitorModel:
       typeof data.monitorModel === 'boolean' ? data.monitorModel : defaults.monitorModel,
     showShortcutHints:
@@ -129,7 +143,7 @@ export function effectiveTheme(
 /** The document element fields appearance writes; tests pass a plain object. */
 export interface AppearanceTarget {
   dataset: Record<string, string | undefined>;
-  style?: Pick<CSSStyleDeclaration, 'setProperty'>;
+  style: Pick<CSSStyleDeclaration, 'setProperty'>;
 }
 
 /** Apply the appearance preferences used by the stylesheet. */
@@ -140,6 +154,6 @@ export function applyAppearance(
 ): void {
   target.dataset.theme = effectiveTheme(preferences, prefersDark);
   target.dataset.accent = preferences.accent;
-  target.dataset.textSize = preferences.textSize;
-  target.style?.setProperty('--surface-opacity', `${preferences.opacity}%`);
+  target.style.setProperty('font-size', `${preferences.textSize}%`);
+  target.style.setProperty('--surface-opacity', `${preferences.opacity}%`);
 }

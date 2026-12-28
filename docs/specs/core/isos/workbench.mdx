@@ -6,7 +6,7 @@ The Workbench gives operators a browser interface for editing graphs, controllin
 
 See the [UI source structure][doc:design.isos.ui.source] for entry points and where to place new code.
 
-The main panes use a single reading column. Each opens with its purpose or current state, then presents details and editing controls. English page titles use Georgia where available, section headings use Manrope, and body text and lower-level headings use Nunito. Controls, code and keyboard shortcuts use DM Mono. The Web bundle includes the Island media theme’s Latin font assets. Chinese text uses Noto Sans SC and page titles use Noto Serif SC.
+The main panes use a single reading column. Each opens with its purpose or current state, then presents details and editing controls. English page titles use Georgia where available, section headings use Manrope, and body text and lower-level headings use Nunito. Latin labels on controls, code and keyboard shortcuts use DM Mono. Chinese page titles use Noto Serif SC, section headings use bold Noto Sans SC, and body text, controls and hints use Chill Round (寒蝉全圆体). The Web bundle includes the Island media theme’s Latin fonts and loads Chinese glyphs on demand from local assets.
 
 **Documentation.** The Web build compiles the MDX under `docs/` and `docs_cn/` into a heading index and one lazy module per page. After editing a page, run `npm run docs:build` from `ui/` to render every article and refresh the development index.
 
@@ -160,11 +160,13 @@ The browser is a projection client with its own failure modes. A render error bo
 
 <a id="application-settings"></a>
 
-The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, text size, shortcut hints, model visibility and global opacity. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
+The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, UI size, shortcut hints, model visibility and global opacity. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
 
 **Global opacity.** Under **Settings → Appearance**, choose 20–100% for window, node card, menu and toolbar backgrounds. The default is 80%. Existing browsers inherit their previous Monitor setting. Text, icons and camera images stay clear.
 
-**Text size.** In **Settings → Interface**, choose **Small**, **Default** or **Large** next to **Language**. The Workbench applies the choice immediately and remembers it in the current browser.
+**UI size.** In **Settings → Interface**, drag the **UI size** slider from 75% to 150% of the browser’s default font size. Use the arrow keys to adjust by one percentage point. The Workbench and the **A** on the right resize as you drag. The browser remembers your choice. The default is 100%.
+
+**Size verification.** From `ui/`, run `npm test -- SettingsPage.test.tsx preferences.test.ts`. These checks passed for slider input, drag positioning and saved sizes, including the previous Small (90%), Default (100%) and Large (115%) presets.
 
 **Launch.** The client opens Graph unless the URL specifies `?page=settings`. Older page preferences are ignored. A URL prefix (`/en/` or `/cn/`) decides the interface language before the stored preference and the browser language.
 

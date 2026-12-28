@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applyAppearance,
   defaultPreferences,
@@ -32,7 +32,7 @@ describe('app preferences', () => {
       theme: 'system',
       accent: 'teal',
       language: null,
-      textSize: 'normal',
+      textSize: 100,
       monitorModel: true,
       showShortcutHints: true,
       opacity: 80,
@@ -99,18 +99,39 @@ describe('app preferences', () => {
       updatePreferences(defaultPreferences(), {
         theme: 'dark',
         accent: 'pink',
-        textSize: 'large',
+        textSize: 127,
         showShortcutHints: false,
       }),
       storage,
     );
     expect(JSON.parse(storage.data[PREFERENCES_KEY] ?? '{}')).toEqual(written);
+    expect(written.textSize).toBe(127);
     expect(readPreferences(storage)).toEqual(written);
   });
 
-  it('defaults to normal text size when an existing record has no text size', () => {
+  it('defaults to 100% when an existing record has no text size', () => {
     const storage = memoryStorage({ [PREFERENCES_KEY]: '{"version":1,"theme":"dark"}' });
-    expect(readPreferences(storage)).toMatchObject({ theme: 'dark', textSize: 'normal' });
+    expect(readPreferences(storage)).toMatchObject({ theme: 'dark', textSize: 100 });
+  });
+
+  it.each([
+    ['small', 90],
+    ['normal', 100],
+    ['large', 115],
+  ] as const)('keeps the previous %s scale when reading a saved preset', (preset, percent) => {
+    const storage = memoryStorage({
+      [PREFERENCES_KEY]: JSON.stringify({ version: 1, textSize: preset, theme: 'dark' }),
+    });
+    expect(readPreferences(storage)).toMatchObject({ textSize: percent, theme: 'dark' });
+  });
+
+  it('accepts each whole UI percentage and rejects invalid sizes', () => {
+    for (let textSize = 75; textSize <= 150; textSize++) {
+      expect(normalizePreferences({ textSize }).textSize).toBe(textSize);
+    }
+    for (const textSize of [74, 151, 99.5, NaN, Infinity, '123', null]) {
+      expect(normalizePreferences({ textSize }).textSize).toBe(100);
+    }
   });
 
   it('ignores legacy page choices and keeps appearance preferences', () => {
@@ -137,18 +158,19 @@ describe('app preferences', () => {
 
   it('applies the effective theme, accent and text size', () => {
     const system = defaultPreferences();
-    const lightTarget: { dataset: Record<string, string | undefined> } = { dataset: {} };
-    applyAppearance(system, lightTarget, false);
-    expect(lightTarget.dataset).toEqual({ theme: 'light', accent: 'teal', textSize: 'normal' });
-    const darkTarget: { dataset: Record<string, string | undefined> } = { dataset: {} };
-    applyAppearance(system, darkTarget, true);
-    expect(darkTarget.dataset.theme).toBe('dark');
-    const explicit: { dataset: Record<string, string | undefined> } = { dataset: {} };
+    const target = { dataset: {}, style: { setProperty: vi.fn() } };
+    applyAppearance(system, target, false);
+    expect(target.dataset).toEqual({ theme: 'light', accent: 'teal' });
+    expect(target.style.setProperty).toHaveBeenCalledWith('font-size', '100%');
+    applyAppearance(system, target, true);
+    expect(target.dataset).toMatchObject({ theme: 'dark' });
     applyAppearance(
-      updatePreferences(system, { theme: 'light', accent: 'amber', textSize: 'large' }),
-      explicit,
+      updatePreferences(system, { theme: 'light', accent: 'amber', textSize: 123, opacity: 60 }),
+      target,
       true,
     );
-    expect(explicit.dataset).toEqual({ theme: 'light', accent: 'amber', textSize: 'large' });
+    expect(target.dataset).toEqual({ theme: 'light', accent: 'amber' });
+    expect(target.style.setProperty).toHaveBeenCalledWith('font-size', '123%');
+    expect(target.style.setProperty).toHaveBeenCalledWith('--surface-opacity', '60%');
   });
 });
