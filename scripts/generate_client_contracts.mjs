@@ -247,13 +247,8 @@ function main() {
   const outputRoot = args[1] || path.join(root, 'data/generated/contracts/installer/schemas/isos');
   if (!check) mkdirSync(outputRoot, { recursive: true });
   const contracts = [
-    ['isos', 'client-models', '0.1.6'],
-    ['isos', 'client-models', '0.1.7'],
-    ['isos', 'client-models', '0.1.8'],
-    ['isos', 'client-models', '0.1.9'],
     ['isos', 'client-models', '0.1.10'],
     ['packages', 'packages-models', '0.1.5', 'Package installation plans and provenance'],
-    ['text-monitor', 'text-monitor', '0.2.0', 'Run-scoped speech messages'],
     ['text-monitor', 'text-monitor', '0.3.0', 'Latest run-scoped speaker output'],
     ['monitor', 'monitor-models', '0.2.0', 'Monitor camera control and inference contracts'],
     ['model-request-trace', 'model-request-trace', '0.1.0', 'Model monitor request context'],

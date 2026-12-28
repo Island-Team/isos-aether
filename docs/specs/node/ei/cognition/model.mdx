@@ -173,7 +173,7 @@ api_key="replace-with-local-key"
 
 ### `ei.cognition.model.openai@v0.2`
 
-An empty or null private API key selects unauthenticated access. A supplied key must be printable non-space ASCII. Include the version or gateway prefix in the API base URL; the node appends `/chat/completions`. Authenticated HTTP requires loopback or HTTPS. A named profile accepts at most 4096 UTF-8 bytes for the API base URL and 1024 for a non-null model alias, without control characters. A null model selects the provider model through the existing discovery path. The explicitly authored nonsecret `model` and `base_url` fields remain available without a private profile. The older `api_key_env`, `api_key_ref`, and `connection_profile` bindings are retained for previously saved graphs; use the generic private profile for new graphs.
+An empty or null private API key selects unauthenticated access. A supplied key must be printable non-space ASCII. Include the version or gateway prefix in the API base URL; the node appends `/chat/completions`. Authenticated HTTP requires loopback or HTTPS. A named profile accepts at most 4096 UTF-8 bytes for the API base URL and 1024 for a non-null model alias, without control characters. A null model selects the provider model through the existing discovery path. The explicitly authored nonsecret `model` and `base_url` fields remain available without a private profile.
 
 Enter the provider-supported `reasoning_options`, one per line, then choose `reasoning_effort` from the resulting list. Leave the selection empty to use provider defaults. `temperature` defaults to 1.0. Set `stream: true` for an SSE response. The node assembles the assistant content and usage into one final graph result. [OpenAI Chat Completions parameters](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
@@ -235,9 +235,6 @@ Its `input_protocol` defaults to `model_input/1`; configuration validation rejec
 | Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
 | `private_profile` | string | — | false | — |
-| `api_key_env` | string | — | false | — |
-| `api_key_ref` | string | — | false | — |
-| `connection_profile` | string | — | false | — |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `0.0` | false | 0..— |
 | `max_tokens` | integer | `0` | false | 0..— |

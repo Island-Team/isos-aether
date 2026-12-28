@@ -15,7 +15,9 @@ ROOT = Path(__file__).resolve().parents[1] / "contract"
 class ContractCatalogTests(unittest.TestCase):
   def test_repository_catalog_covers_contracts(self):
     assigned = validate(ROOT)
-    self.assertIn("foundation/schemas/graph/node-type.v2.schema.json", assigned)
+    self.assertNotIn("foundation/schemas/graph/node-type.v2.schema.json", assigned)
+    self.assertIn("schemas/isos/text-monitor.v0.3.0.json", assigned)
+    self.assertNotIn("schemas/isos/text-monitor.v0.2.0.json", assigned)
     self.assertIn("foundation/schemas/graph/node-type.v3.schema.json", assigned)
     self.assertIn("proto/gateway.proto", assigned)
     self.assertIn("schemas/eos.manifest.json", assigned)

@@ -10,16 +10,15 @@ from urllib.parse import urlsplit
 from pydantic import ConfigDict, Field, SecretStr, field_validator, model_validator
 
 from ei.lib.contracts import descriptor
-from ei.lib.node import ExecutionSettings, node
+from ei.lib.node import ExecutionSettings, PrivateSettings, node
 from ei.node.cognition.model.graph import GraphInference
 from ei.node.cognition.model.infer.client import OpenAICompatibleClient
-from ei.node.cognition.model.legacy_connection import LegacyModelConnectionSettings
 from ei.node.cognition.model.settings import GraphExecutionSettings
 
 IMAGE_QUEUE_BYTES: int = descriptor("image_frame@v0.2")["max_payload_bytes"]
 
 
-class OpenAISettings(GraphExecutionSettings, LegacyModelConnectionSettings):
+class OpenAISettings(GraphExecutionSettings, PrivateSettings):
   model_config = ConfigDict(hide_input_in_errors=True)
 
   base_url: str = Field(
@@ -108,7 +107,7 @@ class OpenAISettings(GraphExecutionSettings, LegacyModelConnectionSettings):
     key = self.api_key.get_secret_value() if self.api_key is not None else ""
     if key and any(not 33 <= ord(char) <= 126 for char in key):
       raise ValueError("configured model credential is missing or invalid")
-    if (self.legacy_requires_secure_transport() or key) and endpoint.scheme == "http":
+    if key and endpoint.scheme == "http":
       loopback = host == "localhost"
       if not loopback:
         try:

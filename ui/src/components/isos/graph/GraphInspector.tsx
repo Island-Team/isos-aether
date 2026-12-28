@@ -52,7 +52,6 @@ import {
   privateProfileName,
   privateProfileLinked,
   privateSettingFields,
-  legacyPrivateSelectors,
 } from './private-settings';
 
 const openAIType = 'ei.cognition.model.openai@v0.2';
@@ -519,7 +518,6 @@ export function GraphInspector({
                 key={JSON.stringify([
                   entry.path,
                   privateProfileName(entry.node.settings),
-                  entry.node.settings?.api_key_ref,
                 ])}
                 definition={entry.definition}
                 settings={entry.node.settings || {}}
@@ -533,8 +531,7 @@ export function GraphInspector({
                   !(isMultiDispatcher(entry.node.node_type) && field.name === 'parts') &&
                   field.name !== 'private_profile' &&
                   !field.secret &&
-                  !(field.private && privateProfileLinked(entry.node.settings, entry.definition)) &&
-                  !legacyPrivateSelectors(entry.definition).includes(field.name) &&
+                  !(field.private && privateProfileLinked(entry.node.settings)) &&
                   !(
                     entry.node.node_type === partNodeType &&
                     ['hardware_node', 'hardware_input', 'input_mode', 'directions'].includes(

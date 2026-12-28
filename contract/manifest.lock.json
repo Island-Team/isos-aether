@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "98fbff204ffa48329731279116d7cc84ee7bd1f604d372c0412d0ade93ab0e3c",
+  "catalog_sha256": "85e70f0d96e282f54457775819b7f39ce9062f20707366f0d28e9d21ff3337a2",
   "artifacts": [
     {
       "path": "foundation/fixtures/conformance.json",
@@ -26,11 +26,6 @@
       "path": "foundation/schemas/graph/node-instance.v3.schema.json",
       "catalog": "node-interfaces",
       "sha256": "0c9cad3188318206b87521b05430bd3a06dec9b3c86a9b01058b555dcabc67a7"
-    },
-    {
-      "path": "foundation/schemas/graph/node-type.v2.schema.json",
-      "catalog": "node-interfaces",
-      "sha256": "fb294cfea9c39c4b07f909e633758a7c2b9c12d30e142768786fb32d509b1e94"
     },
     {
       "path": "foundation/schemas/graph/node-type.v3.schema.json",
@@ -583,11 +578,6 @@
       "sha256": "059620ad6d498f7f00ace17df0fafdc9b13c8bdfc45b128812ef16b4a7449235"
     },
     {
-      "path": "foundation/schemas/package/package-source-toml.v1.json",
-      "catalog": "isos-package-source-schema",
-      "sha256": "840f06ad023bbc214e7800043f724da3a132186466e937e24b2a959bc7d0a260"
-    },
-    {
       "path": "foundation/schemas/package/package-source-toml.v2.json",
       "catalog": "isos-package-source-schema",
       "sha256": "b957f4f0b9094a3478d312a2a9448f350537d4037b5fe409458a1a31a67e5243"
@@ -688,26 +678,6 @@
       "sha256": "0acd520023a46524c73b78e7e2142944063384825bb723fff57ac95ad9b0eeed"
     },
     {
-      "path": "isos/client/isos.v0.1.6.ts",
-      "catalog": "isos-client-models",
-      "sha256": "a04351a7851eef6160478b0b430d28501a9aa8b52ff85fc37b0f3697a5f24b00"
-    },
-    {
-      "path": "isos/client/isos.v0.1.7.ts",
-      "catalog": "isos-client-models",
-      "sha256": "4af4fbc23c784c115781958300d9633c616be4896a6e18dcee607df5936b5c29"
-    },
-    {
-      "path": "isos/client/isos.v0.1.8.ts",
-      "catalog": "isos-client-models",
-      "sha256": "bc9b1ff0ad70294d4094d16b8e9c65cfff8a6f05983eef0edc53ef74427c889b"
-    },
-    {
-      "path": "isos/client/isos.v0.1.9.ts",
-      "catalog": "isos-client-models",
-      "sha256": "58816ae170df1d0328e1c0874d3313e5398c3e94fb21ddb6025a2fc79450c484"
-    },
-    {
       "path": "isos/client/mission-monitor.v0.1.0.ts",
       "catalog": "isos-client-models",
       "sha256": "21d301e31e8de343ebcbab6196a17b9856ca3ea2d42342e0d37b28e31b860668"
@@ -731,11 +701,6 @@
       "path": "isos/client/text-input.v0.1.ts",
       "catalog": "isos-client-models",
       "sha256": "6ba132000f1ec9dbb34f97fb8a875f620acf298eb1ca707e276b9be7af6c692a"
-    },
-    {
-      "path": "isos/client/text-monitor.v0.2.0.ts",
-      "catalog": "isos-client-models",
-      "sha256": "d9d6c676ffbe5e4927e5f7092917ddc607272be2f47cc46de1e4003bbf810f9f"
     },
     {
       "path": "isos/client/text-monitor.v0.3.0.ts",
@@ -1278,26 +1243,6 @@
       "sha256": "fefc682128553cb87fde262f3c6a2d200874a3a73232676611db8610150b1dfe"
     },
     {
-      "path": "schemas/isos/client-models.v0.1.6.json",
-      "catalog": "isos-client-schema",
-      "sha256": "8917043c627ef16a854c79b1131ccfb1ddadd1840ddd44bee27136a408236c59"
-    },
-    {
-      "path": "schemas/isos/client-models.v0.1.7.json",
-      "catalog": "isos-client-schema",
-      "sha256": "b2b66b9f1e125e7587238902f2aaa3262457d636ba2631e412af716e01ab591c"
-    },
-    {
-      "path": "schemas/isos/client-models.v0.1.8.json",
-      "catalog": "isos-client-schema",
-      "sha256": "fbf09fdc33d1c9ccd50f7bc3b306188176a5e578bc360834d677e6d6f0bc1c58"
-    },
-    {
-      "path": "schemas/isos/client-models.v0.1.9.json",
-      "catalog": "isos-client-schema",
-      "sha256": "554fddd25061ca7c7b39692b8c2d4a4f60f055a04fcdc263d7ad56b0db267261"
-    },
-    {
       "path": "schemas/isos/model-request-trace.v0.1.0.json",
       "catalog": "isos-client-schema",
       "sha256": "e153563611b401013eee267b1949b05be6ee95c3de129b9a27b3803a5fa14527"
@@ -1311,11 +1256,6 @@
       "path": "schemas/isos/packages-models.v0.1.5.json",
       "catalog": "isos-client-schema",
       "sha256": "9d1224a29b71fa4b5b3892ce147229bb8484c24c91c202558779c7355639d7d0"
-    },
-    {
-      "path": "schemas/isos/text-monitor.v0.2.0.json",
-      "catalog": "isos-client-schema",
-      "sha256": "201e8ffcf8b0f0827c362a7c90b52c61d2163def5b316818756cd7ae5161c684"
     },
     {
       "path": "schemas/isos/text-monitor.v0.3.0.json",
@@ -2442,34 +2382,6 @@
       ]
     },
     {
-      "id": "https://island.team/isos/contracts/isos/client-models.v0.1.6.json",
-      "sha256": "8917043c627ef16a854c79b1131ccfb1ddadd1840ddd44bee27136a408236c59",
-      "locations": [
-        "schemas/isos/client-models.v0.1.6.json#"
-      ]
-    },
-    {
-      "id": "https://island.team/isos/contracts/isos/client-models.v0.1.7.json",
-      "sha256": "b2b66b9f1e125e7587238902f2aaa3262457d636ba2631e412af716e01ab591c",
-      "locations": [
-        "schemas/isos/client-models.v0.1.7.json#"
-      ]
-    },
-    {
-      "id": "https://island.team/isos/contracts/isos/client-models.v0.1.8.json",
-      "sha256": "fbf09fdc33d1c9ccd50f7bc3b306188176a5e578bc360834d677e6d6f0bc1c58",
-      "locations": [
-        "schemas/isos/client-models.v0.1.8.json#"
-      ]
-    },
-    {
-      "id": "https://island.team/isos/contracts/isos/client-models.v0.1.9.json",
-      "sha256": "554fddd25061ca7c7b39692b8c2d4a4f60f055a04fcdc263d7ad56b0db267261",
-      "locations": [
-        "schemas/isos/client-models.v0.1.9.json#"
-      ]
-    },
-    {
       "id": "https://island.team/isos/contracts/isos/model-request-trace.v0.1.0.json",
       "sha256": "e153563611b401013eee267b1949b05be6ee95c3de129b9a27b3803a5fa14527",
       "locations": [
@@ -2491,13 +2403,6 @@
       ]
     },
     {
-      "id": "https://island.team/isos/contracts/isos/text-monitor.v0.2.0.json",
-      "sha256": "201e8ffcf8b0f0827c362a7c90b52c61d2163def5b316818756cd7ae5161c684",
-      "locations": [
-        "schemas/isos/text-monitor.v0.2.0.json#"
-      ]
-    },
-    {
       "id": "https://island.team/isos/contracts/isos/text-monitor.v0.3.0.json",
       "sha256": "6e1df56c74dcc1fc3390ed36dd83c52d1cb62f89f217efbbeb6929fdf0fbcc58",
       "locations": [
@@ -2509,13 +2414,6 @@
       "sha256": "0c9cad3188318206b87521b05430bd3a06dec9b3c86a9b01058b555dcabc67a7",
       "locations": [
         "foundation/schemas/graph/node-instance.v3.schema.json#"
-      ]
-    },
-    {
-      "id": "https://island.team/isos/contracts/node/node-type.v2.schema.json",
-      "sha256": "fb294cfea9c39c4b07f909e633758a7c2b9c12d30e142768786fb32d509b1e94",
-      "locations": [
-        "foundation/schemas/graph/node-type.v2.schema.json#"
       ]
     },
     {
@@ -2551,13 +2449,6 @@
       "sha256": "e8bc9b89d98d6f01ce4f48469f855031bacaab97c50faa1ac567225ed1788d0f",
       "locations": [
         "foundation/schemas/package/profile-selections.v1.json#"
-      ]
-    },
-    {
-      "id": "https://island.team/isos/contracts/package/source-toml.v1.json",
-      "sha256": "840f06ad023bbc214e7800043f724da3a132186466e937e24b2a959bc7d0a260",
-      "locations": [
-        "foundation/schemas/package/package-source-toml.v1.json#"
       ]
     },
     {

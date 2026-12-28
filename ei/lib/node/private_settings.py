@@ -1,4 +1,4 @@
-"""Owner-local typed settings profiles and compatibility with saved connection bindings."""
+"""Owner-local typed settings profiles for EI nodes."""
 
 from __future__ import annotations
 
@@ -37,15 +37,6 @@ class PrivateSettings(BaseModel):
     pattern=PROFILE_PATTERN,
     description="Name of the local private settings profile.",
   )
-
-  @classmethod
-  def legacy_private_selectors(cls) -> tuple[str, ...]:
-    """Optional compatibility selectors superseded by the generic profile setting."""
-    return ()
-
-  def resolve_legacy_private_settings(self) -> dict[str, Any] | None:
-    """Resolve an older declared local binding before full runtime validation."""
-    return None
 
 
 @lru_cache(maxsize=128)
@@ -138,10 +129,6 @@ def public_settings(model: type[S], settings: Any) -> BaseModel:
   if settings.get("private_profile") is not None:
     if set(settings) & fields.keys():
       raise ValueError("private profile fields cannot also be authored in the graph")
-    if issubclass(model, PrivateSettings) and any(
-      settings.get(name) is not None for name in model.legacy_private_selectors()
-    ):
-      raise ValueError("select one private settings source")
     return _public_model(model).model_validate(settings)
   return model.model_validate(settings)
 
@@ -156,29 +143,19 @@ def normalized_public_settings(
   return values
 
 
-def read_settings_file(
-  environment: str, filename: str, fallback: str | None = None
-) -> tuple[bytes, bool]:
-  """Read one trusted directory-relative file, optionally accepting an older filename."""
-  for name in (filename, fallback):
-    if name is not None and (
-      not name or Path(name).name != name or name in {".", ".."}
-    ):
-      raise ValueError("invalid private settings filename")
-  directory = os.open(Path(os.environ[environment]), os.O_DIRECTORY | os.O_NOFOLLOW)
+def _read_settings_file(filename: str) -> bytes:
+  """Read one file relative to the owner-only private settings directory."""
+  if not filename or Path(filename).name != filename or filename in {".", ".."}:
+    raise ValueError("invalid private settings filename")
+  directory = os.open(
+    Path(os.environ[PRIVATE_DIRECTORY_ENV]), os.O_DIRECTORY | os.O_NOFOLLOW
+  )
   try:
     metadata = os.fstat(directory)
     if stat.S_IMODE(metadata.st_mode) != 0o700 or metadata.st_uid != os.geteuid():
       raise ValueError
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-    legacy = False
-    try:
-      descriptor = os.open(filename, flags, dir_fd=directory)
-    except FileNotFoundError:
-      if fallback is None:
-        raise
-      descriptor = os.open(fallback, flags, dir_fd=directory)
-      legacy = True
+    descriptor = os.open(filename, flags, dir_fd=directory)
     with os.fdopen(descriptor, "rb") as source:
       metadata = os.fstat(source.fileno())
       if (
@@ -191,7 +168,7 @@ def read_settings_file(
       raw = source.read(PROFILE_MAX_BYTES + 1)
       if len(raw) > PROFILE_MAX_BYTES:
         raise ValueError
-      return raw, legacy
+      return raw
   finally:
     os.close(directory)
 
@@ -235,22 +212,9 @@ def resolve_settings(model: type[S], settings: Any) -> S:
       values = dict(settings)
       if not re.fullmatch(PROFILE_PATTERN, profile):
         raise ValueError
-      raw, _ = read_settings_file(PRIVATE_DIRECTORY_ENV, f".env.{profile}")
+      raw = _read_settings_file(f".env.{profile}")
       values.update(parse_settings_file(raw, set(fields)))
       return model.model_validate(values)
     except Exception:  # noqa: BLE001 -- arbitrary validators may expose private inputs
       raise ValueError("private settings profile is missing or invalid") from None
-  if isinstance(validated, PrivateSettings):
-    values = normalized_public_settings(model, validated)
-    resolved = validated.resolve_legacy_private_settings()
-    if resolved is not None:
-      if not set(resolved) <= fields.keys():
-        raise ValueError("legacy private settings are invalid")
-      for name in validated.legacy_private_selectors():
-        values.pop(name, None)
-      values.update(resolved)
-      try:
-        return model.model_validate(values)
-      except Exception:  # noqa: BLE001 -- private settings must not enter diagnostics
-        raise ValueError("configured private settings are invalid") from None
   return model.model_validate(validated)

@@ -1236,23 +1236,6 @@
             "description": "Name of the local private settings profile."
           },
           {
-            "name": "api_key_env",
-            "data_type": "string",
-            "required": false,
-            "description": "Legacy name of the EI environment variable containing the API key."
-          },
-          {
-            "name": "api_key_ref",
-            "data_type": "string",
-            "required": false
-          },
-          {
-            "name": "connection_profile",
-            "data_type": "string",
-            "required": false,
-            "description": "Legacy local connection profile."
-          },
-          {
             "name": "model",
             "data_type": "string",
             "required": false,

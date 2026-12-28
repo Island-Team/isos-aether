@@ -481,13 +481,8 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/isos/client-models.v0.1.6.json",
-        "schemas/isos/client-models.v0.1.7.json",
-        "schemas/isos/client-models.v0.1.8.json",
-        "schemas/isos/client-models.v0.1.9.json",
         "schemas/isos/client-models.v0.1.10.json",
         "schemas/isos/packages-models.v0.1.5.json",
-        "schemas/isos/text-monitor.v0.2.0.json",
         "schemas/isos/text-monitor.v0.3.0.json",
         "schemas/isos/monitor-models.v0.2.0.json",
         "schemas/isos/model-request-trace.v0.1.0.json"
@@ -524,7 +519,6 @@
         "shared-contracts"
       ],
       "paths": [
-        "foundation/schemas/package/package-source-toml.v1.json",
         "foundation/schemas/package/package-source-toml.v2.json"
       ],
       "purpose": "IsOS package authoring entry schemas.",
@@ -695,19 +689,26 @@
     "https://island.team/isos/contracts/isos/client-models.v0.1.3.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.4.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.5.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.6.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.7.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.8.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.9.json",
     "https://island.team/isos/contracts/isos/monitor-models.v0.1.0.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.0.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.1.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.2.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.3.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.4.json",
+    "https://island.team/isos/contracts/isos/text-monitor.v0.2.0.json",
     "https://island.team/isos/contracts/manager/reply.v0.1.0.json",
     "https://island.team/isos/contracts/manager/request.v0.1.0.json",
     "https://island.team/isos/contracts/node/node-instance.schema.json",
     "https://island.team/isos/contracts/node/node-instance.v2.schema.json",
     "https://island.team/isos/contracts/node/node-type.schema.json",
+    "https://island.team/isos/contracts/node/node-type.v2.schema.json",
     "https://island.team/isos/contracts/node/saved-node-instance.schema.json",
     "https://island.team/isos/contracts/node/saved-node-instance.v2.schema.json",
+    "https://island.team/isos/contracts/package/source-toml.v1.json",
     "https://island.team/isos/contracts/package/source.v1.json",
     "https://island.team/isos/contracts/package/source.v2.json",
     "https://island.team/isos/contracts/package/source.v3.json",

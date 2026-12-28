@@ -98,10 +98,6 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 输入无效返回 400，存储不可用返回 503。错误不包含提交的值。管理器不提供读取配置值的接口。
 
-### POST /api/isos/v1/model-credentials
-
-保留旧模型客户端兼容性。既有 `base_url`、可选 `api_key` 及可选成对 `connection_profile` 与 `model` 请求继续返回原绑定标识（`data.api_key_ref` 或 `data.connection_profile`）。新客户端使用通用私有设置接口。
-
 ### `POST /api/isos/v1/cores/setup/{role}/options`
 
 接受 `{schema_version:"0.1.0",graph}`，返回所选 owner 针对草稿的设置选项。仅支持 `eos`、`ei`；未知角色或操作返回 404，缺少图或版本不匹配返回 400，所选 owner 不可用返回 503。预览不发布配置。
