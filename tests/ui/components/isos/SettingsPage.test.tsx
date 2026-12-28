@@ -56,7 +56,7 @@ it('renders every preference section in both languages', async () => {
     '外观',
     '界面',
     '监控',
-    '模型状态',
+    '模型',
     '全局不透明度',
     '终端客户端',
     '主题',

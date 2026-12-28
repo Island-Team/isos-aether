@@ -478,10 +478,6 @@ export function GraphVision({
   const observedRun = observing ? selectedRun : null;
   const hasMemory = all.some((entry) => entry.node.node_type === 'ei.mission.memory.history@v0.2');
   const models = all.filter((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');
-  const contextMonitors = models.filter((entry) => entry.node.settings?.view === 'context');
-  const statusPaths = models
-    .filter((entry) => entry.node.settings?.view !== 'context')
-    .map((entry) => entry.path);
   const storageKey = monitorStorageKey(graph?.robot.id);
   const [localWindows, setLocalWindows] = useState<Record<string, boolean>>({});
   const bindings = chatBindings(all);
@@ -497,7 +493,6 @@ export function GraphVision({
       ? preferences.monitorModel
       : ((windowSettings ?? localWindows)[id] ??
         (!['process', 'diagnostics', 'mission', 'camera'].includes(id) &&
-          (id !== 'model-context' || contextMonitors.length > 0) &&
           (id !== 'chat' || hasChat)));
   const toggleWindow = (id: string, checked: boolean): void => {
     if (id === 'model') onChange({ monitorModel: checked });
@@ -529,49 +524,23 @@ export function GraphVision({
     },
     {
       id: 'model',
-      title: cn ? '模型状态' : 'Model status',
+      title: cn ? '模型' : 'Model',
       initial: { x: hasChat ? 460 : 888, y: hasChat ? 96 : 48, width: 440, height: 440 },
-      content: statusPaths.length ? (
+      content: models.length ? (
         <ModelMonitor
           lang={lang}
           runId={observedRun?.runId}
           revision={revision}
           visible={!!observedRun}
-          monitorPaths={statusPaths}
+          monitorPaths={models.map((entry) => entry.path)}
+          contextPaths={models
+            .filter((entry) => entry.node.settings?.view === 'context')
+            .map((entry) => entry.path)}
         />
       ) : (
-        missingBinding(
-          'This graph has no Model status monitor node.',
-          '当前图没有模型状态监视节点。',
-        )
+        missingBinding('This graph has no Model monitor node.', '当前图没有模型监视节点。')
       ),
     },
-    ...(contextMonitors.length
-      ? contextMonitors.map((entry, index) => ({
-          id: index === 0 ? 'model-context' : `model-context:${entry.path}`,
-          title: entry.node.label || (cn ? '模型请求上下文' : 'Model request context'),
-          initial: { x: 336 + index * 36, y: 88 + index * 36, width: 540, height: 430 },
-          content: (
-            <ModelMonitor
-              lang={lang}
-              runId={observedRun?.runId}
-              revision={revision}
-              visible={!!observedRun}
-              monitorPaths={[entry.path]}
-              contextOnly
-            />
-          ),
-        }))
-      : [
-          {
-            id: 'model-context',
-            title: cn ? '模型请求上下文' : 'Model request context',
-            content: missingBinding(
-              'This graph has no Model request context monitor node.',
-              '当前图没有模型请求上下文监视节点。',
-            ),
-          },
-        ]),
     {
       id: 'process',
       title: cn ? '进程状态' : 'Process status',

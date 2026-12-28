@@ -36,14 +36,27 @@ it('shows where model request context will appear while the deployment is stoppe
   }
 });
 
-it('opens the trace in the context-only window and excludes other monitors', async () => {
+it('shows status and expanded context together for the configured monitor paths', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  api.getModelMonitorSnapshot.mockClear();
   const info = { request_id: 'turn-1', status: 'completed' };
   api.getModelMonitorSnapshot.mockResolvedValue({
     run_id: 'run',
     revision: 'rev',
     monitors: [
-      { monitor_path: 'status', label: 'Model status', source_path: 'infer', info },
+      {
+        monitor_path: 'status',
+        label: 'Model status',
+        source_path: 'infer',
+        info,
+        result: { text: 'Status result' },
+      },
+      {
+        monitor_path: 'other',
+        label: 'Unbound monitor',
+        source_path: 'infer',
+        info,
+      },
       {
         monitor_path: 'context',
         label: 'Model request context',
@@ -52,7 +65,12 @@ it('opens the trace in the context-only window and excludes other monitors', asy
         result: { text: 'An answer' },
         request: {
           request_id: 'turn-1',
-          messages: [{ role: 'system', parts: [{ type: 'text', text: '**Instructions**' }] }],
+          messages: [
+            {
+              role: 'system',
+              parts: [{ type: 'text', text: '**Instructions**' }],
+            },
+          ],
         },
       },
     ],
@@ -66,15 +84,19 @@ it('opens the trace in the context-only window and excludes other monitors', asy
           lang="en"
           runId="run"
           revision="rev"
-          monitorPaths={['context']}
+          monitorPaths={['status', 'context']}
           visible
-          contextOnly
+          contextPaths={['context']}
         />,
       ),
     );
     expect(container.querySelector('details[open] strong')?.textContent).toBe('Instructions');
     expect(container.textContent).not.toContain('An answer');
-    expect(container.textContent).not.toContain('Model status');
+    expect(container.textContent).toContain('Status result');
+    expect(container.textContent).not.toContain('Unbound monitor');
+    expect(api.getModelMonitorSnapshot.mock.calls.filter((args) => args.length === 0)).toHaveLength(
+      1,
+    );
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
