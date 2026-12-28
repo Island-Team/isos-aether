@@ -13,10 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if not __package__:
     sys.path.insert(0, str(ROOT))
 
-from scripts.doc_topics import Registry, generated_blocks
+from scripts.doc_topics import Registry, generated_blocks, marker
 
-START = "<!-- doc-navigation:start -->"
-END = "<!-- doc-navigation:end -->"
 TREES = (ROOT / "docs", ROOT / "docs_cn")
 
 
@@ -37,7 +35,7 @@ def link(source: Path, target: Path, label: str) -> str:
 
 
 def index(folder: Path) -> Path | None:
-    for name in ("README.md", "README_cn.md"):
+    for name in ("README.mdx", "README_cn.mdx"):
         candidate = folder / name
         if candidate.is_file():
             return candidate
@@ -55,10 +53,10 @@ def render(path: Path, tree: Path) -> str:
         parent_target = index(parent) or parent
         parent_label = "上级目录" if chinese else "Parent folder"
     siblings = sorted(
-        (p for p in folder.glob("*.md") if p != path), key=lambda p: p.name
+        (p for p in folder.glob("*.mdx") if p != path), key=lambda p: p.name
     )
     children = sorted(
-        (p for p in folder.iterdir() if p.is_dir() and any(p.rglob("*.md"))),
+        (p for p in folder.iterdir() if p.is_dir() and any(p.rglob("*.mdx"))),
         key=lambda p: p.name,
     )
     current = folder.relative_to(tree).as_posix()
@@ -70,7 +68,7 @@ def render(path: Path, tree: Path) -> str:
         else "Browse documents and subfolders here."
     )
     lines = [
-        START,
+        marker("doc-navigation", "start", mdx=True),
         "<details>",
         f"<summary>{summary}</summary>",
         "",
@@ -88,7 +86,9 @@ def render(path: Path, tree: Path) -> str:
         for child in children:
             target = index(child) or child
             lines.append(f"  - {link(path, target, child.name + '/')}")
-    return "\n".join([*lines, "", "</details>", END])
+    return "\n".join(
+        [*lines, "", "</details>", marker("doc-navigation", "end", mdx=True)]
+    )
 
 
 def format_source(
@@ -132,7 +132,7 @@ def main() -> int:
     registry = Registry.load(ROOT)
     changed = []
     for tree in TREES:
-        for path in sorted(tree.rglob("*.md")):
+        for path in sorted(tree.rglob("*.mdx")):
             if update(
                 path,
                 tree,
@@ -141,7 +141,7 @@ def main() -> int:
             ):
                 changed.append(path.relative_to(ROOT))
     print(
-        f"{'Stale' if args.check else 'Updated'} navigation: {len(changed)} of {sum(1 for tree in TREES for _ in tree.rglob('*.md'))} pages"
+        f"{'Stale' if args.check else 'Updated'} navigation: {len(changed)} of {sum(1 for tree in TREES for _ in tree.rglob('*.mdx'))} pages"
     )
     for path in changed:
         print(path)

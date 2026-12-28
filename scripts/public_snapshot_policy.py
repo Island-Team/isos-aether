@@ -15,6 +15,8 @@ from urllib.parse import unquote
 
 import tomllib
 
+_ROADMAP_NAMES = {"roadmap.md", "roadmap_cn.md", "roadmap.mdx", "roadmap_cn.mdx"}
+
 # These are private deployment/integration paths, not generic SDK interfaces.
 _PRIVATE_PATTERNS = (
     "release.md",
@@ -107,8 +109,7 @@ def policy_excludes(relative: str) -> bool:
     ):
         return True
     if name in {
-        "roadmap.md",
-        "roadmap_cn.md",
+        *_ROADMAP_NAMES,
         "auth.json",
         "package-sources.json",
         "secrets.toml",
@@ -127,7 +128,7 @@ def policy_excludes(relative: str) -> bool:
 
 def _roadmap_target(target: str) -> bool:
     path = re.split(r"[?#]", unquote(target), maxsplit=1)[0]
-    return PurePosixPath(path).name.lower() in {"roadmap.md", "roadmap_cn.md"}
+    return PurePosixPath(path).name.lower() in _ROADMAP_NAMES
 
 
 def _registry_error(text: str) -> str | None:
@@ -250,7 +251,7 @@ def audit_public_tree(root: Path) -> list[str]:
             and _PRIVATE_REPOSITORY.lower() in text.lower()
         ):
             errors.add(f"{label}: private_repository_literal")
-        if path.suffix.lower() != ".md":
+        if path.suffix.lower() not in {".md", ".mdx"}:
             continue
         if _roadmap_link(text):
             errors.add(f"{label}: roadmap_link")

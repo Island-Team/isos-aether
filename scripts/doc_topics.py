@@ -8,12 +8,14 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import tomllib
+
 from scripts.check_doc_links import (
+    DOCUMENT_SUFFIXES,
     HEADING,
     HTML_ANCHOR,
     anchors,
-    slug,
     link_destinations,
+    slug,
     visible_lines,
     without_inline_code,
 )
@@ -22,7 +24,14 @@ from scripts.check_doc_links import (
 )
 
 IDENTITY = re.compile(r"[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*\Z")
-MARKER = re.compile(r"<!-- (doc-navigation|doc-links|ei-[^ ]+):(start|end) -->")
+MARKER = re.compile(
+    r"(?:(?P<jsx>\{/\*)|<!--) (?P<name>doc-navigation|doc-links|ei-[^ ]+):(?P<side>start|end) (?(jsx)\*/\}|-->)"
+)
+
+
+def marker(name: str, side: str, *, mdx: bool) -> str:
+    label = f"{name}:{side}"
+    return f"{{/* {label} */}}" if mdx else f"<!-- {label} -->"
 
 
 def generated_blocks(source: str, name: str | None = None) -> list[tuple[int, int]]:
@@ -34,15 +43,21 @@ def generated_blocks(source: str, name: str | None = None) -> list[tuple[int, in
     active = None
     for number, line in visible_lines(source):
         for match in MARKER.finditer(without_inline_code(line)):
-            if name is not None and match[1] != name:
+            if name is not None and match["name"] != name:
                 continue
-            if match[2] == "start" and active is None:
-                active = (match[1], offsets[number - 1] + match.start())
-            elif match[2] == "end" and active is not None and active[0] == match[1]:
+            if match["side"] == "start" and active is None:
+                active = (match["name"], offsets[number - 1] + match.start())
+            elif (
+                match["side"] == "end"
+                and active is not None
+                and active[0] == match["name"]
+            ):
                 ranges.append((active[1], offsets[number - 1] + match.end()))
                 active = None
             else:
-                raise ValueError(f"Unbalanced or duplicate generated block: {match[1]}")
+                raise ValueError(
+                    f"Unbalanced or duplicate generated block: {match['name']}"
+                )
     if active:
         raise ValueError(f"Unbalanced or duplicate generated block: {active[0]}")
     return ranges
@@ -60,9 +75,9 @@ def reference_uses(source: str) -> set[str]:
     }
 
 
-def block(source: str, name: str, body: str) -> str:
+def block(source: str, name: str, body: str, *, mdx: bool = False) -> str:
     """Replace one generated block, rejecting malformed or duplicate markers."""
-    start, end = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
+    start, end = (marker(name, side, mdx=mdx) for side in ("start", "end"))
     ranges = generated_blocks(source, name)
     if not ranges:
         return source.rstrip() + f"\n\n{start}\n{body}\n{end}\n"
@@ -131,7 +146,7 @@ class Registry:
                 path = (self.root / relative).resolve()
                 if (
                     not path.is_relative_to(self.root)
-                    or path.suffix != ".md"
+                    or path.suffix not in DOCUMENT_SUFFIXES
                     or not path.is_file()
                 ):
                     self.errors.append(
@@ -235,8 +250,10 @@ class Registry:
                 relative = Path(os.path.relpath(target, path.parent)).as_posix()
                 destination = relative + (f"#{fragment}" if fragment else "")
             definitions.append(f"[{reference}]: <{destination}>")
-        if definitions or "<!-- doc-links:start -->" in source:
-            source = block(source, "doc-links", "\n".join(definitions))
+        if definitions or generated_blocks(source, "doc-links"):
+            source = block(
+                source, "doc-links", "\n".join(definitions), mdx=path.suffix == ".mdx"
+            )
         return source
 
     def audit(self, files: list[Path]) -> list[str]:
@@ -258,7 +275,7 @@ class Registry:
                     continue
                 target = (path.parent / unquote(parts.path)).resolve()
                 if (
-                    target.suffix == ".md"
+                    target.suffix in DOCUMENT_SUFFIXES
                     and target in self.paths
                     and target != path.resolve()
                 ):

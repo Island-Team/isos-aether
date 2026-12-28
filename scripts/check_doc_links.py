@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check relative Markdown links in docs/ and docs_cn/.
+"""Check relative Markdown and MDX links in docs/ and docs_cn/.
 
-Pass changed Markdown paths, or use --all to scan both documentation trees.
+Pass changed Markdown or MDX paths, or use --all to scan both documentation trees.
 Only local file links and GitHub-style heading fragments are checked.
 """
 
@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+DOCUMENT_SUFFIXES = (".md", ".mdx")
 DOC_TREES = (ROOT / "docs", ROOT / "docs_cn")
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$")
@@ -190,7 +191,11 @@ def check_file(path: Path, anchor_cache: dict[Path, set[str]]) -> list[str]:
         label = f"{path.relative_to(ROOT)}:{number}: {destination}"
         if not target.exists():
             errors.append(f"{label}: missing target")
-        elif target.is_file() and target.suffix.lower() == ".md" and parts.fragment:
+        elif (
+            target.is_file()
+            and target.suffix.lower() in DOCUMENT_SUFFIXES
+            and parts.fragment
+        ):
             if target not in anchor_cache:
                 anchor_cache[target] = anchors(target)
             fragment = unquote(parts.fragment)
@@ -220,7 +225,11 @@ def main() -> int:
             parser.error(f"outside docs/ and docs_cn/: {source}")
         if not source.exists():
             parser.error(f"missing path: {source}")
-        files.update(source.rglob("*.md") if source.is_dir() else [source])
+        files.update(
+            (p for suffix in DOCUMENT_SUFFIXES for p in source.rglob("*" + suffix))
+            if source.is_dir()
+            else [source]
+        )
     errors = []
     cache: dict[Path, set[str]] = {}
     for path in sorted(files):

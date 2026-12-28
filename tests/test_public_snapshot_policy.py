@@ -46,7 +46,7 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
         self.track("AGENTS.md", "Follow the repository conventions.\n")
         self.track(".env.example", "TOKEN=REPLACE_ME\n")
         self.track(
-            "docs/conventions.md",
+            "docs/conventions.mdx",
             "Mark future work **Target design — not implemented**.\n"
             "```md\n**Target design — not implemented:** example only\n```\n",
         )
@@ -58,8 +58,8 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
             "release_cn.md",
             ".venv/bin/activate",
             "type.md",
-            "docs/specs/roadmap.md",
-            "docs_cn/specs/roadmap_cn.md",
+            "docs/specs/roadmap.mdx",
+            "docs_cn/specs/roadmap_cn.mdx",
             ".vscode/settings.json",
             "data/state.json",
             "data/graph-pool/private.toml",
@@ -118,13 +118,13 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
             "data/graph-pool/README_cn.md",
         ):
             self.assertFalse(policy_excludes(portable), portable)
-        self.assertFalse(policy_excludes("docs/api.md"))
-        self.assertFalse(policy_excludes("docs_cn/api_cn.md"))
+        self.assertFalse(policy_excludes("docs/api.mdx"))
+        self.assertFalse(policy_excludes("docs_cn/api_cn.mdx"))
         self.assertFalse(policy_excludes("scripts/verify_product_release.py"))
         self.assertFalse(policy_excludes("AGENTS.md"))
-        self.assertFalse(policy_excludes("docs/roadmapping.md"))
-        self.assertFalse(policy_excludes("docs/release.md"))
-        self.assertFalse(policy_excludes("docs_cn/release_cn.md"))
+        self.assertFalse(policy_excludes("docs/roadmapping.mdx"))
+        self.assertFalse(policy_excludes("docs/release.mdx"))
+        self.assertFalse(policy_excludes("docs_cn/release_cn.mdx"))
         self.assertTrue(policy_excludes("scripts/ros2_adapter/"))
 
     def test_rejects_private_defaults_in_any_text_and_other_team_repositories(self):
@@ -132,13 +132,13 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
         self.track("config/install.toml", 'repository = "' + private + '"\n')
         self.track("src/default.rs", 'const REPO: &str = "' + private + '";\n')
         self.track(
-            "docs/integration.md",
+            "docs/integration.mdx",
             "[Private integration](https://github.com/Island-Team/robot-tools)\n",
         )
         errors = audit_public_tree(self.root)
         self.assertIn('"config/install.toml": private_repository_literal', errors)
         self.assertIn('"src/default.rs": private_repository_literal', errors)
-        self.assertIn('"docs/integration.md": external_team_repository', errors)
+        self.assertIn('"docs/integration.mdx": external_team_repository', errors)
         self.assertFalse(any(private in error for error in errors))
 
     def test_policy_and_own_tests_only_exempt_literal_check(self):
@@ -152,30 +152,32 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
         )
 
     def test_rejects_inline_reference_and_encoded_roadmap_destinations(self):
-        self.track("README.md", "[Plan](docs/roadmap.md#next)\n")
-        self.track("docs/map.md", "[doc:plan]: <core/roadmap_cn.md>\n")
-        self.track("docs/remote.md", "[Plan](https://example.org/roadmap%2Emd?raw=1)\n")
+        self.track("README.md", "[Plan](docs/roadmap.mdx#next)\n")
+        self.track("docs/map.mdx", "[doc:plan]: <core/roadmap_cn.md>\n")
+        self.track(
+            "docs/remote.mdx", "[Plan](https://example.org/roadmap%2Emd?raw=1)\n"
+        )
         errors = audit_public_tree(self.root)
         self.assertEqual(len(errors), 3)
         self.assertTrue(all(error.endswith(": roadmap_link") for error in errors))
 
     def test_rejects_roadmap_autolinks_and_html_links(self):
-        self.track("docs/auto.md", "<https://example.org/roadmap.md>\n")
-        self.track("docs/html.md", '<a href="core/roadmap_cn.md">Plan</a>\n')
+        self.track("docs/auto.mdx", "<https://example.org/roadmap.md>\n")
+        self.track("docs/html.mdx", '<a href="core/roadmap_cn.md">Plan</a>\n')
         self.assertEqual(
             audit_public_tree(self.root),
             [
-                '"docs/auto.md": roadmap_link',
-                '"docs/html.md": roadmap_link',
+                '"docs/auto.mdx": roadmap_link',
+                '"docs/html.mdx": roadmap_link',
             ],
         )
 
     def test_rejects_authored_target_notes_in_both_languages(self):
         self.track(
-            "docs/design.md",
+            "docs/design.mdx",
             "**Target design — not implemented in full:** private research\n",
         )
-        self.track("docs_cn/design_cn.md", "**目标设计——尚未完整实现：** 私有研究\n")
+        self.track("docs_cn/design_cn.mdx", "**目标设计——尚未完整实现：** 私有研究\n")
         errors = audit_public_tree(self.root)
         self.assertEqual(len(errors), 2)
         self.assertTrue(
@@ -302,8 +304,8 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
 
     def test_registry_roadmap_destinations_reject_in_either_language(self):
         for language, destination in (
-            ("en", "docs/specs/roadmap.md"),
-            ("zh", "docs_cn/specs/roadmap_cn.md"),
+            ("en", "docs/specs/roadmap.mdx"),
+            ("zh", "docs_cn/specs/roadmap_cn.mdx"),
         ):
             with self.subTest(language=language):
                 en = destination if language == "en" else "README.md"

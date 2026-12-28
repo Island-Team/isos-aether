@@ -8,12 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import check_doc_links
-from scripts import format_docs
-from scripts import update_doc_navigation
-from scripts.format import commands
-
 from ei.core.system.builtins import definitions
+from scripts import check_doc_links, format_docs, update_doc_navigation
+from scripts.format import commands
 
 
 class DocumentationFormatTests(unittest.TestCase):
@@ -51,9 +48,9 @@ class DocumentationFormatTests(unittest.TestCase):
 
     def test_generated_tables_are_idempotent_and_preserve_prose(self):
         marker = "ei-node:ei.cognition.model.openai@v0.2:settings"
-        source = f"# Model\n\nHuman explanation.\n<!-- {marker}:start -->\nstale\n<!-- {marker}:end -->\n\nHuman conclusion.\n"
+        source = f"# Model\n\nHuman explanation.\n{{/* {marker}:start */}}\nstale\n{{/* {marker}:end */}}\n\nHuman conclusion.\n"
         root = format_docs.ROOT
-        path = root / "docs/specs/node/ei/cognition/model.md"
+        path = root / "docs/specs/node/ei/cognition/model.mdx"
         rendered = format_docs.tables(source, path, root, definitions())
         self.assertIn("Human explanation.", rendered)
         self.assertIn("Human conclusion.", rendered)
@@ -65,13 +62,13 @@ class DocumentationFormatTests(unittest.TestCase):
 
     def test_unknown_duplicate_and_unbalanced_markers_reject(self):
         root = format_docs.ROOT
-        path = root / "docs/specs/node/ei/cognition/model.md"
-        start = "<!-- ei-node:ei.cognition.model.openai@v0.2:ports:start -->"
+        path = root / "docs/specs/node/ei/cognition/model.mdx"
+        start = "{/* ei-node:ei.cognition.model.openai@v0.2:ports:start */}"
         end = start.replace(":start", ":end")
         for source in (start, end, start + start + end, end + start):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 format_docs.tables(source, path, root, definitions())
-        unknown = "<!-- ei-node:ei.cognition.unknown.node@v0.2:ports:start -->\n<!-- ei-node:ei.cognition.unknown.node@v0.2:ports:end -->"
+        unknown = "{/* ei-node:ei.cognition.unknown.node@v0.2:ports:start */}\n{/* ei-node:ei.cognition.unknown.node@v0.2:ports:end */}"
         with self.assertRaisesRegex(ValueError, "Unknown"):
             format_docs.tables(unknown, path, root, definitions())
 
@@ -81,7 +78,7 @@ class DocumentationFormatTests(unittest.TestCase):
             (root / "README.md").write_text("# Root\n")
             for folder in ("docs", "docs_cn"):
                 (root / folder).mkdir()
-            path = root / "docs/page.md"
+            path = root / "docs/page.mdx"
             source = "# Page\n\nPreserve this prose.\n"
             path.write_text(source)
             with (
@@ -97,6 +94,7 @@ class DocumentationFormatTests(unittest.TestCase):
                 )
                 formatted = path.read_text()
                 self.assertIn("Preserve this prose.", formatted)
+                self.assertIn("{/* doc-navigation:start */}", formatted)
                 self.assertEqual(
                     format_docs.format_tree(root, check=True, nodes=definitions()), 0
                 )
@@ -109,7 +107,7 @@ class DocumentationFormatTests(unittest.TestCase):
             (root / "docs_cn").mkdir()
             (root / "docs/topics.toml").write_text(
                 'version = 1\n[pages.project]\nen = "README.md"\nzh = "README_cn.md"\n'
-                '[pages.guide]\nen = "docs/guide.md"\nzh = "docs_cn/guide.md"\n'
+                '[pages.guide]\nen = "docs/guide.mdx"\nzh = "docs_cn/guide.mdx"\n'
                 'parent = "project"\nfolder_navigation = false\n'
             )
             guide = "# Shared guide\n\nPortable text.\n"
@@ -119,7 +117,7 @@ class DocumentationFormatTests(unittest.TestCase):
             )
             for name in ("README.md", "README_cn.md"):
                 (root / name).write_text("# Root\n\n[Guide][doc:guide]\n")
-            pages = [root / "docs/guide.md", root / "docs_cn/guide.md"]
+            pages = [root / "docs/guide.mdx", root / "docs_cn/guide.mdx"]
             for page in pages:
                 page.write_text(guide + legacy_navigation)
             with patch.object(check_doc_links, "ROOT", root):
@@ -138,15 +136,15 @@ class DocumentationFormatTests(unittest.TestCase):
             (root / "docs_cn").mkdir()
             (root / "docs/topics.toml").write_text(
                 'version = 1\n[pages.project]\nen = "README.md"\nzh = "README_cn.md"\n'
-                '[pages.guide]\nen = "docs/guide.md"\nzh = "docs_cn/guide.md"\nparent = "project"\n'
+                '[pages.guide]\nen = "docs/guide.mdx"\nzh = "docs_cn/guide.mdx"\nparent = "project"\n'
             )
             files = [
                 root / name
                 for name in (
                     "README.md",
                     "README_cn.md",
-                    "docs/guide.md",
-                    "docs_cn/guide.md",
+                    "docs/guide.mdx",
+                    "docs_cn/guide.mdx",
                 )
             ]
             for path in files:
@@ -159,7 +157,7 @@ class DocumentationFormatTests(unittest.TestCase):
                     format_docs.format_tree(root, check=False, nodes={}, files=files), 0
                 )
                 files[0].write_text(
-                    files[0].read_text().replace("<docs/guide.md>", "<README.md>")
+                    files[0].read_text().replace("<docs/guide.mdx>", "<README.md>")
                 )
                 before = {path: path.read_bytes() for path in files}
                 self.assertEqual(
@@ -178,14 +176,14 @@ class DocumentationFormatTests(unittest.TestCase):
         for definition in definitions().values():
             english = (root / "docs/specs/node" / definition.documentation).resolve()
             relative = english.relative_to(root / "docs")
-            chinese = root / "docs_cn" / relative.with_name(relative.stem + "_cn.md")
+            chinese = root / "docs_cn" / relative.with_name(relative.stem + "_cn.mdx")
             with self.subTest(node=definition.id):
                 self.assertTrue(english.is_file(), english)
                 self.assertTrue(chinese.is_file(), chinese)
 
     def test_markdown_layout_keeps_code_and_generated_blocks_intact(self):
         generated = (
-            "<!-- ei-node:example:start -->\nuntouched\n<!-- ei-node:example:end -->"
+            "{/* ei-node:example:start */}\nuntouched\n{/* ei-node:example:end */}"
         )
         code = "```python\n# Kept in code\nvalue = 1\n\n\nprint(value)\n```"
         source = (
@@ -234,11 +232,13 @@ class DocumentationFormatTests(unittest.TestCase):
             (root / "README_cn.md").write_text("# 项目\n")
             tree = root / "docs_cn"
             tree.mkdir()
-            page = tree / "README_cn.md"
+            page = tree / "README_cn.mdx"
             page.write_text("# 文档\n")
+            (tree / "other_cn.mdx").write_text("# 其他\n")
             with patch.object(update_doc_navigation, "ROOT", root):
                 rendered = update_doc_navigation.render(page, tree)
             self.assertIn("[仓库](../README_cn.md)", rendered)
+            self.assertIn("[其他](other_cn.mdx)", rendered)
             self.assertNotIn("](../README.md)", rendered)
 
     def test_repository_mirror_check_covers_new_guides_and_fenced_headings(self):
