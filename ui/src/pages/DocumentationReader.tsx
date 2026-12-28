@@ -21,7 +21,7 @@ function linkTarget(path: string, href: string) {
   }
 }
 
-export function DocumentationReader({ lang, onClose }: { lang: Language; onClose: () => void }) {
+export function DocumentationReader({ lang }: { lang: Language }) {
   const cn = lang === 'cn';
   const prefix = cn ? 'docs_cn/' : 'docs/';
   const start =
@@ -102,15 +102,12 @@ export function DocumentationReader({ lang, onClose }: { lang: Language; onClose
   );
 
   const body = useMemo(() => Content && <Content components={components} />, [Content, components]);
-  const title = cn ? '文档' : 'Documentation';
+  const title = cn ? '文档' : 'Docs';
   const search = cn ? '搜索页面和标题' : 'Search pages and headings';
 
   return (
     <section className="isos-docs" aria-label={title}>
       <header>
-        <button type="button" onClick={onClose}>
-          {cn ? '返回设置' : 'Return to Settings'}
-        </button>
         <strong>{title}</strong>
         <button
           type="button"

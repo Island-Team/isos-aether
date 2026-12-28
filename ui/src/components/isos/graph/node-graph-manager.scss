@@ -223,8 +223,7 @@
   }
 }
 .node-graph-library,
-.node-graph-side,
-.node-graph-guide {
+.node-graph-side {
   min-height: 0;
   min-width: 0;
   overflow: auto;
@@ -370,42 +369,6 @@
 }
 .node-graph-catalog-selector [role='alert'] {
   color: var(--error);
-}
-.node-graph-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 9px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-}
-.node-graph-legend h3 {
-  flex-basis: 100%;
-  margin: 0 0 4px;
-}
-.node-graph-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-size: $font-size-caption;
-}
-.node-graph-legend i {
-  display: block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--port);
-}
-.node-graph-interface-legend {
-  display: grid;
-  gap: 5px;
-  padding: 9px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  font-size: 0.7rem;
 }
 .node-graph-canvas {
   position: relative;

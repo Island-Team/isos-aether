@@ -621,7 +621,7 @@ it('shows the current process and the fraction of ready launch targets', async (
   await act(async () => root.unmount());
 });
 
-it('opens the library, wiring guide and settings in the main pane', async () => {
+it('opens the library, docs and settings in the main pane', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
   mocks.status.mockResolvedValue(status);
   const { container, root } = await mount(undefined, undefined, <p>Workbench settings</p>);
@@ -634,7 +634,10 @@ it('opens the library, wiring guide and settings in the main pane', async () => 
     const content = container.querySelector('.node-graph-control-content')!;
     expect(sidebar.querySelector('[aria-label="New EOS instance ID"]')).toBeNull();
     expect(sidebar.textContent).not.toContain('Workbench settings');
-    for (const id of ['node-graph-library-panel', 'node-graph-wiring', 'node-graph-settings']) {
+    expect(sidebar.textContent).not.toContain('Wiring guide');
+    expect(sidebar.querySelector('[aria-controls="node-graph-docs"]')?.textContent).toBe('Docs');
+    expect(content.querySelector('#node-graph-wiring')).toBeNull();
+    for (const id of ['node-graph-library-panel', 'node-graph-docs', 'node-graph-settings']) {
       const button = sidebar.querySelector<HTMLButtonElement>(`[aria-controls="${id}"]`)!;
       await act(async () => button.click());
       expect(button.getAttribute('aria-pressed')).toBe('true');

@@ -10,7 +10,6 @@ import {
   type ThemePreference,
 } from '@/components/isos/preferences';
 import { resetMonitorLayout } from '@/components/isos/monitor/MonitorPanel';
-import { DocumentationReader } from './DocumentationReader';
 import './settings.scss';
 
 const defaults = defaultPreferences();
@@ -18,7 +17,6 @@ const defaults = defaultPreferences();
 const COPY = {
   en: {
     title: 'Settings',
-    documentation: 'Documentation',
     subtitle: 'Changes take effect immediately and stay in this browser.',
     defaultValue: 'Default',
     appearance: 'Appearance',
@@ -52,7 +50,6 @@ const COPY = {
   },
   cn: {
     title: '设置',
-    documentation: '文档',
     subtitle: '修改立即生效，并保存在当前浏览器。',
     defaultValue: '默认值',
     appearance: '外观',
@@ -160,22 +157,13 @@ export function SettingsPage({
 }: Props): React.ReactElement {
   const copy = COPY[lang];
   const [tuiPending, setTuiPending] = useState(false);
-  const [reading, setReading] = useState(false);
-  if (reading) {
-    return <DocumentationReader key={lang} lang={lang} onClose={() => setReading(false)} />;
-  }
   return (
     <section
       className="isos-settings workbench-article workbench-article--page"
       aria-labelledby="isos-settings-title"
     >
       <header className="workbench-article__intro">
-        <div className="isos-settings__heading">
-          <h1 id="isos-settings-title">{copy.title}</h1>
-          <button type="button" onClick={() => setReading(true)}>
-            {copy.documentation}
-          </button>
-        </div>
+        <h1>{copy.title}</h1>
         <p>{copy.subtitle}</p>
       </header>
       <section
