@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   color: var(--text);
-  background: var(--bg-workspace);
+  background: var(--bg-canvas);
   :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
     width: 100%;
   }
@@ -37,7 +37,7 @@
   overflow: hidden;
 }
 .workspace-layers {
-  background: var(--bg-workspace);
+  background: var(--bg-canvas);
 }
 .workspace-layer {
   grid-area: 1 / 1;
@@ -56,6 +56,7 @@
   flex: 1;
 }
 .node-graph-sidebar {
+  --surface-bg: color-mix(in srgb, var(--bg-secondary) var(--surface-opacity), transparent);
   display: grid;
   min-height: 0;
   min-width: 0;
@@ -80,7 +81,7 @@
   grid-area: library;
   border-inline-end: 1px solid var(--border);
   padding-inline: $space-2;
-  background: var(--primary-subtle);
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
   border-end-start-radius: inherit;
 }
 .node-graph-control-content {
@@ -377,7 +378,6 @@
   color: var(--error);
 }
 .node-graph-canvas {
-  background: var(--bg-canvas);
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -826,7 +826,7 @@ details[open] > summary > .explorer-folder-icon--open {
     grid-template-columns: max-content minmax(0, 1fr);
     border: 1px solid var(--border);
     border-radius: 6px;
-    background: var(--bg-workspace);
+    background: var(--bg-elevated);
     align-items: baseline;
     dt {
       color: var(--text-secondary);

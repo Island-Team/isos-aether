@@ -122,7 +122,6 @@ $accents: (
 :root {
   @include appearance(light);
   --ink: #071a2a;
-  --bg-workspace: var(--bg-tertiary);
   --border: color-mix(in srgb, var(--text) 13%, transparent);
   --border-hover: color-mix(in srgb, var(--text) 26%, transparent);
   --surface-bg: color-mix(in srgb, var(--bg-elevated) var(--surface-opacity), transparent);
