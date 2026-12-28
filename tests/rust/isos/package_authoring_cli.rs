@@ -529,7 +529,7 @@ fn toml_protobuf_only_package_builds_verified_catalogs() {
   fs::create_dir_all(source.join("proto")).unwrap();
   fs::write(
     source.join("isos-package.toml"),
-    r#"format_version = 1
+    r#"format_version = 2
 [package]
 id = "test/proto-only"
 version = "0.2.0"
@@ -688,7 +688,7 @@ fn plain_protobuf_generation_reviews_locks_and_builds_exact_payloads() {
   fs::create_dir_all(source.join("proto")).unwrap();
   fs::write(
     source.join("isos-package.toml"),
-    r#"format_version = 1
+    r#"format_version = 2
 [package]
 id = "test/plain-proto"
 version = "0.2.0"

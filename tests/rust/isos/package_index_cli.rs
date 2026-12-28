@@ -2048,11 +2048,14 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
   };
   let pin = json!({"id":"lab/new-name","version":"2.0.0","uuid":UUID});
   let unversioned = toml::to_string(&spec).unwrap();
-  fs::write(&authored, &unversioned).unwrap();
-  let denied = add("lab/new-name", "lab");
-  assert!(!denied.status.success());
-  assert!(String::from_utf8_lossy(&denied.stderr).contains("format_version = 1"));
-  assert_eq!(fs::read_to_string(&authored).unwrap(), unversioned);
+  let outdated = format!("format_version = 1\n{unversioned}");
+  for invalid in [unversioned, outdated] {
+    fs::write(&authored, &invalid).unwrap();
+    let denied = add("lab/new-name", "lab");
+    assert!(!denied.status.success());
+    assert!(String::from_utf8_lossy(&denied.stderr).contains("format_version = 2"));
+    assert_eq!(fs::read_to_string(&authored).unwrap(), invalid);
+  }
 
   let alias = format!(
     "{text}\n[[dependencies]]\n# Keep this dependency pinned.\nid = \"lab/old-name\" # signed alias\nversion = \"2.0.0\"\nuuid = \"{UUID}\"\n"

@@ -81,7 +81,7 @@ test('rejects unsupported index signatures and invalid Pick keys instead of weak
 });
 
 test('current FlatNodeGraph projection follows its indexed Omit declaration', () => {
-  const source = readFileSync(new URL('../contract/isos/client/isos.v0.1.7.ts', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../contract/isos/client/isos.v0.1.10.ts', import.meta.url), 'utf8');
   const schema = project(source);
   assert.deepEqual(schema.$defs.FlatNodeGraph.properties.nodes.additionalProperties, {
     type: 'object', additionalProperties: true,
@@ -90,14 +90,9 @@ test('current FlatNodeGraph projection follows its indexed Omit declaration', ()
   assert.equal(schema.$defs.BinaryVisionFrame.properties.frame, undefined);
 });
 
-test('port-aware catalogs preserve the previous client projection', () => {
-  const catalog = (version) =>
-    project(
-      readFileSync(new URL(`../contract/isos/client/isos.v${version}.ts`, import.meta.url), 'utf8'),
-    ).$defs;
-  const previous = catalog('0.1.7');
-  const current = catalog('0.1.8');
-  assert.equal(previous.PortDefinition.properties.port_type, undefined);
+test('current catalog projects port types and endpoints', () => {
+  const source = readFileSync(new URL('../contract/isos/client/isos.v0.1.10.ts', import.meta.url), 'utf8');
+  const current = project(source).$defs;
   assert.equal(current.PortDefinition.properties.port_type.$ref, '#/$defs/PortType');
   assert.deepEqual(
     current.PortType.anyOf.map((v) => v.const),
@@ -107,5 +102,5 @@ test('port-aware catalogs preserve the previous client projection', () => {
     current.NodeTypeDefinition.properties.endpoints.items.$ref,
     '#/$defs/NodeEndpointDefinition',
   );
-  assert.deepEqual(previous.PortDefinition.required, current.PortDefinition.required);
+  assert.ok(!current.PortDefinition.required.includes('port_type'));
 });

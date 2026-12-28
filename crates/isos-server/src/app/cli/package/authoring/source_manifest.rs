@@ -44,20 +44,9 @@ fn decode_toml(text: &str) -> Result<Source> {
     .remove("format_version")
     .and_then(|value| value.as_integer());
   ensure!(
-    matches!(version, Some(1 | TOML_FORMAT_VERSION)),
-    "package source requires format_version = 1 or format_version = {TOML_FORMAT_VERSION}"
+    version == Some(TOML_FORMAT_VERSION),
+    "package source requires format_version = {TOML_FORMAT_VERSION}"
   );
-  if version == Some(1) {
-    let compatibility = document.get("compatibility").and_then(toml::Value::as_table);
-    ensure!(
-      !compatibility.is_some_and(|table| {
-        ["python_versions", "system_profiles", "python_tested_versions"]
-          .iter()
-          .any(|field| table.contains_key(*field))
-      }),
-      "package compatibility metadata requires format_version = 2"
-    );
-  }
   Ok(toml::Value::Table(document).try_into()?)
 }
 
