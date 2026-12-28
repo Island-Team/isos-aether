@@ -454,11 +454,11 @@ mod tests {
         .values()
         .any(|node| node.get("package").is_some())
     );
-    let model = &saved["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["infer"];
-    assert_eq!(model["node_type"], "ei.cognition.model.infer@v0.2");
+    let model = &saved["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["openai"];
+    assert_eq!(model["node_type"], "ei.cognition.model.openai@v0.2");
     assert_eq!(
       model["inputs"]["request"],
-      json!({"node":"ei/cognition/context/compiler","output":"request"})
+      json!({"node":"ei/cognition/context/compiler","output":"model_input"})
     );
     assert!(model["settings"].get("model").is_none());
     let translator =

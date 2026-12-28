@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from ei.lib.node import NodeContext, Runtime, compile_node
-from ei.node.cognition.model.llama import LlamaInference
 from ei.node.cognition.model.openai import OpenAIInference
 
 SOURCE = "ei/cognition/context/fixture"
@@ -23,21 +22,12 @@ SOURCE = "ei/cognition/context/fixture"
 
 def main() -> None:
   parser = argparse.ArgumentParser(description=__doc__)
-  providers = {
-    "llama": LlamaInference,
-    "openai": OpenAIInference,
-  }
-  parser.add_argument("--provider", choices=providers, required=True)
-  parser.add_argument("--address", default=None)
-  parser.add_argument("--port", type=int)
+  parser.add_argument("--base-url", required=True)
   parser.add_argument("--model")
-  parser.add_argument("--scheme", choices=("http", "https"))
   parser.add_argument("--api-key-env")
   parser.add_argument("--output-dir", type=Path, required=True)
   args = parser.parse_args()
-  if args.port is None:
-    parser.error("--port is required for llama and openai")
-  cls = providers[args.provider]
+  cls = OpenAIInference
   spec = compile_node(cls)
   instance = {
     "node_type": spec.id,
@@ -45,10 +35,8 @@ def main() -> None:
       **{
         key: value
         for key, value in (
-          ("address", args.address),
-          ("port", args.port),
+          ("base_url", args.base_url),
           ("model", args.model),
-          ("scheme", args.scheme),
           ("api_key_env", args.api_key_env),
         )
         if value is not None

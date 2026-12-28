@@ -43,8 +43,8 @@ class GraphRuntime(Node[GraphSettings]):
     if len(sources) != 1:
       raise ValueError("model_input/1 requires a single declared image producer")
 
-  def _provider(self) -> OpenAIClient | None:
-    return None
+  def _provider(self) -> OpenAIClient:
+    raise NotImplementedError
 
   def _supports_image(self) -> bool:
     return True
@@ -80,7 +80,6 @@ class GraphRuntime(Node[GraphSettings]):
       direct_media=True,
       client=self._provider(),
       max_text_bytes=self.settings.text_limit(),
-      token_limits=self.settings.token_budget(),
     )
     self.spawn("model-completion", self._run)
 
@@ -182,7 +181,6 @@ class GraphRuntime(Node[GraphSettings]):
       self._accepted_requests += 1
       self._prepared = prepared
       self._last = {}
-      self._budgeted = False
       self._observing = False
       self._submitted = False
       self._pending = copy.deepcopy(value)
@@ -206,8 +204,6 @@ class GraphRuntime(Node[GraphSettings]):
           raise Reject("model inference busy")
         if not observing and not self._observing:
           raise Reject("model inference busy")
-      if self.settings.token_budget() is not None and self.settings.model is None:
-        raise Reject("budgeted model requests require an explicit model alias")
       self._check_request_limit()
       key = value["request_id"]
       prepared = bind_request(
@@ -222,7 +218,6 @@ class GraphRuntime(Node[GraphSettings]):
       return
     key, self._prepared, self._observing = self._next
     self._next = None
-    self._budgeted = self.settings.token_budget() is not None
     self._last = {}
     self._submitted = False
     self._pending = {
@@ -239,7 +234,7 @@ class GraphRuntime(Node[GraphSettings]):
 
   def status(self) -> dict[str, Any]:
     with self._lock:
-      return {**copy.deepcopy(self._last), "budget": self._service.budget_status()}
+      return {**copy.deepcopy(self._last), "budget": {}}
 
   def _run(self, stopped: threading.Event) -> None:
     while not stopped.is_set():
@@ -249,7 +244,6 @@ class GraphRuntime(Node[GraphSettings]):
       with self._lock:
         value = self._pending
         prepared = self._prepared
-        budgeted = getattr(self, "_budgeted", False)
       if value is None:
         continue
       try:
@@ -257,9 +251,7 @@ class GraphRuntime(Node[GraphSettings]):
         with self._lock:
           if self._pending is not value or self._closed or stopped.is_set():
             continue
-          self._service.input(
-            {"port": "request", "payload": prepared}, budgeted=budgeted
-          )
+          self._service.input({"port": "request", "payload": prepared})
           self._submitted = True
         result: dict[str, Any] = {}
         while not stopped.is_set():

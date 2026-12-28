@@ -87,7 +87,12 @@ class ContextCompiler(Node[CompilerSettings]):
       shared_payload("model_request@v0.2"),
       contract=_port_contract("request"),
     )
-    setup.route("request", "ei.cognition.model.infer@v0.2", "request")
+    self.model_input = setup.output(
+      "model_input",
+      shared_payload("model_input@v0.1"),
+      contract={"owner": "ei", "id": "model-input", "version": "1"},
+    )
+    setup.route("model_input", "ei.cognition.model.openai@v0.2", "request")
 
   def on_start(self) -> None:
     self._sections: dict[tuple[str, str], dict[str, Any]] = {}
@@ -148,6 +153,9 @@ class ContextCompiler(Node[CompilerSettings]):
         raise ValueError("context compile request capacity exceeded")
       self._requests[request_id] = copy.deepcopy(request)
     self.request.publish(request)
+    self.model_input.publish(
+      {**request, "protocol": "model_input/1", "image_ref": None}
+    )
 
   def on_stop(self) -> None:
     self._sections = {}

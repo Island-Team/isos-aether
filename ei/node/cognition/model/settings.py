@@ -40,9 +40,6 @@ class InferenceExecutionSettings(PrivateSettings, StrictValue):
   def result_limit(self) -> int:
     return MAX_RESULT_BYTES
 
-  def token_budget(self) -> tuple[int, int] | None:
-    return None
-
   def text_limit(self) -> int | None:
     return None
 
@@ -124,9 +121,6 @@ class GraphInferenceSettings(DirectMediaSettings, GraphExecutionSettings):
   poll_interval_seconds: float = Field(default=0.05, ge=0.01, le=1)
   context_window_tokens: int = Field(default=131072, ge=2, le=131072)
   image_token_reserve: int = Field(default=8192, ge=1, le=262144)
-
-  def token_budget(self) -> tuple[int, int]:
-    return self.context_window_tokens, self.image_token_reserve
 
   def text_limit(self) -> int | None:
     return self.max_text_bytes

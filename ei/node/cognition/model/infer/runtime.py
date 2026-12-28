@@ -1,4 +1,4 @@
-"""One bounded llama.cpp HTTP inference at a time, retained for owner polling.
+"""One bounded chat completions HTTP inference at a time, retained for owner polling.
 
 The worker never publishes into the owner's graph from another thread. Only an
 admitted input call emits a snapshot. Closing the socket cancels local I/O; it
@@ -17,8 +17,7 @@ from typing import TYPE_CHECKING, Any
 from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.http import HttpCall, HttpError
 from ei.node.cognition.model.infer.client import (
-  LlamaClient,
-  LlamaClientError,
+  InferenceClientError,
   OpenAIClient,
 )
 from ei.node.cognition.model.model import (
@@ -42,33 +41,20 @@ class InferenceNode:
 
   def __init__(
     self,
-    settings: dict[str, Any] | InferenceExecutionSettings,
+    settings: InferenceExecutionSettings,
     emit: Callable[[dict[str, Any]], None],
     run_id: str,
     revision: str,
     *,
     direct_media: bool = False,
-    client: OpenAIClient | None = None,
+    client: OpenAIClient,
     max_text_bytes: int | None = None,
-    token_limits: tuple[int, int] | None = None,
   ) -> None:
-    from ei.node.cognition.model.settings import (
-      DirectMediaSettings,
-      InferenceExecutionSettings,
-      InferenceSettings,
-    )
-
-    settings_type = DirectMediaSettings if direct_media else InferenceSettings
-    self.settings = (
-      settings
-      if isinstance(settings, InferenceExecutionSettings)
-      else settings_type.model_validate(settings)
-    )
+    self.settings = settings
     self._validation_context = self.settings.media_limits()
     self._request_type = LargeInferenceRequest if direct_media else InferenceRequest
     self._client = client
     self._max_text_bytes = max_text_bytes
-    self._token_limits = token_limits
     self._emit = emit
     self._run_id, self._revision = run_id, revision
     self._lock = threading.RLock()
@@ -80,12 +66,7 @@ class InferenceNode:
     self._abort_status: str | None = None
     self._stopped = False
     self._completed: list[dict[str, Any]] = []
-    self._budget: dict[str, Any] = {}
     self._latest_request: dict[str, Any] | None = None
-
-  def budget_status(self) -> dict[str, Any]:
-    with self._lock:
-      return copy.deepcopy(self._budget)
 
   def request_snapshot(self, request_id: str) -> dict[str, Any] | None:
     """Render the last submitted prompt without media bytes or transport settings."""
@@ -133,9 +114,7 @@ class InferenceNode:
     # Lifecycle readiness only: backend availability is established by each call.
     return not self._stopped
 
-  def input(self, value: dict[str, Any], *, budgeted: bool = False) -> None:
-    if budgeted and self._token_limits is None:
-      raise InferenceAdmissionError("model token limits are not configured")
+  def input(self, value: dict[str, Any]) -> None:
     if set(value) != {"port", "payload"} or value["port"] not in {
       "request",
       "poll",
@@ -155,9 +134,7 @@ class InferenceNode:
       if port == "request":
         assert isinstance(request, (InferenceRequest, LargeInferenceRequest))
         encoded = compact_json(request.model_dump())
-        signature = hashlib.sha256(
-          encoded + (b"\x00token-budget-v1" if budgeted else b"")
-        ).hexdigest()
+        signature = hashlib.sha256(encoded).hexdigest()
         if key in self._records:
           if self._records[key][0] != signature:
             raise InferenceAdmissionError("inference request ID conflict")
@@ -171,7 +148,7 @@ class InferenceNode:
           self._abort_status = None
           self._active = key
           self._thread = threading.Thread(
-            target=self._run, args=(request, budgeted), daemon=True
+            target=self._run, args=(request,), daemon=True
           )
           self._thread.start()
       elif key not in self._records:
@@ -214,65 +191,18 @@ class InferenceNode:
         self._call.cancel(status)
         self._abort_status = self._call.reason or self._abort_status
 
-  def _run(
-    self, request: InferenceRequest | LargeInferenceRequest, budgeted: bool = False
-  ) -> None:
+  def _run(self, request: InferenceRequest | LargeInferenceRequest) -> None:
     started = SYSTEM_CLOCK.monotonic()
     key = request.request_id
     result = self._result(key, "failed", error_code="backend_unavailable")
     call = HttpCall(self.settings.http_limits())
     client = self._client
-    if client is None:
-      from ei.node.cognition.model.settings import InferenceSettings
-
-      assert isinstance(self.settings, InferenceSettings)
-      address = (
-        "127.0.0.1" if self.settings.address == "localhost" else self.settings.address
-      )
-      host = f"[{address}]" if ":" in address else address
-      client = LlamaClient(
-        f"http://{host}:{self.settings.port}",
-        self.settings.model,
-        self.settings.max_tokens,
-        self.settings.temperature,
-        self.settings.enable_thinking,
-      )
-    settings = self.settings
-    window, reserve = self._token_limits or (0, 0)
     try:
       with self._lock:
         self._call = call
         if self._cancel.is_set():
           call.cancel(self._abort_status or "cancelled")
       with call:
-        if budgeted:
-          messages = [message.model_dump() for message in request.messages]
-          images = 0
-          for message in messages:
-            if isinstance(message["content"], list):
-              images += sum(part["type"] == "image_url" for part in message["content"])
-              message["content"] = [
-                p for p in message["content"] if p["type"] == "text"
-              ]
-          with self._lock:
-            self._budget = {
-              "request_id": key,
-              "available_input_tokens": window - settings.max_tokens,
-              "context_window_tokens": window,
-              "output_token_reserve": settings.max_tokens,
-              "image_token_reserve": images * reserve,
-              "error": "token_count_unavailable",
-            }
-          text_tokens = client.count_prompt(call, messages)
-          input_tokens = text_tokens + images * reserve
-          with self._lock:
-            self._budget.update(
-              text_tokens=text_tokens, input_tokens=input_tokens, error=None
-            )
-          if input_tokens + settings.max_tokens > window:
-            with self._lock:
-              self._budget["error"] = "context_token_budget_exceeded"
-            raise LlamaClientError("request_too_large")
         preview = self._request_preview(request)
         with self._lock:
           if not self._cancel.is_set():
@@ -280,13 +210,6 @@ class InferenceNode:
         response = client.complete(
           call, [message.model_dump() for message in request.messages]
         )
-        if budgeted:
-          with self._lock:
-            self._budget["reported_prompt_tokens"] = response.usage.prompt_tokens
-          if response.usage.prompt_tokens + settings.max_tokens > window:
-            with self._lock:
-              self._budget["error"] = "context_token_budget_exceeded"
-            raise LlamaClientError("request_too_large")
       status = (
         "completed"
         if response.finish_reason == "stop" and response.text.strip()
@@ -300,7 +223,7 @@ class InferenceNode:
         finish_reason=response.finish_reason,
         usage=response.usage.model_dump(),
       )
-    except LlamaClientError as exc:
+    except InferenceClientError as exc:
       details = {} if exc.http_status is None else {"http_status": exc.http_status}
       result = self._result(key, "failed", error_code=exc.code, **details)
     except HttpError as exc:

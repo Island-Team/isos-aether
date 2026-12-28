@@ -8,7 +8,7 @@ from ei.core.cognition.model_types import ModelResponse
 from ei.lib.http import HttpCall
 from ei.lib.node import node
 from ei.node.cognition.model.graph import GraphInference
-from ei.node.cognition.model.infer.client import LlamaClientError, OpenAIClient
+from ei.node.cognition.model.infer.client import InferenceClientError, OpenAIClient
 from ei.node.cognition.model.settings import GraphInferenceSettings
 
 
@@ -17,11 +17,8 @@ class AnthropicSettings(GraphInferenceSettings):
 
 
 class _UnavailableAnthropicClient(OpenAIClient):
-  def count_prompt(self, call: HttpCall, messages: list[dict[str, Any]]) -> int:
-    raise LlamaClientError("backend_unavailable")
-
   def complete(self, call: HttpCall, messages: list[dict[str, Any]]) -> ModelResponse:
-    raise LlamaClientError("backend_unavailable")
+    raise InferenceClientError("backend_unavailable")
 
 
 @node(

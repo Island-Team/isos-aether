@@ -6012,7 +6012,7 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
     let mut graph = NativeGraph::open(&config).unwrap();
     assert!(graph.latest_output(speaker, OUTPUT_PORT).is_none());
     let request = json!({"node":speaker,"port":"text","payload":{
-      "message_id":"goal-1","source_id":"ei/cognition/model/llama",
+      "message_id":"goal-1","source_id":"ei/cognition/model/openai",
       "source_time":"2026-12-15T00:00:00Z","sequence":0,"text":"Ready."
     }});
     let outputs = graph.input(&request, "run_1", &revision).unwrap();

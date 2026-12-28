@@ -14,7 +14,7 @@ from ei.lib.http import HttpCall, HttpResponse
 from ei.node.cognition.model.model import MAX_RESULT_BYTES
 
 
-class LlamaClientError(ModelClientError):
+class InferenceClientError(ModelClientError):
   def __init__(self, code: str, http_status: int | None = None) -> None:
     super().__init__(code)
     self.code, self.http_status = code, http_status
@@ -54,7 +54,7 @@ class OpenAIClient:
       headers=self.headers(),
     ) as response:
       if response.status != 200:
-        raise LlamaClientError("backend_http_error", response.status)
+        raise InferenceClientError("backend_http_error", response.status)
       yield response
 
   def _json(
@@ -107,7 +107,7 @@ class OpenAIClient:
           if candidate not in candidates:
             candidates.append(candidate)
         if len(candidates) != 1:
-          raise LlamaClientError(
+          raise InferenceClientError(
             "model_ambiguous" if candidates else "model_unavailable"
           )
         model = candidates[0]
@@ -132,56 +132,10 @@ class OpenAIClient:
       return ModelResponse(
         text=text, model=response_model, finish_reason=finish, usage=Usage(**tokens)
       )
-    except LlamaClientError:
+    except InferenceClientError:
       raise
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-      raise LlamaClientError("invalid_response") from None
-
-  def count_prompt(self, call: HttpCall, messages: list[dict[str, Any]]) -> int:
-    """Count the selected backend's rendered text, never serialized HTTP bytes.
-
-    Requires llama-compatible template/tokenizer endpoints. Unsupported providers
-    fail explicitly rather than silently substituting a character estimate.
-    """
-    try:
-      rendered = self._json(
-        call,
-        "/apply-template",
-        {
-          "messages": messages,
-          "model": self.model,
-          "add_generation_prompt": True,
-          **self.request_options(),
-        },
-      )
-      if not isinstance(rendered.get("prompt"), str):
-        raise TypeError("invalid template result")
-      result = self._json(
-        call,
-        "/tokenize",
-        {
-          "content": rendered["prompt"],
-          "model": self.model,
-          "add_special": False,
-          "parse_special": True,
-        },
-      )
-      tokens = result["tokens"]
-      if not isinstance(tokens, list) or any(
-        type(token) is not int or token < 0 for token in tokens
-      ):
-        raise ValueError("invalid tokenizer result")
-      return len(tokens)
-    except (LlamaClientError, ValueError, KeyError, TypeError, AttributeError) as error:
-      raise LlamaClientError("backend_unavailable") from error
-
-
-@dataclass(frozen=True)
-class LlamaClient(OpenAIClient):
-  enable_thinking: bool
-
-  def request_options(self) -> dict[str, Any]:
-    return {"chat_template_kwargs": {"enable_thinking": self.enable_thinking}}
+      raise InferenceClientError("invalid_response") from None
 
 
 @dataclass(frozen=True)
@@ -240,7 +194,7 @@ class OpenAICompatibleClient(OpenAIClient):
         break
       chunk = json.loads(event)
       if chunk.get("error"):
-        raise LlamaClientError("invalid_response")
+        raise InferenceClientError("invalid_response")
       if chunk.get("model"):
         if model is not None and model != chunk["model"]:
           raise ValueError("model identity changed during completion")
@@ -256,7 +210,7 @@ class OpenAICompatibleClient(OpenAIClient):
             raise ValueError("invalid streamed content")
           content_bytes += len(token.encode())
           if content_bytes > MAX_RESULT_BYTES:
-            raise LlamaClientError("response_too_large")
+            raise InferenceClientError("response_too_large")
           content.append(token)
         if choice["finish_reason"] is not None:
           finish = choice["finish_reason"]

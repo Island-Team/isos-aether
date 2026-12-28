@@ -450,7 +450,7 @@ mod tests {
 
   #[test]
   fn accepts_equivalent_single_source_forms_and_rejects_fan_in() {
-    let edge = json!({"node":"ei/cognition/model/infer","output":"result"});
+    let edge = json!({"node":"ei/cognition/model/openai","output":"result"});
     for binding in [
       edge.clone(),
       json!([edge]),

@@ -1,4 +1,4 @@
-"""Exercise exact media binding through both SDK inference nodes."""
+"""Exercise exact media binding through the OpenAI SDK node."""
 
 import base64
 import hashlib
@@ -14,11 +14,7 @@ from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.http import HttpCall, HttpError
 from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.model.anthropic import AnthropicSettings
-from ei.node.cognition.model.llama import (
-  GraphInference,
-  GraphInferenceSettings,
-  LlamaInference,
-)
+from ei.node.cognition.model.graph import GraphInference
 from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
 
 SOURCE = "ei/cognition/context/environment"
@@ -33,9 +29,7 @@ def test_anthropic_settings_default_to_c2_and_accept_explicit_c2():
 
 
 @pytest.mark.parametrize("protocol", ["legacy", "unsupported", None])
-@pytest.mark.parametrize(
-  "settings", [GraphInferenceSettings, OpenAISettings, AnthropicSettings]
-)
+@pytest.mark.parametrize("settings", [OpenAISettings, AnthropicSettings])
 def test_models_reject_protocols_outside_c2(settings, protocol):
   with pytest.raises(ValueError):
     settings.model_validate({"input_protocol": protocol})
@@ -79,15 +73,12 @@ def text(ref, *, request_id="request"):
   }
 
 
-@pytest.fixture(
-  params=[LlamaInference, OpenAIInference],
-  ids=["llama", "openai"],
-)
-def inference(request, monkeypatch):
+@pytest.fixture
+def inference(monkeypatch):
   # These port tests use an HTTP stub and Python's monotonic clock. The
   # platform clock and real transport are covered independently.
   monkeypatch.setattr(SYSTEM_CLOCK, "monotonic", time.monotonic)
-  node_type = request.param
+  node_type = OpenAIInference
   spec = compile_node(node_type)
   release = threading.Event()
   terminal = threading.Event()
@@ -218,11 +209,8 @@ def test_request_binds_image_before_background_work(inference):
   } == {
     "request",
   }
-  if isinstance(runtime.node, OpenAIInference):
-    assert "chat_template_kwargs" not in body
-    assert headers["Authorization"] == "Bearer test-secret"
-  elif isinstance(runtime.node, LlamaInference):
-    assert body["chat_template_kwargs"] == {"enable_thinking": False}
+  assert "chat_template_kwargs" not in body
+  assert headers["Authorization"] == "Bearer test-secret"
 
 
 @pytest.mark.parametrize(
@@ -366,13 +354,10 @@ def test_stop_fences_late_response(inference):
 @pytest.mark.parametrize(
   "provider, settings, source_count, error",
   [
-    ("llama", {"input_protocol": "model_input/1"}, 2, "single declared image producer"),
     ("openai", {}, 2, "single declared image producer"),
     ("openai", {"modalities": "text"}, 1, "text-only inference"),
     ("openai", {"modalities": "text"}, 0, None),
     ("openai", {}, 1, None),
-    ("llama", {}, 2, "single declared image producer"),
-    ("llama", {}, 1, None),
   ],
 )
 def test_graph_setup_checks_image_binding(provider, settings, source_count, error):

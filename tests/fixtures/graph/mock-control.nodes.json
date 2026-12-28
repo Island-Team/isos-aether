@@ -4,30 +4,23 @@
     "primary": {}
   },
   "nodes": {
-    "ei/cognition/model/infer": {
-      "description": "Bounded inference through an external llama.cpp HTTP service",
+    "ei/cognition/model/openai": {
+      "description": "OpenAI-compatible chat completions",
       "inputs": {
         "request": {
           "node": "ei/cognition/context/compiler",
-          "output": "request"
+          "output": "model_input"
         }
       },
       "label": "EI model inference",
-      "node_type": "ei.cognition.model.infer@v0.2",
+      "node_type": "ei.cognition.model.openai@v0.2",
       "settings": {
-        "address": "127.0.0.1",
-        "port": 18011,
+        "base_url": "http://127.0.0.1:18011/v1",
         "timeout_seconds": 60,
-        "connect_timeout_seconds": 2,
         "stop_timeout_seconds": 3,
         "max_tokens": 1024,
         "temperature": 0.3,
-        "enable_thinking": true,
-        "retained_results": 16,
-        "max_request_bytes": 524288,
-        "max_image_bytes": 262144,
-        "max_response_bytes": 1048576,
-        "max_result_bytes": 65536
+        "retained_results": 16
       }
     },
     "ei/system/transfer/trigger": {
@@ -181,7 +174,7 @@
           "output": "request"
         },
         "result": {
-          "node": "ei/cognition/model/infer",
+          "node": "ei/cognition/model/openai",
           "output": "result"
         }
       },

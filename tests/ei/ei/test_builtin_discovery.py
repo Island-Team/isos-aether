@@ -43,13 +43,13 @@ def test_discovery_is_deterministic_and_catalogs_have_one_identity():
   ],
 )
 def test_invalid_definition_fails_before_runtime_import(change, reason):
-  definition = definitions()["ei.cognition.model.infer@v0.2"]
+  definition = definitions()["ei.cognition.model.openai@v0.2"]
   with pytest.raises(ValueError, match=reason):
     collect([dataclasses.replace(definition, **change)])
 
 
 def test_duplicate_and_mismatched_catalog_identity_reject():
-  definition = definitions()["ei.cognition.model.infer@v0.2"]
+  definition = definitions()["ei.cognition.model.openai@v0.2"]
   with pytest.raises(ValueError, match="duplicate"):
     collect([definition, definition])
   broken = dataclasses.replace(definition, catalog_factory=lambda *_: {"id": "other"})
@@ -141,13 +141,15 @@ print("discovered and constructed")
 
 
 def test_settings_defaults_and_bounds_are_shared_with_catalog():
-  definition = definitions()["ei.cognition.model.infer@v0.2"]
-  configured = definition.validate_settings({"port": 18011})
+  definition = definitions()["ei.cognition.model.openai@v0.2"]
+  configured = definition.validate_settings({"retained_results": 12})
   fields = {value["name"]: value for value in definition.catalog()["settings_fields"]}
-  assert configured["port"] == 18011
+  assert configured["retained_results"] == 12
   assert configured["timeout_seconds"] == fields["timeout_seconds"]["default"]
   with pytest.raises(ValueError):
-    definition.validate_settings({"port": fields["port"]["max"] + 1})
+    definition.validate_settings(
+      {"retained_results": fields["retained_results"]["max"] + 1}
+    )
 
 
 def test_each_shipped_node_can_be_removed_by_its_declaration_alone(tmp_path):
@@ -182,7 +184,7 @@ print(json.dumps([node["id"] for node in catalog["stage_types"]]))
 
 
 def test_conflicting_payload_and_missing_runtime_fail_explicitly():
-  definition = definitions()["ei.cognition.model.infer@v0.2"]
+  definition = definitions()["ei.cognition.model.openai@v0.2"]
   data_type = {**definition.data_types[0], "purpose": "conflicting fixture"}
   other = dataclasses.replace(
     definition,

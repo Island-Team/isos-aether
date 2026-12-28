@@ -15,7 +15,7 @@ from ei.core.system.setup import _validate_ei_graph
 
 PART = "ei/cognition/context/part"
 COMPILER = "ei/cognition/context/compiler"
-INFER = "ei/cognition/model/infer"
+INFER = "ei/cognition/model/openai"
 TRANSLATOR = "ei/cognition/output/translator"
 
 
@@ -95,9 +95,9 @@ def graph(port, translator_first=False):
     layers.setdefault(layer, {"groups": {}})["groups"].setdefault(group, {"nodes": {}})[
       "nodes"
     ][identifier] = node
-  settings = layers["cognition"]["groups"]["model"]["nodes"]["infer"]["settings"]
-  assert settings["port"] == 18011
-  settings.update(port=port, model="test-model")
+  settings = layers["cognition"]["groups"]["model"]["nodes"]["openai"]["settings"]
+  assert settings["base_url"] == "http://127.0.0.1:18011/v1"
+  settings.update(base_url=f"http://127.0.0.1:{port}/v1", model="test-model")
   if translator_first:
     groups = layers["cognition"]["groups"]
     layers["cognition"]["groups"] = {
@@ -162,16 +162,16 @@ def await_completion(owner, rejected=False, key="r1"):
   with owner.output_condition:
     assert owner.output_condition.wait_for(
       lambda: any(
-        item["payload"]["request_id"] == key for item in owner.node_outputs[INFER]
+        item["port"] == "result" and item["payload"]["request_id"] == key
+        for item in owner.node_outputs[INFER]
       ),
       timeout=3,
     )
   while time.monotonic() < deadline:
-    input_node(owner, INFER, "poll", {"request_id": key})
     snapshots = [
       item["payload"]
       for item in owner.node_outputs[INFER]
-      if item["payload"]["request_id"] == key
+      if item["port"] == "result" and item["payload"]["request_id"] == key
     ]
     if snapshots[-1]["status"] != "running":
       assert result_processed.wait(2)
@@ -200,7 +200,6 @@ def test_owner_routes_context_http_inference_and_single_fenced_proposal(
     sent = json.loads(state["requests"][0]["messages"][-1]["content"])
     assert sent["context_id"] == "r1"
     assert json.loads(sent["sections"][0]["text"]) == {"position": 0.0}
-    input_node(owner, INFER, "poll", {"request_id": "r1"})
     input_node(owner, COMPILER, "compile", {"request_id": "r1"})
     assert len(proposals) == 1
     assert len(state["requests"]) == 1
