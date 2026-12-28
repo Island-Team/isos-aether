@@ -10,29 +10,10 @@ export function privateSettingFields(definition?: NodeTypeDefinition): SettingDe
 }
 
 export function privateProfileName(settings?: Settings): string {
-  const value = settings?.private_profile ?? settings?.connection_profile;
+  const value = settings?.private_profile;
   return typeof value === 'string' ? value : '';
 }
 
-/** Retired model credential selectors are recognized only to migrate existing graphs. */
-export function legacyPrivateSelectors(definition?: NodeTypeDefinition): string[] {
-  const fields = definition?.settings || [];
-  return privateSettingFields(definition).length
-    ? ['connection_profile', 'api_key_ref', 'api_key_env'].filter((name) =>
-        fields.some((field) => field.name === name),
-      )
-    : [];
-}
-
-/** An opaque legacy file reference also binds the connection until migrated or unlinked. */
-export function privateProfileLinked(
-  settings?: Settings,
-  definition?: NodeTypeDefinition,
-): boolean {
-  return (
-    !!privateProfileName(settings) ||
-    (legacyPrivateSelectors(definition).includes('api_key_ref') &&
-      typeof settings?.api_key_ref === 'string' &&
-      !!settings.api_key_ref)
-  );
+export function privateProfileLinked(settings?: Settings): boolean {
+  return !!privateProfileName(settings);
 }

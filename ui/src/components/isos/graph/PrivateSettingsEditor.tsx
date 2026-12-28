@@ -8,7 +8,6 @@ import {
   privateSettingFields,
   privateProfileName,
   privateProfileLinked,
-  legacyPrivateSelectors,
 } from './private-settings';
 
 type PrivateValue = string | number | boolean | null;
@@ -82,7 +81,7 @@ export function PrivateSettingsEditor({
   const cn = lang === 'cn';
   const fields = privateSettingFields(definition);
   const profile = privateProfileName(settings);
-  const linked = privateProfileLinked(settings, definition);
+  const linked = privateProfileLinked(settings);
   const [name, setName] = useState(profile);
   const [draft, setDraft] = useState(() => draftValues(fields, settings, linked));
   const [pending, setPending] = useState(false);
@@ -101,8 +100,6 @@ export function PrivateSettingsEditor({
     for (const field of privateSettingFields(latest.definition)) {
       if (next || field.secret) delete updated[field.name];
     }
-    const selectors = legacyPrivateSelectors(latest.definition);
-    for (const selector of selectors) delete updated[selector];
     if (next) updated.private_profile = next;
     else delete updated.private_profile;
     latest.onChange(updated);

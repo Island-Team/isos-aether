@@ -68,7 +68,7 @@ export function settingProvenance(
   return [...new Set([...fields.map((field) => field.name), ...Object.keys(settings)])].map(
     (name) => {
       const field = fields.find((candidate) => candidate.name === name);
-      if (field?.private && privateProfileLinked(settings, definition))
+      if (field?.private && privateProfileLinked(settings))
         return { name, value: undefined, source: 'private profile' };
       if (field?.secret) return { name, value: undefined, source: 'secret; redacted' };
       return {

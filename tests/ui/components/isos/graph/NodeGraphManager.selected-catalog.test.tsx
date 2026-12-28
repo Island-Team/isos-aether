@@ -489,7 +489,7 @@ it('fits each opened graph once all nodes on its visible plane are measured', as
   }));
   const getNodes = vi.fn().mockReturnValue([nodes[0], { id: nodes[1].id }]);
   const fitView = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
-  mocks.flowInstance.mockReturnValue({ getNodes, fitView } as unknown as ReactFlowInstance);
+  mocks.flowInstance.mockReturnValue({ getNodes, fitView, getViewport: () => ({ x: 0, y: 0, zoom: 1 }) } as unknown as ReactFlowInstance);
   const { container, root } = await mount();
   const canvas = container.querySelector('.node-graph-canvas')!;
   Object.defineProperties(canvas, {
