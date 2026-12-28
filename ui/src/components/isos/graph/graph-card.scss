@@ -78,8 +78,8 @@
   display: block;
   margin: 5px 0;
   padding: 3px 6px;
-  border-left: 3px solid #087f8c;
-  background: color-mix(in srgb, #087f8c 10%, transparent);
+  border-left: 3px solid var(--info);
+  background: var(--primary-subtle);
   color: var(--text-primary);
   font-size: 0.68rem;
   font-weight: 700;

@@ -4,23 +4,19 @@
 $palette: (
   'bg': (
     #f4fafb,
-    #071a2a,
+    #100c10,
   ),
   'bg-secondary': (
     #eaf5f7,
-    #0c2436,
-  ),
-  'bg-workspace': (
-    #bfd2db,
-    #04121e,
+    #191318,
   ),
   'bg-tertiary': (
     #ddeef2,
-    #163446,
+    #2c2129,
   ),
   'bg-elevated': (
     #fff,
-    #112d40,
+    #20181e,
   ),
   'text': (
     #071a2a,
@@ -28,11 +24,11 @@ $palette: (
   ),
   'text-secondary': (
     #405c6b,
-    #b6cdd6,
+    #d5c7cf,
   ),
   'text-tertiary': (
     #526d79,
-    #9fbac7,
+    #b7a8b1,
   ),
   'text-inverse': (
     #fff,
@@ -44,6 +40,10 @@ $palette: (
   ),
   'pink': (
     #fa408b,
+    #ff69aa,
+  ),
+  'secondary': (
+    #a71659,
     #ff69aa,
   ),
   'success': (
@@ -74,6 +74,10 @@ $palette: (
 
 // The same per-theme values drive both Settings swatches and selected controls.
 $accents: (
+  'slate': (
+    #485568,
+    #b6c5df,
+  ),
   'teal': (
     #0f766e,
     #5eead4,
@@ -114,13 +118,13 @@ $accents: (
 :root {
   @include appearance(light);
   --ink: #071a2a;
-  --accent-line: linear-gradient(90deg, var(--cyan), var(--pink));
+  --bg-workspace: var(--bg-tertiary);
   --border: color-mix(in srgb, var(--text) 13%, transparent);
   --border-hover: color-mix(in srgb, var(--text) 26%, transparent);
   --surface-bg: color-mix(in srgb, var(--bg-elevated) var(--surface-opacity), transparent);
-  --primary: var(--accent-teal);
-  --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--text));
-  --primary-glow: color-mix(in srgb, var(--primary) 18%, transparent);
+  --primary: var(--accent-slate);
+  --primary-hover: #303f53;
+  --primary-glow: color-mix(in srgb, var(--primary) 16%, transparent);
   --primary-subtle: color-mix(in srgb, var(--primary) 9%, transparent);
   --info: var(--primary);
   --danger: var(--error);
@@ -130,10 +134,14 @@ $accents: (
 
 :root[data-theme='dark'] {
   @include appearance(dark);
+  --primary-hover: #d5dff1;
 }
 
 @each $name, $values in $accents {
   :root[data-accent='#{$name}'] {
     --primary: var(--accent-#{$name});
+    @if $name != slate {
+      --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--text));
+    }
   }
 }

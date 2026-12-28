@@ -803,8 +803,7 @@ details[open] > summary > .explorer-folder-icon--open {
     flex-wrap: wrap;
     h1 {
       flex: 1 1 12rem;
-      font-weight: 650;
-      font-family: inherit;
+      font-weight: 700;
       font-size: 1.28rem;
       line-height: 1.25;
       letter-spacing: -0.02em;
@@ -846,8 +845,8 @@ details[open] > summary > .explorer-folder-icon--open {
     align-items: center;
     gap: 8px;
     padding-block: 18px 8px;
-    font: 600 0.96rem/1.4 sans-serif;
-    font-family: inherit;
+    font-size: 0.96rem;
+    line-height: 1.4;
   }
   .node-graph-settings-fields {
     gap: 0;
@@ -874,8 +873,7 @@ details[open] > summary > .explorer-folder-icon--open {
         inline-size: 100%;
         min-height: 38px;
         padding-inline: 4px;
-        font-family: inherit;
-        font-weight: 500;
+
         &::before {
           order: 1;
           margin-inline-start: auto;
