@@ -62,7 +62,7 @@
   border-radius: 50%;
   border: 1px solid var(--border);
 
-  @each $accent in 'teal', 'pink', 'green', 'blue', 'violet', 'amber' {
+  @each $accent in 'slate', 'teal', 'pink', 'green', 'blue', 'violet', 'amber' {
     &--#{$accent} {
       background: var(--accent-#{$accent});
     }

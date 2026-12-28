@@ -143,10 +143,7 @@ export function SettingEditor({
   const multiline =
     dataType === 'string_array' || (dataType === 'string' && presentation?.widget === 'multiline');
   const decimal = dataType === 'positive_number' || dataType === 'number';
-  const defaultRecord =
-    defaultValue !== null && typeof defaultValue === 'object' && dataType !== 'string_array';
-  const defaultText =
-    defaultValue === null ? 'null' : defaultRecord ? '' : settingValue(defaultValue, dataType);
+  const defaultText = defaultValue === null ? 'null' : settingValue(defaultValue, dataType);
   const input = {
     'aria-describedby': helpId,
     'aria-invalid': !!invalid,
@@ -224,7 +221,7 @@ export function SettingEditor({
               }}
             >
               <option value="" disabled={required}>
-                —
+                {defaultValue === undefined ? '—' : defaultText}
               </option>
               {!choices.includes(draft) && draft && <option value={draft}>{draft}</option>}
               {choices.map((choice) => (
@@ -253,11 +250,6 @@ export function SettingEditor({
         </button>
       )}
       <small id={helpId} className="node-graph-setting__metadata">
-        {defaultValue !== undefined && !defaultRecord && (
-          <>
-            {cn ? '默认值' : 'Default'} {defaultText} ·{' '}
-          </>
-        )}
         {dataType}
         {unit ? ` · ${unit}` : ''}
         {description ? ` · ${description}` : ''}
@@ -269,12 +261,6 @@ export function SettingEditor({
           ? ` · ${constraints.min_length ?? 0}…${constraints.max_length ?? '+∞'} ${cn ? '个 Unicode 码点' : 'Unicode code points'}`
           : ''}
       </small>
-      {defaultRecord && (
-        <div>
-          <small>{cn ? '默认值' : 'Default'}</small>
-          <ConfigValues value={defaultValue} />
-        </div>
-      )}
       {itemsSchema && (
         <details>
           <summary>{cn ? '条目约束' : 'Item constraints'}</summary>

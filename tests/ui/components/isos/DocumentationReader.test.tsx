@@ -39,12 +39,18 @@ vi.mock('@/docs.generated.js', () => ({
       headings: ['Launch'],
       load: async () => ({
         default: ({
-          components: { a: Link },
+          components: { a: Link, pre: Pre },
         }: {
           components: Record<string, React.ElementType>;
         }) => (
           <>
             <h1>First use</h1>
+            <Pre>
+              <code className="language-json">{'{"port":"samples"}'}</code>
+            </Pre>
+            <Pre>
+              <code className="language-bash">isos version</code>
+            </Pre>
             <Link href="#launch">Jump</Link>
             <h2 id="launch">Launch</h2>
             <Link href="./api/node.mdx#sdk">Read SDK</Link>
@@ -122,4 +128,22 @@ it('recovers from a failed page load without leaving the reader', async () => {
   expect(container.querySelector('[role="alert"]')?.textContent).toContain('Unable to load');
   await click(button(container, 'Retry'));
   expect(container.querySelector('article')?.textContent).toBe('Example content');
+});
+
+it('shows JSON example fields and copies their original source', async () => {
+  const { container } = await mount('en');
+  const article = container.querySelector('article')!;
+  expect(article.querySelector('dt')?.textContent).toBe('port');
+  expect(article.querySelector('dd')?.textContent).toBe('samples');
+  expect(article.querySelector('pre')?.textContent).toBe('isos version');
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  try {
+    await click(button(article, 'Copy JSON'));
+    expect(writeText).toHaveBeenCalledWith('{"port":"samples"}');
+    expect(article.querySelector('[role=status]')?.textContent).toBe('Copied');
+  } finally {
+    vi.unstubAllGlobals();
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  }
 });

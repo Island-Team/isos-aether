@@ -17,6 +17,7 @@ CRATES = ("island-foundation", "island-node-sdk", "isos-node-interface")
 PAYLOAD_CATALOG = Path("contract/foundation/schemas/node/payloads.json")
 SDK_FILES = (
     "LICENSE",
+    "contract/catalog.json",
     "crates/island-foundation/examples/bridge_peer.rs",
     "tests/rust/isos-foundation/fixtures/identity.json",
     "crates/isos-node-interface/examples/isos_single_file.rs",

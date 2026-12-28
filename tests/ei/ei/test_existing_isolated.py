@@ -30,6 +30,9 @@ def test_gateway_admits_only_fresh_same_run_eos_resource() -> None:
   ):
     with pytest.raises(ValueError):
       gateway.input({"port": "resource", "payload": bad})
+  for port in ("gateway", "proposal", "discovery"):
+    with pytest.raises(ValueError, match="unsupported port"):
+      gateway.input({"port": port, "payload": {}})
   gateway.stop()
   with pytest.raises(ValueError, match="stopped"):
     gateway.input({"port": "resource", "payload": record})

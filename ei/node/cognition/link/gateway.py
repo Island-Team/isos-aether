@@ -12,36 +12,9 @@ from ei.lib.node import Node, Reject, Setup, node, shared_payload
 
 @node("ei.cognition.link.gateway@v0.2", documentation="ei/cognition/link.mdx")
 class Gateway(Node):
-  """Connects a stable backend alias to verified EOS discovery and operation results."""
+  """Forwards owner-supplied EOS resource records, operation results and health updates."""
 
   def setup(self, setup: Setup) -> None:
-    setup.input(
-      "proposal",
-      shared_payload("primitive_proposal@v0.2"),
-      self.on_fixed,
-      description="Typed primitive proposal for execution.",
-      data_class="proposal",
-      required=False,
-      owner_only=True,
-      contract={"owner": "ei", "id": "proposal-local", "version": "1"},
-    )
-    setup.input(
-      "gateway",
-      shared_payload("gateway_endpoint@v0.2"),
-      self.on_fixed,
-      description="Gateway endpoint configuration.",
-      data_class="configuration",
-      required=False,
-      owner_only=True,
-      contract={"owner": "ei", "id": "gateway-cfg", "version": "1"},
-    )
-    self.discovery = setup.output(
-      "discovery",
-      shared_payload("discovery_result@v0.2"),
-      description="Discovered backend resources.",
-      data_class="evidence",
-      contract={"owner": "ei", "id": "gateway-discovery", "version": "1"},
-    )
     self.resource = setup.output(
       "resource",
       shared_payload("resource_bundle@v0.2"),
@@ -72,9 +45,6 @@ class Gateway(Node):
 
   def on_start(self) -> None:
     self._latest_health: dict[str, Any] | None = None
-
-  def on_fixed(self, value: dict[str, Any]) -> None:
-    """Endpoint and proposal admission belongs to the enclosing EI owner."""
 
   def _record(self, data: dict[str, Any]) -> None:
     if data.get("owner") != "eos" or data.get("run_id") != self.context.run_id:

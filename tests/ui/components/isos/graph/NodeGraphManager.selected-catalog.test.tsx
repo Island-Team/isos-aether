@@ -1800,7 +1800,7 @@ it('loads the disk demo and saves position changes against the layout revision',
   expect(passage.dataset.x).toBe('1234');
   expect(passage.dataset.y).toBe('567');
   const poolWire = container.querySelector<HTMLElement>(
-    '[data-source="eos/primary/pool/ingest/spectator_0"][data-target="eos/primary/pool/vision/spectator_0"][data-input-port="pool:data"][data-label="spectator_0"][data-edge-type="portRate"]',
+    '[data-source="eos/primary/pool/ingest/spectator_0"][data-target="eos/primary/pool/vision/spectator_0"][data-input-port="pool:data"][data-label="spectator_0 · image_frame@v0.2"][data-edge-type="portRate"]',
   );
   expect(poolWire?.style.getPropertyValue('--wire')).toBe(priorityColor(-10));
   await openGraphPlane(container, 'demo');
@@ -2344,7 +2344,7 @@ it('keeps mismatched wires without confirmation, shows Apply diagnostics, and de
       .click(),
   );
   expect(confirm).not.toHaveBeenCalled();
-  expect(mocks.wire).not.toHaveBeenCalled();
+  expect(mocks.wire.mock.calls.filter(([path]) => path !== '/runtime/logs/browser')).toEqual([]);
   expect(mocks.apply).not.toHaveBeenCalled();
   const wrongWire = () =>
     container.querySelector<HTMLButtonElement>('[data-input-port="in:wrong"]');

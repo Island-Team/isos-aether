@@ -30,7 +30,7 @@ describe('app preferences', () => {
     expect(defaultPreferences()).toEqual({
       version: 1,
       theme: 'system',
-      accent: 'teal',
+      accent: 'slate',
       language: null,
       textSize: 100,
       monitorModel: true,
@@ -160,7 +160,7 @@ describe('app preferences', () => {
     const system = defaultPreferences();
     const target = { dataset: {}, style: { setProperty: vi.fn() } };
     applyAppearance(system, target, false);
-    expect(target.dataset).toEqual({ theme: 'light', accent: 'teal' });
+    expect(target.dataset).toEqual({ theme: 'light', accent: 'slate' });
     expect(target.style.setProperty).toHaveBeenCalledWith('font-size', '100%');
     applyAppearance(system, target, true);
     expect(target.dataset).toMatchObject({ theme: 'dark' });

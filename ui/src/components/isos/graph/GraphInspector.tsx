@@ -1,3 +1,8 @@
+import Box from 'lucide-react/icons/box';
+import SlidersHorizontal from 'lucide-react/icons/sliders-horizontal';
+import Cable from 'lucide-react/icons/cable';
+import Settings from 'lucide-react/icons/settings';
+import Trash2 from 'lucide-react/icons/trash-2';
 import type { GraphRunIdentity } from '@/services/isos/deployment';
 import type { GraphPlane } from './graph-canvas-state';
 import { planeLabel } from './GraphPlanes';
@@ -209,28 +214,49 @@ function PortConnections({
   entry: GraphNode;
   lang: Language;
   onDisconnect: (input: string, source: string, output: string) => void;
-}): React.ReactElement {
+}): React.ReactElement | null {
+  const inputs = Object.entries(entry.node.inputs || {});
+  if (!inputs.length) return null;
   return (
     <section className="node-graph-port-connections">
-      <h3>{lang === 'cn' ? '输入连接' : 'Input connections'}</h3>
-      {Object.entries(entry.node.inputs || {}).map(([name, binding]) => (
-        <CollapsibleFieldset key={name} title={name}>
-          <ul>
-            {inputSources(binding).map((source) => (
-              <li key={`${source.node}:${source.output}`}>
-                {source.node}.{source.output}{' '}
-                <button
-                  type="button"
-                  aria-label={`${COPY[lang].remove} ${name}`}
-                  onClick={() => onDisconnect(name, source.node, source.output)}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        </CollapsibleFieldset>
-      ))}
+      <h2>
+        <Cable size={16} aria-hidden />
+        {lang === 'cn' ? '输入连接' : 'Input connections'}
+      </h2>
+      {inputs.map(([name, binding]) => {
+        const sources = inputSources(binding);
+        return (
+          <CollapsibleFieldset
+            key={name}
+            title={
+              <>
+                <code>{name}</code>
+                <span className="inspector-source">
+                  {sources
+                    .map((source) => source.node.split('/').at(-1) + '.' + source.output)
+                    .join(', ')}
+                </span>
+              </>
+            }
+          >
+            <ul>
+              {sources.map((source) => (
+                <li key={`${source.node}:${source.output}`}>
+                  {source.node}.{source.output}{' '}
+                  <button
+                    type="button"
+                    className="danger-action"
+                    aria-label={`${lang === 'cn' ? '断开连接' : 'Disconnect'} ${source.node}.${source.output} → ${name}`}
+                    onClick={() => onDisconnect(name, source.node, source.output)}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </CollapsibleFieldset>
+        );
+      })}
     </section>
   );
 }
@@ -342,6 +368,7 @@ function DispatcherPartsEditor({
             </label>
             <button
               type="button"
+              className="danger-action"
               onClick={() => onParts(selected.filter((_, position) => position !== index))}
             >
               {lang === 'cn' ? '移除部件' : 'Remove part'}
@@ -440,7 +467,13 @@ export function GraphInspector({
   return (
     <article className="node-graph-inspector workbench-article">
       <header className="workbench-article__intro">
-        <h1>{entry.node.label || entry.node.id}</h1>
+        <div className="inspector-title">
+          <Box size={22} aria-hidden />
+          <h1>{entry.node.label || entry.node.id}</h1>
+          <span>
+            {copy.lifecycle} · {entry.definition?.lifecycle || '—'}
+          </span>
+        </div>
         <p>
           {nodeDescription(entry) ||
             (lang === 'cn'
@@ -453,9 +486,6 @@ export function GraphInspector({
         aria-label={lang === 'cn' ? '节点信息' : 'Node information'}
       >
         <NodeIdentity entry={entry} lang={lang} />
-        <p>
-          <strong>{copy.lifecycle}:</strong> {entry.definition?.lifecycle || '—'}
-        </p>
         <MissingEndpointNotice entry={entry} lang={lang} />
         <NodeEndpointDetails entry={entry} lang={lang} />
         {interactionRun && (
@@ -475,62 +505,15 @@ export function GraphInspector({
         disabled={readOnly}
         aria-label={copy.settings}
       >
-        <h2>{copy.settings}</h2>
-        <CollapsibleFieldset title={lang === 'cn' ? '节点标识' : 'Node identity'}>
-          <label>
-            {copy.id}
-            <input
-              value={id}
-              onChange={(event) => setId(event.target.value.toLowerCase())}
-              onBlur={() => {
-                if (id !== entry.node.id) onRename(id.trim());
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }}
-            />
-          </label>
-          <label>
-            {copy.label}
-            <input
-              value={entry.node.label}
-              onChange={(event) => onChange({ label: event.target.value })}
-            />
-          </label>
-          <label>
-            {lang === 'cn' ? '实例描述' : 'Instance description'}
-            <textarea
-              rows={2}
-              value={entry.node.description ?? ''}
-              placeholder={entry.definition?.description?.trim()}
-              onChange={(event) => onChange({ description: event.target.value })}
-            />
-          </label>
-        </CollapsibleFieldset>
-        <CollapsibleFieldset title={copy.capabilities}>
-          <div className="node-graph-capabilities">
-            {entry.definition?.capabilities?.map((capability) => (
-              <ToggleButton
-                label={capability}
-                key={capability}
-                checked={entry.node.capabilities?.includes(capability) || false}
-                onChange={(checked) =>
-                  onChange({
-                    capabilities: checked
-                      ? [...(entry.node.capabilities || []), capability]
-                      : (entry.node.capabilities || []).filter((item) => item !== capability),
-                  })
-                }
-              />
-            ))}
-          </div>
-        </CollapsibleFieldset>
         {!!entry.definition?.settings?.length && (
           <section
             className="node-graph-settings-fields"
             aria-label={lang === 'cn' ? '节点参数' : 'Node parameters'}
           >
-            <h3>{lang === 'cn' ? '节点参数' : 'Node parameters'}</h3>
+            <h2>
+              <SlidersHorizontal size={16} aria-hidden />
+              {lang === 'cn' ? '节点参数' : 'Node parameters'}
+            </h2>
             {privateSettingFields(entry.definition).length > 0 && (
               <PrivateSettingsEditor
                 key={JSON.stringify([
@@ -635,6 +618,66 @@ export function GraphInspector({
             />
           </CollapsibleFieldset>
         )}
+        <PortConnections
+          entry={entry}
+          lang={lang}
+          onDisconnect={(input, source, output) =>
+            onGraphChange((current) => disconnectInput(current, entry.path, input, source, output))
+          }
+        />
+        <h2>
+          <Settings size={16} aria-hidden />
+          {copy.settings}
+        </h2>
+        <CollapsibleFieldset title={lang === 'cn' ? '节点标识' : 'Node identity'}>
+          <label>
+            {copy.id}
+            <input
+              value={id}
+              onChange={(event) => setId(event.target.value.toLowerCase())}
+              onBlur={() => {
+                if (id !== entry.node.id) onRename(id.trim());
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }}
+            />
+          </label>
+          <label>
+            {copy.label}
+            <input
+              value={entry.node.label}
+              onChange={(event) => onChange({ label: event.target.value })}
+            />
+          </label>
+          <label>
+            {lang === 'cn' ? '实例描述' : 'Instance description'}
+            <textarea
+              rows={2}
+              value={entry.node.description ?? ''}
+              placeholder={entry.definition?.description?.trim()}
+              onChange={(event) => onChange({ description: event.target.value })}
+            />
+          </label>
+        </CollapsibleFieldset>
+        <CollapsibleFieldset title={copy.capabilities}>
+          <div className="node-graph-capabilities">
+            {entry.definition?.capabilities?.map((capability) => (
+              <ToggleButton
+                label={capability}
+                key={capability}
+                checked={entry.node.capabilities?.includes(capability) || false}
+                onChange={(checked) =>
+                  onChange({
+                    capabilities: checked
+                      ? [...(entry.node.capabilities || []), capability]
+                      : (entry.node.capabilities || []).filter((item) => item !== capability),
+                  })
+                }
+              />
+            ))}
+          </div>
+        </CollapsibleFieldset>
         <CollapsibleFieldset title={lang === 'cn' ? '图平面' : 'Graph plane'}>
           <label>
             {lang === 'cn' ? '移动到平面' : 'Move to plane'}
@@ -650,13 +693,6 @@ export function GraphInspector({
             </select>
           </label>
         </CollapsibleFieldset>
-        <PortConnections
-          entry={entry}
-          lang={lang}
-          onDisconnect={(input, source, output) =>
-            onGraphChange((current) => disconnectInput(current, entry.path, input, source, output))
-          }
-        />
         {entry.node.node_type === poolWriterType && (
           <CollapsibleFieldset title={lang === 'cn' ? '池写入配置' : 'Pool writer configuration'}>
             <PoolWriterEditor
@@ -683,7 +719,8 @@ export function GraphInspector({
           onGraphChange={onGraphChange}
           writerSizing={entry.node.node_type === poolWriterType}
         />
-        <button type="button" className="node-graph-remove" onClick={onRemove}>
+        <button type="button" className="danger-action node-graph-remove" onClick={onRemove}>
+          <Trash2 size={15} aria-hidden />
           {copy.remove}
         </button>
       </fieldset>

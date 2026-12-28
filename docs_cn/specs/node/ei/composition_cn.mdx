@@ -8,7 +8,7 @@ EI 通过认知、Mission 和 System 中相互配合的节点交换观测、事�
 
 ## 节点如何协作
 
-**从 EOS 到 EI。** 机械臂观测输入将类型化样本交给机械臂监控节点。网关传递显式提供的 EOS 发现、操作和健康记录。健康监控节点单独显示所有者提供的健康信息。[机械臂观测输入][doc:node.ei-cognition.input]、[网关][doc:node.ei-bridge.link]、[监控][doc:node.ei-bridge.monitor]
+**从 EOS 到 EI。** 机械臂观测输入将类型化样本交给机械臂监控节点。网关转发所有者提供的 EOS 资源描述、操作结果和健康更新。健康监控节点单独显示所有者提供的健康信息。[机械臂观测输入][doc:node.ei-cognition.input]、[网关][doc:node.ei-bridge.link]、[监控][doc:node.ei-bridge.monitor]
 
 **从 Workbench 到 EOS。** 按钮事件经 Trigger 进入 EI。Trigger 将获准的激活事件发给 EOS 演示技能，由 Dispatcher 准入后续执行器命令。[Trigger][doc:node.ei-bridge.input]、[EOS 入口][doc:node.eos-interface.ingress]
 

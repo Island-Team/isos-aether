@@ -874,12 +874,19 @@ fn generation_rejects_unsupported_shapes_without_publishing_output() {
   let root = temp.path();
   let descriptor = root.join("type.json");
   let mut canonical = fixture();
-  canonical["id"] = json!("ei.stage.endpoint@v0.1");
+  canonical["id"] = json!("text_message@v0.1");
   fs::write(&descriptor, serde_json::to_vec(&canonical).unwrap()).unwrap();
   let command = ["pkg", "bindings", "type.json", "--output", "generated"];
   let rejected = run_isos(root, &command);
   assert!(!rejected.status.success());
   assert!(String::from_utf8_lossy(&rejected.stderr).contains("canonical datatype"));
+  assert!(!root.join("generated").exists());
+
+  canonical["id"] = json!("ei.stage.endpoint@v0.1");
+  fs::write(&descriptor, serde_json::to_vec(&canonical).unwrap()).unwrap();
+  let retired = run_isos(root, &command);
+  assert!(!retired.status.success());
+  assert!(String::from_utf8_lossy(&retired.stderr).contains("invalid data type descriptor"));
   assert!(!root.join("generated").exists());
 
   let mut deep = json!({"type":"integer"});

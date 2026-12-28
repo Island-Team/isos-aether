@@ -647,9 +647,10 @@ export function NodeGraphManager({
         );
       });
       if (cards.length && !onScreen) {
+        const { x, y, zoom } = flowInstance.getViewport();
         browserLog(
           'warn',
-          `Graph nodes outside canvas; ${entries.length} graph nodes, ${cards.length} rendered nodes, viewport ${JSON.stringify(flowInstance.getViewport())}`,
+          `Graph nodes outside canvas; ${entries.length} graph nodes, ${cards.length} rendered nodes, viewport x=${x}, y=${y}, zoom=${zoom}`,
         );
         setViewLost(true);
       } else if (onScreen) {
@@ -1270,10 +1271,10 @@ export function NodeGraphManager({
   const inspectEdge = (event: React.MouseEvent, edge: Edge): void => {
     event.preventDefault();
     event.stopPropagation();
-    if (edge.data?.poolRead) return;
+    setEdgeInputInvalid(false);
     setSelectedEdge(edge.id);
     setSelected([]);
-    setInspectorTarget('edge');
+    setInspectorTarget(edge.data?.poolRead ? 'none' : 'edge');
     setControlTab('graph');
   };
   const inspectNode = useCallback((path: string): void => {
@@ -1557,18 +1558,18 @@ export function NodeGraphManager({
           sourceHandle: `out:${sourcePort}`,
           target,
           targetHandle: `pool:${resource}`,
-          label: pool,
+          label: `${pool} · ${dataType}`,
           ariaLabel: `${lang === 'cn' ? '池绑定' : 'Pool binding'} · ${pool} · ${dataType} · ${lang === 'cn' ? '显示优先级' : 'display priority'} ${POOL_WIRE_DISPLAY_PRIORITY}`,
           type: 'portRate',
           className: 'node-graph-rate-edge',
           style: interfaceVisual(undefined, undefined, POOL_WIRE_DISPLAY_PRIORITY)
             .style as React.CSSProperties,
           data: { poolRead: true, dataType },
-          selectable: false,
+          selected: selectedEdge === `pool:${target}:${resource}`,
           deletable: false,
         })),
       ),
-    [poolReads, lang],
+    [poolReads, lang, selectedEdge],
   );
   const nodes = useMemo<Node<FlowData>[]>(
     () =>
@@ -1721,6 +1722,7 @@ export function NodeGraphManager({
         ...edge,
         source: edge.target,
         sourceHandle: `call:${edge.inputPort}`,
+        label: `${request.data_type} → ${edge.label}`,
         target: edge.source,
         targetHandle: `in:${request.name}`,
         data: { ...edge.data, actionCall: true, sourcePort: request, dataType: request.data_type },
@@ -2413,6 +2415,7 @@ export function NodeGraphManager({
                       <>
                         <EdgeInspector
                           key={edgeDetail.id}
+                          run={visible ? measurementRun : null}
                           edge={edgeDetail}
                           entries={entries}
                           dataTypes={dataTypes}
@@ -2452,6 +2455,7 @@ export function NodeGraphManager({
                         <button
                           type="button"
                           disabled={readOnly}
+                          className="danger-action"
                           onClick={() => removeEdge(edgeDetail)}
                         >
                           {copy.disconnect}
@@ -2537,6 +2541,7 @@ export function NodeGraphManager({
                         <button
                           type="button"
                           disabled={readOnly}
+                          className="danger-action"
                           onClick={() => {
                             edit((current) => removeSelectedNodes(current, selected));
                             setPositions((current) =>
@@ -2710,7 +2715,7 @@ export function NodeGraphManager({
                     <CanvasGrid />
                     <MiniMap
                       nodeColor="var(--primary)"
-                      maskColor="color-mix(in srgb, var(--bg-workspace) 72%, transparent)"
+                      maskColor="color-mix(in srgb, var(--bg-canvas) 72%, transparent)"
                       className={
                         showOverview ? 'node-graph-minimap--visible' : 'node-graph-minimap--hidden'
                       }

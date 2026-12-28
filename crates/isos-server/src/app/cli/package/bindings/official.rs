@@ -46,19 +46,6 @@ fn write_type(
   text: &str,
   digest: &str,
 ) -> Result<OfficialStatus> {
-  if descriptor
-    .as_object()
-    .is_some_and(|object| object.len() == 2)
-    && descriptor["schema"].is_object()
-  {
-    fs::write(package.join("descriptor.json"), text)?;
-    return Ok(OfficialStatus::DescriptorOnly {
-      reason: OfficialReason {
-        code: "schema_only".to_owned(),
-        message: "Canonical schema lacks a runtime payload descriptor".to_owned(),
-      },
-    });
-  }
   let descriptor: DataTypeDescriptor = serde_json::from_value(descriptor.clone())
     .with_context(|| format!("invalid compiled descriptor for {id}"))?;
   let origin = DataTypeOrigin::Canonical;

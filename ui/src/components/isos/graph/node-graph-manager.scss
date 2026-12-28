@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   color: var(--text);
-  background: var(--bg-workspace);
+  background: var(--bg-canvas);
   :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
     width: 100%;
   }
@@ -37,7 +37,7 @@
   overflow: hidden;
 }
 .workspace-layers {
-  background: var(--bg-workspace);
+  background: var(--bg-canvas);
 }
 .workspace-layer {
   grid-area: 1 / 1;
@@ -56,6 +56,7 @@
   flex: 1;
 }
 .node-graph-sidebar {
+  --surface-bg: color-mix(in srgb, var(--bg-secondary) var(--surface-opacity), transparent);
   display: grid;
   min-height: 0;
   min-width: 0;
@@ -80,7 +81,7 @@
   grid-area: library;
   border-inline-end: 1px solid var(--border);
   padding-inline: $space-2;
-  background: var(--primary-subtle);
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
   border-end-start-radius: inherit;
 }
 .node-graph-control-content {
@@ -471,18 +472,14 @@
 .react-flow__edge.animated .react-flow__edge-path {
   animation: none;
 }
-// Show the wire label only after its edge is selected; details remain in the inspector.
 .node-graph-canvas .react-flow__edge-textwrapper {
-  opacity: 0;
-  visibility: hidden;
   pointer-events: none;
-  transition:
-    opacity $duration-fast ease,
-    visibility $duration-fast ease;
 }
-.node-graph-canvas .react-flow__edge.selected .react-flow__edge-textwrapper {
-  opacity: 1;
-  visibility: visible;
+.node-graph-canvas .react-flow__edge-textbg {
+  fill: var(--bg-elevated);
+}
+.node-graph-canvas .react-flow__edge-text {
+  fill: var(--text);
 }
 .node-graph-canvas .react-flow__edge {
   @include mixins.focus-ring(3px);
@@ -592,15 +589,29 @@
 }
 .node-graph-settings-fields {
   display: grid;
-  gap: 10px;
+  row-gap: 12px;
 }
 .node-graph-settings-fields > :is(.node-graph-setting, .node-graph-catalog-selector) {
-  padding-block: 8px;
+  padding-block: 10px;
   border-block-end: 1px solid var(--border);
 }
 div.node-graph-setting {
   display: grid;
-  gap: 4px;
+  gap: 6px 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+
+  > * {
+    grid-column: 1 / -1;
+  }
+
+  > :is(label, .control-toggle-field):has(+ button) {
+    grid-column: 1;
+
+    + button {
+      grid-column: 2;
+    }
+  }
 }
 div.node-graph-setting > button {
   justify-self: start;
@@ -776,4 +787,122 @@ details[open] > summary > .explorer-folder-icon--open {
 
 :is(.node-library-folder--package, .node-package-library__entry) > summary > .explorer-folder-icon {
   color: var(--package-accent);
+}
+
+.node-graph-inspector.workbench-article {
+  container: inspector / inline-size;
+  gap: 14px;
+
+  .workbench-article__intro,
+  .node-graph-profile-info {
+    gap: 8px;
+  }
+  .inspector-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    h1 {
+      flex: 1 1 12rem;
+      font-weight: 700;
+      font-size: 1.28rem;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    span {
+      color: var(--text-secondary);
+      font-size: $font-size-caption;
+    }
+  }
+  .inspector-title > svg,
+  h2 > svg {
+    flex: none;
+    color: var(--primary);
+  }
+  .node-graph-identity {
+    margin: 0;
+    padding: 10px 12px;
+    gap: 6px 14px;
+    grid-template-columns: max-content minmax(0, 1fr);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    align-items: baseline;
+    dt {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+  }
+  .node-graph-port-details > summary {
+    font-size: $font-size-control;
+    cursor: pointer;
+  }
+  .node-graph-profile-settings {
+    gap: 0;
+    padding: 0;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-block: 18px 8px;
+    font-size: 0.96rem;
+    line-height: 1.4;
+  }
+  .node-graph-settings-fields {
+    gap: 0;
+    > .node-graph-setting {
+      padding-block: 12px;
+      > label > span:first-child {
+        font-weight: 600;
+        color: var(--text);
+      }
+    }
+  }
+  .control-fieldset {
+    margin: 0;
+    min-inline-size: 0;
+    border-block-end: 1px solid var(--border);
+    > legend {
+      padding: 0;
+      &::after {
+        display: none;
+      }
+      > button {
+        justify-content: start;
+        max-inline-size: 100%;
+        inline-size: 100%;
+        min-height: 38px;
+        padding-inline: 4px;
+
+        &::before {
+          order: 1;
+          margin-inline-start: auto;
+        }
+      }
+    }
+  }
+  .inspector-source {
+    margin-inline-start: auto;
+    color: var(--text-secondary);
+    font-size: $font-size-caption;
+    text-align: end;
+  }
+  .node-graph-port-connections legend > button::before {
+    margin-inline-start: 6px;
+  }
+  .node-graph-remove {
+    margin-top: 20px;
+  }
+}
+@container inspector (min-width: 34rem) {
+  .node-graph-inspector
+    .node-graph-settings-fields
+    > .node-graph-setting
+    > label:has(> select, > input) {
+    display: grid;
+    grid-template-columns: minmax(8rem, 32%) minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+  }
 }

@@ -27,6 +27,7 @@ const COPY = {
     themeDark: 'Dark',
     accent: 'Accent',
     accents: {
+      slate: 'Slate',
       teal: 'Teal',
       pink: 'Pink',
       green: 'Green',
@@ -59,6 +60,7 @@ const COPY = {
     themeDark: '深色',
     accent: '强调色',
     accents: {
+      slate: '岩灰',
       teal: '蓝绿',
       pink: '粉色',
       green: '绿色',

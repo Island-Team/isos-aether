@@ -196,6 +196,10 @@ pub enum DataTypeOrigin {
 }
 
 pub fn valid_data_type_identity(id: &str, version: &str, origin: DataTypeOrigin) -> bool {
+  const RETIRED: &[&str] = include!(concat!(env!("OUT_DIR"), "/retired_payload_ids.rs"));
+  if RETIRED.contains(&id) {
+    return false;
+  }
   let legacy_canonical_version = origin == DataTypeOrigin::Canonical
     && !version.is_empty()
     && version.bytes().all(|byte| byte.is_ascii_digit());
