@@ -8,7 +8,6 @@ import threading
 from pathlib import Path
 
 import pytest
-
 from ei.node.cognition.model.model import InferenceRequest
 from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
 from ei.node.media import read_frame

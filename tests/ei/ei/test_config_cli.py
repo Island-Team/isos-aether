@@ -5,12 +5,12 @@ from __future__ import annotations
 import io
 import json
 import sys
-import tomllib
 from pathlib import Path
 from typing import Any, cast
 
 import grpc
 import pytest
+import tomllib
 from ei.config_cli import main
 from ei.core.bridge.eos import EosClient
 from ei.lib.config import GatewayConfig, load_mode_config, resolve_etc_root

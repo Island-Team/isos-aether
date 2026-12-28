@@ -175,7 +175,10 @@ print(json.dumps([node["id"] for node in catalog["stage_types"]]))
     hidden = declaration.rename(tmp_path / "hidden.py")
     try:
       result = subprocess.run(
-        [sys.executable, "-B", "-c", script, str(root)], capture_output=True, text=True
+        [sys.executable, "-B", "-c", script, str(root)],
+        capture_output=True,
+        text=True,
+        check=False,
       )
       assert result.returncode == 0, f"{identifier}: {result.stderr}"
       assert set(json.loads(result.stdout)) == identifiers - {identifier}

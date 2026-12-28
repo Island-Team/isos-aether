@@ -8,7 +8,6 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
 from ei.node.cognition.model.compact import render

@@ -16,7 +16,7 @@ from ei.lib.node import (
   shared_payload,
 )
 from ei.node.cognition.model.graph_input import bind_model_input, bind_request
-from ei.node.cognition.model.infer.client import OpenAIClient
+from ei.node.cognition.model.infer.client import OpenAICompatibleClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
 
 if TYPE_CHECKING:
@@ -43,7 +43,7 @@ class GraphRuntime(Node[GraphSettings]):
     if len(sources) != 1:
       raise ValueError("model_input/1 requires a single declared image producer")
 
-  def _provider(self) -> OpenAIClient:
+  def _provider(self) -> OpenAICompatibleClient:
     raise NotImplementedError
 
   def _supports_image(self) -> bool:
@@ -169,9 +169,9 @@ class GraphRuntime(Node[GraphSettings]):
     with self._lock:
       if self._closed:
         raise Reject("model inference stopped for this Run")
+      self._check_request_limit()
       if self._pending is not None:
         raise Reject("model inference busy")
-      self._check_request_limit()
       try:
         prepared = bind_model_input(
           value, self._image, self._image_source, self.settings
@@ -197,6 +197,7 @@ class GraphRuntime(Node[GraphSettings]):
     with self._lock:
       if self._closed:
         raise Reject("model inference stopped for this Run")
+      self._check_request_limit()
       if self._pending is not None:
         if self._next is not None and not self._next[2]:
           if observing:
@@ -204,7 +205,6 @@ class GraphRuntime(Node[GraphSettings]):
           raise Reject("model inference busy")
         if not observing and not self._observing:
           raise Reject("model inference busy")
-      self._check_request_limit()
       key = value["request_id"]
       prepared = bind_request(
         value, key, self._image, self._image_source, self.settings

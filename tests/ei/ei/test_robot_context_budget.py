@@ -3,7 +3,6 @@
 import json
 
 import pytest
-
 from ei.node.cognition.model.compact import parse, render
 from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
 from tests.ei.ei.system2_fixtures import (

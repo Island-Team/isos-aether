@@ -10,8 +10,6 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-from pydantic import ValidationError
-
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.core.system.setup import SetupDiagnostic, _setup_reply, _validate_ei_graph
 from ei.lib.http import DEFAULT_HTTP_LIMITS
@@ -19,7 +17,7 @@ from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.model.infer.client import OpenAICompatibleClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
 from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
-
+from pydantic import ValidationError
 
 NODE_TYPE = compile_node(OpenAIInference).id
 
@@ -770,7 +768,7 @@ def test_invalid_request_does_not_reach_backend(backend, messages):
 
 
 def test_image_forwarded_as_inline_content(backend):
-  node, outputs = make_node(backend, enable_thinking=False)
+  node, outputs = make_node(backend)
   url = (
     "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
   )

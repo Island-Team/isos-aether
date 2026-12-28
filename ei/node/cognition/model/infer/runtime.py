@@ -18,7 +18,7 @@ from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.http import HttpCall, HttpError
 from ei.node.cognition.model.infer.client import (
   InferenceClientError,
-  OpenAIClient,
+  OpenAICompatibleClient,
 )
 from ei.node.cognition.model.model import (
   MAX_RESULT_BYTES,
@@ -47,7 +47,7 @@ class InferenceNode:
     revision: str,
     *,
     direct_media: bool = False,
-    client: OpenAIClient,
+    client: OpenAICompatibleClient,
     max_text_bytes: int | None = None,
   ) -> None:
     self.settings = settings

@@ -6,7 +6,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
 from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.context.context import observation_sections
 from ei.node.cognition.context.environment import Environment

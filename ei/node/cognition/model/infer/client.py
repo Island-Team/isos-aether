@@ -21,7 +21,7 @@ class InferenceClientError(ModelClientError):
 
 
 @dataclass(frozen=True)
-class OpenAIClient:
+class OpenAICompatibleClient:
   """Chat completions protocol over a caller-owned HTTP lifetime."""
 
   endpoint: str
@@ -29,9 +29,8 @@ class OpenAIClient:
   max_tokens: int
   temperature: float | None
   api_key: str = field(default="", repr=False, kw_only=True)
-
-  def request_options(self) -> dict[str, Any]:
-    return {}
+  reasoning_effort: str | None = field(default=None, kw_only=True)
+  stream: bool = field(default=False, kw_only=True)
 
   def headers(self) -> dict[str, str]:
     headers = {"Content-Type": "application/json"}
@@ -63,36 +62,12 @@ class OpenAIClient:
     with self._open(call, path, payload) as response:
       return json.loads(response.read())
 
-  def _models_path(self) -> str:
-    return "/v1/models"
-
-  def _completion(
-    self, call: HttpCall, model: str, messages: list[dict[str, Any]]
-  ) -> dict[str, Any]:
-    return self._json(
-      call,
-      "/v1/chat/completions",
-      {
-        "model": model,
-        "messages": messages,
-        "max_tokens": self.max_tokens,
-        "temperature": self.temperature,
-        **self.request_options(),
-        "stream": False,
-      },
-    )
-
-  def _response_model(self, requested: str, actual: Any) -> str:
-    if actual != requested:
-      raise ValueError("model identity differs from selected alias")
-    return requested
-
   def complete(self, call: HttpCall, messages: list[dict[str, Any]]) -> ModelResponse:
     """Discover at most one loaded alias and request one final completion."""
     try:
       model = self.model
       if model is None:
-        catalog = self._json(call, self._models_path())
+        catalog = self._json(call, "/models")
         candidates = []
         for item in catalog["data"]:
           if item.get("status", {}).get("value") not in (None, "loaded"):
@@ -112,7 +87,7 @@ class OpenAIClient:
           )
         model = candidates[0]
       body = self._completion(call, model, messages)
-      response_model = self._response_model(model, body["model"])
+      response_model = self._response_model(body["model"])
       choice = body["choices"][0]
       text = choice["message"].get("content")
       finish = choice["finish_reason"]
@@ -137,16 +112,8 @@ class OpenAIClient:
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
       raise InferenceClientError("invalid_response") from None
 
-
-@dataclass(frozen=True)
-class OpenAICompatibleClient(OpenAIClient):
-  reasoning_effort: str | None = field(default=None, kw_only=True)
-  stream: bool = field(default=False, kw_only=True)
-
-  def _models_path(self) -> str:
-    return "/models"
-
-  def _response_model(self, requested: str, actual: Any) -> str:
+  @staticmethod
+  def _response_model(actual: Any) -> str:
     # OpenAI can resolve an alias to a dated model snapshot.
     if not isinstance(actual, str) or not actual.strip() or not actual.isprintable():
       raise ValueError("invalid model identity")
