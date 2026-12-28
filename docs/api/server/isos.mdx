@@ -98,10 +98,6 @@ Accepts a [private settings profile v1][doc:sdk.node.private-settings] containin
 
 Invalid inputs return 400 and unavailable storage returns 503. Errors do not include submitted values. The manager does not offer a profile-value read endpoint.
 
-### POST /api/isos/v1/model-credentials
-
-Legacy compatibility for existing model clients. The original `base_url`, optional `api_key`, and optional paired `connection_profile` and `model` request still returns its original binding identifier (`data.api_key_ref` or `data.connection_profile`). New clients use the generic private-settings route.
-
 ### `POST /api/isos/v1/cores/setup/{role}/options`
 
 Accepts `{schema_version:"0.1.0",graph}` and returns the selected owner's setup options for the supplied draft. Only `eos` and `ei` roles are accepted. Unknown roles/operations return 404, missing graph or schema mismatch returns 400, and an unavailable selected owner returns 503. This preview does not publish configuration.

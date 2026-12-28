@@ -9,6 +9,7 @@ import time
 from contextlib import contextmanager
 
 import pytest
+
 from ei.core.system.setup import SetupDiagnostic, _validate_ei_graph
 from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.http import HttpCall, HttpError
@@ -74,7 +75,7 @@ def text(ref, *, request_id="request"):
 
 
 @pytest.fixture
-def inference(monkeypatch):
+def inference(monkeypatch, tmp_path):
   # These port tests use an HTTP stub and Python's monotonic clock. The
   # platform clock and real transport are covered independently.
   monkeypatch.setattr(SYSTEM_CLOCK, "monotonic", time.monotonic)
@@ -135,8 +136,15 @@ def inference(monkeypatch):
     "model": "test-model",
   }
   if node_type is OpenAIInference:
-    monkeypatch.setenv("TEST_MODEL_CREDENTIAL", "test-secret")
-    settings["api_key_env"] = "TEST_MODEL_CREDENTIAL"
+    monkeypatch.setenv("ISOS_PRIVATE_SETTINGS_DIR", str(tmp_path))
+    tmp_path.chmod(0o700)
+    profile = tmp_path / ".env.test"
+    profile.write_text(
+      'base_url="http://127.0.0.1:8080/v1"\nmodel="test-model"\napi_key="test-secret"\n'
+    )
+    profile.chmod(0o600)
+    del settings["model"]
+    settings["private_profile"] = "test"
   instance = {
     "node_type": spec.id,
     "settings": settings,

@@ -10,6 +10,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from pydantic import ValidationError
+
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.core.system.setup import SetupDiagnostic, _setup_reply, _validate_ei_graph
 from ei.lib.http import DEFAULT_HTTP_LIMITS
@@ -17,7 +19,6 @@ from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.model.infer.client import OpenAICompatibleClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
 from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
-from pydantic import ValidationError
 
 NODE_TYPE = compile_node(OpenAIInference).id
 
@@ -142,8 +143,15 @@ def backend():
 
 
 @pytest.fixture
-def openai_node(backend, monkeypatch):
-  monkeypatch.setenv("TEST_OPENAI_API_KEY", "fixture-secret")
+def openai_node(backend, monkeypatch, tmp_path):
+  monkeypatch.setenv("ISOS_PRIVATE_SETTINGS_DIR", str(tmp_path))
+  tmp_path.chmod(0o700)
+  profile = tmp_path / ".env.test"
+  profile.write_text(
+    f'base_url="http://localhost:{backend[0]}/gateway/v1/"\n'
+    'api_key="fixture-secret"\nmodel="test-model"\n'
+  )
+  profile.chmod(0o600)
   outputs = []
   terminal = threading.Event()
   spec = compile_node(OpenAIInference)
@@ -157,9 +165,7 @@ def openai_node(backend, monkeypatch):
     instance = {
       "node_type": spec.id,
       "settings": {
-        "base_url": f"http://localhost:{backend[0]}/gateway/v1/",
-        "api_key_env": "TEST_OPENAI_API_KEY",
-        "model": "test-model",
+        "private_profile": "test",
         **settings,
       },
       "inputs": {
@@ -343,7 +349,7 @@ def test_openai_stop_or_request_deadline_interrupts_pending_http(
 )
 def test_openai_rejects_insecure_credential_endpoints(url):
   with pytest.raises(ValidationError):
-    OpenAISettings(base_url=url, api_key_env="TEST_OPENAI_API_KEY")
+    OpenAISettings(base_url=url, api_key="fixture-secret")
 
 
 def test_openai_selected_effort_must_be_in_available_options():
@@ -352,84 +358,24 @@ def test_openai_selected_effort_must_be_in_available_options():
   assert OpenAISettings().temperature == 1.0
 
 
-def test_openai_saved_credential_is_bound_to_the_exact_base_url(tmp_path, monkeypatch):
-  credential = "f" * 32
-  tmp_path.chmod(0o700)
-  path = tmp_path / credential
-  base = "https://provider.example/v1"
-  path.write_text(json.dumps({"base_url": base, "api_key": "fixture-key"}))
-  path.chmod(0o600)
-  monkeypatch.setenv("ISOS_EI_MODEL_CREDENTIAL_DIR", str(tmp_path))
-  spec = compile_node(OpenAIInference)
-
-  def launch(base_url):
-    instance = {
-      "node_type": spec.id,
-      "settings": {"base_url": base_url, "api_key_ref": credential},
-    }
-    return Runtime(
-      OpenAIInference,
-      spec,
-      NodeContext(instance, "run", "a" * 64),
-      lambda _: None,
-    ).start()
-
-  runtime = launch(base + "/")
-  try:
-    assert runtime.node.settings.api_key.get_secret_value() == "fixture-key"
-  finally:
-    runtime.stop()
-  with pytest.raises(ValueError, match="unavailable for this base URL"):
-    launch("https://other.example/v1")
-
-
-@pytest.mark.parametrize("key", ["", 'fixture-#="key'])
-def test_private_openai_connection_resolves_url_and_key_from_dotenv(
-  tmp_path, monkeypatch, key
-):
-  reference = "e" * 32
-  tmp_path.chmod(0o700)
-  path = tmp_path / f".env.{reference}"
-  base = "https://provider.example/private/v1"
-  path.write_text(
-    f"OPENAI_BASE_URL={json.dumps(base)}\nOPENAI_API_KEY={json.dumps(key)}\n"
-  )
-  path.chmod(0o600)
-  monkeypatch.setenv("ISOS_EI_MODEL_CREDENTIAL_DIR", str(tmp_path))
-  instance = {"settings": {"api_key_ref": reference}}
-  with_runtime = Runtime(
-    OpenAIInference,
-    compile_node(OpenAIInference),
-    NodeContext(instance, "run", "a" * 64),
-    lambda _: None,
-  ).start()
-  try:
-    assert with_runtime.node.settings.base_url == base
-    assert with_runtime.node.settings.api_key.get_secret_value() == key
-  finally:
-    with_runtime.stop()
-
-
-@pytest.mark.parametrize("legacy", [False, True])
 def test_named_openai_connection_resolves_once_per_run_and_stays_out_of_graph(
-  tmp_path, monkeypatch, backend, legacy
+  tmp_path, monkeypatch, backend
 ):
   tmp_path.chmod(0o700)
-  path = tmp_path / (".env.profile.demo" if legacy else ".env.demo")
+  path = tmp_path / ".env.demo"
   base = f"http://127.0.0.1:{backend[0]}/gateway/v1"
   monkeypatch.setenv(
-    "ISOS_EI_MODEL_CREDENTIAL_DIR" if legacy else "ISOS_PRIVATE_SETTINGS_DIR",
+    "ISOS_PRIVATE_SETTINGS_DIR",
     str(tmp_path),
   )
   spec = compile_node(OpenAIInference)
-  selector = "connection_profile" if legacy else "private_profile"
-  instance = {"node_type": spec.id, "settings": {selector: "demo"}}
+  instance = {"node_type": spec.id, "settings": {"private_profile": "demo"}}
 
   def write(key, model):
     fields = {"base_url": base, "api_key": key, "model": model}
     path.write_text(
       "".join(
-        f"{('OPENAI_' + name.upper()) if legacy else name}={json.dumps(value, ensure_ascii=False)}\n"
+        f"{name}={json.dumps(value, ensure_ascii=False)}\n"
         for name, value in fields.items()
       )
     )
@@ -447,9 +393,7 @@ def test_named_openai_connection_resolves_once_per_run_and_stays_out_of_graph(
     ).start()
     return runtime, terminal
 
-  diagnostic = (
-    "local model connection profile" if legacy else "private settings profile"
-  )
+  diagnostic = "private settings profile"
   with pytest.raises(ValueError, match=diagnostic):
     launch()
   write("fixture-key", "test-model")
@@ -463,7 +407,7 @@ def test_named_openai_connection_resolves_once_per_run_and_stays_out_of_graph(
     assert body["model"] == "test-model"
     assert backend[2]["authorization"] == "Bearer fixture-key"
     assert runtime.node.settings.model == "test-model"
-    assert instance["settings"] == {selector: "demo"}
+    assert instance["settings"] == {"private_profile": "demo"}
   finally:
     runtime.stop()
     assert not runtime.ready()
@@ -483,13 +427,13 @@ def test_named_openai_connection_resolves_once_per_run_and_stays_out_of_graph(
 @pytest.mark.parametrize(
   "settings",
   [
-    {"connection_profile": "../private"},
-    {"connection_profile": "demo", "model": "explicit"},
-    {"connection_profile": "demo", "api_key_env": "KEY"},
-    {"connection_profile": "demo", "base_url": "https://other.example/v1"},
+    {"private_profile": "../private"},
+    {"connection_profile": "demo"},
+    {"api_key_ref": "f" * 32},
+    {"api_key_env": "KEY"},
   ],
 )
-def test_named_connection_rejects_invalid_name_and_conflicting_sources(settings):
+def test_openai_rejects_invalid_profile_names_and_retired_selectors(settings):
   with pytest.raises(ValidationError):
     OpenAISettings(**settings)
 
@@ -977,7 +921,10 @@ def test_openai_monitor_ports_reach_carrier_and_preserve_text(backend, mode, exp
 
   openai = start(
     OpenAIInference,
-    settings={"base_url": f"http://127.0.0.1:{backend[0]}/v1", "model": "test-model"},
+    settings={
+      "base_url": f"http://127.0.0.1:{backend[0]}/v1",
+      "model": "test-model",
+    },
     emit=emit,
   )
   links = Connections(
