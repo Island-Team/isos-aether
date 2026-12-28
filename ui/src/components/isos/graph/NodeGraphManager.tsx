@@ -1,3 +1,4 @@
+import { ControlWindow } from './ControlWindow';
 import ChevronDown from 'lucide-react/icons/chevron-down';
 import { GraphControlNav, type ControlTab } from './GraphControlNav';
 import Scan from 'lucide-react/icons/scan';
@@ -2195,11 +2196,7 @@ export function NodeGraphManager({
           onCanvasDragStart={startBoxSelection}
           modules={{
             details: (
-              <div
-                id="node-graph-sidebar"
-                className="canvas-card window-frame node-graph-sidebar"
-                aria-label={lang === 'cn' ? '控制层' : 'Control layer'}
-              >
+              <ControlWindow lang={lang}>
                 <header className="node-graph-library-context">{fileControls}</header>
                 <section id="node-graph-library" className="node-graph-library">
                   <GraphControlNav
@@ -2614,7 +2611,7 @@ export function NodeGraphManager({
                     </details>
                   </section>
                 </div>
-              </div>
+              </ControlWindow>
             ),
             canvas: (
               <div

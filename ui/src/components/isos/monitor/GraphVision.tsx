@@ -445,6 +445,7 @@ export function GraphVision({
   historyVisible = visible,
   monitorVisibility,
   windows: windowSettings,
+  logsRequest,
 }: {
   lang: Language;
   graph: NodeGraph | null;
@@ -457,6 +458,7 @@ export function GraphVision({
   diagnostics?: NodeGraphDiagnostic[];
   monitorVisibility?: React.ComponentProps<typeof VisionCanvas>['monitorVisibility'];
   windows?: Record<string, boolean>;
+  logsRequest?: number;
   onToggleWindows?: (id: string, checked: boolean) => void;
   historyVisible?: boolean;
 }): React.ReactElement {
@@ -685,6 +687,7 @@ export function GraphVision({
               key={window.id}
               lang={lang}
               id={window.id}
+              raiseRequest={window.id === 'logs' ? logsRequest : undefined}
               storageKey={storageKey}
               title={window.title}
               initial={'initial' in window ? window.initial : undefined}

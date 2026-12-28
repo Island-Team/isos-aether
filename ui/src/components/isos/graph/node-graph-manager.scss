@@ -61,8 +61,14 @@
   min-width: 0;
   // Keep the panel and navigation within the canvas.
   --control-window-gutter: clamp(12px, 1.5vw, 24px);
-  inline-size: min(clamp(54rem, 72%, 112rem), calc(100% - 2 * var(--control-window-gutter)));
-  block-size: min(clamp(36rem, 80%, 60rem), calc(100% - 2 * var(--control-window-gutter)));
+  inline-size: min(
+    var(--control-width, clamp(54rem, 72%, 112rem)),
+    calc(100% - 2 * var(--control-window-gutter))
+  );
+  block-size: min(
+    var(--control-height, clamp(36rem, 80%, 60rem)),
+    calc(100% - 2 * var(--control-window-gutter))
+  );
   grid-template: 'toolbar toolbar' auto 'library pane' minmax(0, 1fr) / max(11rem, 16.667%) minmax(
       0,
       1fr

@@ -48,6 +48,9 @@
   align-items: center;
   gap: 5px;
 }
+.node-graph-logs header > select:first-of-type {
+  max-inline-size: min(100%, 7rem);
+}
 .node-graph-logs select {
   max-inline-size: min(100%, 10rem);
   font-family: $font-mono;

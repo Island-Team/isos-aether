@@ -334,7 +334,7 @@ export function IsosLogsPanel({
   const copy =
     lang === 'cn'
       ? {
-          filters: '更多筛选',
+          filters: '筛选',
           title: '日志',
           source: '来源',
           all: '所有来源',
@@ -369,7 +369,7 @@ export function IsosLogsPanel({
           error: '仅错误',
         }
       : {
-          filters: 'More filters',
+          filters: 'Filters',
           title: 'Logs',
           source: 'Source',
           all: 'All sources',
@@ -447,10 +447,12 @@ export function IsosLogsPanel({
         <ToggleButton label={copy.follow} checked={following} onChange={setFollowing} />
         <button
           type="button"
+          aria-label={copy.jump}
+          title={copy.jump}
           onClick={() => anchorRef.current?.scrollIntoView({ block: 'nearest' })}
           disabled={source === 'browser' || !current.anchor?.event}
         >
-          {copy.jump}
+          {lang === 'cn' ? '首条事件' : 'First event'}
         </button>
         {onClose && (
           <button

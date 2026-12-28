@@ -95,12 +95,18 @@ it('raises window contents, restores browser order and opens windows above the c
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
-  const show = (logs = true, storageKey = 'test-stack') =>
+  const show = (logs = true, storageKey = 'test-stack', logsRequest = 0) =>
     act(async () =>
       root.render(
         <VisionCanvas lang="en" storageKey={storageKey}>
           {logs && (
-            <MonitorPanel lang="en" storageKey={storageKey} id="logs" title="Logs">
+            <MonitorPanel
+              lang="en"
+              storageKey={storageKey}
+              id="logs"
+              title="Logs"
+              raiseRequest={logsRequest}
+            >
               <p>Log entries</p>
             </MonitorPanel>
           )}
@@ -124,6 +130,8 @@ it('raises window contents, restores browser order and opens windows above the c
     expect(order()).toEqual(['Chat', 'Window controls', 'Logs']);
     await act(async () => host.querySelector('input')!.focus());
     expect(order()).toEqual(['Window controls', 'Logs', 'Chat']);
+    await show(true, 'test-stack', 1);
+    expect(order()).toEqual(['Window controls', 'Chat', 'Logs']);
     await show(false);
     await show();
     expect(order()).toEqual(['Window controls', 'Chat', 'Logs']);

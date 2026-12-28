@@ -3,10 +3,8 @@ import { MonitorStack } from './MonitorStack';
 import X from 'lucide-react/icons/x';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Language } from '@/types';
-import './window-edges.scss';
+import { WindowEdges, trackWindowDrag, type WindowEdge } from '../WindowEdges';
 
-const edges = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const;
-export type WindowEdge = (typeof edges)[number];
 const minWidth = 280;
 const minHeight = 180;
 
@@ -19,42 +17,6 @@ interface Geometry {
 interface Size {
   width: number;
   height: number;
-}
-
-type DragPhase = 'move' | 'end' | 'cancel';
-
-export function trackWindowDrag(
-  event: React.PointerEvent<HTMLElement>,
-  onChange: (dx: number, dy: number, phase: DragPhase) => void,
-): () => void {
-  event.preventDefault();
-  event.stopPropagation();
-  try {
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  } catch {
-    // Native listeners also cover in-viewport motion without capture.
-  }
-  const start = event.nativeEvent;
-  const route = (phase: DragPhase, pointer: PointerEvent): void => {
-    if (pointer.pointerId !== start.pointerId) return;
-    if (phase !== 'move') cleanup();
-    onChange(pointer.clientX - start.clientX, pointer.clientY - start.clientY, phase);
-  };
-  const move = (pointer: PointerEvent): void => route('move', pointer);
-  const end = (pointer: PointerEvent): void => route('end', pointer);
-  const cancel = (pointer: PointerEvent): void => route('cancel', pointer);
-  const blur = (): void => cancel(start);
-  const cleanup = () => {
-    window.removeEventListener('pointermove', move, true);
-    window.removeEventListener('pointerup', end, true);
-    window.removeEventListener('pointercancel', cancel, true);
-    window.removeEventListener('blur', blur);
-  };
-  window.addEventListener('pointermove', move, true);
-  window.addEventListener('pointerup', end, true);
-  window.addEventListener('pointercancel', cancel, true);
-  window.addEventListener('blur', blur);
-  return cleanup;
 }
 
 export function monitorStorageKey(robotId?: string): string {
@@ -110,6 +72,7 @@ export function MonitorPanel({
   children,
   onClose,
   initial,
+  raiseRequest,
 }: {
   id: string;
   storageKey: string;
@@ -118,12 +81,19 @@ export function MonitorPanel({
   children: React.ReactNode;
   onClose?: () => void;
   initial?: Geometry;
+  raiseRequest?: number;
 }): React.ReactElement {
   const stack = React.useContext(MonitorStack);
   const raise = stack?.raise;
   useEffect(() => {
     raise?.(id, true);
   }, [id, raise]);
+  // Explicit open actions can also target an already mounted, covered panel.
+  const previousRequest = useRef(raiseRequest);
+  useEffect(() => {
+    if (previousRequest.current !== raiseRequest) raise?.(id);
+    previousRequest.current = raiseRequest;
+  }, [id, raise, raiseRequest]);
   const defaults =
     initial ??
     (id === 'chat'
@@ -325,25 +295,5 @@ function FloatingPanel({
       <div className="monitor-panel__content">{children}</div>
       <WindowEdges onPointerDown={(edge, event) => beginDrag(event, edge)} />
     </section>
-  );
-}
-
-export function WindowEdges({
-  onPointerDown,
-}: {
-  onPointerDown: (edge: WindowEdge, event: React.PointerEvent<HTMLElement>) => void;
-}): React.ReactElement {
-  return (
-    <>
-      {edges.map((edge) => (
-        <span
-          key={edge}
-          aria-hidden="true"
-          className="window-frame__edge"
-          data-edge={edge}
-          onPointerDown={(event) => onPointerDown(edge, event)}
-        />
-      ))}
-    </>
   );
 }

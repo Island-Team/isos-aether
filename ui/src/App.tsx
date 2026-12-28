@@ -39,6 +39,7 @@ export function App({
   const [layerFocusRequest, setLayerFocusRequest] = useState(0);
   const monitorVisibility = useState(false);
   const [monitorShown, setMonitorShown] = monitorVisibility;
+  const [logsRequest, setLogsRequest] = useState(0);
   const [monitorWindows, setMonitorWindows] = useState<Record<string, boolean>>({});
   const { process: status, statusError } = useWorkbenchStatus();
   const [savedGraph, setSavedGraph] = useState<{ revision: string; graph: NodeGraph } | null>(null);
@@ -85,6 +86,7 @@ export function App({
     openPage(next);
   };
   const showLogs = (): void => {
+    setLogsRequest((request) => request + 1);
     setMonitorShown(true);
     setMonitorWindows((current) => ({ ...current, logs: true }));
     setLayerFocusRequest((request) => request + 1);
@@ -151,6 +153,7 @@ export function App({
                       monitorVisibility={monitorVisibility}
                       diagnostics={monitorDiagnostics}
                       windows={monitorWindows}
+                      logsRequest={logsRequest}
                       onToggleWindows={(id, checked) =>
                         setMonitorWindows((current) => ({ ...current, [id]: checked }))
                       }
