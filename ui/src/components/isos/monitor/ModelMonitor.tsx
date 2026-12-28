@@ -99,14 +99,14 @@ export function ModelMonitor({
   revision,
   visible,
   monitorPaths,
-  contextOnly = false,
+  contextPaths = [],
 }: {
   lang: Language;
   runId?: string | null;
   revision: string;
   visible: boolean;
   monitorPaths?: string[];
-  contextOnly?: boolean;
+  contextPaths?: string[];
 }): React.ReactElement {
   const [snapshot, setSnapshot] = useState<ModelMonitorView | null>(null);
   const [error, setError] = useState('');
@@ -166,64 +166,67 @@ export function ModelMonitor({
         </details>
       )}
       {current &&
-        monitors?.map((monitor) => (
-          <article key={monitor.monitor_path}>
-            <strong>{monitor.label}</strong>
-            <small>{monitor.source_path}</small>
-            {!contextOnly && (
-              <>
-                <h3>{lang === 'cn' ? '推理结果' : 'Inference result'}</h3>
-                <div className="model-monitor__result">
-                  <StructuredText text={monitor.result?.text ?? '—'} />
-                </div>
-              </>
-            )}
-            <RequestTrace
-              key={`${current.run_id}:${current.revision}`}
-              lang={lang}
-              runId={current.run_id}
-              revision={current.revision}
-              monitorPath={monitor.monitor_path}
-              requestId={monitor.info?.request_id}
-              status={monitor.info?.status}
-              expanded={contextOnly}
-            />
-            {!contextOnly && (
-              <details open>
-                <summary>{lang === 'cn' ? '请求信息' : 'Request info'}</summary>
-                <dl className="monitor-details">
-                  <DescriptionFields
-                    fields={[
-                      [lang === 'cn' ? '请求' : 'Request', monitor.info?.request_id || '—'],
-                      [lang === 'cn' ? '状态' : 'Status', monitor.info?.status || '—'],
-                      [lang === 'cn' ? '模型' : 'Model', monitor.info?.model || '—'],
-                      [
-                        lang === 'cn' ? '耗时' : 'Elapsed',
-                        monitor.info?.elapsed_ms == null
-                          ? '—'
-                          : `${monitor.info.elapsed_ms.toFixed(1)} ms`,
-                      ],
-                      [
-                        `Tokens (${lang === 'cn' ? '输入 / 输出 / 总计' : 'input / output / total'})`,
-                        monitor.info?.usage
-                          ? `${monitor.info.usage.prompt_tokens} / ${monitor.info.usage.completion_tokens} / ${monitor.info.usage.total_tokens}`
-                          : '—',
-                      ],
-                      [
-                        lang === 'cn' ? '结束原因' : 'Finish reason',
-                        monitor.info?.finish_reason || '—',
-                      ],
-                      [
-                        lang === 'cn' ? '错误' : 'Error',
-                        `${monitor.info?.error_code || '—'}${monitor.info?.http_status ? ` (HTTP ${monitor.info.http_status})` : ''}`,
-                      ],
-                    ]}
-                  />
-                </dl>
-              </details>
-            )}
-          </article>
-        ))}
+        monitors?.map((monitor) => {
+          const contextOnly = contextPaths.includes(monitor.monitor_path);
+          return (
+            <article key={monitor.monitor_path}>
+              <strong>{monitor.label}</strong>
+              <small>{monitor.source_path}</small>
+              {!contextOnly && (
+                <>
+                  <h3>{lang === 'cn' ? '推理结果' : 'Inference result'}</h3>
+                  <div className="model-monitor__result">
+                    <StructuredText text={monitor.result?.text ?? '—'} />
+                  </div>
+                </>
+              )}
+              <RequestTrace
+                key={`${current.run_id}:${current.revision}`}
+                lang={lang}
+                runId={current.run_id}
+                revision={current.revision}
+                monitorPath={monitor.monitor_path}
+                requestId={monitor.info?.request_id}
+                status={monitor.info?.status}
+                expanded={contextOnly}
+              />
+              {!contextOnly && (
+                <details open>
+                  <summary>{lang === 'cn' ? '请求信息' : 'Request info'}</summary>
+                  <dl className="monitor-details">
+                    <DescriptionFields
+                      fields={[
+                        [lang === 'cn' ? '请求' : 'Request', monitor.info?.request_id || '—'],
+                        [lang === 'cn' ? '状态' : 'Status', monitor.info?.status || '—'],
+                        [lang === 'cn' ? '模型' : 'Model', monitor.info?.model || '—'],
+                        [
+                          lang === 'cn' ? '耗时' : 'Elapsed',
+                          monitor.info?.elapsed_ms == null
+                            ? '—'
+                            : `${monitor.info.elapsed_ms.toFixed(1)} ms`,
+                        ],
+                        [
+                          `Tokens (${lang === 'cn' ? '输入 / 输出 / 总计' : 'input / output / total'})`,
+                          monitor.info?.usage
+                            ? `${monitor.info.usage.prompt_tokens} / ${monitor.info.usage.completion_tokens} / ${monitor.info.usage.total_tokens}`
+                            : '—',
+                        ],
+                        [
+                          lang === 'cn' ? '结束原因' : 'Finish reason',
+                          monitor.info?.finish_reason || '—',
+                        ],
+                        [
+                          lang === 'cn' ? '错误' : 'Error',
+                          `${monitor.info?.error_code || '—'}${monitor.info?.http_status ? ` (HTTP ${monitor.info.http_status})` : ''}`,
+                        ],
+                      ]}
+                    />
+                  </dl>
+                </details>
+              )}
+            </article>
+          );
+        })}
     </div>
   );
 }

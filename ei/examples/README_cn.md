@@ -122,7 +122,9 @@ def run_demo() -> dict[str, Any]:
   run_id, revision = "sdk-local-example", "a" * 64
 
   def receive_request(value: dict[str, Any]) -> None:
-    if value["port"] != "request":
+    if value["port"] == "request":
+      return
+    if value["port"] != "model_input":
       raise ValueError("unexpected compiler output")
     requests.append(copy.deepcopy(value["payload"]))
 
@@ -314,5 +316,5 @@ if __name__ == "__main__":
 
 <!-- doc-links:start -->
 [doc:ei.examples:en]: <README.md>
-[doc:sdk.ei.authoring]: <../../docs_cn/specs/core/ei/node-sdk_cn.md>
+[doc:sdk.ei.authoring]: <../../docs_cn/specs/core/ei/node-sdk_cn.mdx>
 <!-- doc-links:end -->

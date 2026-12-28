@@ -20,8 +20,8 @@ class DocumentationTopicTests(unittest.TestCase):
             "pages": {
                 "project": {"en": "README.md", "zh": "README_cn.md"},
                 "guide": {
-                    "en": "docs/guide.md",
-                    "zh": "docs_cn/guide.md",
+                    "en": "docs/guide.mdx",
+                    "zh": "docs_cn/guide.mdx",
                     "parent": "project",
                 },
             },
@@ -29,7 +29,7 @@ class DocumentationTopicTests(unittest.TestCase):
         }
         self.write("README.md", "# Project\n\n[Guide][doc:guide]\n")
         self.write("README_cn.md", "# 项目\n\n[指南][doc:guide]\n")
-        for name in ("docs/guide.md", "docs_cn/guide.md"):
+        for name in ("docs/guide.mdx", "docs_cn/guide.mdx"):
             self.write(
                 name, '# Guide\n\nHuman introduction.\n\n<a id="doc-cli"></a>\n## CLI\n'
             )
@@ -46,16 +46,20 @@ class DocumentationTopicTests(unittest.TestCase):
     def test_bilingual_default_and_explicit_language_relative_destinations(self):
         registry = self.registry()
         source = "# Guide\n\n[CLI][doc:guide.cli] [English][doc:guide:en] [Home][doc:project]\n"
-        path = self.root / "docs_cn/guide.md"
+        path = self.root / "docs_cn/guide.mdx"
         source += '\n<a id="doc-cli"></a>\n\n## 命令行\n'
         rendered = registry.render(path, source)
         self.assertIn("[doc:guide.cli]: <#命令行>", rendered)
-        self.assertIn("[doc:guide:en]: <../docs/guide.md>", rendered)
+        self.assertIn("{/* doc-links:start */}", rendered)
+        self.assertIn("{/* doc-links:end */}", rendered)
+        self.assertEqual(registry.render(path, rendered), rendered)
+        self.assertIn("[doc:guide:en]: <../docs/guide.mdx>", rendered)
         self.assertIn("[doc:project]: <../README_cn.md>", rendered)
         english = registry.render(self.root / "README.md", "[CLI][doc:guide.cli]")
-        self.assertIn("[doc:guide.cli]: <docs/guide.md#doc-cli>", english)
+        self.assertIn("[doc:guide.cli]: <docs/guide.mdx#doc-cli>", english)
+        self.assertIn("<!-- doc-links:start -->", english)
         self.assertEqual(
-            registry.target("doc:guide:zh", "en"), self.root / "docs_cn/guide.md"
+            registry.target("doc:guide:zh", "en"), self.root / "docs_cn/guide.mdx"
         )
 
     def test_missing_page_and_bilingual_page_are_rejected(self):
@@ -72,7 +76,7 @@ class DocumentationTopicTests(unittest.TestCase):
             self.registry()
 
     def test_missing_anchor_in_either_language_is_rejected(self):
-        self.write("docs_cn/guide.md", "# 指南\n")
+        self.write("docs_cn/guide.mdx", "# 指南\n")
         with self.assertRaisesRegex(ValueError, "Missing zh anchor"):
             self.registry()
 
@@ -113,7 +117,7 @@ class DocumentationTopicTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sole reading root"):
             self.registry()
         self.data["pages"]["guide"]["parent"] = "project"
-        self.data["pages"]["project"]["en"] = "docs/guide.md"
+        self.data["pages"]["project"]["en"] = "docs/guide.mdx"
         with self.assertRaisesRegex(ValueError, "sole reading root"):
             self.registry()
 
@@ -121,17 +125,17 @@ class DocumentationTopicTests(unittest.TestCase):
         registry = self.registry()
         agents = self.write("AGENTS.md", "# Agent instructions\n")
         self.assertEqual(registry.audit([agents]), [])
-        orphan = self.write("docs/orphan.md", "# Orphan\n")
+        orphan = self.write("docs/orphan.mdx", "# Orphan\n")
         self.assertIn("not reachable", registry.audit([orphan])[0])
         self.write("README.md", "# Project\n")
         self.assertIn("does not introduce its child guide", registry.audit([])[0])
 
     def test_audit_rejects_authored_direct_links_but_ignores_code_and_generated(self):
         registry = self.registry()
-        page = self.write("docs/guide.md", "# Guide\n\n[Home](../README.md)\n")
+        page = self.write("docs/guide.mdx", "# Guide\n\n[Home](../README.md)\n")
         self.assertIn("use a canonical doc:", registry.audit([page])[0])
         self.write(
-            "docs/guide.md",
+            "docs/guide.mdx",
             "# Guide\n\n`[Home](../README.md)`\n```md\n[Home](../README.md)\n```\n<!-- doc-navigation:start -->\n[Home](../README.md)\n<!-- doc-navigation:end -->\n",
         )
         self.assertEqual(registry.audit([page]), [])
@@ -139,7 +143,7 @@ class DocumentationTopicTests(unittest.TestCase):
     def test_native_alias_cannot_bypass_canonical_reference_audit(self):
         registry = self.registry()
         page = self.write(
-            "docs/guide.md", "# Guide\n\n[Home][local]\n[local]: ../README.md\n"
+            "docs/guide.mdx", "# Guide\n\n[Home][local]\n[local]: ../README.md\n"
         )
         self.assertIn("use a canonical doc:", registry.audit([page])[0])
 
@@ -153,7 +157,7 @@ class DocumentationTopicTests(unittest.TestCase):
         self.assertIn(inline, rendered)
         self.assertEqual(registry.render(self.root / "README.md", rendered), rendered)
         self.assertEqual(without_generated(rendered).strip(), source.strip())
-        self.assertIn("[doc:guide]: <docs/guide.md>", rendered.split("```\n", 1)[-1])
+        self.assertIn("[doc:guide]: <docs/guide.mdx>", rendered.split("```\n", 1)[-1])
 
     def test_unbalanced_duplicate_and_reversed_generated_blocks_reject(self):
         start, end = "<!-- doc-links:start -->", "<!-- doc-links:end -->"
@@ -167,8 +171,8 @@ class DocumentationTopicTests(unittest.TestCase):
     def test_rendering_preserves_prose_and_uses_only_authored_references(self):
         registry = self.registry()
         for language, page_name in (
-            ("en", "docs/guide.md"),
-            ("zh", "docs_cn/guide.md"),
+            ("en", "docs/guide.mdx"),
+            ("zh", "docs_cn/guide.mdx"),
         ):
             with self.subTest(language=language):
                 page = self.root / page_name
@@ -183,13 +187,13 @@ class DocumentationTopicTests(unittest.TestCase):
         registry = self.registry()
         source = "# Project\n\n[Guide][doc:guide] [CLI][doc:guide.cli]\n"
         before = registry.render(self.root / "README.md", source)
-        self.write("docs/moved/guide.md", (self.root / "docs/guide.md").read_text())
-        self.data["pages"]["guide"]["en"] = "docs/moved/guide.md"
+        self.write("docs/moved/guide.mdx", (self.root / "docs/guide.mdx").read_text())
+        self.data["pages"]["guide"]["en"] = "docs/moved/guide.mdx"
         after = self.registry().render(self.root / "README.md", before)
         self.assertTrue(after.startswith(source))
-        self.assertIn("[doc:guide]: <docs/moved/guide.md>", after)
-        self.assertIn("[doc:guide.cli]: <docs/moved/guide.md#doc-cli>", after)
-        self.assertNotIn("<docs/guide.md", after)
+        self.assertIn("[doc:guide]: <docs/moved/guide.mdx>", after)
+        self.assertIn("[doc:guide.cli]: <docs/moved/guide.mdx#doc-cli>", after)
+        self.assertNotIn("<docs/guide.mdx", after)
 
     def test_unknown_references_in_code_and_fences_are_ignored(self):
         source = "# Project\n\n[Guide][doc:guide]\n`[No][doc:unknown]`\n``[No][doc:unknown]``\n```markdown\n[No][doc:unknown]\n```\n~~~\n[No][doc:unknown]\n~~~\n"

@@ -15,6 +15,6 @@ The receipt cases require IsOS to read only the selected EOS raw stdout pipe bef
 Reason precedence is frozen: a wrong run ID on the selected EOS pipe is `eos_receipt_invalid`; a receipt only on another pipe leaves the selected receipt `eos_receipt_missing`. While the result is pending, the global deadline at or after its boundary yields `stop_deadline_exceeded` before EOS-grace or parser reasons. A late receipt strictly before the global deadline yields `eos_receipt_late`; an already published result never changes.
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../../../docs/contributing.md>
+[doc:contributing]: <../../../../../docs/contributing.mdx>
 [doc:crates.isos.tests.fixtures.dependent-stop:zh]: <README_cn.md>
 <!-- doc-links:end -->

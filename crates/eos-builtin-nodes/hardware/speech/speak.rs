@@ -108,7 +108,7 @@ pub fn compiled() -> Result<CompiledNode> {
 
 pub fn routes() -> Vec<Value> {
   vec![
-    json!({"source_type":"ei.cognition.model.llama@v0.2","output":"speech","target_type":TYPE_ID,"input":"text"}),
+    json!({"source_type":"ei.cognition.model.openai@v0.2","output":"speech","target_type":TYPE_ID,"input":"text"}),
     json!({"source_type":"ei.mission.command.execute@v0.2","output":"speech","target_type":TYPE_ID,"input":"text"}),
     json!({"source_type":TYPE_ID,"output":"speak_text","target_type":"isos.ui.text.hear_text@v0.2","input":"text"}),
   ]
@@ -135,7 +135,7 @@ mod tests {
     node.start().unwrap();
     for id in ["one", "one", "two"] {
       node.input("text", json!({
-        "message_id":id,"source_id":"ei/cognition/model/llama",
+        "message_id":id,"source_id":"ei/cognition/model/openai",
         "source_time":"2026-12-15T00:00:00Z","sequence":0,"text":format!("Reply {id}")
       })).unwrap();
     }

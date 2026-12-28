@@ -3,14 +3,14 @@ import Server from 'lucide-react/icons/server';
 import Library from 'lucide-react/icons/library';
 import Settings from 'lucide-react/icons/settings';
 import SlidersHorizontal from 'lucide-react/icons/sliders-horizontal';
-import Waypoints from 'lucide-react/icons/waypoints';
+import BookOpen from 'lucide-react/icons/book-open';
 import type { Language } from '@/types';
 
 const panels = [
   { tab: 'graph', id: 'node-graph-inspector', Icon: SlidersHorizontal },
   { tab: 'library', id: 'node-graph-library-panel', Icon: Library },
-  { tab: 'wiring', id: 'node-graph-wiring', Icon: Waypoints },
   { tab: 'deployment', id: 'node-graph-deployment', Icon: Server },
+  { tab: 'docs', id: 'node-graph-docs', Icon: BookOpen },
   { tab: 'settings', id: 'node-graph-settings', Icon: Settings },
 ] as const;
 
@@ -35,7 +35,7 @@ export function GraphControlNav({
   const labels = {
     graph: cn ? '图控制' : 'Graph controls',
     library: catalogLabel,
-    wiring: cn ? '布线指南' : 'Wiring guide',
+    docs: cn ? '文档' : 'Docs',
     deployment: cn ? '部署' : 'Deployment',
     settings: cn ? '设置' : 'Settings',
   };

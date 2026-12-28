@@ -9,6 +9,6 @@
 实现时用假时钟、stub EOS 收据、隔离的本地核心 JSONL 逐案回放。然后在 IsOS 下选择真实 EI 子进程，检查 `data/ei/log/<deployment>/ei.jsonl` 中已接纳的事件，验证首个故障和终结事件，并证明本地日志写入失败时所有者控制仍持续。EI 不能安全发出事件之前的启动故障由 IsOS 监督记录。完整输出保存在忽略的 `data/test/<run-id>/`，命令和结果汇总在设计页。
 
 <!-- doc-links:start -->
-[doc:design.isos.logger]: <../../../../docs_cn/specs/core/isos/logs_cn.md>
+[doc:design.isos.logger]: <../../../../docs_cn/specs/core/isos/logs_cn.mdx>
 [doc:ei.tests.fixtures.jsonl-events:en]: <README.md>
 <!-- doc-links:end -->

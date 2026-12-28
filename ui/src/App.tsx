@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigation, type Page, type initializePreferences } from '@/hooks/useNavigation';
 import { useDeploymentStop } from '@/hooks/useDeploymentStop';
 import { WorkbenchMenu } from '@/components/layout/WorkbenchMenu';
+import { WorkbenchHoverDetails } from '@/components/ui/HoverDetail';
 import { WorkbenchHeader } from '@/components/layout/WorkbenchHeader';
 import { useWorkbenchStatus } from '@/components/isos/deployment/deployment-control';
 import { publishUiMessage } from '@/services/isos/ui-messages';
@@ -9,13 +10,15 @@ import '@/components/layout/workbench.scss';
 import '@/styles/_canvas-card.scss';
 import { GraphErrorBoundary } from '@/components/isos/graph/GraphErrorBoundary';
 import { UiMessages, type WorkbenchNotice } from '@/components/isos/monitor/UiMessages';
-import { SettingsPage } from '@/pages/SettingsPage';
 import { getIsosVersion } from '@/services/isos/deployment';
 import {
   subscribeSavedGraph,
   type NodeGraph,
   type NodeGraphDiagnostic,
 } from '@/services/isos/node-graph';
+const SettingsPage = lazy(async () => ({
+  default: (await import('@/pages/SettingsPage')).SettingsPage,
+}));
 const GraphVision = lazy(async () => ({
   default: (await import('@/components/isos/monitor/GraphVision')).GraphVision,
 }));
@@ -37,6 +40,7 @@ export function App({
   const [layerFocusRequest, setLayerFocusRequest] = useState(0);
   const monitorVisibility = useState(false);
   const [monitorShown, setMonitorShown] = monitorVisibility;
+  const [logsRequest, setLogsRequest] = useState(0);
   const [monitorWindows, setMonitorWindows] = useState<Record<string, boolean>>({});
   const { process: status, statusError } = useWorkbenchStatus();
   const [savedGraph, setSavedGraph] = useState<{ revision: string; graph: NodeGraph } | null>(null);
@@ -83,6 +87,7 @@ export function App({
     openPage(next);
   };
   const showLogs = (): void => {
+    setLogsRequest((request) => request + 1);
     setMonitorShown(true);
     setMonitorWindows((current) => ({ ...current, logs: true }));
     setLayerFocusRequest((request) => request + 1);
@@ -105,6 +110,7 @@ export function App({
   ];
   return (
     <div className="isos-workbench">
+      <WorkbenchHoverDetails />
       <WorkbenchMenu lang={lang} onNavigate={navigate} />
       <WorkbenchHeader
         lang={lang}
@@ -149,6 +155,7 @@ export function App({
                       monitorVisibility={monitorVisibility}
                       diagnostics={monitorDiagnostics}
                       windows={monitorWindows}
+                      logsRequest={logsRequest}
                       onToggleWindows={(id, checked) =>
                         setMonitorWindows((current) => ({ ...current, [id]: checked }))
                       }

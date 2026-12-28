@@ -36,14 +36,18 @@ it('recalculates connected port anchors when the node is mirrored', async () => 
         },
       ],
       outputs: [
-        { name: 'observation', data_type: 'arm_monitor_state@v0.2', transport: 'unix_socket' },
+        {
+          name: 'observation',
+          data_type: 'arm_monitor_state@v0.2',
+          transport: 'unix_socket',
+        },
       ],
     },
   };
   const props = {
     id: entry.path,
     type: 'profile',
-    data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+    data: { entry, error: false, mirrored: false, lang: 'en' },
     selected: false,
   } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
@@ -83,6 +87,153 @@ it('recalculates connected port anchors when the node is mirrored', async () => 
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+});
+it('loads a missing description only for the hovered profile and reuses the result', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.useFakeTimers();
+  const service = await import('@/services/isos/node-graph');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
+  const profile = { description: 'Runs an inference request.' } as Awaited<
+    ReturnType<typeof service.getNodeProfile>
+  >;
+  let finishOld!: (value: typeof profile) => void;
+  const fetchProfile = vi
+    .spyOn(service, 'getNodeProfile')
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishOld = resolve;
+        }),
+    )
+    .mockResolvedValue(profile);
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const props = (key: string) =>
+    ({
+      id: 'infer',
+      data: {
+        lang: 'en',
+        entry: {
+          path: 'ei/cognition/model/infer',
+          node: { id: 'infer', node_type: 'ei.cognition.model.infer@v0.2' },
+          definition: {
+            key,
+            core: 'ei',
+            layer: 'cognition',
+            group: 'model',
+            inputs: [],
+            outputs: [],
+          },
+        },
+      },
+    }) as unknown as Parameters<typeof FlowNode>[0];
+  try {
+    await act(async () => root.render(<FlowNode {...props('old-key')} />));
+    const card = container.querySelector('.node-graph-card') as HTMLElement;
+    const tooltip = () => document.querySelector('[role="tooltip"]');
+    const hover = () =>
+      act(async () => card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    const leave = () =>
+      act(async () => card.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })));
+    await hover();
+    expect(fetchProfile).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(550));
+    expect(fetchProfile.mock.calls[0][0]).toBe('old-key');
+    expect(tooltip()).toBeNull();
+    await leave();
+    expect(fetchProfile.mock.calls[0][1]?.aborted).toBe(true);
+    await act(async () => root.render(<FlowNode {...props('selected-key')} />));
+    await act(async () => card.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+    expect(fetchProfile.mock.calls[1][0]).toBe('selected-key');
+    await act(async () => finishOld({ ...profile, description: 'Stale description' }));
+    expect(tooltip()?.textContent).toBe(profile.description);
+    await act(async () => card.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    await hover();
+    expect(tooltip()).toBeNull();
+    await act(async () => vi.advanceTimersByTime(550));
+    expect(tooltip()?.textContent).toBe(profile.description);
+    expect(fetchProfile).toHaveBeenCalledTimes(2);
+    fetchProfile.mockRejectedValueOnce(new Error('Disconnected'));
+    await act(async () => root.render(<FlowNode {...props('other-key')} />));
+    expect(tooltip()?.textContent).toBe('No node description available.');
+    await leave();
+    await hover();
+    await act(async () => vi.advanceTimersByTime(550));
+    expect(tooltip()?.textContent).toBe(profile.description);
+    await act(async () => root.render(<FlowNode {...props('')} />));
+    expect(tooltip()?.textContent).toBe('No node description available.');
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    fetchProfile.mockRestore();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+it('transfers a focused preview between nodes and toolbar controls without moving keyboard focus', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.useFakeTimers();
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
+  const { WorkbenchHoverDetails } = await import('@/components/ui/HoverDetail');
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const props = (id: string) =>
+    ({
+      id,
+      data: {
+        lang: 'en',
+        entry: { path: id, node: { id, node_type: id, description: id } },
+      },
+    }) as unknown as Parameters<typeof FlowNode>[0];
+  const visible = () =>
+    Array.from(document.querySelectorAll('[role="tooltip"]'), (el) => el.textContent);
+  const hover = async (target: Element) => {
+    await act(async () => {
+      target.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+      target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      vi.advanceTimersByTime(550);
+    });
+  };
+  try {
+    await act(async () =>
+      root.render(
+        <>
+          <WorkbenchHoverDetails />
+          <FlowNode {...props('first')} />
+          <FlowNode {...props('second')} />
+          <button data-tooltip="Settings" aria-describedby="existing">
+            Settings
+          </button>
+        </>,
+      ),
+    );
+    const [first, second] = container.querySelectorAll<HTMLElement>('.node-graph-card');
+    const button = container.querySelector('button')!;
+    await act(async () => first.focus());
+    expect(visible()).toEqual(['first']);
+    await hover(second);
+    expect(document.activeElement).toBe(first);
+    expect(visible()).toEqual(['second']);
+    expect(first.hasAttribute('aria-describedby')).toBe(false);
+    await act(async () =>
+      first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    );
+    expect(visible()).toEqual([]);
+    await hover(second);
+    await hover(button);
+    expect(visible()).toEqual(['Settings']);
+    expect(second.hasAttribute('aria-describedby')).toBe(false);
+    await hover(first);
+    expect(visible()).toEqual(['first']);
+    expect(button.getAttribute('aria-describedby')).toBe('existing');
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
 });
 it('opens node details by focus and hover without card action buttons covering ports', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -133,56 +284,26 @@ it('opens node details by focus and hover without card action buttons covering p
       lang: 'en',
       liveAllowed: false,
       liveRunId: null,
-      dataTypes: [
-        {
-          id: 'base_movement',
-          version: '1.0',
-          purpose: '',
-          media_type: 'application/json',
-          codec: 'json_v1',
-          max_payload_bytes: 1024,
-          schema: {
-            properties: { x_m_s: { type: 'number', 'x-unit': 'm/s' } },
-          },
-        },
-      ],
     },
     selected: false,
   } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
   const node = container.querySelector('.node-graph-card') as HTMLElement;
   await act(async () => node.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
-  expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain(
-    'Catalog notes',
-  );
-  const identity = document.querySelector('.node-graph-info-card .node-graph-identity')!;
-  expect([...identity.children].map((item) => item.textContent)).toEqual([
-    'Node path',
-    entry.path,
-    'Node type',
-    entry.node.node_type,
-  ]);
-  expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain(
-    'Instance notes',
-  );
-  expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('m/s');
-  expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain(
-    'eos/base-movement@1.0',
-  );
-  expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('json_v1');
-  expect(document.body.querySelector('.node-graph-info-card')?.textContent).toContain('x_m_s');
+  const tooltip = () => document.querySelector('[role="tooltip"]');
+  expect(tooltip()?.textContent).toBe('Instance notes');
+  expect(tooltip()?.querySelector('button')).toBeNull();
+  expect(node.getAttribute('aria-describedby')).toBe(tooltip()?.id);
   expect(container.querySelector('[data-testid="port"]')).not.toBeNull();
-  expect(container.querySelector('.node-graph-card__details')).toBeNull();
-  await act(async () => {
-    (document.body.querySelector('.node-graph-info-card button') as HTMLButtonElement).click();
-  });
-  expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
+  await act(async () => node.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+  expect(tooltip()).toBeNull();
   await act(async () => {
     node.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     node.dispatchEvent(new Event('pointerup', { bubbles: true }));
   });
-  expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
+  expect(document.body.querySelector('.hover-detail')).toBeNull();
+  vi.useFakeTimers();
   await act(async () =>
     node.dispatchEvent(
       new MouseEvent('mouseover', {
@@ -192,15 +313,27 @@ it('opens node details by focus and hover without card action buttons covering p
       }),
     ),
   );
-  expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 580));
-  });
-  expect(document.body.querySelector('.node-graph-info-card')).not.toBeNull();
+  expect(tooltip()).toBeNull();
+  await act(async () => vi.advanceTimersByTime(400));
+  const body = node.querySelector('.node-graph-card__body') as HTMLElement;
+  await act(async () => body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+  await act(async () => vi.advanceTimersByTime(150));
+  expect(tooltip()?.textContent).toBe('Instance notes');
+  await act(async () => node.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })));
+  expect(tooltip()?.textContent).toBe('Instance notes');
+  const port = node.querySelector('.graph-port-anchor') as HTMLElement;
+  await act(async () => port.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+  expect(tooltip()).toBeNull();
+  await act(async () => node.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+  await act(async () => node.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })));
+  await act(async () => vi.advanceTimersByTime(550));
+  expect(tooltip()).toBeNull();
+  vi.useRealTimers();
+  await act(async () => node.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
   await act(async () =>
     node.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })),
   );
-  expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
+  expect(tooltip()).toBeNull();
   expect(container.querySelector('.node-graph-card__info')).toBeNull();
   expect(container.querySelector('.node-graph-card__actions')).toBeNull();
   await act(async () =>
@@ -250,7 +383,6 @@ it('labels a health-only node without creating graph ports', async () => {
             error: false,
             mirrored: false,
             lang: 'en',
-            dataTypes: [],
           },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
@@ -313,7 +445,7 @@ it('renders independently ordered endpoint ports with matching input and output 
   const props = {
     id: entry.path,
     type: 'profile',
-    data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+    data: { entry, error: false, mirrored: false, lang: 'en' },
     selected: true,
   } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
@@ -367,6 +499,7 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   document.body.appendChild(container);
   const root = createRoot(container);
   const base = {
+    description: 'Drives the base.',
     id: 'eos.hardware.base.normalized_axes@v0.2',
     package: { id: 'island/mujoco-sim', version: 'source' },
     core: 'eos',
@@ -427,7 +560,7 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   const props = {
     id: entry.path,
     type: 'profile',
-    data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] },
+    data: { entry, error: false, mirrored: false, lang: 'en' },
     selected: false,
   } as unknown as Parameters<typeof FlowNode>[0];
   await act(async () => root.render(<FlowNode {...props} />));
@@ -440,7 +573,17 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
     'Action result / Service reply',
   );
   await act(async () => card.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
-  const details = document.querySelector('.node-graph-info-card')!;
+  expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Drives the base.');
+  const { NodeEndpointDetails } = await import('@/components/isos/graph/NodeDetails');
+  await act(async () =>
+    root.render(
+      <>
+        <FlowNode {...props} />
+        <NodeEndpointDetails entry={props.data.entry} lang="en" />
+      </>,
+    ),
+  );
+  const details = container.querySelector('.node-graph-port-details')!;
   expect(details.textContent).toContain('Service request command · normalized_axes_command@v0.2');
   expect(details.textContent).toContain('Service reply receipt · command_receipt@v0.2');
   expect(details.textContent).toContain('Action request command · normalized_axes_command@v0.2');
@@ -490,7 +633,6 @@ it('shows graph placement and a catalog error when a definition is unavailable',
             error: false,
             mirrored: false,
             lang: 'en',
-            dataTypes: [],
           },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
@@ -558,7 +700,6 @@ it('keeps the runtime Activate action while removing Info and Configure card but
             error: false,
             mirrored: false,
             lang: 'en',
-            dataTypes: [],
           },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
@@ -587,7 +728,6 @@ it('keeps the runtime Activate action while removing Info and Configure card but
             error: false,
             mirrored: false,
             lang: 'en',
-            dataTypes: [],
           },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}
@@ -623,7 +763,6 @@ it('keeps the runtime Activate action while removing Info and Configure card but
             error: false,
             mirrored: false,
             lang: 'en',
-            dataTypes: [],
           },
           selected: false,
         } as unknown as Parameters<typeof FlowNode>[0])}

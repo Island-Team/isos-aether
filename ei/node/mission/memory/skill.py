@@ -158,9 +158,11 @@ class SkillSettings(Settings):
 @node(
   "ei.mission.memory.skill@v0.2",
   settings=SkillSettings,
-  documentation="ei/mission/memory.md",
+  documentation="ei/mission/memory.mdx",
 )
 class Skill(Node[SkillSettings]):
+  """Look up procedures and supply the selected skill references to Environment."""
+
   owner_dependencies = ("mission_memory_v1",)
 
   def setup(self, setup: Setup) -> None:

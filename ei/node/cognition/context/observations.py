@@ -26,10 +26,12 @@ class ObservationSettings(Settings):
 @node(
   "ei.cognition.context.observations@v0.2",
   settings=ObservationSettings,
-  documentation="ei/cognition/context.md",
+  documentation="ei/cognition/context.mdx",
   stop_timeout="stop_timeout_seconds",
 )
 class Observations(Node[ObservationSettings]):
+  """Read images and state snapshots from the configured EOS pools for Environment."""
+
   def setup(self, setup: Setup) -> None:
     snapshot = shared_payload("robot_snapshot@v0.1")
     image = shared_payload("image_frame@v0.2")

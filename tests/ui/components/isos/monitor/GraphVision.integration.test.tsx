@@ -764,9 +764,18 @@ it('lists monitor windows without bindings and explains what is missing when ope
   const switches = Array.from(
     container.querySelectorAll<HTMLButtonElement>('button[role="switch"]'),
   );
+  const modelSwitches = switches.filter((button) =>
+    document
+      .getElementById(button.getAttribute('aria-labelledby') ?? '')
+      ?.textContent?.startsWith('Model'),
+  );
+  expect(modelSwitches).toHaveLength(1);
+  expect(
+    document.getElementById(modelSwitches[0].getAttribute('aria-labelledby')!)?.textContent,
+  ).toBe('Model');
+  expect(container.textContent).toContain('This graph has no Model monitor node.');
   for (const [title, message] of [
     ['Mission', 'This graph has no Mission Memory node.'],
-    ['Model request context', 'This graph has no Model request context monitor node.'],
     ['Camera', 'This graph has no camera monitor node.'],
     ['Chat', 'This graph has no bound chat input or output.'],
   ]) {

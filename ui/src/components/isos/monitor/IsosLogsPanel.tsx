@@ -334,7 +334,7 @@ export function IsosLogsPanel({
   const copy =
     lang === 'cn'
       ? {
-          filters: '更多筛选',
+          filters: '筛选',
           title: '日志',
           source: '来源',
           all: '所有来源',
@@ -369,7 +369,7 @@ export function IsosLogsPanel({
           error: '仅错误',
         }
       : {
-          filters: 'More filters',
+          filters: 'Filters',
           title: 'Logs',
           source: 'Source',
           all: 'All sources',
@@ -420,33 +420,39 @@ export function IsosLogsPanel({
     <section className="node-graph-logs" aria-label={copy.title}>
       <header>
         {onClose && <strong>{copy.title}</strong>}
-        <label>
-          {copy.source}
-          <select value={source} onChange={(event) => setSource(event.target.value)}>
-            {[...new Set([source, ...SOURCES, ...sources])].map((name) => (
-              <option key={name} value={name}>
-                {name === 'all' ? copy.all : name === 'browser' ? copy.browser : name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {copy.level}
-          <select value={level} onChange={(event) => setLevel(event.target.value as LogLevel)}>
-            {LOG_LEVELS.map((name) => (
-              <option key={name} value={name}>
-                {copy[name]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <select
+          aria-label={copy.source}
+          data-tooltip={copy.source}
+          value={source}
+          onChange={(event) => setSource(event.target.value)}
+        >
+          {[...new Set([source, ...SOURCES, ...sources])].map((name) => (
+            <option key={name} value={name}>
+              {name === 'all' ? copy.all : name === 'browser' ? copy.browser : name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={copy.level}
+          data-tooltip={copy.level}
+          value={level}
+          onChange={(event) => setLevel(event.target.value as LogLevel)}
+        >
+          {LOG_LEVELS.map((name) => (
+            <option key={name} value={name}>
+              {copy[name]}
+            </option>
+          ))}
+        </select>
         <ToggleButton label={copy.follow} checked={following} onChange={setFollowing} />
         <button
           type="button"
+          aria-label={copy.jump}
+          data-tooltip={copy.jump}
           onClick={() => anchorRef.current?.scrollIntoView({ block: 'nearest' })}
           disabled={source === 'browser' || !current.anchor?.event}
         >
-          {copy.jump}
+          {lang === 'cn' ? '首条事件' : 'First event'}
         </button>
         {onClose && (
           <button

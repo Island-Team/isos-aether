@@ -1,11 +1,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  claimHoverDetail,
+  HoverDetail,
+  hoverDelay,
+  releaseHoverDetail,
+} from '@/components/ui/HoverDetail';
 import { useUpdateNodeInternals, type NodeProps } from 'reactflow';
+import { getNodeProfile } from '@/services/isos/node-graph';
 import type { GraphRunIdentity } from '@/services/isos/deployment';
-import { type DataTypeDefinition } from '@/services/isos/node-graph';
 import { type Language } from '@/types';
-import { type GraphNode } from './node-graph-edits';
-import { GraphPorts, portLabel, type PoolReadPort } from './GraphPorts';
+import { nodeDescription, type GraphNode } from './node-graph-edits';
+import { GraphPorts, type PoolReadPort } from './GraphPorts';
 import type { PortDirection, PortOrder } from './port-presentation';
 import { nodeVisualStyle } from './node-visuals';
 import { newEventId } from '@/services/isos/node-events';
@@ -18,7 +23,7 @@ import ArrowUpRight from 'lucide-react/icons/arrow-up-right';
 import type { PassageData } from './GraphPlanes';
 import { workbenchComponent } from './node-extensions';
 import { IsosApiError } from '@/services/isos/transport';
-import { MissingEndpointNotice, NodeEndpointDetails, NodeIdentity } from './NodeDetails';
+import { MissingEndpointNotice } from './NodeDetails';
 
 export interface FlowData {
   connectedOutputs?: string[];
@@ -31,7 +36,6 @@ export interface FlowData {
   portOrder?: PortOrder;
   onPortOrder?: (direction: PortDirection, names: string[]) => void;
   lang: Language;
-  dataTypes: DataTypeDefinition[];
   interactionRun?: GraphRunIdentity | null;
   onSelect?: (path: string) => void;
 }
@@ -57,7 +61,38 @@ export function FlowNode({
     data.poolReads,
     updateNodeInternals,
   ]);
-  const [open, setOpen] = useState(false);
+  const [location, setLocation] = useState<{ left: number; top: number } | null>(null);
+  const tooltipId = React.useId();
+  const localDescription = nodeDescription(entry);
+  const definition = entry.definition;
+  const profileKey =
+    definition && 'key' in definition && typeof definition.key === 'string' ? definition.key : '';
+  const [detail, setDetail] = useState<{ key: string; description: string } | null>(null);
+  const [failed, setFailed] = useState<{ key: string; location: typeof location } | null>(null);
+  const unavailable =
+    !profileKey ||
+    detail?.key === profileKey ||
+    (failed?.key === profileKey && failed.location === location);
+  const description =
+    nodeDescription(entry, detail?.key === profileKey ? detail.description : undefined) ||
+    (unavailable
+      ? data.lang === 'cn'
+        ? '未提供节点描述。'
+        : 'No node description available.'
+      : '');
+  useEffect(() => {
+    if (!location || localDescription || !profileKey || detail?.key === profileKey) return;
+    const controller = new AbortController();
+    void getNodeProfile(profileKey, controller.signal)
+      .then((profile) => {
+        if (!controller.signal.aborted)
+          setDetail({ key: profileKey, description: profile.description?.trim() || '' });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed({ key: profileKey, location });
+      });
+    return () => controller.abort();
+  }, [location, localDescription, profileKey, detail]);
   const [pendingEvent, setPendingEvent] = useState<string | null>(null);
   const [lastEventId, setLastEventId] = useState<string | null>(null);
   const [eventResult, setEventResult] = useState<ButtonActivationResult | null>(null);
@@ -65,74 +100,51 @@ export function FlowNode({
   const [eventUncertain, setEventUncertain] = useState(false);
   const [submittedFence, setSubmittedFence] = useState<string | null>(null);
   const eventPollAbort = useRef<AbortController | null>(null);
-  const [location, setLocation] = useState({ left: 8, top: 8 });
-  const hideTimer = useRef<number | null>(null);
   const hoverTimer = useRef<number | null>(null);
   const pointerFocus = useRef(false);
-  const cardRef = useRef<HTMLElement | null>(null);
   const currentFence = interactionRun ? `${interactionRun.runId}:${interactionRun.revision}` : null;
   const currentFenceRef = useRef(currentFence);
   currentFenceRef.current = currentFence;
-  const place = (x: number, y: number): void =>
-    setLocation(clampInfoCard(x + 16, y + 16, 340, 340, window.innerWidth, window.innerHeight));
-  const cancelHover = (): void => {
+  const cancelHover = React.useCallback((): void => {
     if (hoverTimer.current !== null) {
       window.clearTimeout(hoverTimer.current);
       hoverTimer.current = null;
     }
-  };
-  const show = (x: number, y: number): void => {
+  }, []);
+  const hide = React.useCallback((): void => {
     cancelHover();
-    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
-    place(x, y);
-    setOpen(true);
-  };
-  const showAfterPause = (x: number, y: number): void => {
-    if (open || pointerFocus.current) return;
-    cancelHover();
-    hoverTimer.current = window.setTimeout(() => show(x, y), 550);
-  };
-  const hideSoon = (): void => {
-    cancelHover();
-    hideTimer.current = window.setTimeout(() => setOpen(false), 120);
-  };
+    releaseHoverDetail(hide);
+    setLocation(null);
+  }, [cancelHover]);
   useEffect(
     () => () => {
+      releaseHoverDetail(hide);
       cancelHover();
-      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
     },
-    [],
+    [hide, cancelHover],
   );
+  const show = (x: number, y: number): void => {
+    claimHoverDetail(hide);
+    cancelHover();
+    setLocation({ left: x + 16, top: y + 16 });
+  };
+  const previewOnHover = (event: React.MouseEvent): void => {
+    if (
+      pointerFocus.current ||
+      event.buttons ||
+      data.compatiblePorts?.size ||
+      (event.target as Element).closest('.graph-port-anchor, [data-tooltip]')
+    ) {
+      hide();
+      return;
+    }
+    if (!location && hoverTimer.current === null) {
+      claimHoverDetail(hide);
+      const { clientX, clientY } = event;
+      hoverTimer.current = window.setTimeout(() => show(clientX, clientY), hoverDelay);
+    }
+  };
   useEffect(() => () => eventPollAbort.current?.abort(), []);
-  useEffect(() => {
-    if (!open) return;
-    const clamp = (): void =>
-      setLocation((value) =>
-        clampInfoCard(value.left, value.top, 340, 340, window.innerWidth, window.innerHeight),
-      );
-    window.addEventListener('resize', clamp);
-    return () => window.removeEventListener('resize', clamp);
-  }, [open]);
-  const labels =
-    data.lang === 'cn'
-      ? {
-          info: '节点信息',
-          type: '定义说明',
-          instance: '实例描述',
-          input: '输入',
-          output: '输出',
-          missing: '目录无描述',
-          close: '关闭',
-        }
-      : {
-          info: 'Node information',
-          type: 'Definition description',
-          instance: 'Instance description',
-          input: 'Inputs',
-          output: 'Outputs',
-          missing: 'No catalog description',
-          close: 'Close',
-        };
   const component = entry.node.package ? undefined : workbenchComponent(entry.definition);
   const buttonNode = component === 'button';
   const activate = async (): Promise<void> => {
@@ -235,24 +247,15 @@ export function FlowNode({
       tabIndex={0}
       role="group"
       aria-label={`${entry.node.label || entry.node.id}: ${entry.path}. ${entry.node.node_type}. ${data.lang === 'cn' ? '按 Enter 编辑' : 'Press Enter to edit'}`}
-      onMouseEnter={(event) => {
-        if (!(event.target as Element).closest('.graph-port-anchor'))
-          showAfterPause(event.clientX, event.clientY);
-      }}
-      onMouseMove={(event) => {
-        if ((event.target as Element).closest('.graph-port-anchor') || data.compatiblePorts?.size) {
-          cancelHover();
-          setOpen(false);
-        } else showAfterPause(event.clientX, event.clientY);
-      }}
+      aria-describedby={location && description ? tooltipId : undefined}
+      onMouseOver={previewOnHover}
       onMouseLeave={() => {
         pointerFocus.current = false;
-        hideSoon();
+        hide();
       }}
       onPointerDown={() => {
         pointerFocus.current = true;
-        cancelHover();
-        setOpen(false);
+        hide();
       }}
       onPointerUp={() => {
         pointerFocus.current = false;
@@ -265,12 +268,10 @@ export function FlowNode({
         const bounds = event.currentTarget.getBoundingClientRect();
         show(bounds.right, bounds.top);
       }}
-      onBlur={(event) => {
-        if (!cardRef.current?.contains(event.relatedTarget as globalThis.Node)) hideSoon();
-      }}
+      onBlur={hide}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
-          setOpen(false);
+          hide();
           event.stopPropagation();
         } else if (
           event.target === event.currentTarget &&
@@ -278,7 +279,7 @@ export function FlowNode({
         ) {
           event.preventDefault();
           event.stopPropagation();
-          setOpen(false);
+          hide();
           data.onSelect?.(entry.path);
         }
       }}
@@ -293,7 +294,7 @@ export function FlowNode({
             type="button"
             className="node-graph-passage__jump icon-only nodrag nopan"
             aria-label={data.passage.jumpLabel}
-            title={data.passage.peer}
+            data-tooltip={data.passage.peer}
             onClick={(event) => {
               event.stopPropagation();
               data.passage?.jump?.();
@@ -368,106 +369,9 @@ export function FlowNode({
         mirrored={data.mirrored}
         lang={data.lang}
       />
-      {open &&
-        createPortal(
-          <aside
-            ref={cardRef}
-            className="node-graph-info-card nodrag nowheel"
-            role="note"
-            aria-label={`${labels.info}: ${entry.node.label || entry.node.id}`}
-            style={location}
-            onMouseEnter={(event) => {
-              event.stopPropagation();
-              if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
-            }}
-            onMouseLeave={(event) => {
-              event.stopPropagation();
-              hideSoon();
-            }}
-            onPointerDown={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                setOpen(false);
-                event.stopPropagation();
-              }
-            }}
-          >
-            <button
-              type="button"
-              className="icon-only"
-              onClick={() => setOpen(false)}
-              aria-label={labels.close}
-            >
-              ×
-            </button>
-            <h3>{entry.node.label || entry.node.id}</h3>
-            <NodeIdentity entry={entry} lang={data.lang} />
-            <p>
-              <strong>{labels.type}:</strong> {entry.definition?.description || labels.missing}
-            </p>
-            <p>
-              <strong>{labels.instance}:</strong> {entry.node.description || '—'}
-            </p>
-            <NodeEndpointDetails entry={entry} lang={data.lang} />
-            {(
-              [
-                ['input', entry.definition?.inputs],
-                ['output', entry.definition?.outputs],
-              ] as const
-            ).map(([direction, ports]) => (
-              <section key={direction}>
-                <h4>{labels[direction]}</h4>
-                <ul>
-                  {ports?.map((port) => {
-                    const payload = data.dataTypes.find((item) => item.id === port.data_type);
-                    const schema = payload?.schema;
-                    const units = [
-                      ...new Set(
-                        Object.values(schema?.properties || {})
-                          .map((field) => field['x-unit'])
-                          .filter(Boolean),
-                      ),
-                    ];
-                    return (
-                      <li key={port.name}>
-                        <code>{port.name}</code> ·{' '}
-                        {portLabel(entry.definition!, direction, port, data.lang)} ·{' '}
-                        {port.data_type}
-                        {units.length ? ` · ${units.join(', ')}` : ''}
-                        {port.description ? ` · ${port.description}` : ''}
-                        {port.transport ? ` · ${port.transport}` : ''}
-                        {port.delivery_mode ? ` · ${port.delivery_mode}` : ''}
-                        {port.contract
-                          ? ` · ${port.contract.owner}/${port.contract.id}@${port.contract.version}`
-                          : ' · static declaration'}
-                        {payload
-                          ? ` · ${payload.codec} · ${payload.media_type} · ${payload.max_payload_bytes} bytes · fields: ${Object.keys(schema?.properties || {}).join(', ') || '—'}`
-                          : ''}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </aside>,
-          document.body,
-        )}
+      {location && description && (
+        <HoverDetail id={tooltipId} position={location} text={description} compact />
+      )}
     </div>
   );
-}
-
-/** Keep a floating inspector inside the viewport while leaving the node ports accessible. */
-export function clampInfoCard(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  viewportWidth: number,
-  viewportHeight: number,
-): { left: number; top: number } {
-  const margin = 8;
-  return {
-    left: Math.max(margin, Math.min(x, Math.max(margin, viewportWidth - width - margin))),
-    top: Math.max(margin, Math.min(y, Math.max(margin, viewportHeight - height - margin))),
-  };
 }

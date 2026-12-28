@@ -12,5 +12,5 @@ A03 pins the exact owner `ei-jsonl-role-policy-a03-v3` fixture with 20 codes, SH
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.jsonl-events:zh]: <README_cn.md>
-[doc:design.isos.logger]: <../../../../../docs/specs/core/isos/logs.md>
+[doc:design.isos.logger]: <../../../../../docs/specs/core/isos/logs.mdx>
 <!-- doc-links:end -->

@@ -2,7 +2,7 @@
 
 This is the only module that speaks to a backend. ``ei.core.bridge.operator`` is northbound
 (WebUI) exclusively; every admitted primitive call and every pulled resource leaves
-EI through here, per invariant 1 in ``docs/specs/core/ei/bridge.md``.
+EI through here, per invariant 1 in ``docs/specs/core/ei/bridge.mdx``.
 """
 
 from ei.core.bridge.eos.client import (

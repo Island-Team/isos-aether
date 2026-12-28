@@ -17,7 +17,7 @@
 
     select {
       max-width: 160px;
-      font-family: monospace;
+      font-family: var(--font-mono);
       font-size: 0.72rem;
     }
   }
@@ -54,7 +54,7 @@
     overflow: hidden;
     white-space: nowrap;
     color: var(--text-muted);
-    font: 0.68rem monospace;
+    font: 0.68rem var(--font-mono);
     user-select: all;
 
     &:hover,

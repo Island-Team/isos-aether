@@ -9,10 +9,10 @@
 **状态：设计用例已冻结；R03 已验收：** `cases.json` 保留 25 个编号，覆盖受管理修订来源、角色授权、精确 binding、假时钟新鲜度与期限、持久重放、停止恢复、操作所有权及当前各私有 socket 绕过入口。每行标明最低证据类别。[开发证据][doc:contributing.verify-the-changed-boundary]列出可复现的重放步骤和验证命令；修改预期结果仍须更新所有者契约并再次独立设计评审。运行 `python3 tests/fixtures/r03_admission_revision/check_cases.py` 校验表格与契约锚点。经评审的 EOS 与 IsOS 实现已经合并，合并后全新主目录 mock 底盘重放验收授权签发、启动交付及受治理的 gRPC 行为；输出位于 IsOS 主检出目录的 `data/test/20261102-r03-cross-repo/post-merge-primary.log`。R05/R06 仍负责 package hardware 物理隔离与停止/回收证明。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs_cn/contributing_cn.md>
-[doc:contributing.verify-the-changed-boundary]: <../../../docs_cn/contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.eos.dispatcher]: <../../../docs_cn/specs/core/eos/dispatcher_cn.md>
-[doc:interfaces.server.eos.grpc-r03-governed-actuator-admission-target-contract]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-grpc-r03-governed-actuator-admission-target-contract>
-[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../../docs_cn/specs/node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
+[doc:contributing]: <../../../docs_cn/contributing_cn.mdx>
+[doc:contributing.verify-the-changed-boundary]: <../../../docs_cn/contributing_cn.mdx#doc-contributing-verify-the-changed-boundary>
+[doc:design.eos.dispatcher]: <../../../docs_cn/specs/core/eos/dispatcher_cn.mdx>
+[doc:interfaces.server.eos.grpc-r03-governed-actuator-admission-target-contract]: <../../../docs_cn/api/server/eos_cn.mdx#doc-interfaces-server-eos-grpc-r03-governed-actuator-admission-target-contract>
+[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../../docs_cn/specs/node/eos/hardware/mock_cn.mdx#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:tests.fixtures.r03-admission-revision:en]: <README.md>
 <!-- doc-links:end -->

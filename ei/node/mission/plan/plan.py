@@ -126,8 +126,10 @@ def apply_edits(
   return updated, finished, mission
 
 
-@node("ei.mission.plan.plan@v0.2", documentation="ei/mission/queue.md")
+@node("ei.mission.plan.plan@v0.2", documentation="ei/mission/queue.mdx")
 class Plan(Node):
+  """Apply task edits and release the next ready step for execution."""
+
   def setup(self, setup: Setup) -> None:
     setup.input(
       "cell", event_codec(), self.on_cell, cardinality="one", contract=EVENT_CONTRACT

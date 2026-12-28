@@ -31,7 +31,7 @@ export function NoticeItems({
           role={notice.level === 'error' ? 'alert' : 'status'}
           className="isos-workbench__notice"
           data-level={notice.level}
-          title={text}
+          data-tooltip={text}
         >
           {text}
           {notice.logsLabel && onOpenLogs && (

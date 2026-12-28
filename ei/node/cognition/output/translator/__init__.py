@@ -38,7 +38,7 @@ def _contract(name: str) -> dict[str, str]:
   return {"owner": "ei", "id": name + "-local", "version": "1"}
 
 
-@node(NODE_TYPE, documentation="ei/cognition/output.md")
+@node(NODE_TYPE, documentation="ei/cognition/output.mdx")
 class ActionTranslator(Node[ActionSettings]):
   """Translate a request-fenced semantic action into one configured primitive proposal."""
 
@@ -63,7 +63,7 @@ class ActionTranslator(Node[ActionSettings]):
       description="Validated proposal; no actuator authority.",
       contract=_contract("proposal"),
     )
-    setup.ingress("result", "ei.cognition.model.infer@v0.2", "result")
+    setup.ingress("result", "ei.cognition.model.openai@v0.2", "result")
     setup.ingress("request", "ei.cognition.context.compiler@v0.2", "request")
 
   def on_start(self) -> None:

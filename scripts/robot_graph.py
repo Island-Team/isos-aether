@@ -244,7 +244,6 @@ def compose(
     instance = prefix.split("/")[1]
     snapshot = prefix + "/pool/status/status"
     image = prefix + "/pool/vision/model_image"
-    llama = "ei/cognition/model/llama"
     openai = "ei/cognition/model/openai_1"
     bridge = "ei/mission/command/execute"
     dispatchers = {
@@ -317,15 +316,8 @@ def compose(
     for path, node in software.items():
         if not path.startswith(("ei/", "isos/ui/text/", "isos/ui/model/")):
             continue
-        if path == openai:
-            path = llama
-            node["node_type"] = "ei.cognition.model.llama@v0.2"
-            node["label"] = "Llama inference"
         for port, binding in node.get("inputs", {}).items():
             sources = binding if isinstance(binding, list) else [binding]
-            for source in sources:
-                if source["node"] == openai:
-                    source["node"] = llama
             if len(sources) == 1:
                 node["inputs"][port] = sources[0]
         nodes[path] = node
@@ -346,12 +338,12 @@ def compose(
     }
     if not system2_model.strip():
         raise ValueError("System 2 requires a model alias")
-    settings = nodes[llama]["settings"] = {
+    settings = nodes[openai]["settings"] = {
         "input_protocol": "model_input/1",
         "model": system2_model,
     }
     if model_port is not None:
-        settings["port"] = model_port
+        settings["base_url"] = f"http://127.0.0.1:{model_port}/v1"
     for index, camera in enumerate(spectators):
         capture = nodes[camera["node"]]
         pool = f"spectator_{index}"

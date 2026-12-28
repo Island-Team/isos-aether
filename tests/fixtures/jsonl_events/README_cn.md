@@ -11,6 +11,6 @@ EOS 测试捕获三个常驻程序的 stderr，保留 runtime 既有 stdout read
 在仓库根目录运行 `python3 tests/fixtures/jsonl_events/check_events.py`。完整实现测试输出保存于忽略的 `data/test/<run-id>/`。 `browser_result_cases.json` 固定 Q01 EOS 桥接器生产端边界，包括确定性的 128 字节 UTF-8 关联令牌、响应不匹配、重复事件抑制、有界缓存和写入失败。桥接器 Rust 单元测试及私有运行时桩测试覆盖这些用例；IsOS 选定子进程接纳及 P07 回放使用独立的归属方证据。
 
 <!-- doc-links:start -->
-[doc:design.isos.logger]: <../../../docs_cn/specs/core/isos/logs_cn.md>
+[doc:design.isos.logger]: <../../../docs_cn/specs/core/isos/logs_cn.mdx>
 [doc:tests.fixtures.jsonl-events:en]: <README.md>
 <!-- doc-links:end -->

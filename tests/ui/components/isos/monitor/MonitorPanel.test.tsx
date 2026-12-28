@@ -45,15 +45,17 @@ it('restores and resets the per-robot panel dimensions and position', async () =
   try {
     await act(async () => root.render(view));
     const panel = () => container.querySelector<HTMLElement>('.monitor-panel')!;
-    const arrow = async (label: string, arrowKey: string): Promise<void> => {
+    const arrow = async (label: string, arrowKey: string, shiftKey = false): Promise<void> => {
       const button = container.querySelector(`[aria-label="${label}"]`)!;
       await act(async () =>
-        button.dispatchEvent(new KeyboardEvent('keydown', { key: arrowKey, bubbles: true })),
+        button.dispatchEvent(
+          new KeyboardEvent('keydown', { key: arrowKey, shiftKey, bubbles: true }),
+        ),
       );
     };
     expect(panel().style.width).toBe('480px');
     await arrow('Move Logs', 'ArrowRight');
-    await arrow('Resize Logs', 'ArrowDown');
+    await arrow('Move Logs', 'ArrowDown', true);
     expect(JSON.parse(localStorage.getItem(key)!)).toEqual({
       x: 60,
       y: 50,
@@ -71,7 +73,9 @@ it('restores and resets the per-robot panel dimensions and position', async () =
     });
     expect(nextFrame).toHaveBeenCalledTimes(1);
     expect(panel().style.width).toBe('480px');
-    await act(async () => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())));
+    await act(
+      async () => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())),
+    );
     expect(panel().style.width).toBe('350px');
     expect(panel().style.left).toBe('0px');
     canvasWidth = 800;
@@ -117,7 +121,9 @@ it('moves and resizes an embedded panel with native pointer gestures', async () 
     );
     const panel = container.querySelector<HTMLElement>('.monitor-panel')!;
     const move = panel.querySelector<HTMLButtonElement>('.monitor-panel__drag')!;
-    const resize = panel.querySelector<HTMLButtonElement>('.monitor-panel__resize')!;
+    expect(panel.querySelectorAll('.window-frame__edge')).toHaveLength(8);
+    expect(panel.querySelector('.monitor-panel__resize')).toBeNull();
+    let resize = panel.querySelector<HTMLElement>('[data-edge="se"]')!;
     await act(async () => move.dispatchEvent(pointer('pointerdown', 80, 90)));
     await act(async () => window.dispatchEvent(pointer('pointermove', 130, 130)));
     expect(panel.style.left).toBe('74px');
@@ -152,6 +158,24 @@ it('moves and resizes an embedded panel with native pointer gestures', async () 
     await route('move', 680, 420);
     await route('cancel', 680, 420);
     expect(panel.style.width).toBe('600px');
+    resize = panel.querySelector<HTMLElement>('[data-edge="nw"]')!;
+    await route('down', 74, 104);
+    await route('up', 600, 600);
+    expect(JSON.parse(localStorage.getItem(key)!)).toEqual({
+      x: 394,
+      y: 324,
+      width: 280,
+      height: 180,
+    });
+    resize = panel.querySelector<HTMLElement>('[data-edge="w"]')!;
+    await route('down', 394, 330);
+    await route('up', -10, 0);
+    expect(JSON.parse(localStorage.getItem(key)!)).toEqual({
+      x: 0,
+      y: 324,
+      width: 674,
+      height: 180,
+    });
   } finally {
     await act(async () => root.unmount());
     localStorage.removeItem(key);

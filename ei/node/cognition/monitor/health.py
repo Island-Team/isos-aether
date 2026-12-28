@@ -7,7 +7,7 @@ from typing import Any
 from ei.lib.node import Node, Setup, node, shared_payload
 
 
-@node("ei.cognition.monitor.health@v0.2", documentation="ei/cognition/monitor.md")
+@node("ei.cognition.monitor.health@v0.2", documentation="ei/cognition/monitor.mdx")
 class HealthMonitor(Node):
   """Reports backend health without action policy."""
 

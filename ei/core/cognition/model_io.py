@@ -5,7 +5,7 @@ the ``/api/aether/ei/model_io`` WebSocket. An *exchange* is the full request
 (the prompt exactly as sent), provider-visible reasoning, and the
 model's answer accumulated so far, so an operator console can inspect the
 decision layer while inference is running. The
-wire spec lives in ``docs/api/server/ei.md#runtime``; update both together.
+wire spec lives in ``docs/api/server/ei.mdx#runtime``; update both together.
 """
 
 from __future__ import annotations

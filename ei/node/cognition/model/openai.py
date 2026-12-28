@@ -126,10 +126,12 @@ class OpenAISettings(GraphExecutionSettings, LegacyModelConnectionSettings):
 @node(
   "ei.cognition.model.openai@v0.2",
   settings=OpenAISettings,
-  documentation="ei/cognition/model.md",
+  documentation="ei/cognition/model.mdx",
   stop_timeout="stop_timeout_seconds",
 )
 class OpenAIInference(GraphInference[OpenAISettings]):
+  """Send text and optional images to an OpenAI-compatible model and publish its response."""
+
   def _provider(self) -> OpenAICompatibleClient:
     return OpenAICompatibleClient(
       self.settings.base_url,

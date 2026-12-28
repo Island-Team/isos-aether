@@ -23,8 +23,18 @@
 @mixin elevated-panel($radius, $border-color: var(--border)) {
   border: 1px solid $border-color;
   border-radius: $radius;
-  background: var(--bg-elevated);
+  background: var(--surface-bg);
+  backdrop-filter: blur(8px);
   box-shadow: var(--shadow-lg);
+}
+
+@mixin hover-detail {
+  border-radius: $radius-sm;
+  background: var(--text);
+  color: var(--bg);
+  padding: $space-1 $space-2;
+  font: 600 #{$font-size-control}/1.4 $font-body;
+  overflow-wrap: anywhere;
 }
 
 @mixin scrollable-content {

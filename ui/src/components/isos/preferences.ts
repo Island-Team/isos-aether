@@ -23,7 +23,7 @@ export interface AppPreferences {
   textSize: TextSize;
   monitorModel: boolean;
   showShortcutHints: boolean;
-  monitorOpacity: number;
+  opacity: number;
 }
 
 /** The storage surface preferences need, so tests can stand in for `localStorage`. */
@@ -38,7 +38,7 @@ export function defaultPreferences(): AppPreferences {
     textSize: 'normal',
     monitorModel: true,
     showShortcutHints: true,
-    monitorOpacity: 80,
+    opacity: 80,
   };
 }
 
@@ -51,6 +51,8 @@ export function normalizePreferences(raw: unknown): AppPreferences {
   const defaults = defaultPreferences();
   if (!raw || typeof raw !== 'object') return defaults;
   const data = raw as Record<string, unknown>;
+  // Carry the existing browser slider forward without persisting two values.
+  const opacity = data.opacity ?? data.monitorOpacity;
   return {
     version: PREFERENCES_VERSION,
     theme: oneOf(THEMES, data.theme) ? data.theme : defaults.theme,
@@ -63,13 +65,10 @@ export function normalizePreferences(raw: unknown): AppPreferences {
       typeof data.showShortcutHints === 'boolean'
         ? data.showShortcutHints
         : defaults.showShortcutHints,
-    monitorOpacity:
-      typeof data.monitorOpacity === 'number' &&
-      Number.isInteger(data.monitorOpacity) &&
-      data.monitorOpacity >= 20 &&
-      data.monitorOpacity <= 100
-        ? data.monitorOpacity
-        : defaults.monitorOpacity,
+    opacity:
+      typeof opacity === 'number' && Number.isInteger(opacity) && opacity >= 20 && opacity <= 100
+        ? opacity
+        : defaults.opacity,
   };
 }
 
@@ -130,6 +129,7 @@ export function effectiveTheme(
 /** The document element fields appearance writes; tests pass a plain object. */
 export interface AppearanceTarget {
   dataset: Record<string, string | undefined>;
+  style?: Pick<CSSStyleDeclaration, 'setProperty'>;
 }
 
 /** Apply the appearance preferences used by the stylesheet. */
@@ -141,4 +141,5 @@ export function applyAppearance(
   target.dataset.theme = effectiveTheme(preferences, prefersDark);
   target.dataset.accent = preferences.accent;
   target.dataset.textSize = preferences.textSize;
+  target.style?.setProperty('--surface-opacity', `${preferences.opacity}%`);
 }

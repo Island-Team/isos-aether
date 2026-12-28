@@ -1,0 +1,42 @@
+.window-frame__edge {
+  position: absolute;
+  z-index: 5;
+  touch-action: none;
+  user-select: none;
+  &[data-edge='n'],
+  &[data-edge='s'] {
+    inset-inline: 10px;
+    height: 5px;
+    cursor: ns-resize;
+  }
+  &[data-edge='w'],
+  &[data-edge='e'] {
+    inset-block: 10px;
+    width: 5px;
+    cursor: ew-resize;
+  }
+  &[data-edge^='n'] {
+    top: 0;
+  }
+  &[data-edge^='s'] {
+    bottom: 0;
+  }
+  &[data-edge$='w'] {
+    left: 0;
+  }
+  &[data-edge$='e'] {
+    right: 0;
+  }
+  &[data-edge='nw'],
+  &[data-edge='se'],
+  &[data-edge='sw'],
+  &[data-edge='ne'] {
+    width: 10px;
+    height: 10px;
+    cursor: nwse-resize;
+  }
+  &[data-edge='ne'],
+  &[data-edge='sw'] {
+    cursor: nesw-resize;
+  }
+}

@@ -44,7 +44,9 @@ def deliver(node: Any, port: str, payload: dict[str, Any]) -> None:
 def test_part_renders_sorted_json_and_preserves_source_envelope() -> None:
   emitted = []
   node = PartContextNode(
-    context({"part_id": "arm", "source_id": "robot.arm"}), emitted.append, clock=Clock()
+    context({"part_id": "arm", "source_id": "robot.arm"}),
+    emitted.append,
+    clock=Clock(),
   )
   payload = message(part_id="arm", status={"z": 2, "a": {"ready": True}})
   deliver(node, "status", payload)
@@ -75,7 +77,9 @@ def test_part_rejects_wrong_identity_invalid_or_stale_evidence(
   changes: dict[str, Any],
 ) -> None:
   node = PartContextNode(
-    context({"part_id": "arm", "source_id": "robot.arm"}), lambda _: None, clock=Clock()
+    context({"part_id": "arm", "source_id": "robot.arm"}),
+    lambda _: None,
+    clock=Clock(),
   )
   with pytest.raises(ValueError):
     deliver(node, "status", message(part_id="arm", status={"ready": True}) | changes)
@@ -128,7 +132,13 @@ def test_compiler_only_emits_on_compile_and_sorts_sections() -> None:
   assert user["context_id"] == "request-1"
   assert [item["part_id"] for item in user["sections"]] == ["arm", "gripper"]
   deliver(node, "compile", {"request_id": "request-1"})
-  assert emitted[0] == emitted[1]
+  assert [item["port"] for item in emitted] == ["request", "model_input"] * 2
+  assert emitted[:2] == emitted[2:]
+  assert emitted[1]["payload"] == {
+    **request,
+    "protocol": "model_input/1",
+    "image_ref": None,
+  }
   deliver(
     node,
     "goal",
@@ -180,7 +190,7 @@ def test_compiler_request_capacity_preserves_all_admitted_identity_fences() -> N
   with pytest.raises(ValueError, match="capacity"):
     deliver(node, "compile", {"request_id": "request-2"})
   deliver(node, "compile", {"request_id": "request-1"})
-  assert len(emitted) == 2
+  assert len(emitted) == 4
   deliver(node, "goal", message(message_id="message-2", sequence=2, text="Move"))
   with pytest.raises(ValueError, match="conflict"):
     deliver(node, "compile", {"request_id": "request-1"})

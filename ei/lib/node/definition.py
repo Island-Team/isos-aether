@@ -555,7 +555,8 @@ def node(
     setup = Setup(probe, identifier)
     probe.setup(setup)
     doc = (
-      documentation or identifier.split(".")[1] + "/" + identifier.split(".")[2] + ".md"
+      documentation
+      or identifier.split(".")[1] + "/" + identifier.split(".")[2] + ".mdx"
     )
     compiled = CompiledNode(
       identifier,

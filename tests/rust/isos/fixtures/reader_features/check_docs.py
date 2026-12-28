@@ -7,10 +7,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
 PACKAGE_CONTRACT_PAIRS = [
-    ("docs/api.md", "docs_cn/api_cn.md"),
-    ("docs/api/server/package-admission.md", "docs_cn/api/server/package-admission_cn.md"),
+    ("docs/api.mdx", "docs_cn/api_cn.mdx"),
+    ("docs/api/server/package-admission.mdx", "docs_cn/api/server/package-admission_cn.mdx"),
     *[
-        (f"docs/api/package/{module}.md", f"docs_cn/api/package/{module}_cn.md")
+        (f"docs/api/package/{module}.mdx", f"docs_cn/api/package/{module}_cn.mdx")
         for module in (
             "manifest", "configuration", "contributions",
             "qualification", "scaffolds", "bindings", "native-example",
@@ -19,9 +19,9 @@ PACKAGE_CONTRACT_PAIRS = [
 ]
 PAIRS = [
     *PACKAGE_CONTRACT_PAIRS,
-    ("docs/api/server/isos.md", "docs_cn/api/server/isos_cn.md"),
-    ("docs/specs/core/isos/deployment.md", "docs_cn/specs/core/isos/deployment_cn.md"),
-    ("docs/start.md", "docs_cn/start_cn.md"),
+    ("docs/api/server/isos.mdx", "docs_cn/api/server/isos_cn.mdx"),
+    ("docs/specs/core/isos/deployment.mdx", "docs_cn/specs/core/isos/deployment_cn.mdx"),
+    ("docs/start.mdx", "docs_cn/start_cn.mdx"),
     ("tests/rust/isos/fixtures/reader_features/README.md", "tests/rust/isos/fixtures/reader_features/README_cn.md"),
 ]
 SHARED = [

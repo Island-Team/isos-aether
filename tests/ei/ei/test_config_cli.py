@@ -5,12 +5,12 @@ from __future__ import annotations
 import io
 import json
 import sys
-import tomllib
 from pathlib import Path
 from typing import Any, cast
 
 import grpc
 import pytest
+import tomllib
 from ei.config_cli import main
 from ei.core.bridge.eos import EosClient
 from ei.lib.config import GatewayConfig, load_mode_config, resolve_etc_root
@@ -173,8 +173,6 @@ def test_setup_identity_reports_product_and_contract_versions(
         "ei.cognition.input.arm_status@v0.2",
         "ei.cognition.link.gateway@v0.2",
         "ei.cognition.model.anthropic@v0.2",
-        "ei.cognition.model.infer@v0.2",
-        "ei.cognition.model.llama@v0.2",
         "ei.cognition.model.openai@v0.2",
         "ei.cognition.monitor.arm_status@v0.2",
         "ei.cognition.monitor.health@v0.2",

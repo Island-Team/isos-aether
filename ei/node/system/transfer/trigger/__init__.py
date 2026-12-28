@@ -8,7 +8,7 @@ from ei.lib.node import Node, Setup, node, shared_payload
 from ei.node.system.transfer.trigger.owner import activate, activation_eos_path, result
 
 
-@node("ei.system.transfer.trigger@v0.2", documentation="ei/system/transfer/trigger.md")
+@node("ei.system.transfer.trigger@v0.2", documentation="ei/system/transfer/trigger.mdx")
 class Trigger(Node):
   """Forward one admitted activation to the EOS demo skill."""
 

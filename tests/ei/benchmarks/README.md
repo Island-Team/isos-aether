@@ -174,7 +174,7 @@ PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.ei.benchmarks.demo_contex
 This bounded check allows at most 16 requests, preserving the demo compiler's default request budget. It reports caller-observed HTTP roundtrips for part input and compilation, plus status-to-verified-context elapsed time across status/goal/compile requests. Request construction, socket exchange, validation, routing and response handling are included; the compile interval also includes semantic output verification. Cold first calls remain included, with no warm-up or throughput claim. The report records the demo file SHA-256, exact selected node declarations, binding proof, raw outputs, environment/source hashes, successful Stop and post-Stop rejection, and confirms the demo file is unchanged. This directly exercises the existing demo's built-in local context route; EOS delivery into those built-ins remains blocked by the documented carrier and owner-route gaps and is not claimed by this check.
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs/contributing.md>
-[doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs/specs/core/ei/bridge.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
+[doc:contributing]: <../../../docs/contributing.mdx>
+[doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs/specs/core/ei/bridge.mdx#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
 [doc:ei.tests.benchmarks:zh]: <README_cn.md>
 <!-- doc-links:end -->

@@ -21,10 +21,12 @@ class ExecuteSettings(Settings):
 @node(
   "ei.mission.command.execute@v0.2",
   settings=ExecuteSettings,
-  documentation="ei/mission/command.md",
+  documentation="ei/mission/command.mdx",
   stop_timeout="stop_timeout_seconds",
 )
 class Execute(ExecuteRuntime):
+  """Execute the selected plan step through EOS and report the outcome."""
+
   owner_dependencies = ("applied_robot_profile_v1",)
 
   def setup(self, setup: Setup) -> None:

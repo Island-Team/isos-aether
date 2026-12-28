@@ -165,7 +165,7 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 isos pkg install island/mujoco-sim
 ```
 
-请选择支持 IsOS 0.2.2 且提供图中节点和端口声明的目录发行版或源码。使用兼容源码运行随附图时，按[软件包操作指南][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。
+请选择支持 IsOS 0.2.2 且提供图中节点和端口声明的目录发行版或源码。使用兼容源码运行随附图时，按[软件包操作指南][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.mdx#managed-deployment)。
 
 **应用和启动。** 如果安装数字版本，请在 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。启动已应用的图，再按[首次部署指南][doc:isos.first-deployment]检查运行状态并确认 Stop。
 
@@ -192,21 +192,21 @@ MuJoCo 图在 Memory 和观测就绪后运行 [Mission][doc:nodes.ei.mission]。
 遵循[贡献指南][doc:contributing]，保持中英文指南一致。
 
 <!-- doc-links:start -->
-[doc:contributing]: <docs_cn/contributing_cn.md>
-[doc:docs]: <docs_cn/architecture_cn.md#doc-documentation-map>
-[doc:interfaces]: <docs_cn/api_cn.md>
-[doc:isos.commands]: <docs_cn/start_cn.md#doc-start-cli>
-[doc:isos.development]: <docs_cn/start_cn.md#doc-isos-development>
-[doc:isos.first-deployment]: <docs_cn/start_cn.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <docs_cn/start_cn.md>
-[doc:isos.production]: <docs_cn/start_cn.md#doc-isos-production>
-[doc:nodes.ei.mission]: <docs_cn/specs/node/ei/mission_cn.md>
-[doc:packages]: <docs_cn/start/packages_cn.md>
+[doc:contributing]: <docs_cn/contributing_cn.mdx>
+[doc:docs]: <docs_cn/architecture_cn.mdx#doc-documentation-map>
+[doc:interfaces]: <docs_cn/api_cn.mdx>
+[doc:isos.commands]: <docs_cn/start_cn.mdx#doc-start-cli>
+[doc:isos.development]: <docs_cn/start_cn.mdx#doc-isos-development>
+[doc:isos.first-deployment]: <docs_cn/start_cn.mdx#doc-isos-first-deployment>
+[doc:isos.first-use]: <docs_cn/start_cn.mdx>
+[doc:isos.production]: <docs_cn/start_cn.mdx#doc-isos-production>
+[doc:nodes.ei.mission]: <docs_cn/specs/node/ei/mission_cn.mdx>
+[doc:packages]: <docs_cn/start/packages_cn.mdx>
 [doc:project.deployment-lifecycle]: <#部署生命周期>
 [doc:project:en]: <README.md>
-[doc:release]: <docs_cn/release_cn.md>
-[doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
+[doc:release]: <docs_cn/release_cn.mdx>
+[doc:sdk.node]: <docs_cn/api_cn.mdx#doc-api-nodes>
 [doc:start.graph-pool]: <data/graph-pool/README_cn.md>
-[doc:system.overview]: <docs_cn/architecture_cn.md>
+[doc:system.overview]: <docs_cn/architecture_cn.mdx>
 [doc:versions.current-version-identities]: <#版本>
 <!-- doc-links:end -->

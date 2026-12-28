@@ -10,7 +10,7 @@ from ei.lib.clock import parse_timestamp
 from ei.lib.node import Node, Reject, Setup, node, shared_payload
 
 
-@node("ei.cognition.link.gateway@v0.2", documentation="ei/cognition/link.md")
+@node("ei.cognition.link.gateway@v0.2", documentation="ei/cognition/link.mdx")
 class Gateway(Node):
   """Connects a stable backend alias to verified EOS discovery and operation results."""
 

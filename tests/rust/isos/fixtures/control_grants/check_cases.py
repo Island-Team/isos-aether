@@ -9,8 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 HERE = Path(__file__).resolve().parent
 PAIRS = [
-    ("docs/api/server/isos.md", "docs_cn/api/server/isos_cn.md"),
-    ("docs/specs/core/isos/deployment.md", "docs_cn/specs/core/isos/deployment_cn.md"),
+    ("docs/api/server/isos.mdx", "docs_cn/api/server/isos_cn.mdx"),
+    ("docs/specs/core/isos/deployment.mdx", "docs_cn/specs/core/isos/deployment_cn.mdx"),
     ("tests/rust/isos/fixtures/control_grants/README.md", "tests/rust/isos/fixtures/control_grants/README_cn.md"),
 ]
 SHARED = (
@@ -43,7 +43,7 @@ def main() -> None:
                     continue
                 target = (ROOT / name).parent / link.split("#", 1)[0]
                 assert target.exists(), (name, link)
-        if english.endswith("cores/control-grants.md"):
+        if english.endswith("cores/control-grants.mdx"):
             for token in SHARED:
                 assert all(token in text for text in texts), token
     print("R03 IsOS control-grant cases and bilingual links valid")

@@ -27,8 +27,8 @@ Record each port independently for the active run using elapsed monotonic time a
 
 ## Mission qualification
 
-The [Mission graph](docs/specs/node/ei/mission.md) owns current task and step behavior. The remaining qualification covers repeatable model turns against the exact installed simulator and model combination, including multi-part step outcomes, correction after a Python error, retained Memory after restart, and confirmed Stop. Record observed outcomes at the Dispatcher boundary and keep local model and device evidence with the run.
+The [Mission graph](docs/specs/node/ei/mission.mdx) owns current task and step behavior. The remaining qualification covers repeatable model turns against the exact installed simulator and model combination, including multi-part step outcomes, correction after a Python error, retained Memory after restart, and confirmed Stop. Record observed outcomes at the Dispatcher boundary and keep local model and device evidence with the run.
 
 ## Applied robot hardware profile
 
-The [hardware and pool profile](docs/specs/core/isos/robot-profile.md) defines the implemented Apply artifact and fixed outputs. Remaining qualification covers an installed product with an exact verified actuator package and multi-owner publication after the deployment supports multiple EOS instances. Qualify graph routes separately when a consumer is added.
+The [hardware and pool profile](docs/specs/core/isos/robot-profile.mdx) defines the implemented Apply artifact and fixed outputs. Remaining qualification covers an installed product with an exact verified actuator package and multi-owner publication after the deployment supports multiple EOS instances. Qualify graph routes separately when a consumer is added.

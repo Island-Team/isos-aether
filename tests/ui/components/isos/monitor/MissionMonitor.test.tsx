@@ -180,7 +180,7 @@ it('renders saved Markdown safely and loads a finished plan and exact parallel a
     expect(actions[0].textContent).toContain('Effect verified');
     expect(actions[1].querySelector('strong')?.textContent).toBe('base');
     expect(actions[1].textContent).toContain('Effect unverified');
-    expect(actions[1].querySelector('[title="base-cmd"]')).toBeTruthy();
+    expect(actions[1].querySelector('[data-tooltip="base-cmd"]')).toBeTruthy();
   } finally {
     await act(async () => root.unmount());
   }

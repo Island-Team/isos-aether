@@ -123,3 +123,7 @@ secrets.toml
 /skills/
 /config/skills/*/
 /examples/skills/
+
+# Compiled documentation and lazy Web imports
+/ui/src/docs.generated.js
+/ui/src/docs.generated/

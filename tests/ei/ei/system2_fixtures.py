@@ -8,7 +8,6 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
 from ei.node.cognition.model.compact import render
@@ -82,29 +81,7 @@ def model():
   class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
       request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-      if self.path in {"/apply-template", "/tokenize"}:
-        if state.get("count_mode") == "wait":
-          entered.set()
-          release.wait(2)
-        if state.get("count_mode") == "invalid":
-          self.send_response(503)
-          self.send_header("Content-Length", "0")
-          self.end_headers()
-          return
-        response = (
-          {"prompt": json.dumps(request["messages"])}
-          if self.path == "/apply-template"
-          else {"tokens": [1] * state.get("input_tokens", 100)}
-        )
-        raw = json.dumps(response).encode()
-        self.send_response(200)
-        self.send_header("Content-Length", str(len(raw)))
-        self.end_headers()
-        try:
-          self.wfile.write(raw)
-        except (BrokenPipeError, ConnectionResetError):
-          pass
-        return
+      assert self.path == "/v1/chat/completions"
       state["requests"].append(request)
       content = request["messages"][-1]["content"]
       body = content[0]["text"] if isinstance(content, list) else content

@@ -14,7 +14,7 @@
 8. [chaerjohn](https://github.com/chaerjohn)
 
 <!-- doc-links:start -->
-[doc:contributing]: <docs_cn/contributing_cn.md>
+[doc:contributing]: <docs_cn/contributing_cn.mdx>
 [doc:contributors:en]: <CONTRIBUTORS.md>
-[doc:system.overview]: <docs_cn/architecture_cn.md>
+[doc:system.overview]: <docs_cn/architecture_cn.mdx>
 <!-- doc-links:end -->

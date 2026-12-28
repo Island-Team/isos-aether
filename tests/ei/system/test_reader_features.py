@@ -67,8 +67,6 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
     "ei.cognition.input.arm_status@v0.2",
     "ei.cognition.link.gateway@v0.2",
     "ei.cognition.model.anthropic@v0.2",
-    "ei.cognition.model.infer@v0.2",
-    "ei.cognition.model.llama@v0.2",
     "ei.cognition.model.openai@v0.2",
     "ei.cognition.monitor.arm_status@v0.2",
     "ei.cognition.monitor.health@v0.2",

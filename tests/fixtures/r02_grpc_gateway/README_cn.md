@@ -9,7 +9,7 @@
 运行 `python3 tests/fixtures/r02_grpc_gateway/check_cases.py` 和[开发检查][doc:contributing.verify-the-changed-boundary]所列的聚焦 Rust 测试。完整输出保存在忽略的 `data/test/<run-id>/` 下。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs_cn/contributing_cn.md>
-[doc:contributing.verify-the-changed-boundary]: <../../../docs_cn/contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:contributing]: <../../../docs_cn/contributing_cn.mdx>
+[doc:contributing.verify-the-changed-boundary]: <../../../docs_cn/contributing_cn.mdx#doc-contributing-verify-the-changed-boundary>
 [doc:tests.fixtures.r02-grpc-gateway:en]: <README.md>
 <!-- doc-links:end -->

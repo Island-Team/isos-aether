@@ -1,3 +1,4 @@
+import { ControlWindow } from './ControlWindow';
 import ChevronDown from 'lucide-react/icons/chevron-down';
 import { GraphControlNav, type ControlTab } from './GraphControlNav';
 import Scan from 'lucide-react/icons/scan';
@@ -103,7 +104,7 @@ import {
 } from './GraphPlanes';
 import { portRateEdgeTypes } from './PortRateEdge';
 import { portRateKey, usePortRates } from './port-rates';
-import { interfaceVisual, dataTypeColor } from './node-visuals';
+import { interfaceVisual } from './node-visuals';
 import {
   applyNodeDimensions,
   applyNodeSelection,
@@ -170,6 +171,9 @@ interface Props {
   onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void;
 }
 type InspectorTarget = 'none' | 'package' | 'type' | 'node' | 'edge' | 'multi';
+const DocumentationReader = React.lazy(async () => ({
+  default: (await import('@/pages/DocumentationReader')).DocumentationReader,
+}));
 const DeploymentPanel = React.lazy(() =>
   import('../deployment/DeploymentPanel').then(({ DeploymentPanel }) => ({
     default: DeploymentPanel,
@@ -204,7 +208,6 @@ const COPY = {
     source: 'Source',
     target: 'Target',
     duplicate: 'Node ID already exists or is invalid.',
-    port: 'Connect matching typed ports by dragging from an output to an input.',
     robot: 'Robot',
     name: 'Name',
     lifecycle: 'Lifecycle',
@@ -216,7 +219,6 @@ const COPY = {
     undo: 'Undo',
     redo: 'Redo',
     disconnect: 'Disconnect line',
-    hint: 'Left-drag on empty canvas to select nodes. Middle-drag to pan. Delete removes selected nodes.',
     savedRevision: 'Saved',
     activeRevision: 'Active',
   },
@@ -247,7 +249,6 @@ const COPY = {
     source: '来源',
     target: '目标',
     duplicate: '节点 ID 已存在或无效。',
-    port: '从输出端口拖到类型相同的输入端口以连接。',
     robot: '机器人',
     name: '名称',
     lifecycle: '生命周期',
@@ -259,7 +260,6 @@ const COPY = {
     undo: '撤销',
     redo: '重做',
     disconnect: '断开连线',
-    hint: '在画布空白处按住左键拖动可框选节点，中键拖动可平移画布。Delete 删除选中节点。',
     savedRevision: '已保存',
     activeRevision: '运行中',
   },
@@ -362,6 +362,7 @@ export function NodeGraphManager({
   const [boxSelection, setBoxSelection] = useState<React.CSSProperties | null>(null);
   const graphPicker = useRef<HTMLDetailsElement>(null);
   const [front, setFront] = useState<WorkspaceModule>(showSettings ? 'details' : 'canvas');
+  const [docsOpened, setDocsOpened] = useState(false);
   const [deploymentOpened, setDeploymentOpened] = useState(false);
   const [controlTab, setControlTab] = useState<ControlTab>(showSettings ? 'settings' : 'graph');
   useEffect(() => {
@@ -1585,7 +1586,6 @@ export function NodeGraphManager({
             onPortOrder: (direction: PortDirection, names: string[]) =>
               reorderPorts(entry.path, direction, names),
             lang,
-            dataTypes,
             interactionRun,
             onSelect: inspectNode,
           },
@@ -1606,7 +1606,6 @@ export function NodeGraphManager({
       portOrders,
       reorderPorts,
       lang,
-      dataTypes,
       readOnly,
       interactionRun,
       types,
@@ -2038,7 +2037,7 @@ export function NodeGraphManager({
         type="button"
         className="icon-only"
         aria-label={lang === 'cn' ? '刷新当前图' : 'Refresh current graph'}
-        title={lang === 'cn' ? '刷新当前图' : 'Refresh current graph'}
+        data-tooltip={lang === 'cn' ? '刷新当前图' : 'Refresh current graph'}
         disabled={busy}
         onClick={() => void (poolName ? loadPoolGraph(poolName, true, plane) : refresh(true))}
       >
@@ -2051,7 +2050,7 @@ export function NodeGraphManager({
         type="button"
         className="icon-only"
         aria-label={lang === 'cn' ? '新建平面' : 'New plane'}
-        title={lang === 'cn' ? '新建平面' : 'New plane'}
+        data-tooltip={lang === 'cn' ? '新建平面' : 'New plane'}
         disabled={busy || !graph || !currentGraphFormat}
         onClick={newPlane}
       >
@@ -2061,7 +2060,7 @@ export function NodeGraphManager({
         type="button"
         className="icon-only"
         aria-label={lang === 'cn' ? '新建图库图' : 'New graph in pool'}
-        title={lang === 'cn' ? '新建图库图' : 'New graph in pool'}
+        data-tooltip={lang === 'cn' ? '新建图库图' : 'New graph in pool'}
         disabled={busy}
         onClick={() => void newPackageGraph()}
       >
@@ -2078,7 +2077,7 @@ export function NodeGraphManager({
           type="button"
           onClick={undo}
           disabled={readOnly || !undoStack.length || busy}
-          title={`${copy.undo} (Ctrl+Z)`}
+          data-tooltip={`${copy.undo} (Ctrl+Z)`}
           aria-label={copy.undo}
         >
           <HistoryArrow />
@@ -2088,7 +2087,7 @@ export function NodeGraphManager({
           type="button"
           onClick={redo}
           disabled={readOnly || !redoStack.length || busy}
-          title={`${copy.redo} (Ctrl+Shift+Z)`}
+          data-tooltip={`${copy.redo} (Ctrl+Shift+Z)`}
           aria-label={copy.redo}
         >
           <HistoryArrow redo />
@@ -2096,7 +2095,7 @@ export function NodeGraphManager({
         <button
           type="button"
           className="icon-only"
-          title={lang === 'cn' ? '显示全图' : 'Fit graph'}
+          data-tooltip={lang === 'cn' ? '显示全图' : 'Fit graph'}
           onClick={() => {
             browserLog(
               'info',
@@ -2115,7 +2114,7 @@ export function NodeGraphManager({
           className="node-graph-primary-action icon-only"
           onClick={() => void runPrimary()}
           disabled={!launchAvailable}
-          title={primaryLabel}
+          data-tooltip={primaryLabel}
         >
           <Play aria-hidden="true" />
           <span className="sr-only">{primaryLabel}</span>
@@ -2127,7 +2126,7 @@ export function NodeGraphManager({
             onClick={() => void stop()}
             disabled={stopping}
             aria-label={lang === 'cn' ? '停止部署' : 'Stop deployment'}
-            title={lang === 'cn' ? '停止部署' : 'Stop deployment'}
+            data-tooltip={lang === 'cn' ? '停止部署' : 'Stop deployment'}
           >
             <Square aria-hidden="true" />
             <span className="sr-only">{lang === 'cn' ? '停止' : 'Stop'}</span>
@@ -2136,27 +2135,21 @@ export function NodeGraphManager({
         <button
           type="button"
           className="icon-only"
-          title={copy.apply}
+          data-tooltip={copy.apply}
           onClick={() => void apply()}
           disabled={readOnly || busy || !graph || edgeInputInvalid}
         >
           <Upload aria-hidden="true" />
           <span className="sr-only">{copy.apply}</span>
         </button>
-        <div className="graph-hover-info">
-          <button
-            type="button"
-            className="icon-only"
-            aria-label={lang === 'cn' ? '图修订' : 'Graph revision'}
-          >
-            <Info aria-hidden="true" />
-          </button>
-          <span className="graph-hover-info__detail">
-            {dirty || layoutDirty ? copy.dirty : copy.clean} · {copy.savedRevision}:{' '}
-            {revision.slice(0, 8) || '—'} · {copy.activeRevision}:{' '}
-            {processStatus?.active_revision?.slice(0, 8) || '—'}
-          </span>
-        </div>
+        <button
+          type="button"
+          className="icon-only"
+          aria-label={lang === 'cn' ? '图修订' : 'Graph revision'}
+          data-tooltip={`${dirty || layoutDirty ? copy.dirty : copy.clean} · ${copy.savedRevision}: ${revision.slice(0, 8) || '—'} · ${copy.activeRevision}: ${processStatus?.active_revision?.slice(0, 8) || '—'}`}
+        >
+          <Info aria-hidden="true" />
+        </button>
       </div>
       <div
         className="node-graph-core-statuses"
@@ -2197,11 +2190,7 @@ export function NodeGraphManager({
           onCanvasDragStart={startBoxSelection}
           modules={{
             details: (
-              <div
-                id="node-graph-sidebar"
-                className="canvas-card node-graph-sidebar"
-                aria-label={lang === 'cn' ? '控制层' : 'Control layer'}
-              >
+              <ControlWindow lang={lang}>
                 <header className="node-graph-library-context">{fileControls}</header>
                 <section id="node-graph-library" className="node-graph-library">
                   <GraphControlNav
@@ -2209,6 +2198,7 @@ export function NodeGraphManager({
                     catalogLabel={copy.catalog}
                     selected={controlTab}
                     onSelect={(tab) => {
+                      if (tab === 'docs') setDocsOpened(true);
                       if (tab === 'deployment') setDeploymentOpened(true);
                       setControlTab(tab);
                     }}
@@ -2247,59 +2237,17 @@ export function NodeGraphManager({
                       {settings}
                     </div>
                   )}
-                  <section
-                    id="node-graph-wiring"
-                    className="node-graph-guide workbench-article workbench-article--page"
-                    aria-label={lang === 'cn' ? '布线指南' : 'Wiring guide'}
-                    hidden={controlTab !== 'wiring'}
-                  >
-                    <header className="workbench-article__intro">
-                      <h1>{lang === 'cn' ? '布线指南' : 'Wiring guide'}</h1>
-                      <p>{copy.port}</p>
-                    </header>
-                    <p>{copy.hint}</p>
-                    <div
-                      className="node-graph-legend"
-                      aria-label={lang === 'cn' ? '端口颜色' : 'Port colors'}
-                    >
-                      <h3>
-                        {lang === 'cn' ? '端口颜色：准确数据类型' : 'Port color: exact data type'}
-                      </h3>
-                      {(dataTypes.length
-                        ? dataTypes.slice(0, 5).map((item) => item.id)
-                        : ['camera_frame', 'vision_frame', 'base_observation']
-                      ).map((id) => (
-                        <span
-                          key={id}
-                          style={{ '--port': dataTypeColor(id) } as React.CSSProperties}
-                        >
-                          <i aria-hidden="true" />
-                          {id}
-                        </span>
-                      ))}
-                    </div>
-                    <div
-                      className="node-graph-interface-legend"
-                      aria-label={lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}
-                    >
-                      <strong>{lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}</strong>
-                      <span>
-                        {lang === 'cn'
-                          ? '进程内端口为圆形，外部端口为方形，仅声明端口为菱形。服务和动作各用一个连接点，分别显示两个和三个标记。'
-                          : 'In-process ports are round, external ports are square, and declaration-only ports are diamonds. Services and actions use one connection point with two and three marks, respectively.'}
-                      </span>
-                      <span>
-                        {lang === 'cn'
-                          ? '实线上的主题色圆点表示实测速率。较快的一端点更密，连线越长圆点越多。'
-                          : 'Theme-colored dots show measured port rates. Dots are denser at the faster end, and longer wires carry more dots.'}
-                      </span>
-                      <span>
-                        {lang === 'cn'
-                          ? '连线颜色表示数据传输优先级：红色较高，蓝色较低。'
-                          : 'Wire color shows data priority. Red is higher and blue is lower.'}
-                      </span>
-                    </div>
-                  </section>
+                  <div id="node-graph-docs" hidden={controlTab !== 'docs'}>
+                    {docsOpened && (
+                      <React.Suspense
+                        fallback={
+                          <p role="status">{lang === 'cn' ? '正在加载文档…' : 'Loading docs…'}</p>
+                        }
+                      >
+                        <DocumentationReader key={lang} lang={lang} />
+                      </React.Suspense>
+                    )}
+                  </div>
                   <section
                     id="node-graph-inspector"
                     className="node-graph-side workbench-article workbench-article--page"
@@ -2657,7 +2605,7 @@ export function NodeGraphManager({
                     </details>
                   </section>
                 </div>
-              </div>
+              </ControlWindow>
             ),
             canvas: (
               <div

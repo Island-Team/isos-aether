@@ -73,10 +73,12 @@ class MissionSettings(Settings):
 @node(
   "ei.mission.decision.mission@v0.2",
   settings=MissionSettings,
-  documentation="ei/mission/decision.md",
+  documentation="ei/mission/decision.mdx",
   stop_timeout="stop_timeout_seconds",
 )
 class Mission(Node[MissionSettings]):
+  """Evaluate the Python cell returned by the model and publish its outputs and requested edits."""
+
   owner_dependencies = ("mission_python_v1", "applied_robot_profile_v1")
 
   def setup(self, setup: Setup) -> None:

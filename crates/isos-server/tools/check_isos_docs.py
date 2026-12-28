@@ -17,8 +17,8 @@ from check_doc_links import anchors, check_file, visible_lines
 
 def pages(tree: str) -> dict[str, Path]:
     return {
-        str(path.relative_to(ROOT / tree)).replace("_cn.md", ".md"): path
-        for path in (ROOT / tree).rglob("*.md")
+        str(path.relative_to(ROOT / tree)).replace("_cn.mdx", ".mdx"): path
+        for path in (ROOT / tree).rglob("*.mdx")
     }
 
 
@@ -51,8 +51,8 @@ def layout_errors(tree: str) -> list[str]:
         "specs/core/isos",
     ]
     for stem in required:
-        if not (base / f"{stem}{suffix}.md").is_file():
-            errors.append(f"missing entry point: {tree}/{stem}{suffix}.md")
+        if not (base / f"{stem}{suffix}.mdx").is_file():
+            errors.append(f"missing entry point: {tree}/{stem}{suffix}.mdx")
 
     overview_sections = {
         "api": {
@@ -65,7 +65,7 @@ def layout_errors(tree: str) -> list[str]:
         "start": {"doc-start-gui", "doc-start-cli", "doc-start-tui"},
     }
     for stem, section_ids in overview_sections.items():
-        document = base / f"{stem}{suffix}.md"
+        document = base / f"{stem}{suffix}.mdx"
         if document.is_file():
             for section_id in sorted(section_ids - anchors(document)):
                 errors.append(
@@ -90,19 +90,19 @@ def layout_errors(tree: str) -> list[str]:
                 errors.append(f"missing detail directory: {tree}/{section}/{child}")
 
     node_dir = base / "specs/node"
-    for path in node_dir.rglob("*.md"):
+    for path in node_dir.rglob("*.mdx"):
         parts = path.relative_to(node_dir).parts
         if len(parts) == 1 and path.stem.removesuffix(suffix) in {"ei", "eos", "isos"}:
             continue
         if (
             len(parts) not in (2, 3, 4)
             or parts[0] not in {"ei", "eos", "isos"}
-            or not re.fullmatch(r"[a-z0-9_-]+", parts[1].removesuffix(f"{suffix}.md"))
+            or not re.fullmatch(r"[a-z0-9_-]+", parts[1].removesuffix(f"{suffix}.mdx"))
         ):
             errors.append(f"node layout: {path.relative_to(ROOT)}")
     module_root = base / "specs/core"
     module_owners = {"isos", "ei", "eos"}
-    for path in module_root.rglob("*.md"):
+    for path in module_root.rglob("*.mdx"):
         parts = path.relative_to(module_root).parts
         if (
             path.parent == module_root
@@ -115,14 +115,14 @@ def layout_errors(tree: str) -> list[str]:
         base / "api/node/built-ins",
         *(base / "api/node" / owner for owner in ("ei", "eos", "isos")),
     ):
-        if any(directory.rglob("*.md")):
+        if any(directory.rglob("*.mdx")):
             errors.append(
                 f"owner-specific node docs in API: {directory.relative_to(ROOT)}"
             )
     for directory in (base / "core", base / "node", base / "package", base / "api/sdk"):
-        if any(directory.rglob("*.md")):
+        if any(directory.rglob("*.mdx")):
             errors.append(f"obsolete documentation tree: {directory.relative_to(ROOT)}")
-    for path in (base / "specs").rglob("architecture*.md"):
+    for path in (base / "specs").rglob("architecture*.mdx"):
         errors.append(f"duplicate architecture: {path.relative_to(ROOT)}")
     return errors
 
@@ -232,6 +232,7 @@ def main() -> int:
             cwd=ROOT,
             text=True,
         ).splitlines()
+        if name not in {"config/mission.md", "config/prompt.md"}
     ]
     errors.extend(repository_mirror_errors(ROOT, repository_pages))
     checked_pages.update(

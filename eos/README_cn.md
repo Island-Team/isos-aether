@@ -22,9 +22,9 @@ Cargo 包名、二进制名、公开图 ID 与 ABI 身份保留各自的兼容�
 现有测试媒体资源保留原始路径，由源码模块显式解析。
 
 <!-- doc-links:start -->
-[doc:design.eos.sdk]: <../docs_cn/specs/core/eos/node-host_cn.md>
-[doc:eos.first-use]: <../docs_cn/start/eos_cn.md>
+[doc:design.eos.sdk]: <../docs_cn/specs/core/eos/node-host_cn.mdx>
+[doc:eos.first-use]: <../docs_cn/start/eos_cn.mdx>
 [doc:eos:en]: <README.md>
-[doc:sdk.eos]: <../docs_cn/specs/core/eos/node-sdk_cn.md>
-[doc:sdk.eos.pools]: <../docs_cn/specs/core/eos/pool-sdk_cn.md>
+[doc:sdk.eos]: <../docs_cn/specs/core/eos/node-sdk_cn.mdx>
+[doc:sdk.eos.pools]: <../docs_cn/specs/core/eos/pool-sdk_cn.mdx>
 <!-- doc-links:end -->

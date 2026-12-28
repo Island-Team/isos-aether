@@ -17,6 +17,7 @@ def test_sdk_context_example_preserves_demo_attribution_and_inventory(sdk_exampl
   result = runpy.run_path(str(sdk_example_path("context_chain")))["run_demo"]()
   assert result["stopped"]
   request = result["request"]
+  assert request["protocol"] == "model_input/1" and request["image_ref"] is None
   assert request["request_id"] == "sdk-example-1"
   context = json.loads(request["messages"][-1]["content"])
   assert context["context_id"] == request["request_id"]

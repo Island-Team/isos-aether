@@ -165,7 +165,7 @@ The bundled software demo and external simulator integration graph are available
 isos pkg install island/mujoco-sim
 ```
 
-Use a catalog release or source checkout that supports IsOS 0.2.2 and exposes the graph’s contributed node and port declarations. To use the bundled graph with a compatible checkout, prepare its `source` pin using the [package operations guide][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration.
+Use a catalog release or source checkout that supports IsOS 0.2.2 and exposes the graph’s contributed node and port declarations. To use the bundled graph with a compatible checkout, prepare its `source` pin using the [package operations guide][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.mdx#managed-deployment) for assets and configuration.
 
 **Apply and Launch.** If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Apply. Launch the applied graph, then inspect the running deployment and confirm Stop as in the [first deployment guide][doc:isos.first-deployment].
 
@@ -192,21 +192,21 @@ Read the [system architecture][doc:system.overview] for initialization and runti
 Follow the [contributing guide][doc:contributing] and keep English and Chinese guides aligned.
 
 <!-- doc-links:start -->
-[doc:contributing]: <docs/contributing.md>
-[doc:docs]: <docs/architecture.md#doc-documentation-map>
-[doc:interfaces]: <docs/api.md>
-[doc:isos.commands]: <docs/start.md#doc-start-cli>
-[doc:isos.development]: <docs/start.md#doc-isos-development>
-[doc:isos.first-deployment]: <docs/start.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <docs/start.md>
-[doc:isos.production]: <docs/start.md#doc-isos-production>
-[doc:nodes.ei.mission]: <docs/specs/node/ei/mission.md>
-[doc:packages]: <docs/start/packages.md>
+[doc:contributing]: <docs/contributing.mdx>
+[doc:docs]: <docs/architecture.mdx#doc-documentation-map>
+[doc:interfaces]: <docs/api.mdx>
+[doc:isos.commands]: <docs/start.mdx#doc-start-cli>
+[doc:isos.development]: <docs/start.mdx#doc-isos-development>
+[doc:isos.first-deployment]: <docs/start.mdx#doc-isos-first-deployment>
+[doc:isos.first-use]: <docs/start.mdx>
+[doc:isos.production]: <docs/start.mdx#doc-isos-production>
+[doc:nodes.ei.mission]: <docs/specs/node/ei/mission.mdx>
+[doc:packages]: <docs/start/packages.mdx>
 [doc:project.deployment-lifecycle]: <#deployment-lifecycle>
 [doc:project:zh]: <README_cn.md>
-[doc:release]: <docs/release.md>
-[doc:sdk.node]: <docs/api.md#doc-api-nodes>
+[doc:release]: <docs/release.mdx>
+[doc:sdk.node]: <docs/api.mdx#doc-api-nodes>
 [doc:start.graph-pool]: <data/graph-pool/README.md>
-[doc:system.overview]: <docs/architecture.md>
+[doc:system.overview]: <docs/architecture.mdx>
 [doc:versions.current-version-identities]: <#versions>
 <!-- doc-links:end -->

@@ -9,7 +9,7 @@ These cases define the expected gateway results for valid requests, rejection, S
 Run `python3 tests/fixtures/r02_grpc_gateway/check_cases.py` and the focused Rust tests listed in the [development checks][doc:contributing.verify-the-changed-boundary]. Save complete output under ignored `data/test/<run-id>/`.
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs/contributing.md>
-[doc:contributing.verify-the-changed-boundary]: <../../../docs/contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:contributing]: <../../../docs/contributing.mdx>
+[doc:contributing.verify-the-changed-boundary]: <../../../docs/contributing.mdx#doc-contributing-verify-the-changed-boundary>
 [doc:tests.fixtures.r02-grpc-gateway:zh]: <README_cn.md>
 <!-- doc-links:end -->

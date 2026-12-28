@@ -542,9 +542,15 @@ export async function getNodeTypes(): Promise<NodeLibraryIndex> {
   };
 }
 
-export async function getNodeProfile(key: string): Promise<NodeTypeDefinition> {
+export async function getNodeProfile(
+  key: string,
+  signal?: AbortSignal,
+): Promise<NodeTypeDefinition> {
   const { profile } = await request<{ profile: NodeTypeDefinition }>(
     `/library/nodes/${encodeURIComponent(key)}`,
+    'GET',
+    undefined,
+    signal,
   );
   return {
     ...profile,

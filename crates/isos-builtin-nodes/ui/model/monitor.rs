@@ -18,7 +18,7 @@ pub struct Config {
 }
 impl Settings for Config {
  fn schema() -> Value {
-  json!({"type":"object","properties":{"view":{"type":"string","enum":["status","context"],"default":"status","description":"Display model request context in a separate Workbench window"}},"additionalProperties":false})
+  json!({"type":"object","properties":{"view":{"type":"string","enum":["status","context"],"default":"status","description":"Choose the status or request context view in the shared Workbench model window"}},"additionalProperties":false})
  }
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]

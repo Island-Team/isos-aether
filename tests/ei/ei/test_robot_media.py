@@ -1,14 +1,15 @@
 """Binary model-camera transport preserves full resolution and run fences."""
 
 import base64
+import hashlib
 import json
 import socket
 import threading
 from pathlib import Path
 
 import pytest
-from ei.node.cognition.model.llama import GraphInferenceSettings
 from ei.node.cognition.model.model import InferenceRequest
+from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
 from ei.node.media import read_frame
 
 JPEG = Path(__file__).parents[1] / "fixtures/media/camera-1280x720.jpg"
@@ -91,11 +92,7 @@ def test_private_robot_media_budget_preserves_existing_request_wire():
   }
   with pytest.raises(ValueError):
     InferenceRequest.model_validate(request)
-  settings = GraphInferenceSettings()
-  context = {
-    "max_image_bytes": settings.max_image_bytes,
-    "max_request_bytes": settings.max_request_bytes,
-  }
+  context = OpenAISettings().media_limits()
   assert (
     InferenceRequest.model_validate(request, context=context).request_id == "camera"
   )
@@ -108,7 +105,7 @@ def test_private_robot_media_budget_preserves_existing_request_wire():
 def test_full_resolution_image_reaches_direct_model_http():
   from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-  from ei.node.cognition.model.infer.runtime import InferenceNode
+  from ei.lib.node import NodeContext, Runtime, compile_node
 
   pixels = JPEG.read_bytes()
   received, finished = [], threading.Event()
@@ -116,7 +113,7 @@ def test_full_resolution_image_reaches_direct_model_http():
   class Model(BaseHTTPRequestHandler):
     def do_POST(self):
       request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-      url = request["messages"][0]["content"][0]["image_url"]["url"]
+      url = request["messages"][0]["content"][-1]["image_url"]["url"]
       received.append(base64.b64decode(url.split(",", 1)[1]))
       body = json.dumps(
         {
@@ -139,44 +136,53 @@ def test_full_resolution_image_reaches_direct_model_http():
   results = []
 
   def emit(value):
-    results.append(value)
-    if value["payload"]["status"] != "running":
+    if value["port"] == "result" and value["payload"]["status"] != "running":
+      results.append(value["payload"])
       finished.set()
 
-  settings = GraphInferenceSettings(port=server.server_port, model="camera-test")
-  node = InferenceNode(
-    settings,
+  source = "ei/cognition/context/environment"
+  instance = {
+    "settings": {
+      "base_url": f"http://127.0.0.1:{server.server_port}/v1",
+      "model": "camera-test",
+    },
+    "inputs": {"image": {"node": source, "output": "image"}},
+  }
+  node = Runtime(
+    OpenAIInference,
+    compile_node(OpenAIInference),
+    NodeContext(instance, "run", "a" * 64),
     emit,
-    "run",
-    "a" * 64,
-    direct_media=True,
-  )
+  ).start()
   try:
+    sample = {
+      "clock": "simulation",
+      "source_time_ns": 1,
+      "sequence": 1,
+      "frame_id": "camera",
+    }
+    image = {
+      "sample": sample,
+      "width_px": 1280,
+      "height_px": 720,
+      "encoding": "jpeg",
+      "data": base64.b64encode(pixels).decode(),
+    }
+    node.input({"port": "image", "payload": image})
     request = {
+      "protocol": "model_input/1",
       "request_id": "camera",
-      "messages": [
-        {
-          "role": "user",
-          "content": [
-            {
-              "type": "image_url",
-              "image_url": {
-                "url": "data:image/jpeg;base64," + base64.b64encode(pixels).decode()
-              },
-            }
-          ],
-        }
-      ],
+      "image_ref": {
+        **sample,
+        "source_node": source,
+        "data_sha256": hashlib.sha256(pixels).hexdigest(),
+      },
+      "messages": [{"role": "user", "content": "Describe the image."}],
     }
     node.input({"port": "request", "payload": request})
-    import time
-
-    deadline = time.monotonic() + 3
-    while not finished.is_set() and time.monotonic() < deadline:
-      node.input({"port": "poll", "payload": {"request_id": "camera"}})
-      finished.wait(0.01)
-    assert finished.is_set()
-    assert results[-1]["payload"]["status"] == "completed", results[-1]
+    assert finished.wait(3)
+    (result,) = results
+    assert result["status"] == "completed", result
     assert received == [pixels]
   finally:
     node.stop()

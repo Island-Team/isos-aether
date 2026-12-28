@@ -16,6 +16,6 @@ python3 tests/rust/isos/fixtures/skill_selection/preflight_cases.py
 所有者测试覆盖修订绑定的生成、软件包变更拒绝、仅向 EOS 传递选择、候选预检及已确认 Stop。`tests/rust/aether-runtime/` 中的工作进程和目录测试覆盖已验证暂存与有界生命周期。将完整集成回放输出和准确的二进制修订记录到忽略的 `data/test/<run-id>/`。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
+[doc:contributing]: <../../../../../docs_cn/contributing_cn.mdx>
 [doc:crates.isos.tests.fixtures.skill-selection:en]: <README.md>
 <!-- doc-links:end -->

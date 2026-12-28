@@ -13,6 +13,6 @@ Run `python3 tests/fixtures/jsonl_events/check_events.py` from the repository ro
 `browser_result_cases.json` freezes the Q01 EOS bridge producer boundaries, including the deterministic 128-byte UTF-8 token, response mismatch, repeat suppression, bounded cache and sink failure. The bridge's Rust unit and private-runtime stub tests exercise these cases; IsOS selected-child admission and P07 replay have separate owner evidence.
 
 <!-- doc-links:start -->
-[doc:design.isos.logger]: <../../../docs/specs/core/isos/logs.md>
+[doc:design.isos.logger]: <../../../docs/specs/core/isos/logs.mdx>
 [doc:tests.fixtures.jsonl-events:zh]: <README_cn.md>
 <!-- doc-links:end -->

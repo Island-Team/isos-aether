@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.check_doc_links import check_file
-from scripts.doc_topics import Registry
+from scripts.doc_topics import MARKER, Registry, generated_blocks, marker
 from scripts.update_doc_navigation import format_source
 
-TABLE = re.compile(r"<!-- ei-node:(ei\.[a-z0-9_.]+@v0\.2):(ports|settings):start -->")
+TABLE = re.compile(r"ei-node:(ei\.[a-z0-9_.]+@v0\.2):(ports|settings)")
 
 
 def cell(value: Any) -> str:
@@ -34,18 +34,6 @@ def table(headers: list[str], rows: list[list[Any]]) -> str:
     ]
     lines.extend("| " + " | ".join(cell(value) for value in row) + " |" for row in rows)
     return "\n".join(lines)
-
-
-def replace_block(source: str, marker: str, content: str) -> str:
-    start, end = f"<!-- {marker}:start -->", f"<!-- {marker}:end -->"
-    if (
-        source.count(start) != 1
-        or source.count(end) != 1
-        or source.index(start) > source.index(end)
-    ):
-        raise ValueError(f"Unbalanced or duplicate generated block: {marker}")
-    first, last = source.index(start) + len(start), source.index(end)
-    return source[:first] + "\n\n" + content + "\n\n" + source[last:]
 
 
 def render_ports(spec: dict[str, Any], chinese: bool) -> str:
@@ -134,7 +122,7 @@ def render_registry(path: Path, root: Path, nodes: Any) -> str:
         target = (root / "docs/specs/node" / definition.documentation).resolve()
         if chinese:
             relative = target.relative_to(root / "docs")
-            target = root / "docs_cn" / relative.with_name(relative.stem + "_cn.md")
+            target = root / "docs_cn" / relative.with_name(relative.stem + "_cn.mdx")
         link = Path(os.path.relpath(target, path.parent)).as_posix()
         label = definition.id
         if target not in linked:
@@ -152,29 +140,33 @@ def render_registry(path: Path, root: Path, nodes: Any) -> str:
 
 def tables(source: str, path: Path, root: Path, nodes: Any) -> str:
     chinese = path.is_relative_to(root / "docs_cn")
-    starts = list(TABLE.finditer(source))
-    expected = {f"ei-node:{match[1]}:{match[2]}" for match in starts}
-    ends = set(
-        re.findall(
-            r"<!-- (ei-node:ei\.[a-z0-9_.]+@v0\.2:(?:ports|settings)):end -->", source
+    seen = set()
+    for first, last in reversed(generated_blocks(source)):
+        start = MARKER.match(source, first)
+        assert start is not None
+        name = start["name"]
+        if name == "ei-builtins":
+            rendered = render_registry(path, root, nodes)
+        elif match := TABLE.fullmatch(name):
+            identifier, kind = match.groups()
+            if identifier not in nodes:
+                raise ValueError(f"Unknown EI node in documentation: {identifier}")
+            spec = nodes[identifier].catalog()
+            rendered = (
+                render_ports(spec, chinese)
+                if kind == "ports"
+                else render_settings(spec, chinese)
+            )
+        else:
+            continue
+        if name in seen:
+            raise ValueError(f"Duplicate generated block: {name}")
+        seen.add(name)
+        opening, closing = (
+            marker(name, side, mdx=path.suffix == ".mdx") for side in ("start", "end")
         )
-    )
-    if expected != ends:
-        raise ValueError(f"Unbalanced EI table markers: {path}")
-    for match in starts:
-        identifier, kind = match.groups()
-        if identifier not in nodes:
-            raise ValueError(f"Unknown EI node in documentation: {identifier}")
-        spec = nodes[identifier].catalog()
-        rendered = (
-            render_ports(spec, chinese)
-            if kind == "ports"
-            else render_settings(spec, chinese)
-        )
-        source = replace_block(source, f"ei-node:{identifier}:{kind}", rendered)
-    if "<!-- ei-builtins:" in source:
-        source = replace_block(
-            source, "ei-builtins", render_registry(path, root, nodes)
+        source = (
+            source[:first] + f"{opening}\n\n{rendered}\n\n{closing}" + source[last:]
         )
     return source
 
@@ -220,12 +212,10 @@ def markdown_source(source: str) -> str:
                 generated_end = ""
             index += 1
             continue
-        generated = re.fullmatch(
-            r"<!-- (doc-navigation|doc-links|ei-[^ ]+):start -->", line
-        )
-        if generated:
+        generated = MARKER.fullmatch(line)
+        if generated and generated["side"] == "start":
             flush()
-            generated_end = f"<!-- {generated[1]}:end -->"
+            generated_end = marker(generated["name"], "end", mdx=bool(generated["jsx"]))
             output.append(line)
             index += 1
             continue
@@ -246,8 +236,8 @@ def markdown_source(source: str) -> str:
         opening = re.match(r"^( {0,3})(`{3,}|~{3,})([^`]*)$", line)
         if opening:
             flush()
-            indent, marker, language = opening.groups()
-            fence, width = marker[0], len(marker)
+            indent, delimiter, language = opening.groups()
+            fence, width = delimiter[0], len(delimiter)
             close = index + 1
             while close < len(lines) and not re.fullmatch(
                 rf" {{0,3}}{re.escape(fence)}{{{width},}}\s*", lines[close]
@@ -337,7 +327,7 @@ def format_tree(
     files = (
         sorted(set(files))
         if files is not None
-        else sorted(path for tree in trees for path in tree.rglob("*.md"))
+        else sorted(path for tree in trees for path in tree.rglob("*.mdx"))
     )
     # Standalone planning documents maintain their own layout and outbound links.
     plans = {root / name for name in ("roadmap.md", "roadmap_cn.md", "type.md")}
@@ -384,10 +374,10 @@ def check_ei_settings_coverage(nodes: Any) -> None:
             continue
         english = (ROOT / "docs/specs/node" / node.documentation).resolve()
         relative = english.relative_to(ROOT / "docs")
-        chinese = ROOT / "docs_cn" / relative.with_name(relative.stem + "_cn.md")
-        marker = f"<!-- ei-node:{node.id}:settings:start -->"
+        chinese = ROOT / "docs_cn" / relative.with_name(relative.stem + "_cn.mdx")
+        opening = marker(f"ei-node:{node.id}:settings", "start", mdx=True)
         for path in (english, chinese):
-            if marker not in path.read_text(encoding="utf-8"):
+            if opening not in path.read_text(encoding="utf-8"):
                 raise ValueError(f"Missing settings table for {node.id} in {path}")
 
 
@@ -402,7 +392,16 @@ def main(argv: list[str] | None = None) -> int:
     nodes = importlib.import_module("ei.core.system.builtins").definitions()
     check_ei_settings_coverage(nodes)
     names = subprocess.check_output(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.md"],
+        [
+            "git",
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--",
+            "*.md",
+            "*.mdx",
+        ],
         cwd=ROOT,
         text=True,
     ).splitlines()

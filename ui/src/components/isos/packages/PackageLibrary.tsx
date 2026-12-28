@@ -63,7 +63,12 @@ export function PackageLibrary({
           {copy.search}
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
         </label>
-        <button type="button" onClick={onRefresh} aria-label={copy.refresh} title={copy.refresh}>
+        <button
+          type="button"
+          onClick={onRefresh}
+          aria-label={copy.refresh}
+          data-tooltip={copy.refresh}
+        >
           ↻
         </button>
       </div>

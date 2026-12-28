@@ -56,8 +56,8 @@ it('renders every preference section in both languages', async () => {
     '外观',
     '界面',
     '监控',
-    '模型状态',
-    '面板不透明度',
+    '模型',
+    '全局不透明度',
     '终端客户端',
     '主题',
     '强调色',
@@ -114,6 +114,20 @@ it.each([
   expect(button(sizes, normal).getAttribute('aria-pressed')).toBe('true');
   await click(button(sizes, large));
   expect(onChange).toHaveBeenCalledWith({ textSize: 'large' });
+});
+
+it('updates the single opacity slider under Appearance', async () => {
+  const { container, onChange } = await mount('en');
+  expect(container.querySelectorAll('input[type=range]')).toHaveLength(1);
+  const range = container.querySelector<HTMLInputElement>(
+    '[aria-labelledby=isos-settings-appearance] input[aria-label="Global opacity"]',
+  )!;
+  expect(range.value).toBe('80');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(range, '67');
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(onChange).toHaveBeenCalledWith({ opacity: 67 });
 });
 
 it('updates monitor panel preferences and resets only the current robot panel layout', async () => {

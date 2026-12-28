@@ -11,7 +11,7 @@ import { field, record, records, steps, type MemoryRecord } from './mission-moni
 
 export function SmallId({ value }: { value: string }): React.ReactElement | null {
   return value ? (
-    <code className="mission-monitor__id" title={value}>
+    <code className="mission-monitor__id" data-tooltip={value}>
       {value}
     </code>
   ) : null;

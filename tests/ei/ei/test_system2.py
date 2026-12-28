@@ -6,13 +6,12 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
 from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.context.context import observation_sections
 from ei.node.cognition.context.environment import Environment
 from ei.node.cognition.context.model_context import live_context, observation_roles
 from ei.node.cognition.context.observations import Observations
-from ei.node.cognition.model.llama import LlamaInference
+from ei.node.cognition.model.openai import OpenAIInference
 from ei.node.mission.mission import event
 from tests.ei.ei import system2_fixtures
 from tests.ei.ei.system2_fixtures import runtime, snapshot, wait_until
@@ -114,8 +113,12 @@ def test_newest_observation_wins_and_operator_turn_preserves_python(model):
     for name, cls, settings in (
       (
         "model",
-        LlamaInference,
-        {"model": "test", "port": port, "input_protocol": "model_input/1"},
+        OpenAIInference,
+        {
+          "model": "test",
+          "base_url": f"http://127.0.0.1:{port}/v1",
+          "input_protocol": "model_input/1",
+        },
       ),
       ("context", Environment, {}),
       ("observations", Observations, {"poll_interval_seconds": 0.05}),

@@ -12,5 +12,5 @@ A03 固定归属方精确的 `ei-jsonl-role-policy-a03-v3` 20 码夹具，SHA-25
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.jsonl-events:en]: <README.md>
-[doc:design.isos.logger]: <../../../../../docs_cn/specs/core/isos/logs_cn.md>
+[doc:design.isos.logger]: <../../../../../docs_cn/specs/core/isos/logs_cn.mdx>
 <!-- doc-links:end -->

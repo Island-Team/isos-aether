@@ -10,6 +10,6 @@
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.reader-features:en]: <README.md>
-[doc:interfaces]: <../../../../../docs_cn/api_cn.md>
-[doc:sdk.package.verified-package-admission]: <../../../../../docs_cn/api/server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
+[doc:interfaces]: <../../../../../docs_cn/api_cn.mdx>
+[doc:sdk.package.verified-package-admission]: <../../../../../docs_cn/api/server/package-admission_cn.mdx#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

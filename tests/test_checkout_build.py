@@ -82,6 +82,13 @@ esac
         self.assertEqual(first.count("native "), 1)
         self.assertIn("native --profile lab --deployment=demo build", first)
         self.assertNotIn("webpack", self.launch(*args))
+        for tree in ("docs", "docs_cn"):
+            page = self.root / tree / "start.mdx"
+            page.parent.mkdir()
+            page.write_text("# First use")
+            self.assertIn("webpack", self.launch(*args))
+            page.write_text("# Updated")
+            self.assertIn("webpack", self.launch(*args))
         self.source.write_text("second")
         self.assertEqual(self.launch("build"), "native build\n")
         self.assertEqual(self.bundle.read_text(), "first")

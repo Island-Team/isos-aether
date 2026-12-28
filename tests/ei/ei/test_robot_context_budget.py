@@ -4,7 +4,7 @@ import json
 
 import pytest
 from ei.node.cognition.model.compact import parse, render
-from ei.node.cognition.model.llama import GraphInferenceSettings, LlamaInference
+from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
 from tests.ei.ei.system2_fixtures import (
   model,  # noqa: F401
   runtime,
@@ -14,7 +14,9 @@ from tests.ei.ei.system2_fixtures import (
 
 def connect_model(port, **settings):
   node = runtime(
-    LlamaInference, lambda _: None, {"port": port, "model": "test", **settings}
+    OpenAIInference,
+    lambda _: None,
+    {"base_url": f"http://127.0.0.1:{port}/v1", "model": "test", **settings},
   )
   node.input(
     {
@@ -41,36 +43,15 @@ def connect_model(port, **settings):
   return node
 
 
-@pytest.mark.parametrize(
-  "tokens,window,accepted",
-  [
-    (65537, 131072, True),
-    (100000, 131072, True),
-    (130048, 131072, True),
-    (130049, 131072, False),
-    (131072, 131072, False),
-    (64512, 65536, True),
-    (64513, 65536, False),
-  ],
-)
-def test_actual_backend_token_count_and_output_reservation(
-  model,  # noqa: F811
-  tokens,
-  window,
-  accepted,
-):
+def test_large_compact_request_uses_provider_context_admission(model):  # noqa: F811
   port, backend, _, _ = model
-  backend["input_tokens"] = tokens
   backend["reply"] = lambda _: "display('done')"
-  node = connect_model(port, context_window_tokens=window)
+  node = connect_model(port, max_tokens=1024)
   try:
-    wait_until(lambda: node.node.status().get("status") in {"completed", "failed"})
-    status = node.node.status()["budget"]
-    assert status["text_tokens"] == tokens
-    assert status["error"] == (None if accepted else "context_token_budget_exceeded")
-    assert len(backend["requests"]) == int(accepted)
-    if accepted:
-      assert len(backend["requests"][0]["messages"][0]["content"].encode()) > 16000
+    wait_until(lambda: node.node.status().get("status") == "completed")
+    (request,) = backend["requests"]
+    assert len(request["messages"][0]["content"].encode()) > 16000
+    assert request["max_completion_tokens"] == 1024
   finally:
     node.stop()
 
@@ -114,39 +95,23 @@ def test_compact_input_is_smaller_than_json_without_removing_information():
   assert len(compact.encode()) < len(json.dumps(value, separators=(",", ":")).encode())
 
 
-def test_missing_backend_tokenizer_never_falls_back_to_character_estimation(model):  # noqa: F811
-  port, backend, _, _ = model
-  backend["count_mode"] = "invalid"
-  node = connect_model(port)
-  try:
-    wait_until(lambda: node.node.status().get("status") == "failed")
-    assert node.node.status()["budget"]["error"] == "token_count_unavailable"
-    assert not backend["requests"]
-  finally:
-    node.stop()
-
-
-def test_cancel_interrupts_token_count_without_completion_or_command(model):  # noqa: F811
+def test_cancel_interrupts_pending_completion(model):  # noqa: F811
   port, backend, entered, release = model
-  backend["count_mode"] = "wait"
+  backend["mode"] = "wait"
+  backend["reply"] = lambda _: "late"
   node = connect_model(port)
   try:
     assert entered.wait(1)
     key = "q"
     node.input({"port": "cancel", "payload": {"request_id": key}})
     wait_until(lambda: node.node.status().get("status") == "cancelled")
-    assert not backend["requests"]
+    assert len(backend["requests"]) == 1
   finally:
     release.set()
     node.stop()
 
 
-def test_window_ceiling_and_output_reservation_are_validated_at_configuration():
-  assert GraphInferenceSettings().context_window_tokens == 131072
-  for invalid in (
-    {"context_window_tokens": 131073},
-    {"context_window_tokens": 1024},
-    {"input_token_budget": 65536},
-  ):
+def test_openai_rejects_local_context_budget_settings():
+  for field in ("context_window_tokens", "input_token_budget", "image_token_reserve"):
     with pytest.raises(ValueError):
-      GraphInferenceSettings.model_validate(invalid)
+      OpenAISettings.model_validate({field: 1024})
