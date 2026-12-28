@@ -787,3 +787,123 @@ details[open] > summary > .explorer-folder-icon--open {
 :is(.node-library-folder--package, .node-package-library__entry) > summary > .explorer-folder-icon {
   color: var(--package-accent);
 }
+
+.node-graph-inspector.workbench-article {
+  container: inspector / inline-size;
+  gap: 14px;
+
+  .workbench-article__intro,
+  .node-graph-profile-info {
+    gap: 8px;
+  }
+  .inspector-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    h1 {
+      flex: 1 1 12rem;
+      font-weight: 650;
+      font-family: inherit;
+      font-size: 1.28rem;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    span {
+      color: var(--text-secondary);
+      font-size: $font-size-caption;
+    }
+  }
+  .inspector-title > svg,
+  h2 > svg {
+    flex: none;
+    color: var(--primary);
+  }
+  .node-graph-identity {
+    margin: 0;
+    padding: 10px 12px;
+    gap: 6px 14px;
+    grid-template-columns: max-content minmax(0, 1fr);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-workspace);
+    align-items: baseline;
+    dt {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+  }
+  .node-graph-port-details > summary {
+    font-size: $font-size-control;
+    cursor: pointer;
+  }
+  .node-graph-profile-settings {
+    gap: 0;
+    padding: 0;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-block: 18px 8px;
+    font: 600 0.96rem/1.4 sans-serif;
+    font-family: inherit;
+  }
+  .node-graph-settings-fields {
+    gap: 0;
+    > .node-graph-setting {
+      padding-block: 12px;
+      > label > span:first-child {
+        font-weight: 600;
+        color: var(--text);
+      }
+    }
+  }
+  .control-fieldset {
+    margin: 0;
+    min-inline-size: 0;
+    border-block-end: 1px solid var(--border);
+    > legend {
+      padding: 0;
+      &::after {
+        display: none;
+      }
+      > button {
+        justify-content: start;
+        max-inline-size: 100%;
+        inline-size: 100%;
+        min-height: 38px;
+        padding-inline: 4px;
+        font-family: inherit;
+        font-weight: 500;
+        &::before {
+          order: 1;
+          margin-inline-start: auto;
+        }
+      }
+    }
+  }
+  .inspector-source {
+    margin-inline-start: auto;
+    color: var(--text-secondary);
+    font-size: $font-size-caption;
+    text-align: end;
+  }
+  .node-graph-port-connections legend > button::before {
+    margin-inline-start: 6px;
+  }
+  .node-graph-remove {
+    margin-top: 20px;
+  }
+}
+@container inspector (min-width: 34rem) {
+  .node-graph-inspector
+    .node-graph-settings-fields
+    > .node-graph-setting
+    > label:has(> select, > input) {
+    display: grid;
+    grid-template-columns: minmax(8rem, 32%) minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+  }
+}
