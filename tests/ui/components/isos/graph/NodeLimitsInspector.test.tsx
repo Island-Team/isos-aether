@@ -194,17 +194,26 @@ it('shows declared defaults, authored overrides, absent hardware limits and inhe
     'pools.vision.require_source_age',
   ])
     expect(container.querySelector(`[aria-label="${name}"]`)).not.toBeNull();
-  const payload = container.querySelector<HTMLDetailsElement>(
-    '.node-graph-port-details .control-json-details',
-  )!;
-  expect(payload.open).toBe(false);
-  expect(payload.querySelector('summary')?.textContent).toMatch(/…$/);
-  await act(async () => {
-    payload.open = true;
-    payload.dispatchEvent(new Event('toggle'));
-  });
-  expect(container.textContent).toContain('12000000');
-  expect(container.textContent).toContain('2048');
+  const portDetails = container.querySelector('.node-graph-port-details')!;
+  expect(portDetails.querySelector('dl.structured-fields')).not.toBeNull();
+  expect(portDetails.textContent).not.toContain('"port":');
+  // Expand one level at a time, as nested fields are mounted on demand.
+  for (let depth = 0; depth < 8; depth++) {
+    const closed = portDetails.querySelectorAll<HTMLDetailsElement>(
+      'details.structured-branch:not([open])',
+    );
+    const more = portDetails.querySelectorAll<HTMLButtonElement>('button.structured-more');
+    if (!closed.length && !more.length) break;
+    await act(async () => {
+      more.forEach((button) => button.click());
+      closed.forEach((branch) => {
+        branch.open = true;
+        branch.dispatchEvent(new Event('toggle'));
+      });
+    });
+  }
+  expect(portDetails.textContent).toContain('12000000');
+  expect(portDetails.textContent).toContain('2048');
   expect(container.querySelector('[aria-label="payload.max_payload_bytes"]')).toBeNull();
   expect(currentNode.observation).toBeUndefined();
   expect(currentNode.settings?.execution).toBeUndefined();

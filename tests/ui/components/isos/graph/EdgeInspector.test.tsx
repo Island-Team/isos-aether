@@ -93,7 +93,8 @@ describe('edge details', () => {
     expect(html).toContain('unix_socket');
     expect(html).toContain('eos/status@1.0');
     expect(html).toContain('Payload descriptor');
-    expect(html).toContain('&quot;codec&quot;:&quot;json&quot;');
+    expect(html).toContain('structured-fields');
+    expect(html).not.toContain('&quot;codec&quot;');
   });
   it('shows the source and destination runtime rates separately', () => {
     const html = panel('event', 'en', { outputRate: 30, inputRate: 2 });

@@ -2,6 +2,8 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MissionMarkdown } from '@/components/isos/monitor/MissionMarkdown';
 import { MissionMonitor } from '@/components/isos/monitor/MissionMonitor';
 import type { MissionMonitorEvent, MissionMonitorSnapshot } from '@/services/isos/mission-monitor';
 
@@ -88,6 +90,17 @@ async function open(details: HTMLDetailsElement | null | undefined) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+it('renders JSON mission text and fenced payloads as labeled fields', () => {
+  const mission = '{"task":"inspect"}';
+  for (const text of [mission, 'Inspect this task.\n\n```json\n' + mission + '\n```']) {
+    const container = document.createElement('div');
+    container.innerHTML = renderToStaticMarkup(<MissionMarkdown text={text} />);
+    expect(container.querySelector('dt')?.textContent).toBe('task');
+    expect(container.querySelector('dd')?.textContent).toBe('inspect');
+    expect(container.querySelector('pre')).toBeNull();
+  }
+});
+
 it('renders saved Markdown safely and loads a finished plan and exact parallel attempt after Stop', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const container = document.createElement('div');
@@ -151,7 +164,9 @@ it('renders saved Markdown safely and loads a finished plan and exact parallel a
     const button = (label: string) =>
       Array.from(container.querySelectorAll('button')).find((item) => item.textContent === label);
     await click(button('Source'));
-    expect(container.querySelector('pre')?.textContent).toBe(saved.mission.text);
+    expect(container.querySelector('.mission-monitor__source')?.textContent).toBe(
+      saved.mission.text,
+    );
     await click(button('Plans'));
     const [current, finished] =
       container.querySelectorAll<HTMLDetailsElement>('.mission-monitor__plan');

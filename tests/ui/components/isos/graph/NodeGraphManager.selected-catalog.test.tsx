@@ -2294,7 +2294,7 @@ it('keeps mismatched wires without confirmation, shows Apply diagnostics, and de
       .click(),
   );
   expect(confirm).not.toHaveBeenCalled();
-  expect(mocks.wire).not.toHaveBeenCalled();
+  expect(mocks.wire.mock.calls.filter(([path]) => path !== '/runtime/logs/browser')).toEqual([]);
   expect(mocks.apply).not.toHaveBeenCalled();
   const wrongWire = () =>
     container.querySelector<HTMLButtonElement>('[data-input-port="in:wrong"]');

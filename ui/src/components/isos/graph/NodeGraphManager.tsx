@@ -644,9 +644,10 @@ export function NodeGraphManager({
         );
       });
       if (cards.length && !onScreen) {
+        const { x, y, zoom } = flowInstance.getViewport();
         browserLog(
           'warn',
-          `Graph nodes outside canvas; ${entries.length} graph nodes, ${cards.length} rendered nodes, viewport ${JSON.stringify(flowInstance.getViewport())}`,
+          `Graph nodes outside canvas; ${entries.length} graph nodes, ${cards.length} rendered nodes, viewport x=${x}, y=${y}, zoom=${zoom}`,
         );
         setViewLost(true);
       } else if (onScreen) {
@@ -1267,10 +1268,10 @@ export function NodeGraphManager({
   const inspectEdge = (event: React.MouseEvent, edge: Edge): void => {
     event.preventDefault();
     event.stopPropagation();
-    if (edge.data?.poolRead) return;
+    setEdgeInputInvalid(false);
     setSelectedEdge(edge.id);
     setSelected([]);
-    setInspectorTarget('edge');
+    setInspectorTarget(edge.data?.poolRead ? 'none' : 'edge');
     setControlTab('graph');
   };
   const inspectNode = useCallback((path: string): void => {
@@ -1561,11 +1562,11 @@ export function NodeGraphManager({
           style: interfaceVisual(undefined, undefined, POOL_WIRE_DISPLAY_PRIORITY)
             .style as React.CSSProperties,
           data: { poolRead: true, dataType },
-          selectable: false,
+          selected: selectedEdge === `pool:${target}:${resource}`,
           deletable: false,
         })),
       ),
-    [poolReads, lang],
+    [poolReads, lang, selectedEdge],
   );
   const nodes = useMemo<Node<FlowData>[]>(
     () =>
