@@ -88,9 +88,16 @@ h1 {
 
 h2,
 h3,
-h4 {
-  font: 700 1em/1.35 $font-display-sans;
-  letter-spacing: -0.015em;
+h4,
+h5,
+h6 {
+  font: 650 1em/1.35 $font-display-sans;
+  letter-spacing: -0.018em;
+
+  &:lang(zh-CN) {
+    font-weight: 500;
+    letter-spacing: normal;
+  }
 }
 
 code,

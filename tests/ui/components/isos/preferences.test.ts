@@ -35,7 +35,7 @@ describe('app preferences', () => {
       textSize: 'normal',
       monitorModel: true,
       showShortcutHints: true,
-      monitorOpacity: 80,
+      opacity: 80,
     });
   });
 
@@ -55,7 +55,7 @@ describe('app preferences', () => {
     const odd = normalizePreferences({
       theme: 'sepia',
       accent: 'chartreuse',
-      monitorOpacity: 101,
+      opacity: 101,
       monitorLogs: 'yes',
       monitorModel: null,
       startPage: 'eos',
@@ -65,6 +65,32 @@ describe('app preferences', () => {
       textSize: 'huge',
     });
     expect(odd).toEqual({ ...defaultPreferences(), version: 1 });
+  });
+
+  it('migrates the panel slider to a single global surface opacity', () => {
+    const storage = memoryStorage({ [PREFERENCES_KEY]: '{"version":1,"monitorOpacity":55}' });
+    const preferences = readPreferences(storage);
+    expect(preferences.opacity).toBe(55);
+    expect(normalizePreferences({ ...preferences, monitorOpacity: 70 }).opacity).toBe(55);
+    const values = new Map<string, string | null>();
+    applyAppearance(
+      preferences,
+      {
+        dataset: {},
+        style: {
+          setProperty: (key, value) => {
+            values.set(key, value);
+          },
+        },
+      },
+      false,
+    );
+    expect(values.get('--surface-opacity')).toBe('55%');
+    writePreferences(preferences, storage);
+    expect(JSON.parse(storage.data[PREFERENCES_KEY]!)).not.toHaveProperty('monitorOpacity');
+    for (const opacity of [19, 100.5, 101, '60', NaN]) {
+      expect(normalizePreferences({ opacity }).opacity).toBe(defaultPreferences().opacity);
+    }
   });
 
   it('writes the current preference record', () => {

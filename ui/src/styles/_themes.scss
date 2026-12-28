@@ -117,7 +117,7 @@ $accents: (
   --accent-line: linear-gradient(90deg, var(--cyan), var(--pink));
   --border: color-mix(in srgb, var(--text) 13%, transparent);
   --border-hover: color-mix(in srgb, var(--text) 26%, transparent);
-  --header-bg: color-mix(in srgb, var(--bg) 92%, transparent);
+  --surface-bg: color-mix(in srgb, var(--bg-elevated) var(--surface-opacity), transparent);
   --primary: var(--accent-teal);
   --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--text));
   --primary-glow: color-mix(in srgb, var(--primary) 18%, transparent);

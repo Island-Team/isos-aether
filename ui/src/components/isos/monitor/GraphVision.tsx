@@ -658,7 +658,6 @@ export function GraphVision({
       monitorVisibility={monitorVisibility}
       lang={lang}
       onStop={onStop}
-      opacity={preferences.monitorOpacity}
       storageKey={storageKey}
       sidebar={
         <fieldset className="monitor-window-list">

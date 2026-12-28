@@ -68,15 +68,13 @@
       1fr
     );
   margin: auto;
-  border: 1px solid var(--border-hover);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lg);
+  position: relative;
 }
 .node-graph-sidebar > .node-graph-library {
   grid-area: library;
   border-inline-end: 1px solid var(--border);
   padding-inline: $space-2;
-  background: var(--bg);
+  background: var(--primary-subtle);
   border-end-start-radius: inherit;
 }
 .node-graph-control-content {
@@ -110,7 +108,6 @@
   padding: $space-2 $space-3;
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
-  background: var(--bg-elevated);
 }
 .node-graph-control-tabs {
   display: grid;
@@ -119,7 +116,7 @@
   button {
     justify-content: flex-start;
     padding: $space-2;
-    font: 500 #{$font-size-control}/ 1.4 $font-ui;
+    font: 500 #{$font-size-control}/ 1.4 $font-mono;
     letter-spacing: normal;
     overflow-wrap: anywhere;
   }
@@ -445,7 +442,7 @@
 .node-graph-canvas .react-flow__minimap {
   bottom: 24px;
   overflow: hidden;
-  background: var(--bg-elevated);
+  background: var(--surface-bg);
   border: 1px solid var(--border);
   border-radius: $radius-sm;
   box-shadow: var(--shadow-sm);
@@ -652,7 +649,7 @@ div.node-graph-setting > button {
   width: min(300px, 80vw);
   padding: 8px 10px;
   color: var(--text);
-  background: var(--bg-elevated);
+  background: var(--surface-bg);
   border: 1px solid var(--primary);
   border-radius: $radius-sm;
   box-shadow: var(--shadow-md);

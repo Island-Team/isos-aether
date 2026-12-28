@@ -6,7 +6,7 @@
   flex: 0 0 min(28vh, 300px);
   min-height: 140px;
   border-top: 1px solid var(--border);
-  background: var(--bg-elevated);
+  background: var(--surface-bg);
 }
 .node-graph-logs header {
   display: flex;
@@ -25,7 +25,7 @@
   font-size: $font-size-caption;
 }
 .node-graph-logs button:not(.icon-only) {
-  font-family: $font-ui;
+  font-family: $font-mono;
   padding: 1px $space-1;
 }
 .node-graph-logs button.icon-only {
@@ -50,7 +50,7 @@
 }
 .node-graph-logs select {
   max-inline-size: min(100%, 10rem);
-  font-family: $font-ui;
+  font-family: $font-mono;
   padding-block: 1px;
   color: var(--text);
 }
@@ -66,7 +66,7 @@
   border-top: 1px solid var(--border);
   font: 400 #{$font-size-caption}/ 1.65 $font-mono;
   overflow-wrap: anywhere;
-  background: color-mix(in srgb, var(--bg-elevated) 65%, transparent);
+  background: transparent;
   white-space: pre-wrap;
 }
 .node-graph-logs__context {

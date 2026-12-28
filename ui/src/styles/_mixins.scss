@@ -23,7 +23,8 @@
 @mixin elevated-panel($radius, $border-color: var(--border)) {
   border: 1px solid $border-color;
   border-radius: $radius;
-  background: var(--bg-elevated);
+  background: var(--surface-bg);
+  backdrop-filter: blur(8px);
   box-shadow: var(--shadow-lg);
 }
 

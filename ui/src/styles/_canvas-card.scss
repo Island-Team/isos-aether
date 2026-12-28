@@ -1,5 +1,5 @@
 .canvas-card {
-  --canvas-card-radius: 8px;
+  --canvas-card-radius: 12px;
   --canvas-card-surface: color-mix(
     in srgb,
     var(--canvas-card-accent, var(--primary)) 15%,
@@ -7,6 +7,14 @@
   );
   border-radius: var(--canvas-card-radius);
   color: var(--text);
+}
+
+// One translucent layer per window keeps nested controls and text legible.
+.window-frame {
+  border: 1px solid var(--border-hover);
+  background: var(--surface-bg);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-lg);
 }
 
 .canvas-hint {
@@ -19,7 +27,7 @@
   padding: 2px 5px;
   border-radius: 4px;
   color: var(--text-secondary);
-  background: var(--bg-elevated);
+  background: var(--surface-bg);
   font-size: 0.72rem;
 }
 span.canvas-hint {
@@ -35,7 +43,7 @@ span.canvas-hint {
   flex-wrap: wrap;
   gap: 2px 12px;
   color: #fff;
-  background: rgb(0 0 0 / 72%);
+  background: color-mix(in srgb, var(--ink) var(--surface-opacity), transparent);
 }
 
 .canvas-hint--shortcuts kbd {

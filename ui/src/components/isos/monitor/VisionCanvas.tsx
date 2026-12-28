@@ -356,7 +356,6 @@ export function VisionCanvas({
   sidebar,
   children,
   onStop,
-  opacity,
   monitorVisibility,
   storageKey = 'isos-monitor-v1:unknown',
 }: {
@@ -364,7 +363,6 @@ export function VisionCanvas({
   sidebar?: React.ReactNode;
   children?: React.ReactNode;
   onStop?: () => Promise<void>;
-  opacity?: number;
   monitorVisibility?: [boolean, React.Dispatch<React.SetStateAction<boolean>>];
   storageKey?: string;
 }): React.ReactElement {
@@ -443,11 +441,6 @@ export function VisionCanvas({
         if (event.target === event.currentTarget) setWindowsShown(false);
       }}
       aria-label={lang === 'cn' ? '监控' : 'Monitor'}
-      style={
-        opacity === undefined
-          ? undefined
-          : ({ '--monitor-opacity': `${opacity}%` } as React.CSSProperties)
-      }
     >
       {children}
       <MonitorPanel

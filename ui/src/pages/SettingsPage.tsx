@@ -42,7 +42,7 @@ const COPY = {
     languageHint: 'A URL prefix (/en/ or /cn/) still wins when present.',
     monitor: 'Monitor',
     model: 'Model status',
-    opacity: 'Panel opacity',
+    opacity: 'Global opacity',
     reset: 'Reset panel layout',
     tuiTitle: 'TUI',
     tuiDescription: 'Start the terminal workbench from here.',
@@ -76,7 +76,7 @@ const COPY = {
     languageHint: 'URL 前缀（/en/ 或 /cn/）存在时，仍以前缀为准。',
     monitor: '监控',
     model: '模型状态',
-    opacity: '面板不透明度',
+    opacity: '全局不透明度',
     reset: '重置面板布局',
     tuiTitle: 'TUI',
     tuiDescription: '从这里启动终端工作台。',
@@ -205,6 +205,20 @@ export function SettingsPage({
           )}
           onSelect={(accent) => onChange({ accent })}
         />
+        <label className="isos-settings__field">
+          <span>
+            {copy.opacity} {preferences.opacity}%
+          </span>
+          <input
+            type="range"
+            aria-label={copy.opacity}
+            aria-valuetext={`${preferences.opacity}%`}
+            min="20"
+            max="100"
+            value={preferences.opacity}
+            onChange={(event) => onChange({ opacity: Number(event.target.value) })}
+          />
+        </label>
       </section>
       <section
         className="isos-settings__section workbench-article__section"
@@ -245,18 +259,6 @@ export function SettingsPage({
         <small id="isos-settings-model-note" className="isos-settings__hint">
           {copy.defaultValue} {String(defaults.monitorModel)}
         </small>
-        <label className="isos-settings__field">
-          <span>
-            {copy.opacity} {preferences.monitorOpacity}%
-          </span>
-          <input
-            type="range"
-            min="20"
-            max="100"
-            value={preferences.monitorOpacity}
-            onChange={(event) => onChange({ monitorOpacity: Number(event.target.value) })}
-          />
-        </label>
         <button type="button" onClick={() => resetMonitorLayout(robotId)}>
           {copy.reset}
         </button>

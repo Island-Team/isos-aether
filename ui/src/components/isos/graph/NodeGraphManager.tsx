@@ -2199,7 +2199,7 @@ export function NodeGraphManager({
             details: (
               <div
                 id="node-graph-sidebar"
-                className="canvas-card node-graph-sidebar"
+                className="canvas-card window-frame node-graph-sidebar"
                 aria-label={lang === 'cn' ? '控制层' : 'Control layer'}
               >
                 <header className="node-graph-library-context">{fileControls}</header>

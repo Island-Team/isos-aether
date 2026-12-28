@@ -74,7 +74,7 @@
   z-index: 2;
   padding: 2px 6px;
   color: var(--text);
-  background: var(--bg-elevated);
+  background: var(--surface-bg);
   border-radius: 4px;
   max-width: calc(100% - 40px);
   max-height: calc(100% - 44px);
@@ -93,13 +93,6 @@
 }
 .monitor-panel {
   pointer-events: auto;
-  background: color-mix(
-    in srgb,
-    var(--canvas-card-surface) var(--monitor-opacity, 80%),
-    transparent
-  );
-  border: 1px solid var(--border-hover);
-  box-shadow: var(--shadow-md);
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -118,7 +111,7 @@
   justify-content: space-between;
   padding: $space-1;
   gap: $space-1;
-  background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
+  background: var(--primary-subtle);
   border-bottom: 1px solid var(--border);
 }
 .monitor-panel .monitor-panel__drag {
@@ -198,7 +191,7 @@
   position: absolute;
   bottom: 40px;
   right: 10px;
-  background: var(--bg-elevated);
+  background: var(--surface-bg);
   color: var(--text);
   padding: 8px;
 }

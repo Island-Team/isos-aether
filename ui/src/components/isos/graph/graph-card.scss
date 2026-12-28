@@ -16,7 +16,7 @@
 .node-graph-card__endpoint,
 .node-graph-card__no-ports,
 .node-graph-card__ports::after {
-  background: var(--canvas-card-surface);
+  background: color-mix(in srgb, var(--canvas-card-surface) var(--surface-opacity), transparent);
 }
 .node-graph-card__body {
   padding: 9px 10px;
@@ -160,7 +160,7 @@
 }
 .node-graph-card__side::after,
 .graph-port::before {
-  background: var(--canvas-card-surface);
+  background: color-mix(in srgb, var(--canvas-card-surface) var(--surface-opacity), transparent);
 }
 .node-graph-card--passage {
   --canvas-card-accent: var(--text-secondary);
