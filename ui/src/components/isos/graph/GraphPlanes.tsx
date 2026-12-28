@@ -114,7 +114,6 @@ export function projectGraphPlane(
         entry,
         mirrored,
         lang,
-        dataTypes: [],
         error: false,
         onSelect: options.select,
         passage: {

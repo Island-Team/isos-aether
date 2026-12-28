@@ -717,36 +717,20 @@ div.node-graph-setting > button {
   z-index: 1000;
   box-sizing: border-box;
   width: min(340px, calc(100vw - 16px));
-  max-height: min(340px, calc(100vh - 16px));
-  overflow: auto;
-  padding: 12px;
+  max-height: calc(100vh - 16px);
+  pointer-events: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding: $space-2 $space-3;
   @include mixins.elevated-panel($radius-sm);
   color: var(--text);
-  font-size: 0.82rem;
-}
-.node-graph-info-card > button {
-  float: right;
-  min-width: 30px;
-  min-height: 30px;
-}
-.node-graph-info-card h3,
-.node-graph-info-card h4 {
-  margin: 4px 0;
-}
-.node-graph-info-card p {
-  margin: 7px 0;
-}
-.node-graph-info-card ul {
-  margin: 4px 0 8px;
-  padding-left: 18px;
-}
-.node-graph-info-card code {
-  overflow-wrap: anywhere;
-}
-@media (pointer: coarse) {
-  .node-graph-info-card > button {
-    min-width: 44px;
-    min-height: 44px;
+  font-size: $font-size-control;
+  line-height: 1.4;
+  > span {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 }
 .node-part-binding {

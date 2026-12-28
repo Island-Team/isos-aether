@@ -1585,7 +1585,6 @@ export function NodeGraphManager({
             onPortOrder: (direction: PortDirection, names: string[]) =>
               reorderPorts(entry.path, direction, names),
             lang,
-            dataTypes,
             interactionRun,
             onSelect: inspectNode,
           },
@@ -1606,7 +1605,6 @@ export function NodeGraphManager({
       portOrders,
       reorderPorts,
       lang,
-      dataTypes,
       readOnly,
       interactionRun,
       types,

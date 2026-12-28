@@ -281,7 +281,6 @@ it('keeps part configuration off the card while reflecting the configured port',
             error: false,
             mirrored: false,
             lang: 'en',
-            dataTypes: [],
           }}
         />
       </ReactFlowProvider>,
