@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useUpdateNodeInternals, type NodeProps } from 'reactflow';
+import { getNodeProfile } from '@/services/isos/node-graph';
 import type { GraphRunIdentity } from '@/services/isos/deployment';
 import { type Language } from '@/types';
 import { type GraphNode } from './node-graph-edits';
@@ -57,7 +58,25 @@ export function FlowNode({
   ]);
   const [location, setLocation] = useState<{ left: number; top: number } | null>(null);
   const tooltipId = React.useId();
-  const description = entry.node.description?.trim() || entry.definition?.description?.trim();
+  const localDescription = entry.node.description?.trim() || entry.definition?.description?.trim();
+  const definition = entry.definition;
+  const profileKey =
+    definition && 'key' in definition && typeof definition.key === 'string' ? definition.key : '';
+  const [detail, setDetail] = useState<{ key: string; description: string } | null>(null);
+  const description = localDescription || (detail?.key === profileKey ? detail.description : '');
+  useEffect(() => {
+    if (!location || localDescription || !profileKey || detail?.key === profileKey) return;
+    const controller = new AbortController();
+    void getNodeProfile(profileKey, controller.signal)
+      .then((profile) => {
+        if (!controller.signal.aborted)
+          setDetail({ key: profileKey, description: profile.description?.trim() || '' });
+      })
+      .catch(() => {
+        // A later hover retries the detail request.
+      });
+    return () => controller.abort();
+  }, [location, localDescription, profileKey, detail]);
   const [pendingEvent, setPendingEvent] = useState<string | null>(null);
   const [lastEventId, setLastEventId] = useState<string | null>(null);
   const [eventResult, setEventResult] = useState<ButtonActivationResult | null>(null);
@@ -65,18 +84,30 @@ export function FlowNode({
   const [eventUncertain, setEventUncertain] = useState(false);
   const [submittedFence, setSubmittedFence] = useState<string | null>(null);
   const eventPollAbort = useRef<AbortController | null>(null);
+  const hoverTimer = useRef<number | null>(null);
   const pointerFocus = useRef(false);
   const cardRef = useRef<HTMLElement | null>(null);
   const currentFence = interactionRun ? `${interactionRun.runId}:${interactionRun.revision}` : null;
   const currentFenceRef = useRef(currentFence);
   currentFenceRef.current = currentFence;
-  const hide = (): void => setLocation(null);
+  const cancelHover = React.useCallback((): void => {
+    if (hoverTimer.current !== null) {
+      window.clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+  }, []);
+  useEffect(() => cancelHover, [cancelHover]);
+  const hide = (): void => {
+    cancelHover();
+    setLocation(null);
+  };
   const show = (x: number, y: number): void => {
+    cancelHover();
     setLocation({ left: x + 16, top: y + 16 });
   };
   const previewOnHover = (event: React.MouseEvent): void => {
     if (
-      !description ||
+      (!description && !profileKey) ||
       pointerFocus.current ||
       event.buttons ||
       data.compatiblePorts?.size ||
@@ -85,7 +116,10 @@ export function FlowNode({
       hide();
       return;
     }
-    if (!location) show(event.clientX, event.clientY);
+    if (!location && hoverTimer.current === null) {
+      const { clientX, clientY } = event;
+      hoverTimer.current = window.setTimeout(() => show(clientX, clientY), 550);
+    }
   };
   useEffect(() => () => eventPollAbort.current?.abort(), []);
   useLayoutEffect(() => {

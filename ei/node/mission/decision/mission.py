@@ -77,6 +77,8 @@ class MissionSettings(Settings):
   stop_timeout="stop_timeout_seconds",
 )
 class Mission(Node[MissionSettings]):
+  """Evaluate the Python cell returned by the model and publish its outputs and requested edits."""
+
   owner_dependencies = ("mission_python_v1", "applied_robot_profile_v1")
 
   def setup(self, setup: Setup) -> None:

@@ -105,6 +105,8 @@ def text_input(request: dict[str, Any], owner: Any) -> tuple[int, dict[str, Any]
   documentation="ei/cognition/context.mdx",
 )
 class Environment(Node[EnvironmentSettings]):
+  """Build model requests from user text, task history and current observations."""
+
   owner_handlers: ClassVar = {"text-input": text_input}
 
   def setup(self, setup: Setup) -> None:

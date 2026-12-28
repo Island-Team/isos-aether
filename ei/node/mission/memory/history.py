@@ -40,6 +40,8 @@ class MemorySettings(Settings):
   documentation="ei/mission/memory.mdx",
 )
 class Memory(Node[MemorySettings]):
+  """Record task history and supply context for subsequent model requests."""
+
   owner_dependencies = ("mission_memory_v1",)
 
   def setup(self, setup: Setup) -> None:

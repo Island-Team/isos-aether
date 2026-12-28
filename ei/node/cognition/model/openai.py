@@ -130,6 +130,8 @@ class OpenAISettings(GraphExecutionSettings, LegacyModelConnectionSettings):
   stop_timeout="stop_timeout_seconds",
 )
 class OpenAIInference(GraphInference[OpenAISettings]):
+  """Send text and optional images to an OpenAI-compatible model and publish its response."""
+
   def _provider(self) -> OpenAICompatibleClient:
     return OpenAICompatibleClient(
       self.settings.base_url,

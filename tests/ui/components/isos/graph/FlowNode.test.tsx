@@ -88,6 +88,80 @@ it('recalculates connected port anchors when the node is mirrored', async () => 
   container.remove();
   vi.unstubAllGlobals();
 });
+it('loads a missing description only for the hovered profile and reuses the result', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.useFakeTimers();
+  const service = await import('@/services/isos/node-graph');
+  const { FlowNode } = await import('@/components/isos/graph/FlowNode');
+  const profile = { description: 'Runs an inference request.' } as Awaited<
+    ReturnType<typeof service.getNodeProfile>
+  >;
+  let finishOld!: (value: typeof profile) => void;
+  const fetchProfile = vi
+    .spyOn(service, 'getNodeProfile')
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishOld = resolve;
+        }),
+    )
+    .mockResolvedValue(profile);
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const props = (key: string) =>
+    ({
+      id: 'infer',
+      data: {
+        lang: 'en',
+        entry: {
+          path: 'ei/cognition/model/infer',
+          node: { id: 'infer', node_type: 'ei.cognition.model.infer@v0.2' },
+          definition: {
+            key,
+            core: 'ei',
+            layer: 'cognition',
+            group: 'model',
+            inputs: [],
+            outputs: [],
+          },
+        },
+      },
+    }) as unknown as Parameters<typeof FlowNode>[0];
+  try {
+    await act(async () => root.render(<FlowNode {...props('old-key')} />));
+    const card = container.querySelector('.node-graph-card') as HTMLElement;
+    const tooltip = () => document.querySelector('[role="tooltip"]');
+    const hover = () =>
+      act(async () => card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    const leave = () =>
+      act(async () => card.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })));
+    await hover();
+    expect(fetchProfile).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(550));
+    expect(fetchProfile.mock.calls[0][0]).toBe('old-key');
+    expect(tooltip()).toBeNull();
+    await leave();
+    expect(fetchProfile.mock.calls[0][1]?.aborted).toBe(true);
+    await act(async () => root.render(<FlowNode {...props('selected-key')} />));
+    await act(async () => card.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+    expect(fetchProfile.mock.calls[1][0]).toBe('selected-key');
+    await act(async () => finishOld({ ...profile, description: 'Stale description' }));
+    expect(tooltip()?.textContent).toBe(profile.description);
+    await act(async () => card.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    await hover();
+    expect(tooltip()).toBeNull();
+    await act(async () => vi.advanceTimersByTime(550));
+    expect(tooltip()?.textContent).toBe(profile.description);
+    expect(fetchProfile).toHaveBeenCalledTimes(2);
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    fetchProfile.mockRestore();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
 it('opens node details by focus and hover without card action buttons covering ports', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/graph/FlowNode');
@@ -156,6 +230,7 @@ it('opens node details by focus and hover without card action buttons covering p
     node.dispatchEvent(new Event('pointerup', { bubbles: true }));
   });
   expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
+  vi.useFakeTimers();
   await act(async () =>
     node.dispatchEvent(
       new MouseEvent('mouseover', {
@@ -165,6 +240,11 @@ it('opens node details by focus and hover without card action buttons covering p
       }),
     ),
   );
+  expect(tooltip()).toBeNull();
+  await act(async () => vi.advanceTimersByTime(400));
+  const body = node.querySelector('.node-graph-card__body') as HTMLElement;
+  await act(async () => body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+  await act(async () => vi.advanceTimersByTime(150));
   expect(tooltip()?.textContent).toBe('Instance notes');
   await act(async () => node.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })));
   expect(tooltip()?.textContent).toBe('Instance notes');
@@ -172,9 +252,10 @@ it('opens node details by focus and hover without card action buttons covering p
   await act(async () => port.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
   expect(tooltip()).toBeNull();
   await act(async () => node.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
-  expect(tooltip()?.textContent).toBe('Instance notes');
   await act(async () => node.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })));
+  await act(async () => vi.advanceTimersByTime(550));
   expect(tooltip()).toBeNull();
+  vi.useRealTimers();
   await act(async () => node.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
   await act(async () =>
     node.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })),

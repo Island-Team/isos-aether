@@ -1044,6 +1044,12 @@ it('reads a brief library and fetches only the selected profile by its exact key
   const snapshot = await getGraphLibrarySnapshot();
   expect(snapshot.library?.types[0].settings).toEqual([]);
   expect(vi.mocked(request).mock.calls).toEqual([['/library/nodes'], ['/graph']]);
-  expect((await getNodeProfile(key)).description).toBe('Selected details');
-  expect(vi.mocked(request).mock.calls.at(-1)).toEqual([`/library/nodes/${key}`]);
+  const { signal } = new AbortController();
+  expect((await getNodeProfile(key, signal)).description).toBe('Selected details');
+  expect(vi.mocked(request).mock.calls.at(-1)).toEqual([
+    `/library/nodes/${key}`,
+    'GET',
+    undefined,
+    signal,
+  ]);
 });

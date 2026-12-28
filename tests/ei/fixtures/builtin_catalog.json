@@ -171,7 +171,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "context",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Build model requests from user text, task history and current observations.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -429,7 +429,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "context",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Read images and state snapshots from the configured EOS pools for Environment.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -1263,7 +1263,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "model",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Send text and optional images to an OpenAI-compatible model and publish its response.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -2402,7 +2402,7 @@
         "core": "ei",
         "layer": "mission",
         "group": "command",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Execute the selected plan step through EOS and report the outcome.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -2620,7 +2620,7 @@
         "core": "ei",
         "layer": "mission",
         "group": "decision",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Evaluate the Python cell returned by the model and publish its outputs and requested edits.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -2748,7 +2748,7 @@
         "core": "ei",
         "layer": "mission",
         "group": "memory",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Record task history and supply context for subsequent model requests.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -2849,7 +2849,7 @@
         "core": "ei",
         "layer": "mission",
         "group": "memory",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Look up procedures and supply the selected skill references to Environment.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -2984,7 +2984,7 @@
         "core": "ei",
         "layer": "mission",
         "group": "plan",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Apply task edits and release the next ready step for execution.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -3079,7 +3079,7 @@
         "core": "ei",
         "layer": "system",
         "group": "transfer",
-        "description": "Author base: declarations in setup, owned resources in lifecycle callbacks.",
+        "description": "Forward inference results and request information to the IsOS model monitor.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
