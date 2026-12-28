@@ -170,9 +170,22 @@ function ScalarField({
       setError(String(issue));
     }
   };
+  const note = [
+    value === undefined && !owns(schema, 'default')
+      ? lang === 'cn'
+        ? '未填写；owner 默认值未公开'
+        : 'Not authored; owner default unavailable'
+      : undefined,
+    schema.minimum !== undefined && `min ${schema.minimum}`,
+    schema.exclusiveMinimum !== undefined && `> ${schema.exclusiveMinimum}`,
+    schema.maximum !== undefined && `max ${schema.maximum}`,
+    schema.description,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const input = {
     'aria-label': name,
-    'aria-describedby': noteId,
+    'aria-describedby': note ? noteId : undefined,
     placeholder: schema.default === undefined ? undefined : String(schema.default),
     'aria-invalid': !!error,
     value: draft,
@@ -187,7 +200,7 @@ function ScalarField({
         <ToggleButton
           label={title}
           aria-label={name}
-          aria-describedby={noteId}
+          aria-describedby={note ? noteId : undefined}
           checked={value === undefined ? schema.default === true : value === true}
           onChange={onChange}
         />
@@ -196,7 +209,9 @@ function ScalarField({
           <span>{title}</span>
           {schema.enum || value === null ? (
             <select {...input}>
-              <option value="">—</option>
+              <option value="">
+                {schema.default === undefined ? '—' : String(schema.default)}
+              </option>
               {(schema.enum || (value === null ? [null] : [true, false])).map((choice) => (
                 <option key={String(choice)} value={String(choice)}>
                   {String(choice)}
@@ -225,21 +240,7 @@ function ScalarField({
           {lang === 'cn' ? '取消设置' : 'Unset'}
         </button>
       )}
-      <small id={noteId}>
-        {owns(schema, 'default')
-          ? `${lang === 'cn' ? '契约默认值' : 'Contract default'}: ${show(schema.default)}`
-          : value === undefined
-            ? lang === 'cn'
-              ? '未填写；owner 默认值未公开'
-              : 'Not authored; owner default unavailable'
-            : lang === 'cn'
-              ? '图中显式值'
-              : 'Authored value'}
-        {schema.minimum !== undefined ? ` · min ${schema.minimum}` : ''}
-        {schema.exclusiveMinimum !== undefined ? ` · > ${schema.exclusiveMinimum}` : ''}
-        {schema.maximum !== undefined ? ` · max ${schema.maximum}` : ''}
-        {schema.description ? ` · ${schema.description}` : ''}
-      </small>
+      {note && <small id={noteId}>{note}</small>}
       {error && <small role="alert">{error}</small>}
     </div>
   );
@@ -339,7 +340,11 @@ function ArrayFields({
                 onChange(value.map((current, slot) => (slot === index ? next : current)));
             }}
           />
-          <button type="button" onClick={() => onChange(value.filter((_, slot) => slot !== index))}>
+          <button
+            type="button"
+            className="danger-action"
+            onClick={() => onChange(value.filter((_, slot) => slot !== index))}
+          >
             {lang === 'cn' ? '移除条目' : 'Remove item'} {index + 1}
           </button>
         </div>

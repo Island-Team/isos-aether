@@ -1554,7 +1554,7 @@ export function NodeGraphManager({
           sourceHandle: `out:${sourcePort}`,
           target,
           targetHandle: `pool:${resource}`,
-          label: pool,
+          label: `${pool} · ${dataType}`,
           ariaLabel: `${lang === 'cn' ? '池绑定' : 'Pool binding'} · ${pool} · ${dataType} · ${lang === 'cn' ? '显示优先级' : 'display priority'} ${POOL_WIRE_DISPLAY_PRIORITY}`,
           type: 'portRate',
           className: 'node-graph-rate-edge',
@@ -1718,6 +1718,7 @@ export function NodeGraphManager({
         ...edge,
         source: edge.target,
         sourceHandle: `call:${edge.inputPort}`,
+        label: `${request.data_type} → ${edge.label}`,
         target: edge.source,
         targetHandle: `in:${request.name}`,
         data: { ...edge.data, actionCall: true, sourcePort: request, dataType: request.data_type },
@@ -2394,6 +2395,7 @@ export function NodeGraphManager({
                       <>
                         <EdgeInspector
                           key={edgeDetail.id}
+                          run={visible ? measurementRun : null}
                           edge={edgeDetail}
                           entries={entries}
                           dataTypes={dataTypes}
@@ -2433,6 +2435,7 @@ export function NodeGraphManager({
                         <button
                           type="button"
                           disabled={readOnly}
+                          className="danger-action"
                           onClick={() => removeEdge(edgeDetail)}
                         >
                           {copy.disconnect}
@@ -2518,6 +2521,7 @@ export function NodeGraphManager({
                         <button
                           type="button"
                           disabled={readOnly}
+                          className="danger-action"
                           onClick={() => {
                             edit((current) => removeSelectedNodes(current, selected));
                             setPositions((current) =>

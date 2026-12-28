@@ -142,6 +142,7 @@ export function PackageCenterSources({
                         <>
                           <button
                             type="button"
+                            className="danger-action"
                             disabled={pending}
                             onClick={() =>
                               void update(async () => {
@@ -165,6 +166,7 @@ export function PackageCenterSources({
                         <button
                           type="button"
                           disabled={pending}
+                          className="danger-action"
                           aria-label={`${copy.remove} ${entry.id}`}
                           onClick={() => setRemoving(entry.id)}
                         >

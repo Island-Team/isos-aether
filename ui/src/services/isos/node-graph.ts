@@ -118,6 +118,46 @@ export async function getNodeDebugCapabilities(
   return reply.debug_capabilities;
 }
 
+/** Read the latest retained publication without requesting a new observation. */
+export async function getEdgePayload(
+  node: string,
+  port: string,
+  dataType: string,
+  runId: string,
+  revision: string,
+  signal: AbortSignal,
+): Promise<{ payload: unknown } | null> {
+  const reply = await request<unknown>(
+    '/nodes/debug',
+    'POST',
+    {
+      schema_version: 1,
+      op: 'echo',
+      node,
+      port,
+      run_id: runId,
+      active_revision: revision,
+    },
+    signal,
+  );
+  if (
+    !isRecord(reply) ||
+    reply.node !== node ||
+    reply.port !== port ||
+    reply.data_type !== dataType ||
+    reply.run_id !== runId ||
+    reply.revision !== revision
+  ) {
+    throw new Error('Payload reply does not match the selected output and run.');
+  }
+  if (reply.sample === null) return null;
+  const output = isRecord(reply.sample) && reply.sample.output;
+  if (!isRecord(output) || output.port !== port || !('payload' in output)) {
+    throw new Error('Invalid retained output sample.');
+  }
+  return { payload: output.payload };
+}
+
 export function catalogTypeKey(
   type: Pick<NodeTypeDefinition, 'core' | 'layer' | 'group' | 'id' | 'package'>,
 ): string {

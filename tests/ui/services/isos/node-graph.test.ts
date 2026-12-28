@@ -3,6 +3,7 @@ import {
   applyNodeGraph,
   getGraphLibrarySnapshot,
   getNodeProfile,
+  getEdgePayload,
   getNodeDebugCapabilities,
   getGraphLayout,
   putGraphLayout,
@@ -98,6 +99,53 @@ it('uses the manager debug API and rejects availability from another node, run o
     await expect(getNodeDebugCapabilities(node, 'run', 'rev', signal)).rejects.toThrow(
       'unavailable',
     );
+  }
+});
+
+it('reads only the selected retained payload and rejects mismatched echo replies', async () => {
+  const node = 'ei/system/transfer/status';
+  const signal = new AbortController().signal;
+  const read = () => getEdgePayload(node, 'out', 'status@v1', 'run', 'rev', signal);
+  const reply = {
+    node,
+    port: 'out',
+    data_type: 'status@v1',
+    run_id: 'run',
+    revision: 'rev',
+    sample: null,
+  };
+  vi.mocked(request).mockResolvedValueOnce(reply);
+  await expect(read()).resolves.toBeNull();
+  expect(request).toHaveBeenLastCalledWith(
+    '/nodes/debug',
+    'POST',
+    {
+      schema_version: 1,
+      op: 'echo',
+      node,
+      port: 'out',
+      run_id: 'run',
+      active_revision: 'rev',
+    },
+    signal,
+  );
+  for (const payload of [null, { state: 'ready' }, { summary: true, encoded_bytes: 90000 }]) {
+    vi.mocked(request).mockResolvedValueOnce({
+      ...reply,
+      sample: { sequence: 1, output: { port: 'out', payload } },
+    });
+    await expect(read()).resolves.toEqual({ payload });
+  }
+  for (const change of [
+    { node: 'other' },
+    { port: 'other' },
+    { data_type: 'other' },
+    { run_id: 'old' },
+    { revision: 'old' },
+    { sample: { output: { port: 'other', payload: 'invalid' } } },
+  ]) {
+    vi.mocked(request).mockResolvedValueOnce({ ...reply, ...change });
+    await expect(read()).rejects.toThrow();
   }
 });
 

@@ -79,7 +79,7 @@ export function WorkbenchHeader({
         <div className="isos-workbench__links">
           <button
             type="button"
-            className="icon-only"
+            className="icon-only icon-toggle"
             aria-label={theme}
             data-tooltip={theme}
             onClick={toggleTheme}
@@ -89,7 +89,7 @@ export function WorkbenchHeader({
           </button>
           <button
             type="button"
-            className="icon-only"
+            className="icon-only icon-toggle"
             aria-label={cn ? '语言' : 'Language'}
             data-tooltip={cn ? '切换为英文' : 'Switch to Chinese'}
             onClick={() => onLanguage(cn ? 'en' : 'cn')}
@@ -98,7 +98,7 @@ export function WorkbenchHeader({
           </button>
           <button
             type="button"
-            className="icon-only"
+            className="icon-only icon-toggle"
             aria-label={settings}
             data-tooltip={settings}
             aria-pressed={page === 'settings'}
@@ -108,7 +108,7 @@ export function WorkbenchHeader({
           </button>
           <button
             type="button"
-            className="icon-only"
+            className="icon-only icon-toggle"
             aria-label={cn ? '监控' : 'Monitor'}
             aria-pressed={monitorShown}
             aria-keyshortcuts="H"

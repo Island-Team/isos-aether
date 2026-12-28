@@ -471,18 +471,14 @@
 .react-flow__edge.animated .react-flow__edge-path {
   animation: none;
 }
-// Show the wire label only after its edge is selected; details remain in the inspector.
 .node-graph-canvas .react-flow__edge-textwrapper {
-  opacity: 0;
-  visibility: hidden;
   pointer-events: none;
-  transition:
-    opacity $duration-fast ease,
-    visibility $duration-fast ease;
 }
-.node-graph-canvas .react-flow__edge.selected .react-flow__edge-textwrapper {
-  opacity: 1;
-  visibility: visible;
+.node-graph-canvas .react-flow__edge-textbg {
+  fill: var(--bg-elevated);
+}
+.node-graph-canvas .react-flow__edge-text {
+  fill: var(--text);
 }
 .node-graph-canvas .react-flow__edge {
   @include mixins.focus-ring(3px);
@@ -592,15 +588,29 @@
 }
 .node-graph-settings-fields {
   display: grid;
-  gap: 10px;
+  row-gap: 12px;
 }
 .node-graph-settings-fields > :is(.node-graph-setting, .node-graph-catalog-selector) {
-  padding-block: 8px;
+  padding-block: 10px;
   border-block-end: 1px solid var(--border);
 }
 div.node-graph-setting {
   display: grid;
-  gap: 4px;
+  gap: 6px 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+
+  > * {
+    grid-column: 1 / -1;
+  }
+
+  > :is(label, .control-toggle-field):has(+ button) {
+    grid-column: 1;
+
+    + button {
+      grid-column: 2;
+    }
+  }
 }
 div.node-graph-setting > button {
   justify-self: start;

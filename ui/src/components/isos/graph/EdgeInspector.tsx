@@ -1,14 +1,80 @@
 import React, { useEffect, useId, useState } from 'react';
 import {
+  getEdgePayload,
   type DataTypeDefinition,
   type NodeGraphDiagnostic,
   type NodeSource,
 } from '@/services/isos/node-graph';
-import { type ProcessStatus } from '@/services/isos/deployment';
+import { type GraphRunIdentity, type ProcessStatus } from '@/services/isos/deployment';
 import { type Language } from '@/types';
 import { type GraphNode } from './node-graph-edits';
 import { edgeContracts, edgeInputDiagnostics, parsePriority, type EdgePorts } from './edge-editing';
 import { ControlInput } from '@/components/ui/ControlInput';
+import { StructuredValue } from '@/components/ui/StructuredValue';
+
+function RetainedPayload({
+  node,
+  port,
+  datatype,
+  run,
+  lang,
+}: {
+  node: string;
+  port: string;
+  datatype: string;
+  run: GraphRunIdentity;
+  lang: Language;
+}): React.ReactElement {
+  const [sample, setSample] = useState<{ payload: unknown } | null>();
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    getEdgePayload(node, port, datatype, run.runId, run.revision, controller.signal)
+      .then((next) => {
+        if (!controller.signal.aborted) setSample(next);
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted)
+          setError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => controller.abort();
+  }, [node, port, datatype, run.runId, run.revision, attempt]);
+  const cn = lang === 'cn';
+  return (
+    <section>
+      <h3>{cn ? '最近保留的输出载荷' : 'Latest retained output payload'}</h3>
+      {error ? (
+        <p role="status">
+          {cn ? '无法读取载荷' : 'Payload unavailable'} · {error}
+        </p>
+      ) : sample ? (
+        <StructuredValue value={sample.payload} />
+      ) : (
+        <p>
+          {sample === null
+            ? cn
+              ? '尚无保留的样本。'
+              : 'No retained sample.'
+            : cn
+              ? '正在读取…'
+              : 'Reading…'}
+        </p>
+      )}
+      <button
+        type="button"
+        disabled={sample === undefined && !error}
+        onClick={() => {
+          setSample(undefined);
+          setError('');
+          setAttempt((count) => count + 1);
+        }}
+      >
+        {cn ? '刷新载荷' : 'Refresh payload'}
+      </button>
+    </section>
+  );
+}
 
 export function EdgeInspector({
   edge,
@@ -21,8 +87,10 @@ export function EdgeInspector({
   outputRate,
   inputRate,
   actionCall,
+  run,
 }: {
   edge: EdgePorts;
+  run?: GraphRunIdentity | null;
   entries: GraphNode[];
   dataTypes?: DataTypeDefinition[];
   diagnostics: NodeGraphDiagnostic[];
@@ -116,12 +184,33 @@ export function EdgeInspector({
               : {sourceType || '—'}
               {units.length ? ` · ${units.join(', ')}` : ''}
             </p>
-            {sourceIdl && (
+            {run && sourcePort ? (
+              <RetainedPayload
+                key={JSON.stringify([
+                  run.runId,
+                  run.revision,
+                  edge.source,
+                  sourcePort.name,
+                  sourceType,
+                ])}
+                run={run}
+                node={edge.source}
+                port={sourcePort.name}
+                datatype={sourceType}
+                lang={lang}
+              />
+            ) : (
               <p>
-                {sourceIdl.codec} · {sourceIdl.media_type} · {sourceIdl.max_payload_bytes} bytes ·{' '}
-                {lang === 'cn' ? '字段' : 'Fields'}:{' '}
-                {Object.keys(sourceIdl.schema?.properties || {}).join(', ') || '—'}
+                {lang === 'cn'
+                  ? '载荷预览需要匹配的活动部署。'
+                  : 'Payload preview requires a matching active deployment.'}
               </p>
+            )}
+            {sourceIdl && (
+              <>
+                <h3>{lang === 'cn' ? '载荷描述符' : 'Payload descriptor'}</h3>
+                <StructuredValue value={sourceIdl} />
+              </>
             )}
           </>
         )}

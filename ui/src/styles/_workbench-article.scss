@@ -83,6 +83,12 @@
   gap: $space-2;
 }
 
-.workbench-article__section > button {
+:is(
+    .workbench-article,
+    .workbench-article__group,
+    .workbench-article__section,
+    .control-fieldset__content
+  )
+  > button {
   justify-self: start;
 }

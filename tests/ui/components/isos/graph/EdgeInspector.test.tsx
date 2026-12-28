@@ -1,6 +1,9 @@
-import React from 'react';
+// @vitest-environment jsdom
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { request } from '@/services/isos/api-client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EdgeInspector } from '@/components/isos/graph/EdgeInspector';
 import type { GraphNode } from '@/components/isos/graph/node-graph-edits';
 import type { PortDefinition } from '@/services/isos/node-graph';
@@ -89,12 +92,67 @@ describe('edge details', () => {
     expect(html).toContain('Live data connection');
     expect(html).toContain('unix_socket');
     expect(html).toContain('eos/status@1.0');
-    expect(html).toContain('Fields');
-    expect(html).toContain('state');
+    expect(html).toContain('Payload descriptor');
+    expect(html).toContain('&quot;codec&quot;:&quot;json&quot;');
   });
   it('shows the source and destination runtime rates separately', () => {
     const html = panel('event', 'en', { outputRate: 30, inputRate: 2 });
     expect(html).toContain('Measured source output rate: 30.00 Hz');
     expect(html).toContain('Measured target input rate: 2.00 Hz');
   });
+});
+
+vi.mock('@/services/isos/api-client', () => ({ request: vi.fn() }));
+
+it('refreshes a retained payload and fences pending replies when the run ends', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const element = document.createElement('div');
+  const root = createRoot(element);
+  const render = (run: { runId: string; revision: string } | null) =>
+    root.render(
+      <EdgeInspector
+        edge={edge}
+        entries={entries('event')}
+        diagnostics={[]}
+        processStatus={null}
+        lang="en"
+        run={run}
+      />,
+    );
+  const identity = {
+    run_id: 'run',
+    revision: 'rev',
+    node: 'a',
+    port: 'outgoing',
+    data_type: 'status@v1',
+  };
+  vi.mocked(request).mockResolvedValueOnce({ ...identity, sample: null });
+  try {
+    await act(async () => render({ runId: 'run', revision: 'rev' }));
+    expect(element.textContent).toContain('No retained sample');
+    vi.mocked(request).mockResolvedValueOnce({
+      ...identity,
+      sample: { output: { port: 'outgoing', payload: { state: 'observed' } } },
+    });
+    await act(async () => element.querySelector('button')!.click());
+    expect(element.textContent).toContain('observed');
+    let resolve!: (value: unknown) => void;
+    vi.mocked(request).mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    await act(async () => element.querySelector('button')!.click());
+    const signal = vi.mocked(request).mock.lastCall![3];
+    await act(async () => render(null));
+    expect(signal?.aborted).toBe(true);
+    await act(async () =>
+      resolve({ ...identity, sample: { output: { port: 'outgoing', payload: 'stale' } } }),
+    );
+    expect(element.textContent).toContain('requires a matching active deployment');
+    expect(element.textContent).not.toContain('stale');
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
 });

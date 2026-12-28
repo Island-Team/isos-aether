@@ -164,7 +164,7 @@ async function change(label: string, value: string): Promise<void> {
   });
   await act(async () => field.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
 }
-it('shows declared defaults, authored overrides, absent hardware limits and inherited execution fields', () => {
+it('shows declared defaults, authored overrides, absent hardware limits and inherited execution fields', async () => {
   const values = settingProvenance(currentNode, definition);
   expect(values.find((field) => field.name === 'jpeg_quality')).toMatchObject({
     value: 25,
@@ -194,6 +194,15 @@ it('shows declared defaults, authored overrides, absent hardware limits and inhe
     'pools.vision.require_source_age',
   ])
     expect(container.querySelector(`[aria-label="${name}"]`)).not.toBeNull();
+  const payload = container.querySelector<HTMLDetailsElement>(
+    '.node-graph-port-details .control-json-details',
+  )!;
+  expect(payload.open).toBe(false);
+  expect(payload.querySelector('summary')?.textContent).toMatch(/…$/);
+  await act(async () => {
+    payload.open = true;
+    payload.dispatchEvent(new Event('toggle'));
+  });
   expect(container.textContent).toContain('12000000');
   expect(container.textContent).toContain('2048');
   expect(container.querySelector('[aria-label="payload.max_payload_bytes"]')).toBeNull();

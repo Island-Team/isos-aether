@@ -221,7 +221,8 @@ function PortConnections({
                 {source.node}.{source.output}{' '}
                 <button
                   type="button"
-                  aria-label={`${COPY[lang].remove} ${name}`}
+                  className="danger-action"
+                  aria-label={`${lang === 'cn' ? '断开连接' : 'Disconnect'} ${source.node}.${source.output} → ${name}`}
                   onClick={() => onDisconnect(name, source.node, source.output)}
                 >
                   ×
@@ -342,6 +343,7 @@ function DispatcherPartsEditor({
             </label>
             <button
               type="button"
+              className="danger-action"
               onClick={() => onParts(selected.filter((_, position) => position !== index))}
             >
               {lang === 'cn' ? '移除部件' : 'Remove part'}
@@ -683,7 +685,7 @@ export function GraphInspector({
           onGraphChange={onGraphChange}
           writerSizing={entry.node.node_type === poolWriterType}
         />
-        <button type="button" className="node-graph-remove" onClick={onRemove}>
+        <button type="button" className="danger-action node-graph-remove" onClick={onRemove}>
           {copy.remove}
         </button>
       </fieldset>

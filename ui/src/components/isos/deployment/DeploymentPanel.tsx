@@ -708,6 +708,7 @@ export function DeploymentPanel({
                     {isUuidInstalledPackage(entry) && <code>{entry.package_uuid}</code>}
                     <button
                       type="button"
+                      className="danger-action"
                       aria-label={`${packageCopy.uninstall} ${installedPackageLabel(entry)}`}
                       disabled={busy || stopping}
                       onClick={() => void uninstallPackage(entry)}

@@ -396,24 +396,21 @@ button.icon-only {
   }
 }
 
-.control-value-array {
-  margin-block: 2px;
-  padding-inline-start: 28px;
+.control-json,
+.control-json-details {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.control-value-list {
-  display: grid;
-  gap: 4px;
-  margin-block: 2px;
-  padding-inline: 8px;
-  overflow-wrap: anywhere;
-
-  dt {
-    color: var(--text-secondary);
+.control-json-details {
+  summary {
+    cursor: pointer;
   }
-  dd {
-    margin-inline-start: 12px;
+  pre {
+    max-height: 16rem;
+    overflow: auto;
+    margin: 4px 0;
+    white-space: pre-wrap;
   }
 }
 

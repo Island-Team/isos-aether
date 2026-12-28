@@ -42,6 +42,10 @@ it('delays pointer details, opens keyboard details immediately, and preserves ex
     expect(tooltip()?.textContent).toBe('Fit graph');
     await act(async () => button.dispatchEvent(new MouseEvent('pointerout', { bubbles: true })));
     button.disabled = false;
+    button.classList.add('icon-toggle');
+    await act(async () => button.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })));
+    await act(async () => vi.advanceTimersByTime(550));
+    expect(tooltip()).toBeNull();
     await act(async () => button.focus());
     expect(tooltip()?.textContent).toBe('Fit graph');
     await act(async () => button.setAttribute('data-tooltip', '显示全图'));
