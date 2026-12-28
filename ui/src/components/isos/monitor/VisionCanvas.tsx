@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { stopReplyFeedback } from '../deployment/deployment-feedback';
 import { getProcessStatus, stopProcesses } from '../../../services/isos/deployment';
+import { MonitorStackProvider } from './MonitorStack';
 import { MonitorPanel } from './MonitorPanel';
 
 import { controlCamera, cameraRateLimited } from '../../../services/isos/vision';
@@ -442,27 +443,29 @@ export function VisionCanvas({
       }}
       aria-label={lang === 'cn' ? '监控' : 'Monitor'}
     >
-      {children}
-      <MonitorPanel
-        lang={lang}
-        id="windows"
-        storageKey={storageKey}
-        title={lang === 'cn' ? '窗口控制' : 'Window controls'}
-        initial={{ x: 12, y: 12, width: 280, height: 320 }}
-      >
-        <div className="monitor-controls">
-          {sidebar}
-          <div className="monitor-controls__actions">
-            <button type="button" onClick={() => void fullscreen()}>
-              {lang === 'cn' ? '全屏' : 'Fullscreen'}
-            </button>
-            <button type="button" disabled={stopping} onClick={() => void stop()}>
-              {lang === 'cn' ? '停止部署' : 'Stop deployment'}
-            </button>
-            {error && <small role="alert">{error}</small>}
+      <MonitorStackProvider key={storageKey} storageKey={storageKey}>
+        {children}
+        <MonitorPanel
+          lang={lang}
+          id="windows"
+          storageKey={storageKey}
+          title={lang === 'cn' ? '窗口控制' : 'Window controls'}
+          initial={{ x: 12, y: 12, width: 280, height: 320 }}
+        >
+          <div className="monitor-controls">
+            {sidebar}
+            <div className="monitor-controls__actions">
+              <button type="button" onClick={() => void fullscreen()}>
+                {lang === 'cn' ? '全屏' : 'Fullscreen'}
+              </button>
+              <button type="button" disabled={stopping} onClick={() => void stop()}>
+                {lang === 'cn' ? '停止部署' : 'Stop deployment'}
+              </button>
+              {error && <small role="alert">{error}</small>}
+            </div>
           </div>
-        </div>
-      </MonitorPanel>
+        </MonitorPanel>
+      </MonitorStackProvider>
     </section>
   );
 }

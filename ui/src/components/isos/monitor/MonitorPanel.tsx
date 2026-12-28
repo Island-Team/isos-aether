@@ -1,8 +1,14 @@
 import GripVertical from 'lucide-react/icons/grip-vertical';
-import MoveDiagonal2 from 'lucide-react/icons/move-diagonal-2';
+import { MonitorStack } from './MonitorStack';
 import X from 'lucide-react/icons/x';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Language } from '@/types';
+import './window-edges.scss';
+
+const edges = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const;
+export type WindowEdge = (typeof edges)[number];
+const minWidth = 280;
+const minHeight = 180;
 
 interface Geometry {
   x: number;
@@ -14,11 +20,41 @@ interface Size {
   width: number;
   height: number;
 }
-export interface MonitorDragEvent {
-  phase: 'start' | 'move' | 'end' | 'cancel';
-  pointerId: number;
-  x: number;
-  y: number;
+
+type DragPhase = 'move' | 'end' | 'cancel';
+
+export function trackWindowDrag(
+  event: React.PointerEvent<HTMLElement>,
+  onChange: (dx: number, dy: number, phase: DragPhase) => void,
+): () => void {
+  event.preventDefault();
+  event.stopPropagation();
+  try {
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  } catch {
+    // Native listeners also cover in-viewport motion without capture.
+  }
+  const start = event.nativeEvent;
+  const route = (phase: DragPhase, pointer: PointerEvent): void => {
+    if (pointer.pointerId !== start.pointerId) return;
+    if (phase !== 'move') cleanup();
+    onChange(pointer.clientX - start.clientX, pointer.clientY - start.clientY, phase);
+  };
+  const move = (pointer: PointerEvent): void => route('move', pointer);
+  const end = (pointer: PointerEvent): void => route('end', pointer);
+  const cancel = (pointer: PointerEvent): void => route('cancel', pointer);
+  const blur = (): void => cancel(start);
+  const cleanup = () => {
+    window.removeEventListener('pointermove', move, true);
+    window.removeEventListener('pointerup', end, true);
+    window.removeEventListener('pointercancel', cancel, true);
+    window.removeEventListener('blur', blur);
+  };
+  window.addEventListener('pointermove', move, true);
+  window.addEventListener('pointerup', end, true);
+  window.addEventListener('pointercancel', cancel, true);
+  window.addEventListener('blur', blur);
+  return cleanup;
 }
 
 export function monitorStorageKey(robotId?: string): string {
@@ -55,8 +91,8 @@ function readGeometry(key: string, defaults: Geometry): Geometry {
 }
 
 function fit(geometry: Geometry, canvas: Size): Geometry {
-  const width = Math.min(canvas.width, Math.max(280, geometry.width));
-  const height = Math.min(canvas.height, Math.max(180, geometry.height));
+  const width = Math.min(canvas.width, Math.max(minWidth, geometry.width));
+  const height = Math.min(canvas.height, Math.max(minHeight, geometry.height));
   return {
     width,
     height,
@@ -83,6 +119,11 @@ export function MonitorPanel({
   onClose?: () => void;
   initial?: Geometry;
 }): React.ReactElement {
+  const stack = React.useContext(MonitorStack);
+  const raise = stack?.raise;
+  useEffect(() => {
+    raise?.(id, true);
+  }, [id, raise]);
   const defaults =
     initial ??
     (id === 'chat'
@@ -93,6 +134,8 @@ export function MonitorPanel({
       key={`${storageKey}:panel:${id}`}
       storageKey={`${storageKey}:panel:${id}`}
       defaults={defaults}
+      level={stack ? stack.order.indexOf(id) + 1 : undefined}
+      onRaise={() => raise?.(id)}
       title={title}
       lang={lang}
       onClose={onClose}
@@ -105,6 +148,8 @@ export function MonitorPanel({
 function FloatingPanel({
   storageKey,
   defaults,
+  level,
+  onRaise,
   title,
   lang,
   children,
@@ -112,20 +157,14 @@ function FloatingPanel({
 }: {
   storageKey: string;
   defaults: Geometry;
+  level?: number;
+  onRaise: () => void;
   title: string;
   lang: Language;
   children: React.ReactNode;
   onClose?: () => void;
 }): React.ReactElement {
   const panel = useRef<HTMLElement>(null);
-  const gesture = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    origin: Geometry;
-    latest: Geometry;
-    resize: boolean;
-  } | null>(null);
   const nativeCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => nativeCleanup.current?.(), []);
   const [preferred, setPreferred] = useState(() => readGeometry(storageKey, defaults));
@@ -169,8 +208,8 @@ function FloatingPanel({
   useEffect(() => {
     const reset = (event: Event): void => {
       if (!storageKey.startsWith(`${(event as CustomEvent<string>).detail}:panel:`)) return;
-      gesture.current = null;
       nativeCleanup.current?.();
+      nativeCleanup.current = null;
       setDraft(null);
       setPreferred(resetDefaults.current);
     };
@@ -186,118 +225,88 @@ function FloatingPanel({
       /* Optional persistence. */
     }
   };
-  const adjust = (origin: Geometry, x: number, y: number, resize: boolean): Geometry =>
-    resize
-      ? {
-          ...origin,
-          width: Math.min(canvas.width - origin.x, Math.max(280, origin.width + x)),
-          height: Math.min(canvas.height - origin.y, Math.max(180, origin.height + y)),
-        }
-      : {
-          ...origin,
-          x: Math.max(0, Math.min(origin.x + x, canvas.width - origin.width)),
-          y: Math.max(0, Math.min(origin.y + y, canvas.height - origin.height)),
-        };
-  const updateGesture = ({ phase, pointerId, x, y }: MonitorDragEvent, resize: boolean): void => {
-    if (phase === 'start') {
-      if (gesture.current) return;
-      gesture.current = {
-        pointerId,
-        startX: x,
-        startY: y,
-        origin: geometry,
-        latest: geometry,
-        resize,
-      };
-      setDraft(geometry);
-      return;
+  const adjust = (origin: Geometry, x: number, y: number, edge?: WindowEdge): Geometry => {
+    if (!edge) return fit({ ...origin, x: origin.x + x, y: origin.y + y }, canvas);
+    const right = origin.x + origin.width;
+    const bottom = origin.y + origin.height;
+    const next = { ...origin };
+    if (edge.includes('w')) {
+      next.x = Math.max(0, Math.min(origin.x + x, right - minWidth));
+      next.width = right - next.x;
     }
-    const active = gesture.current;
-    if (!active || active.pointerId !== pointerId) return;
-    if (phase !== 'cancel') {
-      active.latest = adjust(active.origin, x - active.startX, y - active.startY, active.resize);
+    if (edge.includes('n')) {
+      next.y = Math.max(0, Math.min(origin.y + y, bottom - minHeight));
+      next.height = bottom - next.y;
     }
-    if (phase === 'move') {
-      setDraft(active.latest);
-      return;
-    }
-    gesture.current = null;
-    nativeCleanup.current?.();
-    setDraft(null);
-    if (
-      phase === 'end' &&
-      (active.origin.x !== active.latest.x ||
-        active.origin.y !== active.latest.y ||
-        active.origin.width !== active.latest.width ||
-        active.origin.height !== active.latest.height)
-    )
-      save(active.latest);
+    if (edge.includes('e'))
+      next.width = Math.min(canvas.width - origin.x, Math.max(minWidth, origin.width + x));
+    if (edge.includes('s'))
+      next.height = Math.min(canvas.height - origin.y, Math.max(minHeight, origin.height + y));
+    return next;
   };
-  const routeGesture = useRef(updateGesture);
-  routeGesture.current = updateGesture;
-  const controls = (resize: boolean): React.ButtonHTMLAttributes<HTMLButtonElement> => ({
-    onPointerDown: (event) => {
-      if (event.button !== 0 || gesture.current) return;
-      event.preventDefault();
-      event.stopPropagation();
-      event.currentTarget.focus({ preventScroll: true });
-      try {
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      } catch {
-        /* Window listeners cover in-viewport movement. */
+  const beginDrag = (event: React.PointerEvent<HTMLElement>, edge?: WindowEdge) => {
+    if (event.button !== 0 || nativeCleanup.current) return;
+    if (!edge) event.currentTarget.focus({ preventScroll: true });
+    setDraft(geometry);
+    nativeCleanup.current = trackWindowDrag(event, (dx, dy, phase) => {
+      const next = adjust(geometry, dx, dy, edge);
+      if (phase === 'move') {
+        setDraft(next);
+        return;
       }
-      const start = event.nativeEvent;
-      const route = (phase: MonitorDragEvent['phase'], pointer: PointerEvent): void => {
-        routeGesture.current(
-          { phase, pointerId: pointer.pointerId, x: pointer.clientX, y: pointer.clientY },
-          resize,
-        );
-      };
-      route('start', start);
-      const move = (pointer: PointerEvent): void => route('move', pointer);
-      const end = (pointer: PointerEvent): void => route('end', pointer);
-      const cancel = (pointer: PointerEvent): void => route('cancel', pointer);
-      const blur = (): void => cancel(start);
-      // Observe the full gesture even when the pointer leaves the small window grip.
-      window.addEventListener('pointermove', move, true);
-      window.addEventListener('pointerup', end, true);
-      window.addEventListener('pointercancel', cancel, true);
-      window.addEventListener('blur', blur);
-      nativeCleanup.current = () => {
-        window.removeEventListener('pointermove', move, true);
-        window.removeEventListener('pointerup', end, true);
-        window.removeEventListener('pointercancel', cancel, true);
-        window.removeEventListener('blur', blur);
-        nativeCleanup.current = null;
-      };
-    },
-    onKeyDown: (event) => {
-      const steps: Record<string, [number, number]> = {
-        ArrowLeft: [-20, 0],
-        ArrowRight: [20, 0],
-        ArrowUp: [0, -20],
-        ArrowDown: [0, 20],
-      };
-      const delta = steps[event.key];
-      if (!delta) return;
-      event.preventDefault();
-      save(adjust(geometry, ...delta, resize));
-    },
-  });
+      nativeCleanup.current = null;
+      setDraft(null);
+      if (
+        phase === 'end' &&
+        (geometry.x !== next.x ||
+          geometry.y !== next.y ||
+          geometry.width !== next.width ||
+          geometry.height !== next.height)
+      )
+        save(next);
+    });
+  };
+  const keyMove = (event: React.KeyboardEvent) => {
+    const steps: Record<string, [number, number]> = {
+      ArrowLeft: [-20, 0],
+      ArrowRight: [20, 0],
+      ArrowUp: [0, -20],
+      ArrowDown: [0, 20],
+    };
+    const delta = steps[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    save(adjust(geometry, ...delta, event.shiftKey ? 'se' : undefined));
+  };
   return (
     <section
       ref={panel}
-      className="canvas-card monitor-panel"
+      onPointerDownCapture={onRaise}
+      onClickCapture={onRaise}
+      onFocusCapture={onRaise}
+      className="canvas-card window-frame monitor-panel"
       data-dragging={draft === null ? undefined : true}
       aria-label={title}
-      style={{ left: geometry.x, top: geometry.y, width: geometry.width, height: geometry.height }}
+      style={{
+        zIndex: level,
+        left: geometry.x,
+        top: geometry.y,
+        width: geometry.width,
+        height: geometry.height,
+      }}
     >
       <header>
         <button
           type="button"
           className="monitor-panel__drag"
           aria-label={lang === 'cn' ? `移动${title}` : `Move ${title}`}
-          {...controls(false)}
+          aria-description={
+            lang === 'cn'
+              ? '方向键移动，Shift + 方向键调整大小'
+              : 'Arrow keys move, Shift + arrow keys resize'
+          }
+          onPointerDown={(event) => beginDrag(event)}
+          onKeyDown={keyMove}
         >
           <GripVertical aria-hidden="true" size={16} />
           <span>{title}</span>
@@ -314,14 +323,27 @@ function FloatingPanel({
         )}
       </header>
       <div className="monitor-panel__content">{children}</div>
-      <button
-        type="button"
-        className="monitor-panel__resize icon-only"
-        aria-label={lang === 'cn' ? `调整${title}大小` : `Resize ${title}`}
-        {...controls(true)}
-      >
-        <MoveDiagonal2 aria-hidden="true" size={16} />
-      </button>
+      <WindowEdges onPointerDown={(edge, event) => beginDrag(event, edge)} />
     </section>
+  );
+}
+
+export function WindowEdges({
+  onPointerDown,
+}: {
+  onPointerDown: (edge: WindowEdge, event: React.PointerEvent<HTMLElement>) => void;
+}): React.ReactElement {
+  return (
+    <>
+      {edges.map((edge) => (
+        <span
+          key={edge}
+          aria-hidden="true"
+          className="window-frame__edge"
+          data-edge={edge}
+          onPointerDown={(event) => onPointerDown(edge, event)}
+        />
+      ))}
+    </>
   );
 }

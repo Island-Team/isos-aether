@@ -22,7 +22,7 @@ it('renders a movable single-camera card with window toggles and deployment Stop
   expect(html).not.toContain('react-flow__node');
   expect(html).toContain('role="switch"');
   expect(html).toContain('Move Front camera');
-  expect(html).toContain('Resize Front camera');
+  expect(html).toContain('Shift + arrow keys resize');
   expect(html).toContain('Stop deployment');
 });
 
@@ -85,6 +85,56 @@ it('toggles all Monitor windows without clearing their state or intercepting tex
     expect(filter.value).toBe('saved filter');
   } finally {
     await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('raises window contents, restores browser order and opens windows above the controls', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const show = (logs = true, storageKey = 'test-stack') =>
+    act(async () =>
+      root.render(
+        <VisionCanvas lang="en" storageKey={storageKey}>
+          {logs && (
+            <MonitorPanel lang="en" storageKey={storageKey} id="logs" title="Logs">
+              <p>Log entries</p>
+            </MonitorPanel>
+          )}
+          <MonitorPanel lang="en" storageKey={storageKey} id="chat" title="Chat">
+            <input aria-label="Chat input" />
+          </MonitorPanel>
+        </VisionCanvas>,
+      ),
+    );
+  const order = () =>
+    Array.from(host.querySelectorAll<HTMLElement>('.monitor-panel'))
+      .sort((a, b) => Number(a.style.zIndex) - Number(b.style.zIndex))
+      .map((panel) => panel.getAttribute('aria-label'));
+  try {
+    await show();
+    expect(order()).toEqual(['Logs', 'Chat', 'Window controls']);
+    await act(async () => host.querySelector('p')!.click());
+    expect(order()).toEqual(['Chat', 'Window controls', 'Logs']);
+    await act(async () => root.render(null));
+    await show();
+    expect(order()).toEqual(['Chat', 'Window controls', 'Logs']);
+    await act(async () => host.querySelector('input')!.focus());
+    expect(order()).toEqual(['Window controls', 'Logs', 'Chat']);
+    await show(false);
+    await show();
+    expect(order()).toEqual(['Window controls', 'Chat', 'Logs']);
+    await show(true, 'other-stack');
+    expect(order()).toEqual(['Logs', 'Chat', 'Window controls']);
+    await show();
+    expect(order()).toEqual(['Window controls', 'Chat', 'Logs']);
+  } finally {
+    await act(async () => root.unmount());
+    localStorage.removeItem('test-stack:stack');
+    localStorage.removeItem('other-stack:stack');
     host.remove();
     vi.unstubAllGlobals();
   }
