@@ -150,6 +150,7 @@ import { FlowNode, type FlowData } from './FlowNode';
 import { CoreStatusBadge, type ReadinessCheck } from '../deployment/CoreStatusBadge';
 import { EdgeInspector } from './EdgeInspector';
 import { GraphInspector } from './GraphInspector';
+import { GraphShortcutHints } from './GraphShortcutHints';
 
 interface Props {
   monitor?: React.ReactNode;
@@ -293,7 +294,7 @@ export function NodeGraphManager({
   monitor,
   settings,
   showSettings = false,
-  showShortcutHints,
+  showShortcutHints = true,
   layerFocusRequest,
   lang,
   visible = true,
@@ -348,6 +349,8 @@ export function NodeGraphManager({
     healthStale: ownerHealthStale,
   } = useWorkbenchStatus(visible);
   const [selected, setSelected] = useState<string[]>([]);
+  const [hoveredNode, setHoveredNode] = useState('');
+  const [focusedNode, setFocusedNode] = useState('');
   const [inspectedNode, setInspectedNode] = useState('');
   const [inspectorTarget, setInspectorTarget] = useState<InspectorTarget>('none');
   const [typeId, setTypeId] = useState('');
@@ -2176,6 +2179,9 @@ export function NodeGraphManager({
       </div>
     </div>
   );
+  const hintNode = canvas.nodes.find(
+    ({ id }) => !isPassageId(id) && id === (hoveredNode || focusedNode),
+  );
   return (
     <ReactFlowProvider>
       <main className="node-graph-manager">
@@ -2183,8 +2189,21 @@ export function NodeGraphManager({
           ? toolbar
           : toolbarHost && visible && createPortal(toolbar, toolbarHost)}
         <WorkspaceLayers
-          lang={lang}
-          showShortcutHints={showShortcutHints}
+          shortcutHints={
+            showShortcutHints && (
+              <GraphShortcutHints
+                lang={lang}
+                canvasActive={front === 'canvas' && Boolean(graph)}
+                node={
+                  hintNode && {
+                    selected: Boolean(hintNode.selected),
+                    focused: focusedNode === hintNode.id,
+                    canDelete: !readOnly && !edgeDetail,
+                  }
+                }
+              />
+            )
+          }
           enabled={visible}
           front={front}
           onSwap={swapLayers}
@@ -2622,6 +2641,13 @@ export function NodeGraphManager({
                   initialFitDone.current = true;
                 }}
                 onPointerCancelCapture={() => setConnectionStart(null)}
+                onFocusCapture={(event) => {
+                  const target = event.target;
+                  if (!target.matches('.react-flow__node, .node-graph-card')) return;
+                  const id = target.closest<HTMLElement>('.react-flow__node')?.dataset.id;
+                  setFocusedNode(id && !isPassageId(id) ? id : '');
+                }}
+                onBlurCapture={() => setFocusedNode('')}
                 onMouseMove={revealOverview}
                 onTouchMove={revealOverview}
               >
@@ -2641,6 +2667,12 @@ export function NodeGraphManager({
                       browserLog('debug', 'Graph canvas initialized');
                     }}
                     onEdgeClick={inspectEdge}
+                    onNodeMouseEnter={(_, node) =>
+                      setHoveredNode(isPassageId(node.id) ? '' : node.id)
+                    }
+                    onNodeMouseLeave={(_, node) =>
+                      setHoveredNode((current) => (current === node.id ? '' : current))
+                    }
                     onMoveStart={(event) => {
                       if (event) initialFitDone.current = true;
                     }}

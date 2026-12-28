@@ -6,7 +6,7 @@ The Workbench gives operators a browser interface for editing graphs, controllin
 
 See the [UI source structure][doc:design.isos.ui.source] for entry points and where to place new code.
 
-The main panes use a single reading column. Each opens with its purpose or current state, then presents details and editing controls. English page titles use Georgia where available, section headings at every level use Manrope, and body text uses Nunito. Slate is the default accent on light and dark surfaces. Settings preserves a previously selected accent. Controls, code and keyboard shortcuts use DM Mono. The Web bundle includes the Island media theme’s Latin font assets. Chinese text uses Noto Sans SC and page titles use Noto Serif SC.
+The main panes use a single reading column. Each opens with its purpose or current state, then presents details and editing controls. English page titles use Georgia where available, section headings at every level use Manrope, and body text uses Nunito. Slate is the default accent on light and dark surfaces. Settings preserves a previously selected accent. Latin labels on controls, code and keyboard shortcuts use DM Mono. Chinese page titles use Noto Serif SC, section headings use bold Noto Sans SC, and body text, controls and hints use Chill Round (寒蝉全圆体). The Web bundle includes the Island media theme’s Latin fonts and loads Chinese glyphs on demand from local assets.
 
 **Documentation.** The Web build compiles the MDX under `docs/` and `docs_cn/` into a heading index and one lazy module per page. After editing a page, run `npm run docs:build` from `ui/` to render every article and refresh the development index.
 
@@ -160,11 +160,13 @@ The browser is a projection client with its own failure modes. A render error bo
 
 <a id="application-settings"></a>
 
-The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, text size, shortcut hints, model visibility and global opacity. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
+The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, UI size, shortcut hints, model visibility and global opacity. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
 
 **Global opacity.** Under **Settings → Appearance**, choose 20–100% for window, menu and toolbar backgrounds. Graph node cards use solid backgrounds. The default is 80%. Existing browsers inherit their previous Monitor setting. Text, icons and camera images stay clear.
 
-**Text size.** In **Settings → Interface**, choose **Small**, **Default** or **Large** next to **Language**. The Workbench applies the choice immediately and remembers it in the current browser.
+**UI size.** In **Settings → Interface**, drag the **UI size** slider from 75% to 150% of the browser’s default font size. Use the arrow keys to adjust by one percentage point. The Workbench and the **A** on the right resize as you drag. The browser remembers your choice. The default is 100%.
+
+**Size verification.** From `ui/`, run `npm test -- SettingsPage.test.tsx preferences.test.ts`. These checks passed for slider input, drag positioning and saved sizes, including the previous Small (90%), Default (100%) and Large (115%) presets.
 
 **Launch.** The client opens Graph unless the URL specifies `?page=settings`. Older page preferences are ignored. A URL prefix (`/en/` or `/cn/`) decides the interface language before the stored preference and the browser language.
 
@@ -194,7 +196,7 @@ Set overrides in the active configuration directory’s `ui.toml` or select an a
 
 On a narrow portrait screen, Workbench asks the operator to rotate the device or use a larger display. The prompt retains the deployment Stop control. Fieldsets start collapsed and animate unless reduced motion is enabled. Use **Add node** in the unified library to add nodes. The Control inspector holds node settings, hardware and resource bindings, and pool writer configuration.
 
-Drag with the left button from empty canvas to box-select nodes. The rectangle previews the area until release. Only the visible portions of measured cards that overlap the rectangle count. Press Escape to cancel. Hold Space and drag or use the middle button to pan Graph. Node and wire drags keep the viewport fixed. The lower-left hint lists layer switching, Monitor visibility, node mirroring and canvas panning. Use **Window controls → Shortcut hints** to hide or restore it. Workbench remembers the choice in the current browser.
+Drag with the left button from empty canvas to box-select nodes. The rectangle previews the area until release. Only the visible portions of measured cards that overlap the rectangle count. Press Escape to cancel. Hold Space and drag or use the middle button to pan Graph. Node and wire drags keep the viewport fixed. The lower-left hint always shows Tab for switching layers and H for toggling Monitor windows while hints are enabled. On the Graph layer, it shows panning when no node is in context, selection when a node under the pointer is unselected, and the available shortcuts for a selected or keyboard-focused node. Use **Window controls → Shortcut hints** to hide or restore it. Workbench remembers the choice in the current browser.
 
 Drag the grip on a port card to reorder it on its side, or focus the grip and use Up and Down. Save the canvas layout to keep the order. A side with one port needs no grip. The canvas draws a local action call from the caller to the provider's request port. The saved action binding still selects the provider by its result port.
 

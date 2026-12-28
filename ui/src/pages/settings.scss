@@ -11,6 +11,13 @@
     font-size: $font-size-small;
     font-weight: 600;
   }
+
+  &:lang(zh) {
+    .control-toggle-field,
+    .isos-settings__field > span:first-child {
+      font-weight: 400;
+    }
+  }
 }
 
 .isos-settings .isos-settings__field {
@@ -80,6 +87,50 @@
   flex-wrap: wrap;
   gap: 12px 24px;
 }
+
 .isos-settings__interface-row > * {
   min-width: 0;
+}
+
+.isos-settings__size-slot {
+  inline-size: 328px;
+  max-inline-size: 100%;
+  block-size: 44px;
+}
+
+// Backdrop filters make fixed descendants relative to the moving window.
+// Keep the track in viewport coordinates only for the duration of the drag.
+.window-frame:has(.isos-settings__size-control[data-dragging]) {
+  backdrop-filter: none;
+}
+
+.isos-settings__size-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 60px;
+  align-items: center;
+  gap: $space-2;
+  block-size: inherit;
+  font-size: $font-size-control;
+  font-variant-numeric: tabular-nums;
+
+  > input {
+    block-size: 100%;
+  }
+
+  &[data-dragging] {
+    position: fixed;
+    z-index: 1;
+    background: var(--bg-elevated);
+    border-radius: $radius-sm;
+    box-shadow:
+      0 0 0 $space-2 var(--bg-elevated),
+      var(--shadow-lg);
+  }
+}
+
+.isos-settings__size-preview {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text);
 }
