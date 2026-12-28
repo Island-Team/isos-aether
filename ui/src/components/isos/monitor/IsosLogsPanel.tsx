@@ -420,26 +420,30 @@ export function IsosLogsPanel({
     <section className="node-graph-logs" aria-label={copy.title}>
       <header>
         {onClose && <strong>{copy.title}</strong>}
-        <label>
-          {copy.source}
-          <select value={source} onChange={(event) => setSource(event.target.value)}>
-            {[...new Set([source, ...SOURCES, ...sources])].map((name) => (
-              <option key={name} value={name}>
-                {name === 'all' ? copy.all : name === 'browser' ? copy.browser : name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {copy.level}
-          <select value={level} onChange={(event) => setLevel(event.target.value as LogLevel)}>
-            {LOG_LEVELS.map((name) => (
-              <option key={name} value={name}>
-                {copy[name]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <select
+          aria-label={copy.source}
+          title={copy.source}
+          value={source}
+          onChange={(event) => setSource(event.target.value)}
+        >
+          {[...new Set([source, ...SOURCES, ...sources])].map((name) => (
+            <option key={name} value={name}>
+              {name === 'all' ? copy.all : name === 'browser' ? copy.browser : name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={copy.level}
+          title={copy.level}
+          value={level}
+          onChange={(event) => setLevel(event.target.value as LogLevel)}
+        >
+          {LOG_LEVELS.map((name) => (
+            <option key={name} value={name}>
+              {copy[name]}
+            </option>
+          ))}
+        </select>
         <ToggleButton label={copy.follow} checked={following} onChange={setFollowing} />
         <button
           type="button"
