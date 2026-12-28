@@ -1,0 +1,122 @@
+@use '../styles/variables' as *;
+
+.isos-docs {
+  display: grid;
+  grid-template: 'toolbar toolbar' auto 'pages article' minmax(0, 1fr) / minmax(12rem, 27%) minmax(
+      0,
+      1fr
+    );
+  block-size: 100%;
+  font-size: $font-size-small;
+
+  > header {
+    grid-area: toolbar;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $space-2;
+    padding: $space-2;
+    border-block-end: 1px solid var(--border);
+    strong {
+      flex: 1;
+    }
+  }
+  > nav {
+    grid-area: pages;
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    padding: $space-2;
+    border-inline-end: 1px solid var(--border);
+    input {
+      inline-size: 100%;
+    }
+  }
+  &__pages {
+    overflow: auto;
+    button {
+      inline-size: 100%;
+      justify-content: flex-start;
+      text-align: start;
+      font-family: $font-ui;
+      overflow-wrap: anywhere;
+      padding: $space-2;
+      &[aria-current] {
+        background: var(--primary-subtle);
+        color: var(--primary);
+      }
+    }
+  }
+  > article {
+    grid-area: article;
+    display: block;
+    overflow: auto;
+    padding: $space-5;
+    line-height: 1.6;
+    scroll-padding-block: $space-4;
+
+    > * + * {
+      margin-block-start: $space-3;
+    }
+    :is(h1, h2, h3, h4) {
+      margin-block: $space-5 $space-3;
+    }
+    > h1:first-of-type {
+      margin-block-start: 0;
+    }
+    a[href] {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+    ol,
+    ul {
+      padding-inline-start: 1.5em;
+    }
+    img {
+      max-inline-size: 100%;
+      height: auto;
+    }
+    pre,
+    table {
+      display: block;
+      overflow-x: auto;
+      font-size: $font-size-control;
+    }
+    code {
+      font-family: $font-mono;
+      background: var(--bg);
+    }
+    pre {
+      padding: $space-3;
+      background: var(--bg);
+    }
+    table {
+      border-collapse: collapse;
+      overflow-wrap: normal;
+    }
+    th,
+    td {
+      padding: $space-1 $space-2;
+      text-align: start;
+      border: 1px solid var(--border);
+    }
+    th {
+      background: var(--bg);
+    }
+    blockquote {
+      padding-inline-start: $space-3;
+      border-inline-start: 3px solid var(--border-hover);
+    }
+  }
+
+  @container (max-width: 38rem) {
+    grid-template: 'toolbar' auto 'pages' minmax(0, 28%) 'article' minmax(0, 1fr) / minmax(0, 1fr);
+    > nav {
+      border: 0;
+      border-block-end: 1px solid var(--border);
+    }
+    > article {
+      padding: $space-3;
+    }
+  }
+}

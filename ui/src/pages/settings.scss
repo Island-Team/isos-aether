@@ -83,3 +83,11 @@
 .isos-settings__interface-row > * {
   min-width: 0;
 }
+
+.isos-settings__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+}
