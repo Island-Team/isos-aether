@@ -65,40 +65,28 @@ export function FlowNode({
   const [eventUncertain, setEventUncertain] = useState(false);
   const [submittedFence, setSubmittedFence] = useState<string | null>(null);
   const eventPollAbort = useRef<AbortController | null>(null);
-  const hoverTimer = useRef<number | null>(null);
   const pointerFocus = useRef(false);
   const cardRef = useRef<HTMLElement | null>(null);
   const currentFence = interactionRun ? `${interactionRun.runId}:${interactionRun.revision}` : null;
   const currentFenceRef = useRef(currentFence);
   currentFenceRef.current = currentFence;
-  const cancelHover = (): void => {
-    if (hoverTimer.current !== null) {
-      window.clearTimeout(hoverTimer.current);
-      hoverTimer.current = null;
-    }
-  };
-  const hide = (): void => {
-    cancelHover();
-    setLocation(null);
-  };
+  const hide = (): void => setLocation(null);
   const show = (x: number, y: number): void => {
-    cancelHover();
     setLocation({ left: x + 16, top: y + 16 });
   };
-  const previewAfterPause = (event: React.MouseEvent): void => {
-    hide();
+  const previewOnHover = (event: React.MouseEvent): void => {
     if (
       !description ||
       pointerFocus.current ||
       event.buttons ||
       data.compatiblePorts?.size ||
       (event.target as Element).closest('.graph-port-anchor')
-    )
+    ) {
+      hide();
       return;
-    const { clientX, clientY } = event;
-    hoverTimer.current = window.setTimeout(() => show(clientX, clientY), 550);
+    }
+    if (!location) show(event.clientX, event.clientY);
   };
-  useEffect(() => cancelHover, []);
   useEffect(() => () => eventPollAbort.current?.abort(), []);
   useLayoutEffect(() => {
     const card = cardRef.current;
@@ -222,8 +210,7 @@ export function FlowNode({
       role="group"
       aria-label={`${entry.node.label || entry.node.id}: ${entry.path}. ${entry.node.node_type}. ${data.lang === 'cn' ? '按 Enter 编辑' : 'Press Enter to edit'}`}
       aria-describedby={location && description ? tooltipId : undefined}
-      onMouseEnter={previewAfterPause}
-      onMouseMove={previewAfterPause}
+      onMouseOver={previewOnHover}
       onMouseLeave={() => {
         pointerFocus.current = false;
         hide();

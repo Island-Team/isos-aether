@@ -165,14 +165,16 @@ it('opens node details by focus and hover without card action buttons covering p
       }),
     ),
   );
-  expect(document.body.querySelector('.node-graph-info-card')).toBeNull();
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 580));
-  });
   expect(tooltip()?.textContent).toBe('Instance notes');
   await act(async () => node.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })));
+  expect(tooltip()?.textContent).toBe('Instance notes');
+  const port = node.querySelector('.graph-port-anchor') as HTMLElement;
+  await act(async () => port.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
   expect(tooltip()).toBeNull();
+  await act(async () => node.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+  expect(tooltip()?.textContent).toBe('Instance notes');
   await act(async () => node.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })));
+  expect(tooltip()).toBeNull();
   await act(async () => node.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
   await act(async () =>
     node.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })),

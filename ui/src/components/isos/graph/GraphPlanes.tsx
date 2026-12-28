@@ -57,6 +57,7 @@ export function projectGraphPlane(
   const projectedEdges: Edge[] = [];
   const passageCounts = new Map<string, number>();
   const profiles = new Map(options.profiles.map((profile) => [profile.id, profile]));
+  let passageIndex = 0;
   for (const edge of edges) {
     const source = visible.get(edge.source);
     const target = visible.get(edge.target);
@@ -64,6 +65,10 @@ export function projectGraphPlane(
       projectedEdges.push(edge);
       continue;
     }
+    if (!byId.has(edge.source) || !byId.has(edge.target)) continue;
+    if (nodePlane(edge.source, planes) === nodePlane(edge.target, planes)) continue;
+    // Count all cross-plane wires before selecting the visible end of the pair.
+    passageIndex += 1;
     const local = source ?? target;
     if (!local) continue;
     const incoming = Boolean(target);
@@ -80,7 +85,6 @@ export function projectGraphPlane(
     };
     const peer = incoming ? edge.source : edge.target;
     const peerPortId = incoming ? edge.sourceHandle : edge.targetHandle;
-    if (!byId.has(peer)) continue;
     const remotePlane = nodePlane(peer, planes);
     const id = `passage:${plane}:${edge.id}`;
     const mirrored = Boolean(local.data.mirrored);
@@ -95,7 +99,7 @@ export function projectGraphPlane(
       node: {
         id: incoming ? 'pin_out' : 'pin_in',
         node_type: nodeType,
-        label: caption,
+        label: `${caption} #${passageIndex}`,
         description: profile?.description ?? '',
       },
       definition:

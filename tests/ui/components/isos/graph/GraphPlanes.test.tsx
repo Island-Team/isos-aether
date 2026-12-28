@@ -33,6 +33,23 @@ describe('graph planes', () => {
     }
   });
 
+  it('matches wire numbers across planes even when each plane sees different wires', () => {
+    const pool = { ...target, id: 'pool' };
+    const planes = { target: 'memory', pool: 'pool' };
+    const wires = [
+      { ...edge, id: 'local', target: source.id },
+      edge,
+      { ...edge, id: 'read', target: pool.id, data: { poolRead: true } },
+    ];
+    const labels = (plane: string) =>
+      projectGraphPlane([source, target, pool], wires, planes, plane, 'en', { profiles: [] })
+        .nodes.filter((node) => node.data.passage)
+        .map((node) => node.data.entry.node.label);
+    expect(labels('main')).toEqual(['Memory #1', 'Pool #2']);
+    expect(labels('memory')).toEqual(['Main #1']);
+    expect(labels('pool')).toEqual(['Main #2']);
+  });
+
   it('keeps pin cards and their positions when the node library is loading', () => {
     const pin = 'passage:main:data';
     const projected = projectGraphPlane(
@@ -81,7 +98,7 @@ describe('graph planes', () => {
     ]);
     expect(main.nodes[1].data).toMatchObject({
       entry: {
-        node: { node_type: passageProfiles[0].id, label: 'Pool' },
+        node: { node_type: passageProfiles[0].id, label: 'Pool #1' },
         definition: { inputs: [{ data_type: 'sample@v1' }], outputs: [] },
       },
     });
@@ -90,7 +107,7 @@ describe('graph planes', () => {
     expect(jump).toHaveBeenCalledWith('source', 'main');
     expect(pool.nodes[1].data).toMatchObject({
       entry: {
-        node: { node_type: passageProfiles[1].id, label: 'Main' },
+        node: { node_type: passageProfiles[1].id, label: 'Main #1' },
         definition: { inputs: [], outputs: [{ data_type: 'sample@v1' }] },
       },
     });
