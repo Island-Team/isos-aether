@@ -766,7 +766,7 @@
         "core": "ei",
         "layer": "cognition",
         "group": "link",
-        "description": "Connects a stable backend alias to verified EOS discovery and operation results.",
+        "description": "Forwards owner-supplied EOS resource records, operation results and health updates.",
         "kind": "software",
         "lifecycle": "internal",
         "implementation": {
@@ -794,57 +794,8 @@
           }
         ],
         "service_inputs": {},
-        "inputs": [
-          {
-            "name": "proposal",
-            "port_type": "sub",
-            "description": "Typed primitive proposal for execution.",
-            "data_type": "primitive_proposal@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "proposal",
-            "cardinality": "one",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "proposal-local",
-              "version": "1"
-            }
-          },
-          {
-            "name": "gateway",
-            "port_type": "sub",
-            "description": "Gateway endpoint configuration.",
-            "data_type": "gateway_endpoint@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "configuration",
-            "cardinality": "one",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "gateway-cfg",
-              "version": "1"
-            }
-          }
-        ],
+        "inputs": [],
         "outputs": [
-          {
-            "name": "discovery",
-            "port_type": "pub",
-            "description": "Discovered backend resources.",
-            "data_type": "discovery_result@v0.2",
-            "transport": "in_process",
-            "delivery_mode": "event",
-            "data_class": "evidence",
-            "cardinality": "many",
-            "required": false,
-            "contract": {
-              "owner": "ei",
-              "id": "gateway-discovery",
-              "version": "1"
-            }
-          },
           {
             "name": "resource",
             "port_type": "pub",
@@ -3539,8 +3490,6 @@
     "button_activation@v0.2": "ab85ad0078c17a49c4e9e10854b0488a141bc6a6b76e2c3bedc5d5669fb3a777",
     "context_section@v0.1": "54bfdce7f3c3f51fb335c5349f7a103d9b6e375b24d911088384ef832ba5d37b",
     "context_snapshot@v0.2": "5c2b9ab7c5c460323491715a6fc4e99816bbe1428c8aab38670eea46ecdaab28",
-    "discovery_result@v0.2": "aede8462e8777a0378b9faba71edd3a3e431621a86be19b121554fcb4079ab12",
-    "gateway_endpoint@v0.2": "a146cddab40151b68309cf256c8c51bbf740a1f529519d6fd9faacbf2b593e52",
     "grounded_goal@v0.2": "037977f74510b2eefa731510b25d5d48d818b86027030e4bdbe641bbedd2661a",
     "health_status@v0.2": "e7864166921d4a9a4d4eaadffed841621601a5a7c07b15bae5300009f1346ae6",
     "health_update@v0.2": "70e27079ee1f040922c49742e9f916cf51804d0c9e834f89ab3a86def0942f70",

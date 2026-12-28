@@ -98,9 +98,7 @@ def schema_registry() -> Registry:
 
 MANIFEST = "foundation/schemas/node/payloads.json"
 MAX_DEPTH = 64
-GROUPS = frozenset(
-  {"registry", "pool", "inference", "ei", "isolated", "model", "stage"}
-)
+GROUPS = frozenset({"registry", "pool", "inference", "ei", "isolated", "model"})
 
 
 def relative_path(base: str, reference: str) -> str:
@@ -395,9 +393,8 @@ def resolve_catalog(
     ):
       raise ValueError(f"invalid payload namespace or version: {identifier}")
     if (
-      (group == "stage") != identifier.startswith("ei.stage.")
-      or (group == "inference") != identifier.startswith("inference_")
-      or (group in {"ei", "isolated", "model", "stage"} and owner != "ei")
+      (group == "inference") != identifier.startswith("inference_")
+      or (group in {"ei", "isolated", "model"} and owner != "ei")
       or (group in {"pool", "inference"} and owner != "eos")
     ):
       raise ValueError(f"payload namespace ownership mismatch: {identifier}")
@@ -405,7 +402,7 @@ def resolve_catalog(
       raise ValueError(f"duplicate or conflicting payload definition: {identifier}")
     seen.add(identifier)
     bound = descriptor.get("max_payload_bytes")
-    if group != "stage" and (
+    if (
       descriptor.get("version") != version
       or descriptor.get("codec") != "json_v1"
       or descriptor.get("media_type") != "application/json"

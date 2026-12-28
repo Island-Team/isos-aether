@@ -67,15 +67,7 @@ mod tests {
 
   #[test]
   fn all_canonical_groups_and_schema_documents_are_valid() {
-    for group in [
-      "registry",
-      "pool",
-      "inference",
-      "ei",
-      "isolated",
-      "model",
-      "stage",
-    ] {
+    for group in ["registry", "pool", "inference", "ei", "isolated", "model"] {
       let descriptors = data_types(group);
       assert!(!descriptors.is_empty(), "missing {group}");
       for descriptor in descriptors {

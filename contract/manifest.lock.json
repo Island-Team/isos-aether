@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "13fdf2c5f4eb4486f993e5f2ff8b0e1b63a94845ea027a0910bcee63b259a5ad",
+  "catalog_sha256": "98fbff204ffa48329731279116d7cc84ee7bd1f604d372c0412d0ade93ab0e3c",
   "artifacts": [
     {
       "path": "foundation/fixtures/conformance.json",
@@ -203,91 +203,6 @@
       "sha256": "2fa552bf5c184e8c3632409c4d1527aa79ca3241d69b02b47856f39e5d7a3923"
     },
     {
-      "path": "foundation/schemas/node/discovery_result.v0.2.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "584d704952b6a82bf13ee865121a639d087ae03df8e14c2289ebc07d30a0613b"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.body.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "c0bbefcf10135c9409e3293ba8bdf7cc5cde8707f7f2dc55e60de3f16c8981b5"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.discovery.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "a08c718c2d05019ac3923f895bf4e8ecdd8577754e2bc3692a0b5c86b497249f"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.endpoint.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "ce0042e987b624d83a8a6539c3bb72239526c3e1039f521943d61e61dce1b2df"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.health.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "576ef26f46d7ad289557923ad0079de51002103a4b94c37f7e304d3df61187f4"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.hearing.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "d1c7e0c41315be264b56d424371ae0d1031e0373e320e7d20f9c0d17b2d8b221"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.intent.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "7661d077b687d453264199d24ed55b1752a71d014e53b6c58184b59456f65c45"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.lifecycle.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "7b49519aea5c745e016b5269fa2177453cf93f71b5ca149e2706cefbc42c0421"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.memory.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "f80d6fec7f00bd7c2adb3dedc51730c73dcb2aef9f6c9d097a0e9eaa0a35a960"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.observations.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "38fd437756f0f5ca130d97435156ef296f6ac127ee402e27e852a55530d43cf9"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.plan_state.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "8644e1633e6e8937be769e29e0eea9c30fbb34ed5acc078ccf29b8c0aebc423e"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.proposal.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "1bcb465c350d03d94eb5255b21e6595fc67cff5f06445e7339fcd5d504ec6225"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.resource.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "b25f429ac58c8da6ccbecff8ea2489796e53e8396aab3e49b420bc881b7c1a2b"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.result.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "6842b28ed4235ba5c9df05802869e6cfc5b6b7811cd88cbd74d7c27234686978"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.selected.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "90d35eadbb54ce940030c15c174033af44c1826a865845422d0553b0dfbf4f48"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.snapshot.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "d571a4949a0ed3cef5fc14ebe20645a1a4ffedd51f1ab5b1b1e374517beabf81"
-    },
-    {
-      "path": "foundation/schemas/node/ei.stage.status.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "cd3ce6f6181cfa610038a1d654b30b64257b68770b3d246e8fce83ba74a6ba10"
-    },
-    {
       "path": "foundation/schemas/node/end_effector_pose_command.v0.1.schema.json",
       "catalog": "node-payload-schemas",
       "sha256": "89557667b767bffafc437f6c42e68af218a819eb76bfbdd8e541ce7129999e23"
@@ -311,11 +226,6 @@
       "path": "foundation/schemas/node/gap_record.v0.2.schema.json",
       "catalog": "node-payload-schemas",
       "sha256": "c8287edec71c5584465f4dcc891ac7649e1126ae4bbd8d0b367b5bdec3353efe"
-    },
-    {
-      "path": "foundation/schemas/node/gateway_endpoint.v0.2.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "fa1cd192bfd26432d63aa84dd39896a2dab4b6f43a7f3cb30f6b33bd154e2c1b"
     },
     {
       "path": "foundation/schemas/node/gimbal_orientation_command.v0.1.schema.json",
@@ -540,7 +450,7 @@
     {
       "path": "foundation/schemas/node/payloads.json",
       "catalog": "node-payload-catalog",
-      "sha256": "ae5a0bf2ac67ac6affcd830f67d548add2a4451919126015cad5956b22e0f5a9"
+      "sha256": "6b035964df641eba902e3720b34fa25a88787200c089d601aaac70acc2e4b8ff"
     },
     {
       "path": "foundation/schemas/node/physical_detection.v0.2.schema.json",
@@ -1766,125 +1676,6 @@
       ]
     },
     {
-      "id": "egia.contracts.node.discovery_result.v0.2",
-      "sha256": "584d704952b6a82bf13ee865121a639d087ae03df8e14c2289ebc07d30a0613b",
-      "locations": [
-        "foundation/schemas/node/discovery_result.v0.2.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.body.v0.1",
-      "sha256": "c0bbefcf10135c9409e3293ba8bdf7cc5cde8707f7f2dc55e60de3f16c8981b5",
-      "locations": [
-        "foundation/schemas/node/ei.stage.body.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.discovery.v0.1",
-      "sha256": "a08c718c2d05019ac3923f895bf4e8ecdd8577754e2bc3692a0b5c86b497249f",
-      "locations": [
-        "foundation/schemas/node/ei.stage.discovery.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.endpoint.v0.1",
-      "sha256": "ce0042e987b624d83a8a6539c3bb72239526c3e1039f521943d61e61dce1b2df",
-      "locations": [
-        "foundation/schemas/node/ei.stage.endpoint.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.health.v0.1",
-      "sha256": "576ef26f46d7ad289557923ad0079de51002103a4b94c37f7e304d3df61187f4",
-      "locations": [
-        "foundation/schemas/node/ei.stage.health.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.hearing.v0.1",
-      "sha256": "d1c7e0c41315be264b56d424371ae0d1031e0373e320e7d20f9c0d17b2d8b221",
-      "locations": [
-        "foundation/schemas/node/ei.stage.hearing.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.intent.v0.1",
-      "sha256": "7661d077b687d453264199d24ed55b1752a71d014e53b6c58184b59456f65c45",
-      "locations": [
-        "foundation/schemas/node/ei.stage.intent.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.lifecycle.v0.1",
-      "sha256": "7b49519aea5c745e016b5269fa2177453cf93f71b5ca149e2706cefbc42c0421",
-      "locations": [
-        "foundation/schemas/node/ei.stage.lifecycle.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.memory.v0.1",
-      "sha256": "f80d6fec7f00bd7c2adb3dedc51730c73dcb2aef9f6c9d097a0e9eaa0a35a960",
-      "locations": [
-        "foundation/schemas/node/ei.stage.memory.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.observations.v0.1",
-      "sha256": "38fd437756f0f5ca130d97435156ef296f6ac127ee402e27e852a55530d43cf9",
-      "locations": [
-        "foundation/schemas/node/ei.stage.observations.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.plan_state.v0.1",
-      "sha256": "8644e1633e6e8937be769e29e0eea9c30fbb34ed5acc078ccf29b8c0aebc423e",
-      "locations": [
-        "foundation/schemas/node/ei.stage.plan_state.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.proposal.v0.1",
-      "sha256": "1bcb465c350d03d94eb5255b21e6595fc67cff5f06445e7339fcd5d504ec6225",
-      "locations": [
-        "foundation/schemas/node/ei.stage.proposal.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.resource.v0.1",
-      "sha256": "b25f429ac58c8da6ccbecff8ea2489796e53e8396aab3e49b420bc881b7c1a2b",
-      "locations": [
-        "foundation/schemas/node/ei.stage.resource.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.result.v0.1",
-      "sha256": "6842b28ed4235ba5c9df05802869e6cfc5b6b7811cd88cbd74d7c27234686978",
-      "locations": [
-        "foundation/schemas/node/ei.stage.result.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.selected.v0.1",
-      "sha256": "90d35eadbb54ce940030c15c174033af44c1826a865845422d0553b0dfbf4f48",
-      "locations": [
-        "foundation/schemas/node/ei.stage.selected.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.snapshot.v0.1",
-      "sha256": "d571a4949a0ed3cef5fc14ebe20645a1a4ffedd51f1ab5b1b1e374517beabf81",
-      "locations": [
-        "foundation/schemas/node/ei.stage.snapshot.v0.1.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.ei.stage.status.v0.1",
-      "sha256": "cd3ce6f6181cfa610038a1d654b30b64257b68770b3d246e8fce83ba74a6ba10",
-      "locations": [
-        "foundation/schemas/node/ei.stage.status.v0.1.schema.json#"
-      ]
-    },
-    {
       "id": "egia.contracts.node.end_effector_pose_command.v0.1",
       "sha256": "89557667b767bffafc437f6c42e68af218a819eb76bfbdd8e541ce7129999e23",
       "locations": [
@@ -1917,13 +1708,6 @@
       "sha256": "c8287edec71c5584465f4dcc891ac7649e1126ae4bbd8d0b367b5bdec3353efe",
       "locations": [
         "foundation/schemas/node/gap_record.v0.2.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.gateway_endpoint.v0.2",
-      "sha256": "fa1cd192bfd26432d63aa84dd39896a2dab4b6f43a7f3cb30f6b33bd154e2c1b",
-      "locations": [
-        "foundation/schemas/node/gateway_endpoint.v0.2.schema.json#"
       ]
     },
     {

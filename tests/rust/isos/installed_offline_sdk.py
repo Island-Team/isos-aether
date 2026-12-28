@@ -163,12 +163,8 @@ def binding_catalog(sdk: Path, contract: Path, inventory: dict) -> dict[str, dic
             needed = projected_files | {"bindings.lock.json"}
         else:
             assert row["status"] == "descriptor_only"
-            reason = (
-                "schema_only"
-                if set(original) == {"id", "schema"}
-                else "unsupported_projection"
-            )
-            assert row["reason"]["code"] == reason and row["reason"]["message"]
+            assert row["reason"]["code"] == "unsupported_projection"
+            assert row["reason"]["message"]
             lock = {"files": {}}
             needed = {"descriptor.json"}
         assert {path.name for path in bindings.iterdir()} == needed

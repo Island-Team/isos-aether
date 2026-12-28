@@ -8,7 +8,7 @@ EI exchanges observations, events and results through coordinated nodes in Cogni
 
 ## How the nodes work together
 
-**From EOS to EI.** Arm observation input passes a typed sample to the arm monitor. Gateway carries explicitly supplied EOS discovery, operation and health records. The health monitor presents owner-supplied health separately from arm observations. [Arm observation input][doc:node.ei-cognition.input], [Gateway][doc:node.ei-bridge.link], [Monitors][doc:node.ei-bridge.monitor]
+**From EOS to EI.** Arm observation input passes a typed sample to the arm monitor. Gateway forwards EOS resource descriptors, operation results and health updates supplied by the owner. The health monitor presents owner-supplied health separately from arm observations. [Arm observation input][doc:node.ei-cognition.input], [Gateway][doc:node.ei-bridge.link], [Monitors][doc:node.ei-bridge.monitor]
 
 **From Workbench to EOS.** A button event enters EI through Trigger. Trigger sends the admitted activation to the EOS demo skill, and Dispatcher admits any resulting actuator command. [Trigger][doc:node.ei-bridge.input], [EOS ingress][doc:node.eos-interface.ingress]
 
