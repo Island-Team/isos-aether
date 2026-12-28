@@ -288,8 +288,6 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | [ei.cognition.input.arm_status@v0.2](../../node/ei/cognition/input_cn.md) | cognition/input | 可用 |
 | [ei.cognition.link.gateway@v0.2](../../node/ei/cognition/link_cn.md) | cognition/link | 可用 |
 | [ei.cognition.model.anthropic@v0.2](../../node/ei/cognition/model_cn.md) | cognition/model | 可用 |
-| ei.cognition.model.infer@v0.2 | cognition/model | 可用 |
-| ei.cognition.model.llama@v0.2 | cognition/model | 可用 |
 | ei.cognition.model.openai@v0.2 | cognition/model | 可用 |
 | [ei.cognition.monitor.arm_status@v0.2](../../node/ei/cognition/monitor_cn.md) | cognition/monitor | 可用 |
 | ei.cognition.monitor.health@v0.2 | cognition/monitor | 可用 |

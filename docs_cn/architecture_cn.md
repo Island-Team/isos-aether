@@ -230,7 +230,7 @@ EI 托管接收观测与目标、准备模型上下文及处理任务的节点�
 
 **System。** 将模型观测传给 IsOS 监视器，并将当前 Mission 记录传给 Memory。EOS Dispatcher 负责准入来自 Mission 的执行器命令。
 
-**[Cognition][doc:node.ei-cognition]。** [上下文节点][doc:nodes.ei.cognition.context]组装观测和目标。[模型节点][doc:nodes.ei.cognition.model]运行推理并报告提供方的可用性，包括 llama 和兼容 OpenAI 的接口。
+**[Cognition][doc:node.ei-cognition]。** [上下文节点][doc:nodes.ei.cognition.context]组装观测和目标。[模型节点][doc:nodes.ei.cognition.model]运行推理并报告提供方的可用性，使用兼容 OpenAI 的接口。
 
 **[Mission][doc:nodes.ei.mission]。** 对模型的 Python 回复求值，更新当前 Plan 并向 EOS 提交已准入步骤。Memory 保存当前上下文和结果，以供后续轮次使用。
 

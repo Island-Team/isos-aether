@@ -16,10 +16,10 @@ The [applied robot hardware profile][doc:design.isos.robot-profile] specifies a 
 flowchart LR
   Pools[EOS pools] --> Context[Observations and Environment]
   Chat[Workbench Chat] --> Context
-  Context --> Llama
+  Context --> OpenAI
   Context -->|turn| Mission
-  Llama -->|result| Mission
-  Llama --> Monitor[Model Monitor]
+  OpenAI -->|result| Mission
+  OpenAI --> Monitor[Model Monitor]
   Mission -->|cell| Plan
   Mission -->|speech| Speak[EOS Speak]
   Plan -->|next| Execute
@@ -32,7 +32,7 @@ flowchart LR
   Memory -->|context| Context
 ```
 
-Ingest completes the capture path. Status and vision pools supply the observation path. [Environment][doc:nodes.ei.cognition.context] combines those observations with Memory and queued operator text. Llama publishes its `result` to Mission and Model Monitor. Mission runs the cell, Plan applies edits, and [Execute][doc:nodes.ei.bridge.command] checks and submits the selected step to EOS Dispatcher. Mission sends eligible Chat strings to [EOS Speak][doc:node.ei-bridge.output].
+Ingest completes the capture path. Status and vision pools supply the observation path. [Environment][doc:nodes.ei.cognition.context] combines those observations with Memory and queued operator text. OpenAI publishes its `result` to Mission and Model Monitor. Mission runs the cell, Plan applies edits, and [Execute][doc:nodes.ei.bridge.command] checks and submits the selected step to EOS Dispatcher. Mission sends eligible Chat strings to [EOS Speak][doc:node.ei-bridge.output].
 
 The graph connects `Execute.step` to `Dispatcher.step`. Execute reads the correlated `step_receipt` through the same EOS owner. The Dispatcher verifies the complete step and reserves its disjoint actions durably before submitting them. [Mission][doc:nodes.ei.mission] owns the task, step and action hierarchy.
 

@@ -286,8 +286,6 @@ Construction must release acquired resources if it raises before returning. A re
 | [ei.cognition.input.arm_status@v0.2](../../node/ei/cognition/input.md) | cognition/input | available |
 | [ei.cognition.link.gateway@v0.2](../../node/ei/cognition/link.md) | cognition/link | available |
 | [ei.cognition.model.anthropic@v0.2](../../node/ei/cognition/model.md) | cognition/model | available |
-| ei.cognition.model.infer@v0.2 | cognition/model | available |
-| ei.cognition.model.llama@v0.2 | cognition/model | available |
 | ei.cognition.model.openai@v0.2 | cognition/model | available |
 | [ei.cognition.monitor.arm_status@v0.2](../../node/ei/cognition/monitor.md) | cognition/monitor | available |
 | ei.cognition.monitor.health@v0.2 | cognition/monitor | available |

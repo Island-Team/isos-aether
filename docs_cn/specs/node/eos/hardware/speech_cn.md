@@ -24,7 +24,7 @@
 
 ```textproto
 message_id: "goal-1"
-source_id: "ei/cognition/model/llama"
+source_id: "ei/cognition/model/openai"
 source_time: "2026-12-15T00:00:00Z"
 sequence: 0
 text: "Ready."

@@ -135,7 +135,7 @@ The following request fields describe `model_request@v0.2`.
 | text part | object / — | Exactly `{type:"text",text:<nonempty string>}`; text at most 65,536 characters. |
 | image part | object / — | Exactly `{type:"image_url",image_url:{url:<data URL>}}`; only inline base64 PNG/JPEG, valid base64 and matching file signature, decoded size 1–262,144 bytes. Image decoding/semantic validity remains backend admission. Remote URLs and file paths reject. |
 
-`model_control@v0.2` contains only the required `request_id` with the same validation. It serves both poll and cancel. There are no missing-field defaults in request or control values.
+`model_control@v0.2` contains only the required `request_id` with the same validation. Compiler uses it for `compile` and OpenAI for `cancel`. There are no missing-field defaults in request or control values.
 
 | Result field | Type / unit | Purpose and absence behavior |
 | --- | --- | --- |

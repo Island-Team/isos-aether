@@ -60,7 +60,7 @@ The node has no settings. Updates are event-driven.
 
 Compare the implementation's port contracts with the server's active-run projection and read admission. [IsOS server contract][doc:interfaces.server.isos]
 
-In `demo-mujoco`, the llama node connects both outputs directly to the transfer and also connects `speech` to EOS Speak for chat. [Speak][doc:node.ei-bridge.output]
+In `demo-mujoco`, the OpenAI node connects both outputs to the transfer. Mission Execute sends chat to EOS [Speak][doc:node.ei-bridge.output].
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>

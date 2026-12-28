@@ -56,7 +56,10 @@ EOS 观测和 Workbench 文本通过 Unix 套接字事件进入，其余连线�
 渲染部件状态并保留来源元数据。
 
 **`request`**（`compiler`），输出，可选连接，`model_request@v0.2`\
-发布编译后的系统和用户消息。
+为转换器登记已编译的请求标识。
+
+**`model_input`**（`compiler`），输出，可选连接，`model_input@v0.1`\
+用 `model_input/1` 向 OpenAI 发送相同的请求 ID 和消息，`image_ref` 为 null。
 
 **`memory`**（`environment`），可选排队反馈输入，`mission_event@v0.1`\
 接收近期 Memory 上下文与恢复标识。
@@ -254,6 +257,18 @@ text: "{\"state\":\"ready\"}"
 part_id: "arm"
 ```
 
+**`model_input`**（`compiler`），`model_input@v0.1`。[共享 Cognition 数据类型契约][doc:types.cognition]
+
+```textproto
+protocol: "model_input/1"
+request_id: "request-1"
+messages {
+  role: "user"
+  content: "Observe the workspace."
+}
+image_ref: null
+```
+
 **`request`**（`compiler`），`model_request@v0.2`。[共享 Cognition 数据类型契约][doc:types.cognition]
 
 ```textproto
@@ -296,7 +311,7 @@ Stop 取消观测轮询、关闭准入并阻断发布。节点设置规定本地
 
 节点构造不会访问网络。节点无定时器或固定发布频率，全部输出由显式输入驱动。就绪表示本地准入开放；Stop 在输入锁下关闭准入并清空保留状态。外部调用的运行／修订身份由 EI owner 校验；状态本身保留其来源时钟。
 
-已注册路由为 `part.section → compiler.section` 与 `compiler.request → model.infer.request`，请求也可连接 Bridge 翻译器建立输出身份栅栏。推理完成仍通过显式 poll 可见。此链产出经验证 primitive 提议；自动反馈控制、Mission 占位节点及新的 EOS 提交路由尚未实现。
+连接 `part.section → compiler.section`、`compiler.request → translator.request` 和 `compiler.model_input → openai.request`。OpenAI 将结果发布给转换器，转换器核对已登记的标识后才发出原语提案。该链路不会向 EOS 提交动作。
 
 原 `ei.cognition.context.builder@v0.2` 已移出公共目录。新图应使用 part 与 compiler；内部上下文库保留，不提供旧 ID 别名。
 

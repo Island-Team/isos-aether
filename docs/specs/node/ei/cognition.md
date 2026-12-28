@@ -9,15 +9,15 @@ flowchart LR
     EOS[EOS snapshots and images] --> Observations
     Observations --> Environment
     Goal[Operator text] --> Environment
-    Environment --> Llama
+    Environment --> OpenAI
     Mission -->|speech| Speak[EOS Speak]
-    Llama --> Transfer[Model transfer]
-    Llama --> Mission
+    OpenAI --> Transfer[Model transfer]
+    OpenAI --> Mission
 ```
 
-In `demo-mujoco`, Observations supplies Environment with a robot snapshot and an optional image. Environment combines them with queued operator text and sends a task request to Llama. In the explicit context path, Part instead renders individual status sections and Compiler assembles them with a goal when triggered. [Context][doc:nodes.ei.cognition.context]
+In `demo-mujoco`, Observations supplies Environment with a robot snapshot and an optional image. Environment combines them with queued operator text and sends a task request to OpenAI. In the explicit context path, Part instead renders individual status sections and Compiler assembles them with a goal when triggered. [Context][doc:nodes.ei.cognition.context]
 
-Llama publishes its result to [Mission][doc:nodes.ei.mission] and its result and companion info to [Model Transfer][doc:node.ei-system.transfer]. Mission can publish Chat strings to [EOS Speak][doc:node.ei-bridge.output]. The explicit semantic-action path uses [Translator][doc:node.ei-cognition.output]. [Model][doc:nodes.ei.cognition.model]
+OpenAI publishes its result to [Mission][doc:nodes.ei.mission] and its result and companion info to [Model Transfer][doc:node.ei-system.transfer]. Mission can publish Chat strings to [EOS Speak][doc:node.ei-bridge.output]. The explicit semantic-action path uses [Translator][doc:node.ei-cognition.output]. [Model][doc:nodes.ei.cognition.model]
 
 The arm-status input forwards observations to the EI arm monitor for inspection. Policy and prediction are separate direct-call groups available through the library. [Arm observation input][doc:node.ei-cognition.input], [Monitor][doc:node.ei-bridge.monitor], [Policy][doc:node.ei-cognition.policy], [World][doc:node.ei-cognition.world]
 

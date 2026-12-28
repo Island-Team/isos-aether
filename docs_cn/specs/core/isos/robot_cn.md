@@ -16,10 +16,10 @@
 flowchart LR
   Pools[EOS 池] --> Context[Observations 与 Environment]
   Chat[Workbench 对话] --> Context
-  Context --> Llama
+  Context --> OpenAI
   Context -->|turn| Mission
-  Llama -->|result| Mission
-  Llama --> Monitor[模型监视器]
+  OpenAI -->|result| Mission
+  OpenAI --> Monitor[模型监视器]
   Mission -->|cell| Plan
   Mission -->|speech| Speak[EOS Speak]
   Plan -->|next| Execute
@@ -32,7 +32,7 @@ flowchart LR
   Memory -->|context| Context
 ```
 
-接入节点完成采集链，状态与图像池为观测链供数。[Environment][doc:nodes.ei.cognition.context] 将池观测与 Memory 及排队的操作员文本组合。Llama 把 `result` 发往 Mission 和模型监视器。Mission 运行单元，Plan 应用编辑，[Execute][doc:nodes.ei.bridge.command] 检查并将所选步骤提交给 EOS Dispatcher。Mission 将符合条件的对话字符串发往 [EOS Speak][doc:node.ei-bridge.output]。
+接入节点完成采集链，状态与图像池为观测链供数。[Environment][doc:nodes.ei.cognition.context] 将池观测与 Memory 及排队的操作员文本组合。OpenAI 把 `result` 发往 Mission 和模型监视器。Mission 运行单元，Plan 应用编辑，[Execute][doc:nodes.ei.bridge.command] 检查并将所选步骤提交给 EOS Dispatcher。Mission 将符合条件的对话字符串发往 [EOS Speak][doc:node.ei-bridge.output]。
 
 图将 `Execute.step` 连接到 `Dispatcher.step`。Execute 通过同一 EOS 归属方读取匹配的 `step_receipt`。Dispatcher 在提交前校验完整步骤，并持久预留各个不重叠动作。[Mission][doc:nodes.ei.mission] 定义任务、步骤与动作的层级。
 

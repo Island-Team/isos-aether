@@ -186,7 +186,7 @@ with HttpCall(limits) as call:
 
 ## Shared model clients
 
-`ei.node.cognition.model.infer.client.LlamaClient` is the synchronous llama.cpp protocol adapter owned by the inference node; `LlamaClientError` is defined beside it. The generic asynchronous `VLMClient` remains in `ei.core.cognition.model.client`. Construct `LlamaClient` with explicit `endpoint`, optional `model`, `max_tokens`, `temperature` and `enable_thinking`, then call `complete(call, messages)` from an owned worker with an entered `HttpCall`. It returns `ModelResponse` with final content, exact model identity, finish reason and token usage. Without an alias it discovers exactly one loaded model; it rejects zero or ambiguous candidates. It never replaces final content with provider reasoning or executes tools. `LlamaClientError` reports bounded protocol error codes and optional backend HTTP status.
+`ei.node.cognition.model.infer.client.OpenAICompatibleClient` handles synchronous Chat Completions requests for the OpenAI node. Its worker calls `complete(call, messages)` with an active `HttpCall` and receives a `ModelResponse` with final text, model identity, finish reason and token usage.
 
 The asynchronous `VLMClient` retains its existing injected planner protocol and streaming support while using the same HTTP foundation. Its configuration now exposes `connect_timeout_seconds`, `max_request_bytes`, `max_response_bytes` and `max_line_bytes` alongside the existing request timeout. Cancellation interrupts and joins its local HTTP worker before returning. Node admission, request retention, polling and Stop stay in the inference node; generic HTTP transport belongs in `lib` and model semantics remain under Cognition/model.
 
@@ -270,7 +270,7 @@ A complete authored EOS hardware→EI built-in context→model→Mission→Bridg
 
 ## Python entry points
 
-`ei.node.cognition.context.part` and `.compiler` own their settings and direct `PartContextNode` / `ContextCompilerNode` adapters. `ei.node.cognition.model.infer` declares the HTTP node and selects its settings from the model group’s `settings.py`. `infer/runtime.py` owns admission and worker lifetime, and `model.py` shares inference request/control/result values within the group. `ei.node.cognition.output.translator` owns the declaration and settings. Its `runtime.py` module owns translation behavior. These graph-specific modules compose reusable Core clients and builders.
+`ei.node.cognition.context.part` and `.compiler` own their settings and direct `PartContextNode` / `ContextCompilerNode` adapters. `ei.node.cognition.model.openai` declares the HTTP node and its provider settings. `infer/runtime.py` owns admission and worker lifetime, and `model.py` shares inference request/control/result values within the group. `ei.node.cognition.output.translator` owns the declaration and settings. Its `runtime.py` module owns translation behavior. These graph-specific modules compose reusable Core clients and builders.
 
 | Module | Calls and responsibility |
 | --- | --- |

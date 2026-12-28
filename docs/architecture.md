@@ -230,7 +230,7 @@ EI hosts the nodes that receive observations and goals, prepare model context, a
 
 **System.** Transfers model observations to IsOS Monitor and current Mission records to Memory. EOS Dispatcher admits actuator commands from Mission.
 
-**[Cognition][doc:node.ei-cognition].** Assembles observations and goals in [context nodes][doc:nodes.ei.cognition.context]. [Model nodes][doc:nodes.ei.cognition.model] run inference and report provider availability, including the llama and OpenAI-compatible interfaces.
+**[Cognition][doc:node.ei-cognition].** Assembles observations and goals in [context nodes][doc:nodes.ei.cognition.context]. [Model nodes][doc:nodes.ei.cognition.model] run inference and report provider availability through the OpenAI-compatible interface.
 
 **[Mission][doc:nodes.ei.mission].** Evaluates the model’s Python replies, updates a current Plan and sends admitted steps to EOS. Memory records current context and results for subsequent turns.
 

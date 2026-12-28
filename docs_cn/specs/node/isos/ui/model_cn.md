@@ -60,7 +60,7 @@ elapsed_ms: 42
 
 对照实现中的端口契约和服务端的活动运行投影及读取准入。[IsOS 服务端契约][doc:interfaces.server.isos]
 
-在 `demo-mujoco` 中，llama 节点的两个输出均直连转发节点，`speech` 还连接 EOS Speak 以发布对话文本。[Speak][doc:node.ei-bridge.output]
+在 `demo-mujoco` 中，OpenAI 节点的两个输出均直连转发节点。Mission Execute 将对话文本发给 EOS [Speak][doc:node.ei-bridge.output]。
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>

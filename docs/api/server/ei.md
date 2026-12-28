@@ -106,9 +106,9 @@ For a rejected EI node, both the one-shot setup command and the owner socket ret
 
 ## Model inference owner exchange
 
-For an active `ei.cognition.model.infer@v0.2`, `POST /v1/node-input` accepts exactly `schema_version:1`, `core:"ei"`, `op:"node-input"`, the current `run_id` and `revision`, `node:"ei/cognition/model/<id>"`, and `data:{port,payload}`. The [node contract][doc:nodes.ei.cognition.model] owns ports/settings/lifecycle; [shared schemas][doc:types.cognition.model-inference-values] own payloads. Caller access is the private mode-0600 owner socket. Requests inherit the owner's 1 MiB transport bound.
+For an active `ei.cognition.model.openai@v0.2`, `POST /v1/node-input` accepts exactly `schema_version:1`, `core:"ei"`, `op:"node-input"`, the current `run_id` and `revision`, `node:"ei/cognition/model/<id>"`, and `data:{port,payload}`. The [node contract][doc:nodes.ei.cognition.model] owns ports/settings/lifecycle; [shared schemas][doc:types.cognition.model-inference-values] own payloads. Caller access is the private mode-0600 owner socket. Requests inherit the owner's 1 MiB transport bound.
 
-An accepted request returns HTTP 200 with `schema_version:1`, `core:"ei"`, `ok:true`, the current run/revision and `outputs:[{port:"result",payload:<snapshot>}]`. Read the payload status: submission may still be running. Poll with the same ID to observe completion; cancellation is explicit. A stale run/revision returns HTTP 409 `run_identity_mismatch`; malformed outer node-input fields return 400 `invalid_node_input`; unknown node or nonobject data returns 422 `node_input_unavailable`; stopped node returns 503 `node_unready`; invalid payload, conflicting/unknown ID or busy inference returns 503 `node_input_failed` through the existing generic owner error boundary. No automatic resubmission follows an HTTP error. The node does not change planner or EOS admission.
+A successful HTTP response acknowledges input admission. The OpenAI node publishes `result` and `info` asynchronously. To cancel, send `cancel` with the active `request_id`. A stale run or revision returns HTTP 409 `run_identity_mismatch`.
 
 ## Context-chain local routing
 

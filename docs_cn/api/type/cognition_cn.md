@@ -135,7 +135,7 @@ EI 认知节点共享带来源的文本、部件状态、模型上下文和语�
 | 文本项 | object / — | 精确为 `{type:"text",text:<非空字符串>}`；最多 65,536 字符。 |
 | 图像项 | object / — | 精确为 `{type:"image_url",image_url:{url:<data URL>}}`；仅内联 base64 PNG/JPEG，要求合法 base64 和匹配文件签名，解码后 1–262,144 字节。图像解码与语义有效性仍由后端准入。拒绝远程 URL 和文件路径。 |
 
-`model_control@v0.2` 只包含必填 `request_id`，使用相同校验，同时用于 poll 和 cancel。请求与控制值均没有缺省字段。
+`model_control@v0.2` 只包含必填 `request_id`，使用相同校验，用于编译器的 `compile` 和 OpenAI 的 `cancel`。请求与控制值均没有缺省字段。
 
 | 结果字段 | 类型 / 单位 | 用途与缺省行为 |
 | --- | --- | --- |

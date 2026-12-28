@@ -19,11 +19,11 @@ The declaration is [`translator/__init__.py`](../../../../../ei/node/cognition/o
 ```mermaid
 flowchart LR
     C[Context compiler] -->|request| T[Translator]
-    C -->|request| M[Model inference]
+    C -->|model_input| M[OpenAI]
     M -->|result| T
 ```
 
-The [context compiler][doc:nodes.ei.cognition.context] fans its request out to the translator and [model inference][doc:nodes.ei.cognition.model]. Inference sends its result to the translator.
+The [context compiler][doc:nodes.ei.cognition.context] sends `request` to the translator and `model_input` to [OpenAI][doc:nodes.ei.cognition.model]. OpenAI sends its result to the translator.
 
 The translator's `request` input arms one current inference request and starts a local monotonic deadline. A `running` snapshot emits nothing, including during request fanout before arming. Other results require the armed request, current run and applied revision. Explicit inputs drive publication; there is no timer or fixed output rate. Readiness means local admission is open.
 
@@ -37,7 +37,7 @@ All binding fields are required. `target`, `primitive` and `version` must exactl
 
 [Shared cognition types][doc:types.cognition] and the canonical [semantic action schema](../../../../../contract/foundation/schemas/node/semantic_action.v0.1.schema.json) own reusable payload fields. Inference text must be exactly one JSON object conforming to `semantic_action@v0.1`, without Markdown fences, extra fields, duplicate keys or nonfinite values. The action's `request_id` and `context_id` must both equal the armed request ID. `action_id` is model-supplied identity; it does not authorize execution or replace request fencing. Only a `completed` inference with `finish_reason:"stop"` and no error can produce a proposal. Arguments must satisfy the configured schema.
 
-A newly admitted unique request replaces the prior active request. An identical request replay is a no-op, including after completion or replacement; it never rearms the request or refreshes its deadline. Changed content under an admitted request ID rejects. Results from another request/run/revision, expired results, incomplete or failed inference and unsupported target/primitive/version reject with no proposal. Acceptance consumes the active request before emission. An identical accepted-result replay is a no-op; changed result content under that ID rejects. Duplicate polls and identical compile replays cannot produce another proposal. Errors surface through the owner input failure boundary.
+A newly admitted unique request replaces the prior active request. An identical request replay is a no-op, including after completion or replacement; it never rearms the request or refreshes its deadline. Changed content under an admitted request ID rejects. Results from another request/run/revision, expired results, incomplete or failed inference and unsupported target/primitive/version reject with no proposal. Acceptance consumes the active request before emission. An identical accepted-result replay is a no-op; changed result content under that ID rejects. Duplicate results and identical compile replays cannot produce another proposal. Errors surface through the owner input failure boundary.
 
 Owner graph fanout is synchronous and nontransactional. If inference is busy, a new compile can fail after the translator has already armed the new ID, or before it sees that ID, depending on graph traversal order. No proposal for that unsubmitted request is produced. Settle or cancel existing inference, then use a fresh compile ID after a partial fanout failure. A request fence checks identity and the local request deadline; it does not recheck section source freshness at execution. This proposal boundary supplies no automatic iteration or transactional submission guarantee.
 

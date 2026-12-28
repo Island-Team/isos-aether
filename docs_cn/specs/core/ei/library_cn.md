@@ -184,7 +184,7 @@ with HttpCall(limits) as call:
 
 ## 共享模型客户端
 
-`ei.node.cognition.model.infer.client.LlamaClient` 是推理节点拥有的同步 llama.cpp 协议适配器，`LlamaClientError` 与其同置；通用异步 `VLMClient` 保留在 `ei.core.cognition.model.client`。构造 `LlamaClient` 时显式提供 `endpoint`、可选 `model`、`max_tokens`、`temperature`、`enable_thinking`，在受监督工作线程和已进入的 `HttpCall` 下调用 `complete(call, messages)`。返回包含最终内容、精确模型身份、结束原因和 token 用量的 `ModelResponse`。未指定别名时发现唯一已加载模型，没有或多个候选均拒绝。不以思考内容替代最终答案，也不执行工具。`LlamaClientError` 提供有界协议错误码及可选后端 HTTP 状态。
+`ei.node.cognition.model.infer.client.OpenAICompatibleClient` 为 OpenAI 节点处理同步 Chat Completions 请求。工作线程在活动的 `HttpCall` 中调用 `complete(call, messages)`，得到包含最终文本、模型标识、完成原因和 token 用量的 `ModelResponse`。
 
 异步 `VLMClient` 保留现有规划器注入协议与流式支持，底层使用同一 HTTP 基础。配置在已有请求超时之外新增 `connect_timeout_seconds`、`max_request_bytes`、`max_response_bytes`、`max_line_bytes`。取消会中断并等待本地 HTTP 线程退出再返回。节点准入、请求保留、轮询和 Stop 仍归推理节点；通用 HTTP 属于 `lib`，模型语义属于 Cognition/model。
 
@@ -268,7 +268,7 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
 
 ## Python 调用入口
 
-`ei.node.cognition.context.part` 与 `.compiler` 拥有各自设置及直接调用适配器 `PartContextNode` / `ContextCompilerNode`。`ei.node.cognition.model.infer` 声明 HTTP 节点并从模型组的 `settings.py` 选择设置，`infer/runtime.py` 拥有准入及工作线程生命周期，`model.py` 在组内共享推理请求、控制与结果值。`ei.node.cognition.output.translator` 拥有节点声明和设置，其 `runtime.py` 模块拥有转换行为。这些图专属模块组合可复用 Core 客户端和构建器。
+`ei.node.cognition.context.part` 与 `.compiler` 拥有各自设置及直接调用适配器 `PartContextNode` / `ContextCompilerNode`。`ei.node.cognition.model.openai` 声明 HTTP 节点及其提供方设置，`infer/runtime.py` 拥有准入及工作线程生命周期，`model.py` 在组内共享推理请求、控制与结果值。`ei.node.cognition.output.translator` 拥有节点声明和设置，其 `runtime.py` 模块拥有转换行为。这些图专属模块组合可复用 Core 客户端和构建器。
 
 | 模块 | 调用与职责 |
 | --- | --- |

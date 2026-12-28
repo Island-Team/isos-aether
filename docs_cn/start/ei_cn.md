@@ -30,7 +30,7 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 [Speak][doc:node.ei-bridge.output] 显示对话轮次的字符串输出。运动结果可通过 [Execute][doc:nodes.ei.bridge.command] 与匹配的 Dispatcher 回执检查。[Memory][doc:node.ei-mission.memory] 将当前目标、计划及近期结果提供给后续轮次。完成后运行 `isos deployment stop`，并检查归属方的停止确认。
 
-**任务上下文预算。** 将 Environment 的 `request` 输出接到模型的 `request` 输入，配置确切的模型别名并使用 `model_input/1`。Llama 按配置的上下文窗口检查输入和输出预留。使用模型推理时，保存图所选的命名[私有设置配置][doc:sdk.node.private-settings]，或使用声明的非秘密公开设置，由服务提供方校验模型上下文。Mission 和图传输仍遵守数据类型限制。设置及诊断见[模型节点][doc:nodes.ei.cognition.model]和 [Mission Python 执行][doc:design.ei.mission.decision]。
+**任务上下文预算。** 将 Environment 的 `request` 输出接到模型的 `request` 输入，配置确切的模型别名并使用 `model_input/1`。使用模型推理时，保存图所选的命名[私有设置配置][doc:sdk.node.private-settings]，或使用声明的非秘密公开设置，由服务提供方校验模型上下文。Mission 和图传输仍遵守数据类型限制。设置及诊断见[模型节点][doc:nodes.ei.cognition.model]和 [Mission Python 执行][doc:design.ei.mission.decision]。
 
 <a id="ei-命令参考"></a>
 
@@ -57,37 +57,10 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 ## 基础 HTTP 模型推理
 
-1. 启动外部模型服务，在图中配置推理节点。
-2. 验证并 Apply，然后启动部署。
-3. 使用当前运行回执发送请求，轮询结果或取消请求。
+1. 在图中添加 `ei.cognition.model.openai@v0.2`，用服务的 API 基础 URL、模型和可选密钥配置[私有设置][doc:nodes.ei.cognition.model]。
+2. 将 Environment 的 `request` 接到模型的 `request`。使用图像时，还需连接 Environment 的 `image` 并选择支持图像的模型。
+3. 验证、Apply 并启动。在 MuJoCo 演示中，通过 Chat 下达指令，在模型监视器查看结果和用量。[所有者接口][doc:interfaces.server.ei.model-inference-owner-exchange]也接受显式输入。
 4. 通过 IsOS 停止部署。
-
-启动外部 llama.cpp HTTP 服务并选择所需模型；使用图像时同时配置图像投影器。在 EI 图的 `cognition/model` 下添加 `ei.cognition.model.infer@v0.2`，通过 `address` 和 `port` 选择服务，`model` 可选填写服务精确别名；省略时发现唯一已加载模型，没有或多个候选均明确失败。仓库演示节点已连接上下文编译器与转换器，但只有显式推理请求才访问服务。仓库不提供具体模型身份或权重。通过 IsOS 校验、Apply 后 Run。预算与模态见[节点设置][doc:nodes.ei.cognition.model]。
-
-使用当前 owner 运行回执调用 [node-input][doc:interfaces.server.ei.model-inference-owner-exchange]。向选定节点提交以下 `data` 值：
-
-```json
-{
-  "port": "request",
-  "payload": {
-    "request_id": "infer-1",
-    "messages": [{"role": "user", "content": "What is 17 + 8 - 6?"}]
-  }
-}
-```
-
-用同一请求标识轮询至终态；取消时将 `poll` 改为 `cancel`：
-
-```json
-{
-  "port": "poll",
-  "payload": {
-    "request_id": "infer-1"
-  }
-}
-```
-
-请求必须显式提供，服务不会自动连接规划器。通过 IsOS Stop 停止部署。源码实时验证命令见[贡献指南][doc:contributing.verify-the-changed-boundary]。
 
 Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入。保持父目录私有，并让选定所有者使用相同 UID。生命周期命令仍使用所有者 socket。传输超时后，先检查同一运行及事件身份，再进行恢复；所有者交换限制未完成客户端占用，且不会重放结果不确定的请求。上限及旧版所有者回退见 [CPU 桥接支持与兼容性][doc:sdk.infra]。
 
@@ -95,7 +68,7 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 
 ## 部件上下文与语义动作
 
-使用[上下文测试夹具](../../tests/fixtures/graph/mock-control.nodes.json)中的上下文链；激活及监控路线也在同一张图内。验证和 Apply 前，配置部件/来源标识、推理端点和转换器的精确绑定。通过当前私有 owner node-input 边界向部件节点 `status` 提交新鲜的 `part_status@v0.1`，向编译器 `goal` 提交操作者 `text_message@v0.1`。向 `compile` 提交新的 `{request_id}`；请求同时送往推理并为转换器建立围栏。使用同一标识轮询推理直至结束。有效完成的语义动作仅产生一份原语提案，可在 owner 输出中检查。该上下文分支不向 EOS 提交动作，也不驱动 MuJoCo 硬件；夹具另有独立激活分支。通过 IsOS Stop；重启后需重新提交上下文和显式请求。详见上下文与[转换][doc:node.ei-cognition.output]的格式、限制和拒绝行为。
+使用[上下文测试夹具](../../tests/fixtures/graph/mock-control.nodes.json)中的上下文链；激活及监控路线也在同一张图内。验证和 Apply 前，配置部件/来源标识、推理端点和转换器的精确绑定。通过当前私有 owner node-input 边界向部件节点 `status` 提交新鲜的 `part_status@v0.1`，向编译器 `goal` 提交操作者 `text_message@v0.1`。向 `compile` 提交新的 `{request_id}`；请求同时送往推理并为转换器建立围栏。OpenAI 自动发布匹配的结果。有效完成的语义动作仅产生一份原语提案，可在 owner 输出中检查。该上下文分支不向 EOS 提交动作，也不驱动 MuJoCo 硬件；夹具另有独立激活分支。通过 IsOS Stop；重启后需重新提交上下文和显式请求。详见上下文与[转换][doc:node.ei-cognition.output]的格式、限制和拒绝行为。
 
 连接 EI 本地 SDK 事件端口时，选择匹配的载荷／协议／载体声明，并通过 IsOS 校验；已声明通用发布能力的端点不需要节点组合路由条目。输出向全部已连接输入广播，多个生产者共享目标输入的 FIFO 队列。Apply 前配置每个实例的 `settings.execution` 队列预算及发布超时，详见[执行设置][doc:sdk.ei.authoring.graph-connections-and-execution-settings]。慢消费者施加反压。修改设置或连接后重新 Apply，再 Run 并确认 Stop。跨核心及软件包 worker 边界保留已记录的路由限制。
 
@@ -105,7 +78,6 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 
 <!-- doc-links:start -->
 [doc:contributing]: <../contributing_cn.md>
-[doc:contributing.verify-the-changed-boundary]: <../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei.mission.decision]: <../specs/core/ei/decision_cn.md>
 [doc:design.isos.robot]: <../specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <../specs/core/isos/workbench_cn.md>

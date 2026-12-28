@@ -30,7 +30,7 @@ Use IsOS status and logs to inspect the exact Run and graph revision. Stop throu
 
 [Speak][doc:node.ei-bridge.output] displays string outputs from Chat turns. For movement results, inspect [Execute][doc:nodes.ei.bridge.command] and the matching Dispatcher receipt. [Memory][doc:node.ei-mission.memory] supplies the current goal, plan and recent results to each later turn. Use `isos deployment stop` and check owner confirmation when finished.
 
-**Task context budget.** Connect Environment `request` to model `request`, choose an explicit model alias and use `model_input/1`. Llama checks the input and output reservation against its configured context window. For model inference, save the named [private settings profile][doc:sdk.node.private-settings] selected by the graph, or use its declared nonsecret public settings. The provider checks the model context. Mission and graph transport retain their datatype bounds. See the [model node][doc:nodes.ei.cognition.model] and [Mission Python execution][doc:design.ei.mission.decision] for settings and diagnostics.
+**Task context budget.** Connect Environment `request` to model `request`, choose an explicit model alias and use `model_input/1`. For model inference, save the named [private settings profile][doc:sdk.node.private-settings] selected by the graph, or use its declared nonsecret public settings. The provider checks the model context. Mission and graph transport retain their datatype bounds. See the [model node][doc:nodes.ei.cognition.model] and [Mission Python execution][doc:design.ei.mission.decision] for settings and diagnostics.
 
 <a id="ei-command-reference"></a>
 
@@ -57,37 +57,10 @@ Validate and Apply the graph through IsOS, start the manager, then start the dep
 
 ## Basic HTTP model inference
 
-1. Start the external model service and configure the inference node in the graph.
-2. Validate and Apply the graph, then start the deployment.
-3. Use the current run receipt to send a request, then poll for the result or cancel it.
+1. Add `ei.cognition.model.openai@v0.2` to the graph and configure a [private profile][doc:nodes.ei.cognition.model] with the provider API base URL, model and optional key.
+2. Connect Environment’s `request` to the model’s `request`. For image input, also connect Environment’s `image` and select a model that accepts images.
+3. Validate, Apply and Launch. In the MuJoCo demo, send an order in Chat and inspect the result and usage in the model monitor. The [owner exchange][doc:interfaces.server.ei.model-inference-owner-exchange] also accepts explicit input.
 4. Stop the deployment through IsOS.
-
-Start an external llama.cpp HTTP service with the desired model and image projector when images are needed. In the EI graph, add `ei.cognition.model.infer@v0.2` under `cognition/model`, set `address` and `port` to that service, and optionally set `model` to an exact runtime alias. If omitted, inference discovers exactly one loaded model; zero or multiple candidates fail. The preserved mock control example connects the inference node to its context compiler and translator; it contacts the service only for an explicit inference request. No model identity or weights are supplied by this repository. Validate and Apply through IsOS, then Run. See [node settings][doc:nodes.ei.cognition.model] for budgets and supported modalities.
-
-Use the current owner run receipt for [node-input][doc:interfaces.server.ei.model-inference-owner-exchange]. Send this `data` value to the selected node:
-
-```json
-{
-  "port": "request",
-  "payload": {
-    "request_id": "infer-1",
-    "messages": [{"role": "user", "content": "What is 17 + 8 - 6?"}]
-  }
-}
-```
-
-Poll the same request until settlement; replace `poll` with `cancel` to cancel:
-
-```json
-{
-  "port": "poll",
-  "payload": {
-    "request_id": "infer-1"
-  }
-}
-```
-
-Requests are explicit; this service does not connect the planner automatically. Stop the deployment through IsOS. A source-only live verification command is in [contributing][doc:contributing.verify-the-changed-boundary].
 
 On Linux the owner also creates a private `.bridge` sibling socket for EI–EOS input. Keep its parent directory private and allow the selected owners to share the same UID. Lifecycle commands continue to use the owner socket. After a transport timeout, inspect the same run and event identity before recovery; the owner exchange bounds incomplete clients and does not replay uncertain requests. See [CPU bridge support and compatibility][doc:sdk.infra] for limits and legacy-owner fallback.
 
@@ -95,7 +68,7 @@ On Linux the owner also creates a private `.bridge` sibling socket for EI–EOS 
 
 ## Part context and semantic actions
 
-Use the context chain in the [context test fixture](../../tests/fixtures/graph/mock-control.nodes.json); it shares the same graph as the activation and monitoring paths. Configure the part/source identity, inference endpoint and exact translator binding before validation and Apply. Deliver fresh `part_status@v0.1` to the part node `status`, and an operator `text_message@v0.1` to compiler `goal`, through the current private owner node-input boundary. Send compiler `compile` a new `{request_id}`; its request goes to inference and arms the translator. Poll the inference node with that same ID until settlement. A valid completed semantic action emits one primitive proposal, observable through owner output. This context branch does not submit it to EOS or move MuJoCo hardware; the fixture’s activation path is separate. Stop through IsOS; restart requires fresh context and explicit requests. See context and [translation][doc:node.ei-cognition.output] for schemas, limits and rejection behavior.
+Use the context chain in the [context test fixture](../../tests/fixtures/graph/mock-control.nodes.json); it shares the same graph as the activation and monitoring paths. Configure the part/source identity, inference endpoint and exact translator binding before validation and Apply. Deliver fresh `part_status@v0.1` to the part node `status`, and an operator `text_message@v0.1` to compiler `goal`, through the current private owner node-input boundary. Send compiler `compile` a new `{request_id}`; its request goes to inference and arms the translator. OpenAI publishes the matching result automatically. A valid completed semantic action emits one primitive proposal, observable through owner output. This context branch does not submit it to EOS or move MuJoCo hardware; the fixture’s activation path is separate. Stop through IsOS; restart requires fresh context and explicit requests. See context and [translation][doc:node.ei-cognition.output] for schemas, limits and rejection behavior.
 
 When connecting EI-local SDK event ports, select matching payload/protocol/carrier declarations and validate through IsOS; no node-pair route entry is needed for the advertised generic publication capability. Outputs broadcast to every connected input, and multiple producers share the destination input's FIFO queue. Configure each instance's `settings.execution` queue budgets and publication timeout before Apply; see [execution settings][doc:sdk.ei.authoring.graph-connections-and-execution-settings]. A slow consumer applies backpressure. Reapply after changing settings or connections, then Run and confirm Stop. Cross-core and package-worker boundaries retain their documented route restrictions.
 
@@ -105,7 +78,6 @@ The [robot graph design][doc:design.isos.robot] explains how to connect context,
 
 <!-- doc-links:start -->
 [doc:contributing]: <../contributing.md>
-[doc:contributing.verify-the-changed-boundary]: <../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei.mission.decision]: <../specs/core/ei/decision.md>
 [doc:design.isos.robot]: <../specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <../specs/core/isos/workbench.md>

@@ -108,9 +108,9 @@ IsOS 使用一份有界 JSON 请求调用选定的 `ei-config` 进程，操作�
 
 ## 模型推理 owner 交换
 
-对于活动的 `ei.cognition.model.infer@v0.2`，`POST /v1/node-input` 精确接受 `schema_version:1`、`core:"ei"`、`op:"node-input"`、当前 `run_id` 和 `revision`、`node:"ei/cognition/model/<id>"`，以及 `data:{port,payload}`。[节点契约][doc:nodes.ei.cognition.model]拥有端口、设置和生命周期，[共享结构][doc:types.cognition.model-inference-values]拥有负载。调用权限来自私有 mode-0600 owner socket，继承 owner 的 1 MiB 请求边界。
+对于活动的 `ei.cognition.model.openai@v0.2`，`POST /v1/node-input` 精确接受 `schema_version:1`、`core:"ei"`、`op:"node-input"`、当前 `run_id` 和 `revision`、`node:"ei/cognition/model/<id>"`，以及 `data:{port,payload}`。[节点契约][doc:nodes.ei.cognition.model]拥有端口、设置和生命周期，[共享结构][doc:types.cognition.model-inference-values]拥有负载。调用权限来自私有 mode-0600 owner socket，继承 owner 的 1 MiB 请求边界。
 
-获准请求返回 HTTP 200，包含 `schema_version:1`、`core:"ei"`、`ok:true`、当前运行/修订与 `outputs:[{port:"result",payload:<快照>}]`。必须读取负载状态；提交可能仍在运行。使用相同 ID 轮询完成状态，显式取消。运行/修订不匹配返回 HTTP 409 `run_identity_mismatch`；外层字段错误返回 400 `invalid_node_input`；未知节点或非对象 data 返回 422 `node_input_unavailable`；已停止节点返回 503 `node_unready`；负载无效、ID 冲突/未知或 busy 通过现有通用 owner 错误边界返回 503 `node_input_failed`。HTTP 错误不触发自动重提。节点不改变规划器或 EOS 准入。
+成功的 HTTP 响应表示输入已准入。OpenAI 节点异步发布 `result` 和 `info`。要取消请求，向 `cancel` 发送当前 `request_id`。运行或修订不匹配时返回 HTTP 409 `run_identity_mismatch`。
 
 ## 上下文链本地路由
 

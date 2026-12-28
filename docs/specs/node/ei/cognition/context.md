@@ -56,7 +56,10 @@ Publishes read-only context when current observations change.
 Renders the part status while preserving source metadata.
 
 **`request`** on `compiler`, output, optional connection, `model_request@v0.2`\
-Publishes the compiled system and user messages.
+Arms the translator with the compiled request identity.
+
+**`model_input`** on `compiler`, output, optional connection, `model_input@v0.1`\
+Sends the same request ID and messages to OpenAI using `model_input/1` with `image_ref: null`.
 
 **`memory`** on `environment`, optional queued feedback input, `mission_event@v0.1`\
 Receives recent Memory context and the resume identity.
@@ -254,6 +257,18 @@ text: "{\"state\":\"ready\"}"
 part_id: "arm"
 ```
 
+**`model_input`** on `compiler`, `model_input@v0.1`. [Shared cognition datatype contract][doc:types.cognition]
+
+```textproto
+protocol: "model_input/1"
+request_id: "request-1"
+messages {
+  role: "user"
+  content: "Observe the workspace."
+}
+image_ref: null
+```
+
 **`request`** on `compiler`, `model_request@v0.2`. [Shared cognition datatype contract][doc:types.cognition]
 
 ```textproto
@@ -296,7 +311,7 @@ Settings ending in `_ms` use milliseconds and `_bytes` use UTF-8 bytes; `max_sec
 
 Construction performs no network I/O. Nodes have no timer or fixed publication rate; explicit inputs drive all outputs. Readiness means local admission is open. Stop closes admission under the input lock and clears retained state. The EI owner validates external run/revision identity; source values retain their clock provenance.
 
-Registered routes are `part.section → compiler.section` and `compiler.request → model.infer.request`; requests can also connect to the Bridge translator to establish the output identity fence. Inference completion remains visible through explicit poll. This chain produces validated primitive proposals; automatic feedback control, a Mission placeholder node and new EOS submission routes are not implemented.
+Connect `part.section → compiler.section`, `compiler.request → translator.request` and `compiler.model_input → openai.request`. OpenAI publishes its result to the translator, which checks the armed identity before emitting a primitive proposal. This chain does not submit actions to EOS.
 
 The former `ei.cognition.context.builder@v0.2` is removed from the public catalog. Use part and compiler in new graphs. The internal context library remains; the removed ID has no alias.
 

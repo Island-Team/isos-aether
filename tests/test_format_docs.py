@@ -50,7 +50,7 @@ class DocumentationFormatTests(unittest.TestCase):
                 self.assertEqual(prompt.read_text(), authored)
 
     def test_generated_tables_are_idempotent_and_preserve_prose(self):
-        marker = "ei-node:ei.cognition.model.infer@v0.2:settings"
+        marker = "ei-node:ei.cognition.model.openai@v0.2:settings"
         source = f"# Model\n\nHuman explanation.\n<!-- {marker}:start -->\nstale\n<!-- {marker}:end -->\n\nHuman conclusion.\n"
         root = format_docs.ROOT
         path = root / "docs/specs/node/ei/cognition/model.md"
@@ -66,7 +66,7 @@ class DocumentationFormatTests(unittest.TestCase):
     def test_unknown_duplicate_and_unbalanced_markers_reject(self):
         root = format_docs.ROOT
         path = root / "docs/specs/node/ei/cognition/model.md"
-        start = "<!-- ei-node:ei.cognition.model.infer@v0.2:ports:start -->"
+        start = "<!-- ei-node:ei.cognition.model.openai@v0.2:ports:start -->"
         end = start.replace(":start", ":end")
         for source in (start, end, start + start + end, end + start):
             with self.subTest(source=source), self.assertRaises(ValueError):

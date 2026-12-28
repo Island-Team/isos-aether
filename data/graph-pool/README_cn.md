@@ -24,7 +24,7 @@ Apply 前核对已验证的节点目录与所选硬件节点。图声明设备�
 
 所选硬件包负责设备专属设置、能力与物理行为。EOS 校验所选声明、管理已准入的资源，并将每条执行器命令交由 Dispatcher 准入。具体契约见 [EOS 适配器注册][doc:sdk.eos.hardware]、[Pool SDK][doc:sdk.eos.pools]和 [Dispatcher 准入][doc:design.eos.dispatcher]。
 
-**Mission 运行。** 使用 OpenAI 演示，或通过 `scripts/robot_graph.py --system2-model MODEL_ALIAS` 为本地 llama.cpp 服务器编排自定义图，可选 `--model-port PORT`。模型别名用于本地模型的计数和推理。随附演示启动后等待 Chat 指令。使用旧的已保存图时，启动前先核对 Environment 的 `autonomous_turns`。用实时 `config/mission.md` 设置持续目标，通过 Chat 补充指令。[EI 首次使用][doc:ei.first-use]
+**Mission 运行。** 使用 OpenAI 演示，或通过 `scripts/robot_graph.py --system2-model MODEL_ALIAS` 为本地 OpenAI 兼容服务编排自定义图，可选 `--model-port PORT`。模型别名用于本地模型的推理。随附演示启动后等待 Chat 指令。使用旧的已保存图时，启动前先核对 Environment 的 `autonomous_turns`。用实时 `config/mission.md` 设置持续目标，通过 Chat 补充指令。[EI 首次使用][doc:ei.first-use]
 
 <!-- doc-links:start -->
 [doc:design.eos.dispatcher]: <../../docs_cn/specs/core/eos/dispatcher_cn.md>
