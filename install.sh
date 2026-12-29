@@ -225,7 +225,9 @@ done
 cp "$TARGET_DIR/release/libaether_runtime.so" "$STAGE/libexec/libaether_runtime.so"
 cp -a "$ROOT/ui/dist/local" "$STAGE/share/isos/ui/web"
 cp -a "$ROOT/ui/dist/tui" "$STAGE/share/isos/ui/tui"
-"$EI_PYTHON" "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" \
+contract_python="$ROOT/ei/.venv/bin/python"
+[[ -x "$contract_python" ]] || contract_python="$EI_PYTHON"
+"$contract_python" "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" \
   --generated-schemas "$CONTRACT_SCHEMAS" --output "$STAGE/share/isos/contract"
 SDK="$STAGE/share/isos/sdk"
 "$STAGE/libexec/isos" build-official-bindings --output "$SDK"
@@ -354,7 +356,7 @@ PY
 fi
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'invalid IsOS version' >&2; exit 1; }
 if [[ -n "$BUNDLE_OUTPUT" ]]; then
-  ( cd "$STAGE" && tar -czf "$BUNDLE_OUTPUT" bin libexec share VERSION RELEASE.json MANIFEST.sha256 )
+  ( cd "$STAGE" && tar --hard-dereference -czf "$BUNDLE_OUTPUT" bin libexec share VERSION RELEASE.json MANIFEST.sha256 )
   ( cd "$(dirname "$BUNDLE_OUTPUT")" && sha256sum "$(basename "$BUNDLE_OUTPUT")" > "$(basename "$BUNDLE_OUTPUT").sha256" )
 fi
 # Host-specific absolute paths are installation state, outside the portable bundle.

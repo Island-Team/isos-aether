@@ -206,5 +206,10 @@ type = "forbidden"
 source_modules = ["ei.core.cognition", "ei.core.mission", "ei.core.bridge"]
 forbidden_modules = ["ei.node"]
 
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
+
 [tool.uv.sources]
 isos-foundation = { path = "../crates/island-foundation", editable = true }

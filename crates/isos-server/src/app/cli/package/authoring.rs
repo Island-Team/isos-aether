@@ -378,6 +378,8 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     File::create(&archive_path)?,
     Compression::default(),
   ));
+  // Package admission accepts regular file contents, including holes read as zeroes.
+  archive.sparse(false);
   for (interface, probe) in [
     (TargetInterface::EiWorker, packages::EI_WORKER_PROBE_PATH),
     (

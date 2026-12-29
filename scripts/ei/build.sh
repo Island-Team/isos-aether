@@ -31,4 +31,4 @@ uv sync --locked --python "$PYTHON_REQUEST" --all-extras --no-build-isolation
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/generate_north_http_openapi.py"
 node "$EI_ROOT/../scripts/generate_client_contracts.mjs"
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/check_contract_catalog.py" >/dev/null
-exec uv build --python "$PYTHON_REQUEST" --wheel --no-build-isolation "$@"
+exec uv build --python "$PYTHON_REQUEST" --wheel "$@"

@@ -250,6 +250,14 @@ fn scaffold_build_verify_and_install_source() {
     checkout.to_str().unwrap(),
   ]);
   assert!(!temp.path().join("home").exists());
+  // Linked native modules can contain holes on architectures with large page alignment.
+  fs::File::create(checkout.join("sparse.bin"))
+    .unwrap()
+    .set_len(128 * 1024)
+    .unwrap();
+  let source_path = checkout.join("isos-package.toml");
+  let manifest = fs::read_to_string(&source_path).unwrap();
+  fs::write(source_path, format!("files = [\"sparse.bin\"]\n{manifest}")).unwrap();
   let removed = invoke(&[
     "pkg",
     "new",
