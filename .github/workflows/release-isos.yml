@@ -141,7 +141,11 @@ jobs:
           fi
           /usr/bin/bwrap --help | grep -- --disable-userns
           if [[ $(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || true) == 1 ]]; then
-            sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+            profile=/etc/apparmor.d/bwrap-userns-restrict
+            if [[ ! -f "$profile" ]]; then
+              profile=/usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+            fi
+            sudo apparmor_parser -r "$profile"
           fi
       - name: Build and verify platform bundle
         env:
