@@ -529,7 +529,7 @@ The [shared cognition types][doc:types.cognition] define attribution fields and 
 
 Built-ins now use unified descriptor discovery and lazy factories; reusable transport interfaces are in the [foundation library SDK](#foundation). The owner no longer maintains a separate built-in construction conditional.
 
-`ei.node.node.IsolatedNode` owns shared direct-host admission and lifecycle. Per-node handlers and declarations live under `ei/node/cognition/{policy,world}/` with policy group reuse in `policy/policy.py`. Native loading remains a generic owner service. No direct handler remains in `core/system/`.
+`ei.node.node.IsolatedNode` owns shared direct-host admission and lifecycle. Per-node handlers and declarations live under `ei/node/cognition/{policy,world}/` with policy group reuse in `policy/policy.py`. Native loading remains a generic owner service. No direct handler remains in `core/system/`. A direct handler receives a per-call `DirectCall` with the declaration, settings, clock, previous accepted input time and, when verified, an inference callback bound to the configured model resource.
 
 <a id="hosting-verification"></a><a id="verification"></a>
 

@@ -11,11 +11,11 @@ from typing import Any, ClassVar, cast
 from isos_foundation.identity import new_id
 from pydantic import Field
 
+from ei.core.system.api import NodeBindings, OwnerCallback
 from ei.lib.clock import utc_timestamp
 from ei.lib.node import (
   Node,
   Reject,
-  Runtime,
   Settings,
   Setup,
   input_sources,
@@ -55,7 +55,9 @@ class EnvironmentSettings(Settings):
   )
 
 
-def text_input(request: dict[str, Any], owner: Any) -> tuple[int, dict[str, Any]]:
+def text_input(
+  request: dict[str, Any], owner: OwnerCallback
+) -> tuple[int, dict[str, Any]]:
   expected = {
     "schema_version",
     "core",
@@ -74,16 +76,12 @@ def text_input(request: dict[str, Any], owner: Any) -> tuple[int, dict[str, Any]
     or request["port"] != "hear_text"
   ):
     return 400, {"error": "invalid_text_input"}
-  if (
-    request.get("run_id") != owner.run_id
-    or request.get("revision") != owner.revision
-    or owner.data_closed_run == (owner.run_id, owner.revision)
-  ):
+  if not owner.matches(request.get("run_id"), request.get("revision")):
     return 409, {"error": "run_identity_mismatch"}
-  runtime = owner.custom_nodes.get(request.get("node"))
+  runtime = owner.runtime(request["node"])
 
   if (
-    not isinstance(runtime, Runtime)
+    runtime is None
     or not isinstance(runtime.node, Environment)
     or not all(
       isinstance(request[k], str) for k in ("source_id", "event_id", "payload")
@@ -170,14 +168,12 @@ class Environment(Node[EnvironmentSettings]):
       "observation", shared_payload("model_input@v0.1"), contract=contract
     )
 
-  def _bind_owner(
-    self, owner: Any, runtime: Any, instance: dict[str, Any], node_path: str
-  ) -> None:
-    self._path = node_path
-    profile = getattr(owner, "mission_profile", {}) or {}
+  def bind_owner(self, owner: NodeBindings) -> None:
+    self._path = owner.path
+    profile = owner.mission_profile
     self._profile = model_reference(profile)
     self._observation_roles = observation_roles(profile)
-    owner_id = getattr(owner, "eos_owner_instance_id", None)
+    owner_id = owner.eos_owner_instance_id
     self._control_names = {
       control["id"]: control["callable"]
       for control in profile.get("profile_raw", {}).get("controls", [])

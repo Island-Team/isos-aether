@@ -532,7 +532,7 @@ it('passes the editor-selected graph to Monitor before Apply or Run', async () =
   const revision = 'b'.repeat(64);
   localStorage.setItem('isosui-graph-pool-last-name', 'camera-graph');
   mocks.pool.mockResolvedValue({
-    graphs: [{ name: 'camera-graph', revision, version: '0.2.1' }],
+    graphs: [{ name: 'camera-graph', revision, version: selected.version }],
   });
   mocks.poolEntry.mockResolvedValue({
     name: 'camera-graph',
@@ -1196,7 +1196,7 @@ it('restores file geometry, saves moved nodes and reloads them without browser s
     reason: null,
   });
   mocks.pool.mockResolvedValue({
-    graphs: [{ name: 'demo', revision, version: '0.3.0' }],
+    graphs: [{ name: 'demo', revision, version: demo.version }],
   });
   mocks.poolEntry.mockResolvedValue({ name: 'demo', revision, graph: demo });
   mocks.status.mockResolvedValue({
@@ -1261,8 +1261,8 @@ it('opens the last existing pool file and keeps its name in the browser', async 
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
   mocks.pool.mockResolvedValue({
     graphs: [
-      { name: 'demo', revision: 'a'.repeat(64), version: '0.3.0' },
-      { name: 'custom', revision, version: '0.3.0' },
+      { name: 'demo', revision: 'a'.repeat(64), version: graph.version },
+      { name: 'custom', revision, version: graph.version },
     ],
   });
   mocks.poolEntry.mockImplementation(async (name: string) => ({
@@ -1287,7 +1287,7 @@ it('opens the last existing pool file and keeps its name in the browser', async 
 it('falls back to demo when the remembered graph file is missing', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
   mocks.pool.mockResolvedValue({
-    graphs: [{ name: 'demo', revision: 'a'.repeat(64), version: '0.3.0' }],
+    graphs: [{ name: 'demo', revision: 'a'.repeat(64), version: graph.version }],
   });
   mocks.poolEntry.mockResolvedValue({
     name: 'demo',
@@ -2012,7 +2012,7 @@ it('keeps a named draft editable when the active graph has a catalog failure', a
     reason: 'Selected definition catalog is unavailable.',
   });
   mocks.pool.mockResolvedValue({
-    graphs: [{ name: 'draft', revision, version: '0.2.1' }],
+    graphs: [{ name: 'draft', revision, version: graph.version }],
   });
   mocks.poolEntry.mockResolvedValue({ name: 'draft', revision, graph });
   mocks.status.mockResolvedValue({
@@ -2068,7 +2068,7 @@ it('opens and saves a named layout while the package catalog is pending or unava
       }),
   );
   mocks.pool.mockResolvedValue({
-    graphs: [{ name: 'demo', revision, version: '0.2.1' }],
+    graphs: [{ name: 'demo', revision, version: draft.version }],
   });
   mocks.poolEntry.mockResolvedValue({ name: 'demo', revision, graph: draft });
   mocks.layout.mockResolvedValue({

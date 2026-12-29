@@ -17,9 +17,9 @@ from pathlib import Path
 from typing import Any
 
 from ei.core.bridge.observations.admission import Admission
-from ei.lib.node.types import NodeContext
-from ei.node.cognition.context.compiler import ContextCompilerNode
-from ei.node.cognition.context.part import PartContextNode
+from ei.lib.node import start
+from ei.node.cognition.context.compiler import ContextCompiler
+from ei.node.cognition.context.part import PartContext
 
 
 class ContextConsumer:
@@ -43,24 +43,24 @@ class ContextConsumer:
     self.previous = -1
     self.row: dict[str, Any] = {}
     self.admission = Admission(4, history_per_kind=2)
-    context = NodeContext(
-      {"settings": {"max_age_ms": 60000, "max_requests": 256}},
-      config["run_id"],
-      config["revision"],
+    self.compiler = start(
+      ContextCompiler,
+      settings={"max_age_ms": 60000, "max_requests": 256},
+      run_id=config["run_id"],
+      revision=config["revision"],
+      emit=self._compiled,
     )
-    self.compiler = ContextCompilerNode(context, self._compiled)
-    context = NodeContext(
-      {
-        "settings": {
-          "part_id": self.source_id,
-          "source_id": self.source_id,
-          "max_age_ms": 60000,
-        }
+    self.part = start(
+      PartContext,
+      settings={
+        "part_id": self.source_id,
+        "source_id": self.source_id,
+        "max_age_ms": 60000,
       },
-      config["run_id"],
-      config["revision"],
+      run_id=config["run_id"],
+      revision=config["revision"],
+      emit=self._section,
     )
-    self.part = PartContextNode(context, self._section)
 
   def _section(self, value: dict[str, Any]) -> None:
     rendered = value["payload"]["text"]
@@ -72,6 +72,8 @@ class ContextConsumer:
       self.compiler.input({"port": "section", "payload": value["payload"]})
 
   def _compiled(self, value: dict[str, Any]) -> None:
+    if value["port"] != "request":
+      return
     content = json.loads(value["payload"]["messages"][1]["content"])
     status = json.loads(content["sections"][0]["text"])
     if status["sequence"] != self.row["sequence"]:

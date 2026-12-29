@@ -119,3 +119,11 @@ fn layer_and_group_helpers_are_module_roots_and_compile_with_generated_children(
     .unwrap()
     .success());
 }
+
+#[path = "../node-sdk/node_privacy.rs"]
+mod node_privacy;
+
+#[test]
+fn node_implementations_are_private() {
+  node_privacy::check(isos_builtin_nodes::declarations().unwrap());
+}

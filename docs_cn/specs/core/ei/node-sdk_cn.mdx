@@ -12,6 +12,8 @@ EI Build 从 EOS 线协议源码生成 Python Protobuf 绑定，写入 `data/gen
 
 声明和组合所需的 SDK 类型由 `ei.lib.node` 提供。`Node` 是编写节点的基类，`NodeLifecycle` 是宿主调用输入、就绪检查和 Stop 的协议。`Emit`、`NodeContext` 和 `Runtime` 也从同一入口导入。
 
+**节点边界。** 通过 SDK 端口和已声明的端点交换数据。节点的声明模块和实现包由该节点独占。内置适配器通过所属域的 `api` 模块导入 Core 操作。在所有者的运行围栏内，`Runtime.inspect_snapshot(topic, key)` 读取节点定义的独立快照。运行时未就绪、主题不受支持或键不存在时返回 `None`。模型监视器根据精确请求标识从已绑定的推理源读取 `model_request_v1`。
+
 1. [运行并检查单文件示例](#运行并检查一个文件)。
 2. [声明节点](#最小编写结构)，并选择运行宿主。
 3. [在该宿主边界验证行为和 Stop](#完成检查)。
@@ -143,7 +145,13 @@ SDK 将注解编译到节点设置目录。图校验检查选择器与声明的�
 
 要使用已有的归属方资源，在节点的 `owner_dependencies` 中声明依赖标识。归属方通过 `NodeContext.resource_paths` 提供可用路径，先按依赖标识、再按路径名称索引。对于 `mission_memory_v1`，`config_file` 指向已配置的 Mission 文件；有部署数据目录时，`data_dir` 指向该目录。节点在启动时检查所需路径。
 
-**归属方回调。** 受信任的内置节点声明可通过类属性 `owner_handlers` 提供回调。EI 为固定的文本输入、模型监视、激活和结果操作，以及激活端点选择调用这些回调。发现机制会拒绝重复的操作名及不可调用的处理器。归属方仍负责路由与准入检查。只有随产品提供的本地 Python 内置声明可以提供这类回调。
+**归属方绑定。** 在准备阶段，`bind_owner(bindings)` 接收已应用实例的 `NodeBindings`。其 `inputs` 属性返回 SDK 准备阶段记录的路由副本。`action(port)` 根据输入解析唯一的本地动作，返回提供 `send` 和 `take_completed` 方法的 `BoundAction`。调用 `action(port)` 前，先通过 `setup.action_result(...)` 声明动作结果输入。
+
+**通过端口读取快照。** 在生产方的进程内输出端口和消费方对应的输入端口上设置 `snapshot_topic="model_request_v1"`。主题名称以正整数版本后缀结尾，例如 `_v1`。目录通过 `snapshot_input_v1:<port>:<topic>` 或 `snapshot_output_v1:<port>:<topic>` 标识参与的端口。生产方实现 `inspect_snapshot(topic, key)`；归属方通过消费方的绑定调用 `source_snapshot(topic, key)`。读取时要求完整的一组端口、唯一的已应用来源实例、匹配的端口契约和数据类型，以及当前运行身份。绑定不可用时返回 `None`。
+
+**归属方依赖检查。** 内置节点可在 `dependency_checks` 中将已声明的所有者依赖名映射到错误码和无参数的同步检查函数。只要所选节点需要该能力，Setup 就执行一次检查。抛出 `ValueError` 时，Setup 使用声明的错误码拒绝该图。
+
+**归属方回调。** 受信任的内置节点声明可通过类属性 `owner_handlers` 提供回调。EI 为固定的文本输入、模型监视、激活和结果操作，以及激活端点选择调用这些回调。发现机制会拒绝重复的操作名及不可调用的处理器。归属方仍负责路由与准入检查。归属方向请求处理器传入 `OwnerCallback`，其作用域限定为声明节点类型、运行、修订及请求的实例。激活操作通过唯一的已应用来源绑定选择实例。快照查询通过 `NodeBindings` 沿已应用端口查找。激活及结果回调只能向选中的 EOS 端点转发本次分派的操作。只有随产品提供的本地 Python 内置声明可以提供这类回调。
 
 新增 Mission 节点时，可在节点模块中声明依赖和端口，并通过 `event_codec()` 复用共享的 `mission_event@v0.1` 数据类型。每个端口仍须声明对端需要匹配的协议。例如 Skill 的查询、请求和上下文端口使用同一数据类型，各有对应协议。
 

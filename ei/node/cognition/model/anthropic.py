@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from ei.core.cognition.model_types import ModelResponse
+from ei.core.cognition.api import ModelResponse
 from ei.lib.http import HttpCall
 from ei.lib.node import node
 from ei.node.cognition.model.graph import GraphInference

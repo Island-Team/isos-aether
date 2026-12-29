@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from ei.core.system.builtins import claims, collect, create, definitions
 from ei.lib.node.definition import REGISTRY
 from ei.lib.node.types import NodeContext
@@ -213,48 +212,6 @@ def test_conflicting_payload_and_missing_runtime_fail_explicitly():
     create(missing, NodeContext({"settings": {}}, "run", "a" * 64), lambda _: None)
 
 
-@pytest.mark.parametrize(
-  "identifier",
-  [
-    "ei.cognition.intent.context@v0.2",
-    "ei.cognition.perception.admission@v0.2",
-    "ei.cognition.state.arm_status@v0.2",
-    "ei.cognition.context.builder@v0.2",
-    "ei.cognition.missions.queue@v0.2",
-    "ei.cognition.decision.planner@v0.2",
-    "ei.cognition.memory.recall@v0.2",
-    "ei.cognition.memory.remember@v0.2",
-    "ei.cognition.intent.forwarder@v0.2",
-    "ei.cognition.model.parse@v0.2",
-    "ei.mission.command.translator@v0.2",
-    "ei.mission.decision.history@v0.2",
-    "ei.mission.decision.planner@v0.2",
-    "ei.mission.decision.system2@v0.2",
-    "ei.mission.memory.recall@v0.2",
-    "ei.mission.memory.remember@v0.2",
-    "ei.mission.queue.priority@v0.2",
-  ],
-)
-def test_removed_graph_nodes_are_not_discovered_or_admitted(identifier):
-  from ei.core.system.setup import SetupDiagnostic, _validate_ei_graph
-
-  _, layer, group, _ = identifier.split(".", 3)
-  assert identifier not in definitions()
-  graph = {
-    "version": "0.2.1",
-    "cores": {
-      "ei": {
-        "layers": {
-          layer: {"groups": {group: {"nodes": {"removed": {"node_type": identifier}}}}}
-        }
-      }
-    },
-  }
-  with pytest.raises(SetupDiagnostic) as error:
-    _validate_ei_graph(graph)
-  assert error.value.code == "unsupported_node_type_version"
-
-
 def test_catalog_matches_shipped_contracts():
   baseline = json.loads(
     (Path(__file__).parents[1] / "fixtures/builtin_catalog.json").read_text()
@@ -283,3 +240,33 @@ def test_catalog_matches_shipped_contracts():
     for definition in definitions().values()
     if definition.graph_error is None
   )
+
+
+def test_dependency_preflight_runs_once_for_selected_instances(monkeypatch):
+  from unittest.mock import Mock
+
+  from ei.core.system import setup
+
+  mission = definitions()["ei.mission.decision.mission@v0.2"]
+  check = Mock()
+  declared = dataclasses.replace(
+    mission, dependency_checks={"mission_python_v1": ("sandbox_offline", check)}
+  )
+  monkeypatch.setattr(setup, "definitions", lambda: collect([declared]))
+  instances = {}
+  graph = {
+    "cores": {
+      "ei": {"layers": {"mission": {"groups": {"decision": {"nodes": instances}}}}}
+    }
+  }
+  registry = {mission.id: declared.catalog()}
+
+  setup._validate_local_routes(graph, registry, [])
+  check.assert_not_called()
+  instances.update({name: {"node_type": mission.id} for name in ("first", "second")})
+  setup._validate_local_routes(graph, registry, [])
+  check.assert_called_once_with()
+  check.side_effect = ValueError("unavailable")
+  with pytest.raises(setup.SetupDiagnostic, match="unavailable") as exc:
+    setup._validate_local_routes(graph, registry, [])
+  assert exc.value.code == "sandbox_offline"

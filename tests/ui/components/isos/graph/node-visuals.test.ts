@@ -96,7 +96,7 @@ describe('node visual semantics', () => {
         settings: { gain: 0.5, secret: 'hidden' },
         inputs: {
           command: {
-            node: 'isos/eos_dispatcher/base/velocity',
+            node: 'eos/primary/dispatcher/parts/control',
             output: 'command',
           },
         },

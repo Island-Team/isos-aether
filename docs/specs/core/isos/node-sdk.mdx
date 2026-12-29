@@ -47,11 +47,13 @@ Declare a versioned datatype and encoded byte limit for each port. `Setup::input
 
 ## Add a repository built-in
 
-Place the node leaf beneath `crates/isos-builtin-nodes/` in its declared layer and group. Deterministic build discovery generates module wiring and the registry. Put complex node implementation modules under `<node>/`. Shared modules use `<group>/<group>.rs` or `<layer>/<layer>.rs`. Handwritten roots include the corresponding generated module list. A renderer with new behavior also needs a built Workbench component.
+Place the node leaf beneath `crates/isos-builtin-nodes/` in its declared layer and group. Deterministic build discovery generates module wiring and the registry. Put complex node implementation modules under `<node>/`. Shared modules use `<group>/<group>.rs` or `<layer>/<layer>.rs`. The server selects nodes through the generated registry. Binding operations shared by the server and a node belong to the group interface, such as `ui::monitor::bindings`, so the server can still build after a node declaration is removed. Handwritten roots include the corresponding generated module list. A renderer with new behavior also needs a built Workbench component.
 
 <a id="verify-and-deliver"></a>
 
 ## Verify and deliver
+
+To verify independent removal, omit one declaration file in a disposable source checkout with the UI build dependencies prepared. Run `cargo check --locked -p isos-server --bin isos` there and confirm the generated `node_registry.rs` omits its factory.
 
 Apply the same saved profile in a source build and the installed product. From Workbench, exercise the registered event, invalid data, stale run and revision, callback failure, and Stop. Verify that the publication matches the declared output and uses the admitted route. Verify Stop at any receiving owner. See [contributing][doc:contributing.verify-the-changed-boundary] for local evidence.
 

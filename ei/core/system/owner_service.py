@@ -27,6 +27,7 @@ from isos_foundation.transport._contract import (
 )
 from pydantic import ValidationError
 
+from ei.core.system.api import NodeBindings, OwnerCallback
 from ei.core.system.builtins import create, definitions, owner_handler
 from ei.core.system.extensions import validate_extensions
 from ei.core.system.node_debug import NodeDebug
@@ -461,7 +462,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     deadline = time.monotonic() + node.publication_timeout
     with self.output_condition:
       while not any(
-        value.get("port") == port and value.get("payload") == payload
+        value.get("port") == port and value.get("payload", value.get("data")) == payload
         for value in self.node_outputs.get(path, [])
       ):
         if not node.ready() or time.monotonic() >= deadline:
@@ -722,13 +723,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     for path, node in self.custom_nodes.items():
       self.processes.mark(path, "starting")
       if isinstance(node, Runtime):
-        parts = path.split("/")
-        instance = graph["cores"]["ei"]["layers"][parts[1]]["groups"][parts[2]][
-          "nodes"
-        ][parts[3]]
-        bind_owner = getattr(node.node, "_bind_owner", None)
-        if callable(bind_owner):
-          bind_owner(self, node, instance, path)
+        node.bind_owner(NodeBindings(self, node, path))
         node.start()
       if not node.ready():
         self.processes.mark(path, "failed")
@@ -1076,8 +1071,8 @@ class _Handler(socketserver.StreamRequestHandler):
       return self._lifecycle(op, request)
     server: _OwnerServer = self.server  # type: ignore[assignment]
     if op in {"text-input", "model-monitor", "activate", "result"}:
-      handler = owner_handler(op)
-      if handler is None:
+      binding = owner_handler(op)
+      if binding is None:
         error = {
           "text-input": "text_input_unavailable",
           "model-monitor": "model_monitor_unavailable",
@@ -1085,11 +1080,17 @@ class _Handler(socketserver.StreamRequestHandler):
           "result": "activation_path_invalid",
         }[op]
         return 422, {"error": error}
+      node_type, handler = binding
+      owner = OwnerCallback(
+        server,
+        node_type,
+        path=request.get("node") if op in {"model-monitor", "text-input"} else None,
+        source=request.get("source_node") if op == "activate" else None,
+        eos_operation=op if op in {"activate", "result"} else None,
+      )
       if op == "activate":
-        return handler(request, server, post=server.post_eos_owner, log=_core_log)
-      if op == "result":
-        return handler(request, server, post=server.post_eos_owner)
-      return handler(request, server)
+        return handler(request, owner, log=_core_log)
+      return handler(request, owner)
     if op in {"debug-capabilities", "debug-read", "debug-pub"}:
       return server.node_debug.request(server, request)
     if op == "node-input":
@@ -1218,8 +1219,9 @@ class _Handler(socketserver.StreamRequestHandler):
           if pair:
             eos_sessions[eos_path] = pair[1]
         if eos_instance_id is not None:
-          select_path = owner_handler("activation_eos_path")
-          if select_path is not None:
+          binding = owner_handler("activation_eos_path")
+          if binding is not None:
+            _, select_path = binding
             eos_activation_path = select_path(
               request["graph"], endpoints, eos_instance_id, eos_path
             )

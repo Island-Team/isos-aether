@@ -11,7 +11,7 @@ fn output(envelope: &Value) -> Value {
     || envelope["payload"]["kind"] != "activate"
     || !envelope["payload"]["event_id"]
       .as_str()
-      .is_some_and(|event| crate::hardware::mock::valid_id(event, 64))
+      .is_some_and(|event| crate::direct::valid_identity(event, 64))
   {
     return json!({"port":"error","payload":{"code":"activation_invalid"}});
   }

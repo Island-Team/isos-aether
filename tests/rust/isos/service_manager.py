@@ -46,13 +46,6 @@ def main():
     with tempfile.TemporaryDirectory(prefix="isos-service-v2-") as temp:
         root = Path(temp)
         home = root / "home"
-        ui = root / "ui"
-        (ui / "node_modules").mkdir(parents=True)
-        (ui / "en/isos").mkdir(parents=True)
-        (ui / "en/isos/index.html").write_text("<html>test</html>")
-        (ui / "package.json").write_text(json.dumps({
-            "name": "isos-ui-stub", "version": "2.0.0",
-            "scripts": {"start": "python3 -m http.server ${ISOSUI_PORT} --bind 127.0.0.1"}}))
         service_port = port()
         script = root / "server.py"
         script.write_text("#!/usr/bin/env python3\n"
@@ -67,12 +60,11 @@ def main():
             f'cwd = "{root}"\nrestart = "never"\nmax_restarts = 0\n'
             f'[artifact]\npath = "{script}"\nsha256 = "{hashlib.sha256(script.read_bytes()).hexdigest()}"\n'
             f'[readiness]\nkind = "tcp"\ntarget = "127.0.0.1:{service_port}"\n')
-        env = dict(os.environ, ISOS_HOME=str(home), ISOS_HTTP_PORT=str(port()),
-                   ISOSUI_PORT=str(port()), ISOSUI_REPO_PATH=str(ui))
+        env = dict(os.environ, ISOS_HOME=str(home), ISOS_HTTP_PORT=str(port()))
         command(env, "init", "--mode", "dev")
         assert "stub" in command(env, "services", "validate").stdout
         log = (root / "serve.log").open("w+")
-        serve = subprocess.Popen([str(ISOS), "serve", "--ui-live"], env=env,
+        serve = subprocess.Popen([str(ISOS), "serve", "--no-ui"], env=env,
                                  stdout=log, stderr=subprocess.STDOUT, text=True)
         try:
             ready(lambda: (home / "data/isos/run/manager.sock").exists() or serve.poll() is not None)
@@ -86,11 +78,12 @@ def main():
             assert json.loads(command(env, "services", "stop", "stub").stdout)["stopped"] == ["stub"]
             assert json.loads(command(env, "services", "stop", "stub").stdout)["stopped"] == []
             command(env, "services", "start", "stub")
-            result = json.loads(command(env, "stop").stdout)
-            assert "stub" in result["services"]
+            serve.send_signal(signal.SIGTERM)
             assert serve.wait(timeout=10) == 0
             assert not (home / "data/isos/run/manager.sock").exists()
-            print("PASS independent service start, idempotence, status, scoped and root stop")
+            with socket.socket() as probe:
+                assert probe.connect_ex(("127.0.0.1", service_port)) != 0
+            print("PASS independent service start, idempotence, status, scoped stop and manager shutdown")
         finally:
             if serve.poll() is None:
                 serve.send_signal(signal.SIGINT)

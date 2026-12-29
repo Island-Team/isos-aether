@@ -7,37 +7,16 @@ creates an owner process nor implements another transport.
 from __future__ import annotations
 
 import re
-import subprocess
 from collections.abc import Callable
-from typing import Any, Protocol
+from typing import Any
 
-from ei.lib.node import NodeLifecycle
-
-PostOwner = Callable[[str, str, dict[str, Any]], tuple[int, dict[str, Any]]]
-
-
-class ActivationOwner(Protocol):
-  """Owner state consumed while the caller holds its lifecycle fence."""
-
-  run_id: str | None
-  revision: str | None
-  data_closed_run: tuple[str, str] | None
-  worker: subprocess.Popen[bytes] | None
-  activation_graph: dict[str, Any] | None
-  eos_owner_path: str | None
-  eos_owner_instance_id: str | None
-  eos_activation_path: str | None
-  custom_nodes: dict[str, NodeLifecycle]
-  node_outputs: dict[str, list[dict[str, Any]]]
-
-  def wait_output(self, path: str, port: str, payload: dict[str, Any]) -> bool: ...
+from ei.core.system.api import OwnerCallback, single_input_target
 
 
 def activate(
   request: dict[str, Any],
-  server: ActivationOwner,
+  server: OwnerCallback,
   *,
-  post: PostOwner,
   log: Callable[..., None],
 ) -> tuple[int, dict[str, Any]]:
   """Pass one fenced activation through the declared EI stages to EOS."""
@@ -68,44 +47,28 @@ def activate(
     or request.get("kind") != "activate"
   ):
     return 400, {"error": "invalid_activation"}
-  if (
-    run_id != server.run_id
-    or revision != server.revision
-    or (run_id, revision) == server.data_closed_run
-  ):
+  if not server.matches(run_id, revision):
     return 409, {"error": "run_identity_mismatch"}
-  if server.worker is None or server.worker.poll() is not None:
+  if not server.worker_available:
     return 503, {"error": "owner_worker_unavailable"}
-  route = _activation_nodes(server.activation_graph, source)
+  route = server.input_target("activation", source, "activation")
   if route is None:
     return 422, {"error": "activation_path_invalid"}
-  eos_path = (
-    server.eos_activation_path
-    if server.eos_owner_instance_id is not None
-    else server.eos_owner_path
-  )
-  if eos_path is None:
+  if not server.eos_available:
     return 503, {"error": "eos_owner_unavailable"}
-  if route not in server.custom_nodes:
+  if server.runtime(route) is None:
     return 503, {"error": "activation_node_unavailable"}
   event = {"event_id": event_id, "kind": "activate"}
-  server.node_outputs[route].clear()
   try:
-    server.custom_nodes[route].input({"port": "activation", "payload": event})
+    received = server.input_receipt(route, "activation", event)
   except (OSError, TimeoutError, TypeError, ValueError):
     return 503, {"error": "activation_node_failed"}
-  if not any(
-    output.get("port") == "activation"
-    and output.get("payload", output.get("data")) == event
-    for output in server.node_outputs[route]
-  ):
-    wait = getattr(server, "wait_output", None)
-    if not callable(wait) or not wait(route, "activation", event):
-      return 503, {"error": "activation_node_output_missing"}
+  if not received:
+    return 503, {"error": "activation_node_output_missing"}
   forwarded = dict(request)
   forwarded["core"] = "eos"
   try:
-    status, result = post(eos_path, "/v1/activate", forwarded)
+    status, result = server.post_eos(forwarded)
   except (OSError, TimeoutError, ValueError, TypeError):
     log("error", "EOS activation outcome unknown", run_id=run_id, event_id=event_id)
     return 503, {"error": "eos_outcome_unknown"}
@@ -134,7 +97,7 @@ def activate(
 
 
 def result(
-  request: dict[str, Any], server: ActivationOwner, *, post: PostOwner
+  request: dict[str, Any], server: OwnerCallback
 ) -> tuple[int, dict[str, Any]]:
   if set(request) != {
     "schema_version",
@@ -159,19 +122,14 @@ def result(
     or re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", event_id) is None
   ):
     return 400, {"error": "invalid_result_request"}
-  if run_id != server.run_id or revision != server.revision:
+  if not server.matches(run_id, revision, require_open=False):
     return 409, {"error": "run_identity_mismatch"}
-  if server.worker is None or server.worker.poll() is not None:
+  if not server.worker_available:
     return 503, {"error": "owner_worker_unavailable"}
-  eos_path = (
-    server.eos_activation_path
-    if server.eos_owner_instance_id is not None
-    else server.eos_owner_path
-  )
-  if eos_path is None:
+  if not server.eos_available:
     return 503, {"error": "eos_owner_unavailable"}
   try:
-    status, result = post(eos_path, "/v1/result", {**request, "core": "eos"})
+    status, result = server.post_eos({**request, "core": "eos"})
   except (OSError, TimeoutError, ValueError, TypeError):
     return 503, {"error": "eos_result_unavailable"}
   if status != 200 or not isinstance(result, dict):
@@ -212,44 +170,12 @@ def _node_paths(graph: dict[str, Any] | None, type_id: str) -> set[str]:
 
 
 def activation_path(graph: dict[str, Any] | None, source: str) -> bool:
-  return _activation_nodes(graph, source) is not None
-
-
-def _activation_nodes(graph: dict[str, Any] | None, source: str) -> str | None:
-  """Resolve the unique Trigger connected to this activation source."""
-  from ei.core.system.setup import _input_sources
-
-  if graph is None:
-    return None
-  nodes = (
-    graph.get("cores", {})
-    .get("ei", {})
-    .get("layers", {})
-    .get("system", {})
-    .get("groups", {})
-    .get("transfer", {})
-    .get("nodes", {})
+  return (
+    single_input_target(
+      graph, "ei.system.transfer.trigger@v0.2", "activation", source, "activation"
+    )
+    is not None
   )
-  matching = []
-  for node_id, node in nodes.items():
-    if (
-      not isinstance(node, dict)
-      or node.get("node_type") != "ei.system.transfer.trigger@v0.2"
-    ):
-      continue
-    try:
-      sources = _input_sources(node.get("inputs", {}).get("activation"))
-    except ValueError:
-      continue
-    if (
-      len(sources) == 1
-      and sources[0]["node"] == source
-      and sources[0]["output"] == "activation"
-    ):
-      matching.append(node_id)
-  if len(matching) != 1:
-    return None
-  return f"ei/system/transfer/{matching[0]}"
 
 
 def activation_eos_path(

@@ -22,18 +22,18 @@ const graph: NodeGraph = {
                   inputs: {
                     frame: [
                       {
-                        node: 'isos/eos_hardware/camera/a',
+                        node: 'eos/primary/hardware/camera/a',
                         output: 'frame',
                         extension: 'a',
                       },
                       {
-                        node: 'isos/eos_hardware/camera/b',
+                        node: 'eos/primary/hardware/camera/b',
                         output: 'frame',
                         extension: 'b',
                       },
                     ],
                     single: {
-                      node: 'isos/eos_hardware/camera/a',
+                      node: 'eos/primary/hardware/camera/a',
                       output: 'frame',
                       extension: 'single',
                     },

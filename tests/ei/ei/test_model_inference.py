@@ -10,8 +10,6 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-from pydantic import ValidationError
-
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.core.system.setup import SetupDiagnostic, _setup_reply, _validate_ei_graph
 from ei.lib.http import DEFAULT_HTTP_LIMITS
@@ -19,6 +17,7 @@ from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.model.infer.client import OpenAICompatibleClient
 from ei.node.cognition.model.infer.runtime import InferenceNode
 from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
+from pydantic import ValidationError
 
 NODE_TYPE = compile_node(OpenAIInference).id
 
@@ -296,7 +295,7 @@ def test_openai_sends_bound_image_above_legacy_caps_with_provider_defaults(
       request["messages"][0]["content"][1]["image_url"]["url"]
       == "data:image/jpeg;base64," + data
     )
-    trace = runtime.node.model_request_snapshot("openai-1")
+    trace = runtime.inspect_snapshot("model_request_v1", "openai-1")
     assert trace == {
       "request_id": "openai-1",
       "truncated": False,
@@ -310,7 +309,7 @@ def test_openai_sends_bound_image_above_legacy_caps_with_provider_defaults(
         }
       ],
     }
-    assert runtime.node.model_request_snapshot("other-request") is None
+    assert runtime.inspect_snapshot("model_request_v1", "other-request") is None
     assert request["stream"] is False
     assert (
       not {"max_tokens", "max_completion_tokens", "reasoning_effort"} & request.keys()
@@ -905,13 +904,22 @@ def test_terminal_transition_can_publish_without_a_poll_input(backend):
   "mode, expected", [("ok", "completed"), ("http-error", "failed")]
 )
 def test_openai_monitor_ports_reach_carrier_and_preserve_text(backend, mode, expected):
+  from types import SimpleNamespace
+
+  from ei.core.system.api import OwnerCallback
   from ei.lib.node import start
   from ei.lib.node.connections import Connection, Connections
-  from ei.node.system.transfer.model_monitor import ModelMonitor
+  from ei.node.system.transfer.model_monitor import ModelMonitor, owner_snapshot
 
   backend[2]["mode"] = mode
   outputs = []
-  carrier = start(ModelMonitor, emit=lambda _: None)
+  inputs = {port: {"node": "openai", "output": port} for port in ("info", "result")}
+  carrier = Runtime(
+    ModelMonitor,
+    compile_node(ModelMonitor),
+    NodeContext({"inputs": inputs}, "sdk-local", "0" * 64),
+    lambda _: None,
+  ).start()
   links = None
 
   def emit(value):
@@ -965,6 +973,31 @@ def test_openai_monitor_ports_reach_carrier_and_preserve_text(backend, mode, exp
     assert pair["result"]["request_id"] == pair["info"]["request_id"] == "q"
     assert "text" not in pair["info"]
     assert pair["info"]["elapsed_ms"] >= 0
+    owner = SimpleNamespace(
+      run_id=openai.context.run_id,
+      revision=openai.context.revision,
+      data_closed_run=None,
+      custom_nodes={"openai": openai, "carrier": carrier},
+    )
+    request = {
+      "schema_version": 1,
+      "core": "ei",
+      "op": "model-monitor",
+      "node": "carrier",
+      "run_id": owner.run_id,
+      "revision": owner.revision,
+      "trace_request_id": "q",
+    }
+    callback = OwnerCallback(owner, carrier.compiled.id, path="carrier")
+    status, snapshot = owner_snapshot(request, callback)
+    assert status == 200 and snapshot["request"]["request_id"] == "q"
+    assert (
+      owner_snapshot({**request, "trace_request_id": "old"}, callback)[1]["request"]
+      is None
+    )
+    assert openai.inspect_snapshot("unsupported", "q") is None
+    openai.stop()
+    assert owner_snapshot(request, callback)[1]["request"] is None
   finally:
     links.close()
     openai.stop()

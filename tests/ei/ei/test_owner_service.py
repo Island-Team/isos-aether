@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from ei.core.system import builtins
 from ei.core.system.owner_service import (
   _Handler,
@@ -68,6 +67,56 @@ def _activation_graph(source, input_id):
       }
     }
   }
+
+
+def test_owner_callback_is_scoped_to_the_requested_instance_and_declaration(
+  tmp_path, monkeypatch
+):
+  from ei.core.system import owner_service
+
+  monitor = "ei.system.transfer.model_monitor@v0.2"
+  graph = _activation_graph("isos/ui/button/trigger", "trigger")
+  nodes = graph["cores"]["ei"]["layers"]["system"]["groups"]["transfer"]["nodes"]
+  nodes.update({key: {"node_type": monitor} for key in ("first", "second")})
+  first, second, trigger = (
+    f"ei/system/transfer/{name}" for name in ("first", "second", "trigger")
+  )
+  with _OwnerServer(str(tmp_path / "owner.sock"), _Handler) as server:
+    server.run_id, server.revision = "run", "a" * 64
+    server.start_nodes(graph, [], server.run_id, server.revision)
+    handler = object.__new__(_Handler)
+    handler.server = server
+    selected, read = builtins.owner_handler("model-monitor")
+    callbacks = []
+
+    def inspect(request, callback):
+      callbacks.append(callback)
+      assert callback.runtime(second) is None
+      assert callback.runtime(trigger) is None
+      assert not callback.eos_available
+      with pytest.raises(ValueError):
+        callback.input_receipt(second, "info", {})
+      return read(request, callback)
+
+    monkeypatch.setattr(owner_service, "owner_handler", lambda op: (selected, inspect))
+    request = {
+      "schema_version": 1,
+      "op": "model-monitor",
+      "core": "ei",
+      "node": first,
+      "run_id": server.run_id,
+      "revision": server.revision,
+    }
+    try:
+      assert handler._dispatch_runtime("model-monitor", request)[0] == 200
+      assert callbacks[0].runtime(first) is server.custom_nodes[first]
+      assert handler._dispatch_runtime(
+        "model-monitor", {**request, "node": trigger}
+      ) == (422, {"error": "model_monitor_unavailable"})
+      server.data_closed_run = (server.run_id, server.revision)
+      assert callbacks[0].runtime(first) is None
+    finally:
+      server.stop_nodes()
 
 
 def test_qualified_node_link_routes_to_the_eos_owner(
@@ -376,7 +425,7 @@ def test_catalog_reports_node_mismatch_at_exact_graph_path(tmp_path: Path) -> No
                   "groups": {
                     "context": {
                       "nodes": {
-                        "bad": {"node_type": "ei.cognition.context.retired@v0.2"}
+                        "bad": {"node_type": "ei.cognition.context.unknown@v0.2"}
                       }
                     }
                   }
@@ -522,15 +571,15 @@ def test_activation_follows_trigger_and_fences_run(
     worker.join()
 
 
-def test_retired_monitor_route_is_absent(tmp_path: Path) -> None:
+def test_unknown_owner_route_returns_not_found(tmp_path: Path) -> None:
   server = _OwnerServer(str(tmp_path / "owner.sock"), _Handler)
   worker = threading.Thread(target=server.serve_forever, daemon=True)
   worker.start()
   try:
     status, reply = _post(
       tmp_path / "owner.sock",
-      "/v1/monitor",
-      {"schema_version": 1, "core": "ei", "op": "monitor"},
+      "/v1/unknown",
+      {"schema_version": 1, "core": "ei", "op": "unknown"},
     )
     assert status == 404 and reply == {"error": "not_found"}
   finally:

@@ -183,9 +183,9 @@ describe('P03 catalog options', () => {
 
 describe('catalog hierarchy', () => {
   const base: NodeTypeDefinition = {
-    id: 'isos.eos_hardware.base@v0.2',
-    core: 'isos',
-    layer: 'eos_hardware',
+    id: 'eos.hardware.base.normalized_axes@v0.2',
+    core: 'eos',
+    layer: 'hardware',
     group: 'base',
     kind: 'base',
     lifecycle: 'adapter',
@@ -206,8 +206,8 @@ describe('catalog hierarchy', () => {
         onChange={() => undefined}
       />,
     );
-    expect(html).toContain('</svg>isos</summary>');
-    expect(html).toContain('</svg>eos_hardware</summary>');
+    expect(html).toContain('</svg>eos</summary>');
+    expect(html).toContain('</svg>hardware</summary>');
     expect(html).toContain('</svg>base</summary>');
     expect(html).toContain('Search definitions');
     expect(

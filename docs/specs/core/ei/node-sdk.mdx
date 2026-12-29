@@ -12,6 +12,8 @@ EI Build prepares Python Protobuf bindings in `data/generated/contracts/ei/pytho
 
 Use `ei.lib.node` for the SDK types used in declarations and composition. `Node` is the authoring base class, and `NodeLifecycle` is the host-facing protocol for input, readiness and Stop. `Emit`, `NodeContext` and `Runtime` are available from the same entry point.
 
+**Node boundaries.** Exchange data through SDK ports and declared endpoints. Keep declaration modules and their implementation packages private to their node. Built-in adapters import Core operations through the owning domain’s `api` module. Under the owner’s run fence, `Runtime.inspect_snapshot(topic, key)` reads a detached node-defined view. An unavailable runtime, unsupported topic or missing key returns `None`. The model monitor reads `model_request_v1` for the exact request from its bound inference source.
+
 1. [Run and inspect the single-file example](#run-and-inspect-one-file).
 2. [Declare the node](#minimal-authoring-shape) and select the intended host.
 3. [Verify behavior and Stop at that host boundary](#completion-checks).
@@ -145,7 +147,13 @@ The SDK compiles these annotations into the node's settings catalog. Graph valid
 
 To use an existing owner resource, add its ID to the node’s `owner_dependencies`. The owner exposes available paths in `NodeContext.resource_paths`, keyed first by dependency ID and then by path name. For `mission_memory_v1`, `config_file` locates the configured Mission file and `data_dir` locates deployment data when available. Nodes check for the paths they require at startup.
 
-**Owner callbacks.** Trusted built-in declarations can supply callbacks in the class-level `owner_handlers` mapping. EI uses these callbacks for its fixed text-input, model-monitor, activation and result operations and for selecting the activation endpoint. Discovery rejects duplicate operation names and non-callable handlers. The owner retains its route and admission checks. Only shipped Python built-in declarations can supply these callbacks.
+**Owner bindings.** During preparation, `bind_owner(bindings)` receives `NodeBindings` for the applied instance. Its `inputs` property returns a copy of the routes captured during SDK preparation. `action(port)` resolves the single local action selected by the input and returns a `BoundAction` with `send` and `take_completed` methods. Declare an action consumer with `setup.action_result(...)` before calling `action(port)`.
+
+**Port-bound inspection.** Set `snapshot_topic="model_request_v1"` on the producer’s in-process output ports and the consumer’s matching inputs. The topic name ends in a positive version suffix such as `_v1`. The catalog identifies each participating port with `snapshot_input_v1:<port>:<topic>` or `snapshot_output_v1:<port>:<topic>`. The producer implements `inspect_snapshot(topic, key)`. The owner calls `source_snapshot(topic, key)` on the consumer’s bindings. A read requires the complete port set, one applied source instance, matching port contracts and datatypes, and a current run. An unavailable binding returns `None`.
+
+**Owner dependency checks.** Built-ins can declare a preflight for an owner dependency in `dependency_checks`, mapping its declared name to an error code and a synchronous, zero-argument check. Setup runs the check once when any selected node requires that capability. Raising `ValueError` rejects the graph with the declared code.
+
+**Owner callbacks.** Trusted built-in declarations can supply callbacks in the class-level `owner_handlers` mapping. EI uses these callbacks for its fixed text-input, model-monitor, activation and result operations and for selecting the activation endpoint. Discovery rejects duplicate operation names and non-callable handlers. The owner retains its route and admission checks. The owner passes request handlers an `OwnerCallback` scoped to the declaring node type, run, revision and requested instance. Activation selects its instance through the unique applied source binding. Snapshot lookup follows applied ports through `NodeBindings`. The activation and result callbacks can forward only their dispatched operation to the selected EOS endpoint. Only shipped Python built-in declarations can supply these callbacks.
 
 A new Mission node can declare its dependency and ports in its own module and reuse the shared `mission_event@v0.1` datatype through `event_codec()`. Each port still declares the protocol its peer must match. For example, Skill uses the same datatype for queries, requests and context, with a distinct protocol on each port.
 

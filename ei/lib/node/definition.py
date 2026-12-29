@@ -42,6 +42,7 @@ class Port:
   owner_delivery: bool = False
   endpoint_roles: tuple[str, ...] = ()
   action_client: bool = False
+  snapshot_topic: str | None = None
 
   @property
   def port_type(self) -> str:
@@ -126,6 +127,15 @@ class Setup:
       type(value) is not bool for value in (port.required, port.owner_only, port.hidden)
     ):
       raise TypeError("SDK required, owner_only and hidden must be boolean")
+    if port.snapshot_topic is not None and (
+      not isinstance(port.snapshot_topic, str)
+      or not re.fullmatch(r"[a-z][a-z0-9_]*_v[1-9][0-9]*", port.snapshot_topic)
+      or port.transport != "in_process"
+      or port.owner_only
+    ):
+      raise ValueError(
+        "snapshot_topic requires a versioned topic on a local graph port"
+      )
     if type(port.feedback) is not bool:
       raise TypeError("SDK feedback must be boolean")
     if port.feedback and (port.delivery != "queue" or port.transport != "in_process"):
@@ -332,6 +342,12 @@ class Setup:
       "outputs": {k: p.catalog() for k, p in self.outputs.items()},
       "endpoints": copy.deepcopy(self.endpoints),
       "timers": [vars(t) for t in self.timers],
+      "snapshot_ports": {
+        direction: {
+          p.name: p.snapshot_topic for p in ports.values() if p.snapshot_topic
+        }
+        for direction, ports in (("inputs", self.inputs), ("outputs", self.outputs))
+      },
       "routes": copy.deepcopy(self.routes),
     }
 
@@ -393,6 +409,9 @@ class CompiledNode:
       for p in self.inputs.values()
       if p.action_client
     )
+    for direction, topics in self.signature["snapshot_ports"].items():
+      for port, topic in topics.items():
+        catalog["capabilities"].append(f"snapshot_{direction[:-1]}_v1:{port}:{topic}")
     if feedback:
       catalog["capabilities"].extend(
         "stateful_feedback_v1:" + name for name in feedback
@@ -449,6 +468,7 @@ class CompiledNode:
       ),
       routes=tuple(copy.deepcopy(self.routes)),
       data_types=tuple(registry.descriptors()),
+      dependency_checks=dict(getattr(self.cls, "dependency_checks", {})),
       owner_handlers=dict(getattr(self.cls, "owner_handlers", {})),
       validate_input_binding=getattr(self.cls, "validate_input_binding", None),
     )

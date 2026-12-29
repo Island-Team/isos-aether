@@ -10,6 +10,7 @@ from typing import Any
 
 from pydantic import Field
 
+from ei.core.system.api import NodeBindings
 from ei.lib.node import Node, Reject, Settings, Setup, node, shared_payload
 from ei.node.cognition.context.context import IMAGE_CONTRACT, SNAPSHOT_CONTRACT
 from ei.node.observation_routes import observation_routes
@@ -63,17 +64,11 @@ class Observations(Node[ObservationSettings]):
       "image", image, contract=IMAGE_CONTRACT, data_class="image"
     )
 
-  def _bind_owner(
-    self, owner: Any, runtime: Any, instance: dict[str, Any], node_path: str
-  ) -> None:
-    self._read, self._read_image, *_ = observation_routes(
-      owner, instance, self.settings
-    )
+  def bind_owner(self, owner: NodeBindings) -> None:
+    self._read, self._read_image, *_ = observation_routes(owner, self.settings)
     for port in ("snapshot", "image"):
-      if link := instance.get("inputs", {}).get(port):
-        owner.cross_inputs.setdefault((node_path, port), set()).add(
-          (link["node"], link["output"])
-        )
+      if port in owner.inputs:
+        owner.bind_cross_input(port)
 
   def on_start(self) -> None:
     self._lock = threading.RLock()

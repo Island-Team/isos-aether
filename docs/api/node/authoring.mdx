@@ -18,7 +18,7 @@ Two shared interfaces support the three execution owners. These five parts descr
 
 **EOS.** The [EOS SDK][doc:sdk.eos] authors software nodes, skills, and native adapters through Rust `eos-node-interface`.
 
-Import the selected owner SDK. The shared Rust SDK has no dependency on an owner facade. Shared payload definitions live in the root `contract/` tree, and the [datatype registry][doc:sdk.node.unified-datatype-registration] enforces exact descriptor identity and collision rules. Core services require a declared, versioned dependency. Using a Foundation transport still requires owner route admission, and EOS controls resource grants and actuator admission.
+Import the selected owner SDK. The shared Rust SDK has no dependency on an owner facade. Shared payload definitions live in the root `contract/` tree, and the [datatype registry][doc:sdk.node.unified-datatype-registration] enforces exact descriptor identity and collision rules. Nodes exchange runtime data through declared ports or an explicit owner SDK inspection interface. A node keeps its implementation modules and mutable state private. To use a Core service, declare its versioned dependency and call the owning SDK or public API. Using a Foundation transport still requires owner route admission, and EOS controls resource grants and actuator admission.
 
 <a id="doc-sdk-choose-an-implementation"></a>
 

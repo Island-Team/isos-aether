@@ -4,9 +4,9 @@ use serde_json::{Value, json};
 
 pub const HOST: crate::Host = crate::Host::HearText;
 pub const TYPE: &str = "isos.ui.text.hear_text@v0.2";
-isos_node_interface::settings! { pub struct Config {} }
+isos_node_interface::settings! { struct Config {} }
 
-pub struct HearText;
+struct HearText;
 impl Node for HearText {
   type Settings = Config;
   fn metadata() -> Value {

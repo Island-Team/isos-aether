@@ -18,7 +18,7 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 
 **EOS。** [EOS SDK][doc:sdk.eos]通过 Rust `eos-node-interface` 编写软件节点、技能与原生适配器。
 
-导入所选核心的 SDK。共享 Rust SDK 不依赖核心门面。共享载荷定义位于根目录 `contract/` 下；[数据类型注册表][doc:sdk.node.unified-datatype-registration]负责精确描述符身份与碰撞检查。使用 Core 服务时必须声明版本化依赖。使用 Foundation 传输仍须通过核心的路由准入；资源授权与执行器准入由 EOS 负责。
+导入所选核心的 SDK。共享 Rust SDK 不依赖核心门面。共享载荷定义位于根目录 `contract/` 下；[数据类型注册表][doc:sdk.node.unified-datatype-registration]负责精确描述符身份与碰撞检查。节点通过已声明的端口或归属方 SDK 明确提供的检查接口交换运行时数据。节点的实现模块和可变状态由节点私有。使用 Core 服务时，节点须声明版本化依赖，并通过归属方 SDK 或公开 API 调用该服务。使用 Foundation 传输仍须通过核心的路由准入；资源授权与执行器准入由 EOS 负责。
 
 <a id="doc-sdk-choose-an-implementation"></a>
 

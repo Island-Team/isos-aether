@@ -18,13 +18,14 @@ import {
 } from '@/components/isos/graph/node-graph-edits';
 
 it('keeps legacy types for graph resolution but hides them from new additions', () => {
-  const current = { ...camera, id: 'isos.ui.workbench.health@v0.2' };
   const legacy = {
     ...camera,
-    id: 'isos.ui.workbench.panel@v0.2',
+    id: 'eos.hardware.camera.legacy_device@v0.2',
     deprecated: true,
   };
-  expect(addableTypes([legacy, current])).toEqual([current]);
+  const catalog = [legacy, camera];
+  expect(addableTypes(catalog)).toEqual([camera]);
+  expect(graphNodes(addNode(empty(), legacy, 'front'), catalog)[0].definition).toBe(legacy);
 });
 
 describe('robot-bound dispatcher editing', () => {
@@ -257,12 +258,12 @@ describe('robot-bound dispatcher editing', () => {
   });
 });
 
-const movementContract = { owner: 'eos', id: 'base-movement', version: '1.0' };
+const movementContract = { owner: 'isos', id: 'normalized_axes_command@v0.2', version: '1.0' };
 const dispatcher: NodeTypeDefinition = {
-  id: 'isos.eos_dispatcher.control@v0.2',
-  core: 'isos',
-  layer: 'eos_dispatcher',
-  group: 'control',
+  id: 'eos.dispatcher.parts.control_event@v0.2',
+  core: 'eos',
+  layer: 'dispatcher',
+  group: 'parts',
   kind: 'software',
   lifecycle: 'internal',
   capabilities: ['admission'],
@@ -271,7 +272,7 @@ const dispatcher: NodeTypeDefinition = {
   outputs: [
     {
       name: 'base_command',
-      data_type: 'base_movement',
+      data_type: 'normalized_axes_command@v0.2',
       transport: 'in_process',
       contract: movementContract,
       required: false,
@@ -279,9 +280,9 @@ const dispatcher: NodeTypeDefinition = {
   ],
 };
 const base: NodeTypeDefinition = {
-  id: 'isos.eos_hardware.base@v0.2',
-  core: 'isos',
-  layer: 'eos_hardware',
+  id: 'eos.hardware.base.normalized_axes@v0.2',
+  core: 'eos',
+  layer: 'hardware',
   group: 'base',
   kind: 'base',
   lifecycle: 'adapter',
@@ -290,7 +291,7 @@ const base: NodeTypeDefinition = {
   inputs: [
     {
       name: 'command',
-      data_type: 'base_movement',
+      data_type: 'normalized_axes_command@v0.2',
       transport: 'in_process',
       contract: movementContract,
       required: true,
@@ -299,16 +300,16 @@ const base: NodeTypeDefinition = {
   outputs: [{ name: 'status', data_type: 'status', required: false }],
 };
 const camera: NodeTypeDefinition = {
-  id: 'isos.eos_hardware.camera@v0.2',
-  core: 'isos',
-  layer: 'eos_hardware',
+  id: 'eos.hardware.camera.device@v0.2',
+  core: 'eos',
+  layer: 'hardware',
   group: 'camera',
   kind: 'camera',
   lifecycle: 'adapter',
   capabilities: ['rgb8', 'aligned_depth_u16'],
   settings: [],
   inputs: [],
-  outputs: [{ name: 'frame', data_type: 'camera_frame', required: false }],
+  outputs: [{ name: 'frame', data_type: 'image_frame@v0.2', required: false }],
 };
 const empty = (): NodeGraph => ({
   version: '0.2.2',
@@ -319,12 +320,12 @@ const empty = (): NodeGraph => ({
 
 it('automatically provisions an EOS instance on the first EOS node and preserves an existing instance name', () => {
   const softwareGraph = { ...empty(), eos_instances: {} };
-  const first = addNode(softwareGraph, { ...camera, core: 'eos' }, 'front');
+  const first = addNode(softwareGraph, camera, 'front');
   expect(first.eos_instances).toEqual({ primary: {} });
   expect(Object.keys(first.cores)).toEqual(['eos/primary']);
   const existing = addNode(
     { ...softwareGraph, eos_instances: { simulator: {} } },
-    { ...camera, core: 'eos' },
+    camera,
     'front',
   );
   expect(existing.eos_instances).toEqual({ simulator: {} });
@@ -343,14 +344,14 @@ describe('current node graph edits', () => {
   it('detects a package preview that removes an existing node', () => {
     const graph = addNode(empty(), camera, 'front');
     expect(removedNodePaths(graph, addNode(graph, camera, 'rear'))).toEqual([]);
-    expect(removedNodePaths(graph, empty())).toEqual(['isos/eos_hardware/camera/front']);
+    expect(removedNodePaths(graph, empty())).toEqual(['eos/primary/hardware/camera/front']);
   });
   it('uses the final node type and next free index as the default ID', () => {
-    const first = nextNodeId(empty(), camera);
-    expect(first).toBe('camera_1');
-    const graph = addNode(empty(), camera, first);
-    expect(nextNodeId(graph, camera)).toBe('camera_2');
-    expect(graphNodes(addNode(graph, camera, 'camera_2'), [camera])).toHaveLength(2);
+    const first = nextNodeId(empty(), dispatcher);
+    expect(first).toBe('control-event_1');
+    const graph = addNode(empty(), dispatcher, first);
+    expect(nextNodeId(graph, dispatcher)).toBe('control-event_2');
+    expect(graphNodes(addNode(graph, dispatcher, 'control-event_2'), [dispatcher])).toHaveLength(2);
   });
   it('chooses separate arm IDs for hardware from different packages', () => {
     const arm: NodeTypeDefinition = {
@@ -377,8 +378,8 @@ describe('current node graph edits', () => {
   it('places an instance under its registered core, layer and group', () => {
     const graph = addNode(empty(), camera, 'front');
     const entry = graphNodes(graph, [camera])[0];
-    expect(entry.path).toBe('isos/eos_hardware/camera/front');
-    expect(entry.node.node_type).toBe('isos.eos_hardware.camera@v0.2');
+    expect(entry.path).toBe('eos/primary/hardware/camera/front');
+    expect(entry.node.node_type).toBe('eos.hardware.camera.device@v0.2');
     expect(entry.node.capabilities).toBeUndefined();
     expect(entry.node.movement).toBeUndefined();
   });
@@ -391,10 +392,10 @@ describe('current node graph edits', () => {
     const graph = addNode(addNode(empty(), camera, 'front'), other, 'second');
     const entries = graphNodes(graph, [other, camera]);
     expect(
-      entries.find((entry) => entry.path === 'isos/eos_hardware/camera/front')?.definition,
+      entries.find((entry) => entry.path === 'eos/primary/hardware/camera/front')?.definition,
     ).toBe(camera);
     expect(
-      entries.find((entry) => entry.path === 'isos/eos_hardware/inspection/second')?.definition,
+      entries.find((entry) => entry.path === 'eos/primary/hardware/inspection/second')?.definition,
     ).toBe(other);
     expect(graphNodes(graph, [camera])[1].definition).toBeUndefined();
   });
@@ -439,8 +440,7 @@ describe('current node graph edits', () => {
   });
 
   it('does not invent hardware values for a new target type', () => {
-    const target = { ...base, id: 'isos.eos_hardware.base@v0.2' };
-    const node = graphNodes(addNode(empty(), target, 'new-base'), [target])[0].node;
+    const node = graphNodes(addNode(empty(), base, 'new-base'), [base])[0].node;
     expect(node.adapter).toBeUndefined();
     expect(node.movement).toBeUndefined();
     expect(node.observation).toBeUndefined();
@@ -450,8 +450,8 @@ describe('current node graph edits', () => {
 
   it('keeps extra sources on single-provider inputs until Apply', () => {
     const graph = addNode(addNode(empty(), dispatcher, 'control'), base, 'drive');
-    const source = nodePath(dispatcher, 'control');
-    const target = nodePath(base, 'drive');
+    const source = nodePath(dispatcher, 'control', 'primary');
+    const target = nodePath(base, 'drive', 'primary');
     expect(() =>
       connectNodes(graph, [dispatcher, base], source, 'missing', target, 'command'),
     ).toThrow('declared input');
@@ -511,8 +511,8 @@ describe('current node graph edits', () => {
       ],
     };
     const original = addNode(addNode(empty(), producer, 'source'), consumer, 'target');
-    const source = nodePath(producer, 'source');
-    const target = nodePath(consumer, 'target');
+    const source = nodePath(producer, 'source', 'primary');
+    const target = nodePath(consumer, 'target', 'primary');
     const draft = connectNodes(original, [producer, consumer], source, 'out', target, 'in');
     expect(graphNodes(draft, []).find((node) => node.path === target)?.node.inputs?.in).toEqual({
       node: source,
@@ -535,8 +535,8 @@ describe('current node graph edits', () => {
 
   it('rewrites canonical references on rename and removes inbound connections on delete', () => {
     const initial = addNode(addNode(empty(), dispatcher, 'control'), base, 'drive');
-    const source = nodePath(dispatcher, 'control');
-    const target = nodePath(base, 'drive');
+    const source = nodePath(dispatcher, 'control', 'primary');
+    const target = nodePath(base, 'drive', 'primary');
     const connected = connectNodes(
       initial,
       [dispatcher, base],
@@ -546,7 +546,7 @@ describe('current node graph edits', () => {
       'command',
     );
     const renamed = renameNode(connected, source, 'admission');
-    const newSource = nodePath(dispatcher, 'admission');
+    const newSource = nodePath(dispatcher, 'admission', 'primary');
     expect(
       graphNodes(renamed, [dispatcher, base]).find((entry) => entry.path === target)?.node.inputs
         ?.command &&
@@ -577,8 +577,8 @@ describe('current node graph edits', () => {
         },
       },
     };
-    const provider = nodePath(dispatcher, 'provider');
-    const consumer = nodePath(serviceType, 'consumer');
+    const provider = nodePath(dispatcher, 'provider', 'primary');
+    const consumer = nodePath(serviceType, 'consumer', 'primary');
     let graph = addNode(addNode(empty(), dispatcher, 'provider'), serviceType, 'consumer');
     graph = updateNode(graph, consumer, {
       service_bindings: {
@@ -598,8 +598,8 @@ describe('current node graph edits', () => {
     expect(
       graphNodes(graph, [serviceType]).find((entry) => entry.path === consumer)?.node
         .service_bindings?.eos.node,
-    ).toBe(nodePath(dispatcher, 'renamed'));
-    graph = removeNode(graph, nodePath(dispatcher, 'renamed'));
+    ).toBe(nodePath(dispatcher, 'renamed', 'primary'));
+    graph = removeNode(graph, nodePath(dispatcher, 'renamed', 'primary'));
     expect(
       graphNodes(graph, [serviceType]).find((entry) => entry.path === consumer)?.node
         .service_bindings,

@@ -112,23 +112,24 @@ describe('graph canvas state', () => {
   it('removes several selected nodes in one graph edit', () => {
     const current: NodeGraph = {
       ...graph('alpha'),
+      eos_instances: { primary: {} },
       cores: {
-        isos: {
+        'eos/primary': {
           layers: {
-            eos_hardware: {
+            hardware: {
               groups: {
                 camera: {
                   nodes: {
                     first: {
                       id: 'first',
-                      node_type: 'isos.eos_hardware.camera@v0.2',
+                      node_type: 'eos.hardware.camera.device@v0.2',
                       label: 'First',
                       description: '',
                       settings: {},
                     },
                     second: {
                       id: 'second',
-                      node_type: 'isos.eos_hardware.camera@v0.2',
+                      node_type: 'eos.hardware.camera.device@v0.2',
                       label: 'Second',
                       description: '',
                       settings: {},
@@ -141,9 +142,9 @@ describe('graph canvas state', () => {
         },
       },
     };
-    const paths = ['isos/eos_hardware/camera/first', 'isos/eos_hardware/camera/second'];
+    const paths = ['eos/primary/hardware/camera/first', 'eos/primary/hardware/camera/second'];
     const result = removeSelectedNodes(current, paths);
-    expect(result.cores).toEqual({ isos: { layers: {} } });
+    expect(result.cores).toEqual({ 'eos/primary': { layers: {} } });
   });
 });
 

@@ -15,7 +15,6 @@ from isos_foundation.transport._contract import INPUT_LIMIT
 from tests.ei.benchmarks.context_fixture import (
   ContextOwner,
   add_context_consumers,
-  control,
   iter_receipts,
 )
 
@@ -111,10 +110,9 @@ def test_owner_fences_identity_source_and_after_stop(live_owner):
   assert list(iter_receipts(owner.directory)) == before
 
 
-def test_retired_http_input_and_payload_shape_rejection(live_owner):
+def test_owner_accepts_valid_input_after_payload_shape_rejection(live_owner):
   owner = live_owner
   request = _input(owner, 1)
-  assert control(owner.path, "input", request) == (404, {"error": "not_found"})
   with owner.data_channel() as channel:
     status, reply = owner.send_data(channel, {**request, "payload": []})
     assert status == 400 and reply["error"] == "invalid_node_input"

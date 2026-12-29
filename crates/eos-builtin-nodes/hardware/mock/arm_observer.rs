@@ -3,7 +3,7 @@
 /// Authoritative graph declaration consumed by the compiled registry.
 pub fn declaration() -> serde_json::Value {
   serde_json::json!({
-    "capabilities": [],
+    "capabilities": ["mock_arm_sampler_v1"],
     "core": "eos",
     "description": "Reads the sole mock arm sampler as an independent observation source",
     "group": "mock",

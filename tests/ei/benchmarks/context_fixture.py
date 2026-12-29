@@ -1,7 +1,7 @@
 """Actual EI owner and package-process fixtures for EOS dataflow measurements.
 
-Package ingress composes the actual private Admission, PartContextNode and
-ContextCompilerNode classes internally: package-to-built-in graph routes are
+Package ingress composes the actual private Admission, PartContext and
+ContextCompiler classes internally: package-to-built-in graph routes are
 currently unavailable. No result from this fixture claims that missing route.
 """
 

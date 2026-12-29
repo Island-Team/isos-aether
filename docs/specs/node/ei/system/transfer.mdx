@@ -6,7 +6,7 @@ EI transfer nodes carry operator activation and inference information across own
 
 ## Ports
 
-Connect both in-process inputs to one model. The transfer emits Unix socket events using `ei/model-result-to-isos/1` and `ei/model-info-to-isos/1`. Reads return an empty snapshot until both records agree on request ID, run ID, revision and status.
+Connect the model’s `result` output to the transfer’s `result` input and its `info` output to the `info` input. These two connections also select the source for `model_request_v1` inspection. The transfer emits Unix socket events using `ei/model-result-to-isos/1` and `ei/model-info-to-isos/1`. Reads return an empty snapshot until both records agree on request ID, run ID, revision and status.
 
 **`result`** on `model_monitor`, input, required connection, `model_result@v0.2`\
 Receives the complete model result.

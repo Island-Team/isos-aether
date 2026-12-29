@@ -868,6 +868,8 @@
         "capabilities": [
           "publication_router_v1",
           "owner_bridge_output_v1:speech",
+          "snapshot_output_v1:result:model_request_v1",
+          "snapshot_output_v1:info:model_request_v1",
           "bridge"
         ],
         "settings_fields": [
@@ -1226,6 +1228,8 @@
         "capabilities": [
           "publication_router_v1",
           "owner_bridge_output_v1:speech",
+          "snapshot_output_v1:result:model_request_v1",
+          "snapshot_output_v1:info:model_request_v1",
           "bridge"
         ],
         "settings_fields": [
@@ -3024,6 +3028,8 @@
         },
         "capabilities": [
           "publication_router_v1",
+          "snapshot_input_v1:result:model_request_v1",
+          "snapshot_input_v1:info:model_request_v1",
           "bridge"
         ],
         "settings_fields": [

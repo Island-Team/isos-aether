@@ -50,11 +50,34 @@ class _Entry:
     return result
 
 
+@dataclass(frozen=True)
+class BoundAction:
+  """Client for one applied SDK action, without endpoint selection."""
+
+  _endpoints: Endpoints
+  _name: str
+
+  def send(self, identity: str, value: Any) -> dict[str, Any]:
+    return self._endpoints.admit("action_send", self._name, identity, value)()
+
+  def take_completed(self, identity: str) -> dict[str, Any] | None:
+    return self._endpoints.take_completed(self._name, identity)
+
+
 class Endpoints:
   def __init__(self, runtime: Runtime):
     self._runtime = runtime
     self._lock = threading.Lock()
     self._entries: dict[str, _Entry] = {}
+
+  def bind_action(self, output: str) -> BoundAction:
+    """Select the unique action declaring this applied result output."""
+    (name,) = (
+      name
+      for name, endpoint in self._runtime.compiled.signature["endpoints"].items()
+      if endpoint["role"] == "action" and endpoint["output"] == output
+    )
+    return BoundAction(self, name)
 
   def take_completed(self, name: str, identity: str) -> dict[str, Any] | None:
     """Consume a local caller's terminal result after the supervised handler exits."""

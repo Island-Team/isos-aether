@@ -365,7 +365,7 @@ fn serve(
   let observer = ArmObserver {
     node_path: source_nodes.1.into(),
     payload_source_node: source_nodes.2.into(),
-    arm: Arc::clone(&arm),
+    sampler: arm.clone(),
   };
   let journal_path = socket.with_file_name(format!("eos-commands-{run_id}.jsonl"));
   {
@@ -726,7 +726,7 @@ mod tests {
     let observer = ArmObserver {
       node_path: "eos/hardware/mock/arm_observer".into(),
       payload_source_node: "eos/hardware/mock/arm_observer".into(),
-      arm: Arc::clone(&arm),
+      sampler: arm.clone(),
     };
     let event = json!({"schema_version":1,"core":"eos","op":"activate","run_id":"run_1",
       "revision":revision,"source_node":"isos/ui/button/trigger","event_id":"click-1","kind":"activate"});
@@ -815,7 +815,7 @@ mod tests {
     let observer = ArmObserver {
       node_path: "eos/hardware/mock/arm_observer".into(),
       payload_source_node: "eos/hardware/mock/arm_observer".into(),
-      arm: Arc::clone(&arm),
+      sampler: arm.clone(),
     };
     let request = json!({"schema_version":1,"core":"eos","op":"observe_output","run_id":"run_1","revision":revision,"node":"eos/hardware/mock/arm_observer","port":"observation"});
     let read = |request: &Value| {
@@ -1099,7 +1099,7 @@ mod tests {
     let observer = ArmObserver {
       node_path: "eos/hardware/mock/arm_observer".into(),
       payload_source_node: "eos/hardware/mock/arm_observer".into(),
-      arm: Arc::clone(&arm),
+      sampler: arm.clone(),
     };
     let (sender, receiver) = mpsc::sync_channel(2);
     let request = json!({"schema_version":1,"core":"eos","op":"activate","run_id":"run_1","revision":revision,"source_node":"isos/ui/button/trigger","event_id":"click-1","kind":"activate"});
@@ -1145,7 +1145,7 @@ mod tests {
       let observer = ArmObserver {
         node_path: "eos/hardware/mock/arm_observer".into(),
         payload_source_node: "eos/hardware/mock/arm_observer".into(),
-        arm: Arc::clone(&arm),
+        sampler: arm.clone(),
       };
       respond(
         &mut server,
@@ -1185,7 +1185,7 @@ mod tests {
     let observer = ArmObserver {
       node_path: "eos/hardware/mock/arm_observer".into(),
       payload_source_node: "eos/hardware/mock/arm_observer".into(),
-      arm: Arc::clone(&arm),
+      sampler: arm.clone(),
     };
     let (sender, receiver) = mpsc::sync_channel(2);
     for supplied_token in [Value::Null, json!(token)] {

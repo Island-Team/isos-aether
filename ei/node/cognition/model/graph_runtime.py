@@ -229,8 +229,10 @@ class GraphRuntime(Node[GraphSettings]):
     }
     self._wake.set()
 
-  def model_request_snapshot(self, request_id: str) -> dict[str, Any] | None:
-    return self._service.request_snapshot(request_id)
+  def inspect_snapshot(self, topic: str, key: str) -> dict[str, Any] | None:
+    if topic == "model_request_v1":
+      return self._service.request_snapshot(key)
+    return None
 
   def status(self) -> dict[str, Any]:
     with self._lock:

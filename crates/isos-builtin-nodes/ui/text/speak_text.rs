@@ -18,9 +18,9 @@ pub(crate) const UI_EVENT: crate::UiEvent = crate::UiEvent {
     Ok(payload)
   },
 };
-isos_node_interface::settings! { pub struct Config {} }
+isos_node_interface::settings! { struct Config {} }
 
-pub struct SpeakText;
+struct SpeakText;
 impl Node for SpeakText {
   type Settings = Config;
   fn metadata() -> Value {

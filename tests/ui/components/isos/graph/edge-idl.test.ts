@@ -3,45 +3,41 @@ import { edgeContracts, edgeInputDiagnostics } from '@/components/isos/graph/edg
 import type { DataTypeDefinition } from '@/services/isos/node-graph';
 import type { GraphNode } from '@/components/isos/graph/node-graph-edits';
 
-const descriptors: DataTypeDefinition[] = ['camera_frame', 'vision_frame'].map((id) => ({
-  id,
-  version: '2.0.0',
-  purpose: id,
-  media_type: 'application/json',
-  codec: 'json',
-  schema: { type: 'object' },
-  max_payload_bytes: 1000,
-}));
+import catalog from '../../../../../contract/foundation/schemas/node/payloads.json';
+
+const descriptors: DataTypeDefinition[] = ['image_frame@v0.2', 'string@v0.1'].map(
+  (id) => catalog.payloads.find(({ descriptor }) => descriptor.id === id)!.descriptor,
+);
 const entries: GraphNode[] = [
   {
     path: 'source',
-    node: { id: 'source', node_type: 'isos.eos_hardware.camera@v0.2', label: '', description: '' },
+    node: { id: 'source', node_type: 'eos.hardware.camera.device@v0.2', label: '', description: '' },
     definition: {
-      id: 'isos.eos_hardware.camera@v0.2',
-      core: 'isos',
-      layer: 'eos_hardware',
-      group: 'driver',
+      id: 'eos.hardware.camera.device@v0.2',
+      core: 'eos',
+      layer: 'hardware',
+      group: 'camera',
       kind: 'camera',
       lifecycle: 'adapter',
       capabilities: [],
       settings: [],
       inputs: [],
-      outputs: [{ name: 'frame', data_type: 'camera_frame', required: true }],
+      outputs: [{ name: 'frame', data_type: 'image_frame@v0.2', required: true }],
     },
   },
   {
     path: 'target',
-    node: { id: 'target', node_type: 'isos.eos_interface.gate@v0.2', label: '', description: '' },
+    node: { id: 'target', node_type: 'isos.ui.text.hear_text@v0.2', label: '', description: '' },
     definition: {
-      id: 'isos.eos_interface.gate@v0.2',
+      id: 'isos.ui.text.hear_text@v0.2',
       core: 'isos',
-      layer: 'eos_interface',
-      group: 'gate',
+      layer: 'ui',
+      group: 'text',
       kind: 'software',
       lifecycle: 'internal',
       capabilities: [],
       settings: [],
-      inputs: [{ name: 'frame', data_type: 'vision_frame', required: true }],
+      inputs: [{ name: 'text', data_type: 'string@v0.1', required: true }],
       outputs: [],
     },
   },
@@ -52,12 +48,12 @@ describe('edge IDL resolution', () => {
     expect(
       edgeContracts(
         entries,
-        { source: 'source', target: 'target', outputPort: 'frame', inputPort: 'frame' },
+        { source: 'source', target: 'target', outputPort: 'frame', inputPort: 'text' },
         descriptors,
       ),
     ).toMatchObject({
-      sourceType: 'camera_frame',
-      targetType: 'vision_frame',
+      sourceType: 'image_frame@v0.2',
+      targetType: 'string@v0.1',
       sourceIdl: descriptors[0],
       targetIdl: descriptors[1],
     });
@@ -74,25 +70,25 @@ describe('edge IDL resolution', () => {
         },
         descriptors,
       ),
-    ).toMatchObject({ sourceType: 'camera_frame', targetType: '' });
+    ).toMatchObject({ sourceType: 'image_frame@v0.2', targetType: '' });
   });
 });
 
 describe('edge input diagnostics', () => {
   it('selects only diagnostics for the destination input, including slash and dot paths', () => {
-    const target = 'isos/eos_interface/gate/front';
+    const target = 'isos/ui/monitor/front';
     const diagnostics = [
       {
-        path: '/nodes/isos~1eos_interface~1gate~1front/inputs/frame',
+        path: '/nodes/isos~1ui~1monitor~1front/inputs/frame',
         code: 'type_mismatch',
         message: 'Frame type mismatch',
       },
       {
-        path: 'cores.isos.layers.eos_interface.groups.gate.nodes.front.inputs.other',
+        path: 'cores.isos.layers.ui.groups.monitor.nodes.front.inputs.other',
         message: 'Other input',
       },
       {
-        path: 'cores.isos.layers.eos_interface.groups.gate.nodes.other.inputs.frame',
+        path: 'cores.isos.layers.ui.groups.monitor.nodes.other.inputs.frame',
         message: 'Other node',
       },
     ];
@@ -104,8 +100,8 @@ describe('edge input diagnostics', () => {
     ).toEqual([]);
   });
   it('keeps two source indices and similarly named ports distinct', () => {
-    const target = 'isos/eos_interface/gate/front';
-    const pointer = '/cores/isos/layers/eos_interface/groups/gate/nodes/front';
+    const target = 'isos/ui/monitor/front';
+    const pointer = '/cores/isos/layers/ui/groups/monitor/nodes/front';
     const diagnostics = [
       { path: `${pointer}/inputs/frame/0`, message: 'First source rejected' },
       { path: `${pointer}/inputs/frame/1`, message: 'Second source rejected' },

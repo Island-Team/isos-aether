@@ -604,8 +604,10 @@ mod tests {
   }
 
   #[test]
-  fn accepts_only_graph_format_021() {
-    assert!(version_diagnostic(&graph()).is_none());
+  fn recognizes_saved_and_internal_versions_and_rejects_unknown_versions() {
+    for version in ["0.2.2", "0.2.1", "0.3.1"] {
+      assert!(version_diagnostic(&json!({"version":version})).is_none());
+    }
     for version in ["0.1.0", "0.2.0", "0.3.0", "1.0.0", "2.0.0"] {
       let diagnostic = version_diagnostic(&json!({"version":version})).unwrap();
       assert_eq!(diagnostic.path, "/version");

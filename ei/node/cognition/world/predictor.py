@@ -9,7 +9,7 @@ from ei.lib.node import node
 from ei.node.node import DirectDeclaration, DirectSettings
 
 if TYPE_CHECKING:
-  from ei.node.node import IsolatedNode
+  from ei.node.node import DirectCall
 
 
 class PredictorSettings(DirectSettings):
@@ -25,7 +25,7 @@ class PredictorHandler:
 
   def process(
     self,
-    host: IsolatedNode,
+    call: DirectCall,
     port: str,
     data_type: str,
     value: dict[str, Any],
