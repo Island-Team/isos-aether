@@ -225,7 +225,9 @@ done
 cp "$TARGET_DIR/release/libaether_runtime.so" "$STAGE/libexec/libaether_runtime.so"
 cp -a "$ROOT/ui/dist/local" "$STAGE/share/isos/ui/web"
 cp -a "$ROOT/ui/dist/tui" "$STAGE/share/isos/ui/tui"
-"$EI_PYTHON" "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" \
+contract_python="$ROOT/ei/.venv/bin/python"
+[[ -x "$contract_python" ]] || contract_python="$EI_PYTHON"
+"$contract_python" "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" \
   --generated-schemas "$CONTRACT_SCHEMAS" --output "$STAGE/share/isos/contract"
 SDK="$STAGE/share/isos/sdk"
 "$STAGE/libexec/isos" build-official-bindings --output "$SDK"
