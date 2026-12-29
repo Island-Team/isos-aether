@@ -125,7 +125,7 @@ jobs:
       - name: Prepare compiler and sandbox prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y protobuf-compiler bubblewrap apparmor-profiles g++ libseccomp2
+          sudo apt-get install -y protobuf-compiler bubblewrap apparmor-profiles cmake g++ libseccomp2
           if ! /usr/bin/bwrap --help | grep -- --disable-userns >/dev/null; then
             # Ubuntu 22.04's distro package predates the sandbox's required flag.
             # Build a digest-verified upstream version on this disposable runner.
