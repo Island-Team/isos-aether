@@ -356,7 +356,7 @@ PY
 fi
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'invalid IsOS version' >&2; exit 1; }
 if [[ -n "$BUNDLE_OUTPUT" ]]; then
-  ( cd "$STAGE" && tar -czf "$BUNDLE_OUTPUT" bin libexec share VERSION RELEASE.json MANIFEST.sha256 )
+  ( cd "$STAGE" && tar --hard-dereference -czf "$BUNDLE_OUTPUT" bin libexec share VERSION RELEASE.json MANIFEST.sha256 )
   ( cd "$(dirname "$BUNDLE_OUTPUT")" && sha256sum "$(basename "$BUNDLE_OUTPUT")" > "$(basename "$BUNDLE_OUTPUT").sha256" )
 fi
 # Host-specific absolute paths are installation state, outside the portable bundle.
