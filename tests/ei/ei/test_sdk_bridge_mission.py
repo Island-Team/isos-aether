@@ -3,7 +3,6 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from ei.lib.node import Reject, compile_node, start
 from ei.lib.node.models import json_bytes
 from ei.node.cognition.input.arm_status import ArmStatusInput
@@ -56,7 +55,7 @@ def test_arm_nodes_validate_forward_and_stop(cls):
 def test_gateway_owner_ingress_is_hidden_and_rejections_are_recoverable():
   spec = compile_node(Gateway).definition()
   assert spec.input_names() == set()
-  assert [port["name"] for port in spec.catalog()["inputs"]] == ["proposal", "gateway"]
+  assert spec.catalog()["inputs"] == []
   outputs = []
   owner = start(Gateway, emit=outputs.append, run_id="gateway-test")
   record = {

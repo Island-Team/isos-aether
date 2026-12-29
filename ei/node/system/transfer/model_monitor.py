@@ -32,9 +32,7 @@ def owner_snapshot(
   snapshot = node.snapshot()
   trace = None
   if trace_id is not None and snapshot.get("info", {}).get("request_id") == trace_id:
-    trace = server.source_snapshot(
-      request["node"], ("info", "result"), "model_request_v1", trace_id
-    )
+    trace = server.source_snapshot(request["node"], "model_request_v1", trace_id)
   return 200, {
     "ok": True,
     "run_id": server.run_id,
@@ -57,6 +55,7 @@ class ModelMonitor(Node):
         name,
         codec,
         getattr(self, "on_" + name),
+        snapshot_topic="model_request_v1",
         contract={"owner": "ei", "id": name + "-local", "version": "1"},
       )
       setattr(

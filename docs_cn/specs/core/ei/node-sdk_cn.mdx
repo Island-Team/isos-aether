@@ -145,7 +145,9 @@ SDK 将注解编译到节点设置目录。图校验检查选择器与声明的�
 
 要使用已有的归属方资源，在节点的 `owner_dependencies` 中声明依赖标识。归属方通过 `NodeContext.resource_paths` 提供可用路径，先按依赖标识、再按路径名称索引。对于 `mission_memory_v1`，`config_file` 指向已配置的 Mission 文件；有部署数据目录时，`data_dir` 指向该目录。节点在启动时检查所需路径。
 
-**归属方绑定。** 在准备阶段，`bind_owner(bindings)` 接收已应用实例的 `NodeBindings`。其 `inputs` 属性返回 SDK 准备阶段记录的路由副本。`action(port)` 根据输入解析唯一的本地动作，返回提供 `send` 和 `take_completed` 方法的 `BoundAction`。读取来源快照时，仅解析指定的单来源输入，且调用方与生产方必须属于当前运行。
+**归属方绑定。** 在准备阶段，`bind_owner(bindings)` 接收已应用实例的 `NodeBindings`。其 `inputs` 属性返回 SDK 准备阶段记录的路由副本。`action(port)` 根据输入解析唯一的本地动作，返回提供 `send` 和 `take_completed` 方法的 `BoundAction`。调用 `action(port)` 前，先通过 `setup.action_result(...)` 声明动作结果输入。
+
+**通过端口读取快照。** 在生产方的进程内输出端口和消费方对应的输入端口上设置 `snapshot_topic="model_request_v1"`。主题名称以正整数版本后缀结尾，例如 `_v1`。目录通过 `snapshot_input_v1:<port>:<topic>` 或 `snapshot_output_v1:<port>:<topic>` 标识参与的端口。生产方实现 `inspect_snapshot(topic, key)`；归属方通过消费方的绑定调用 `source_snapshot(topic, key)`。读取时要求完整的一组端口、唯一的已应用来源实例、匹配的端口契约和数据类型，以及当前运行身份。绑定不可用时返回 `None`。
 
 **归属方依赖检查。** 内置节点可在 `dependency_checks` 中将已声明的所有者依赖名映射到错误码和无参数的同步检查函数。只要所选节点需要该能力，Setup 就执行一次检查。抛出 `ValueError` 时，Setup 使用声明的错误码拒绝该图。
 

@@ -58,10 +58,12 @@ class GraphInference(GraphRuntime[GraphSettings]):
     self.result = setup.output(
       "result",
       shared_payload("model_result@v0.2"),
+      snapshot_topic="model_request_v1",
       contract={"owner": "ei", "id": "result-local", "version": "1"},
     )
     self.info = setup.output(
       "info",
       shared_payload("model_result@v0.2"),
+      snapshot_topic="model_request_v1",
       contract={"owner": "ei", "id": "info-local", "version": "1"},
     )

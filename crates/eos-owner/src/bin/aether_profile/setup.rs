@@ -958,6 +958,16 @@ mod tests {
       .iter()
       .find(|node| node["id"] == "eos.hardware.mock.arm@v0.2")
       .unwrap();
+    let observer = reply["catalog"]["types"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .find(|node| node["id"] == "eos.hardware.mock.arm_observer@v0.2")
+      .unwrap();
+    assert!(observer["capabilities"]
+      .as_array()
+      .unwrap()
+      .contains(&json!("mock_arm_sampler_v1")));
     assert_eq!(arm["settings"][0]["default"], 10);
     assert_eq!(arm["settings"][1]["default"], 50);
     assert!(reply["catalog"]["types"]

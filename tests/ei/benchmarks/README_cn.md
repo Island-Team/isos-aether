@@ -125,7 +125,7 @@ Smoke 通过条件为载荷完整有序、完成/替换/拒绝精确记账、最
 
 `dataflow.py` 测量原生 fixture 硬件 → 真实 EOS owner/worker → 类型化 pool writer/export → 生产 EOS–EI 传输 → 真实 EI owner → 外部包进程 → 观测准入 → 部件渲染 → 上下文编译。工作负载从现有 demo 派生；生成的图和 owner 投影仅保存在被忽略的证据目录。数据源为确定性的原生测试硬件，不执行模型或执行器操作。
 
-外部包进程在内部组合生产 `Admission`、`PartContextNode` 和 `ContextCompilerNode` 类。目前公共包节点到内置节点的图路由尚不可用，`graph_gap` 明确记录这一限制。因此该测试验证已实现的 owner/包边界和生产上下文类，不把缺失的公共图连接或公共 perception 节点称为已验证。该夹具直接调用 owner 投影，不验证 IsOS Apply：池导出要求 `in_process`，IsOS 要求端点载体一致，而 EI 跨 owner 路由声明要求 `unix_socket` 与版本 `1` 的契约。声明 bridge 本身不转换载体，也不负责调度出口。每个来源/消费者都有独立包进程与编译器；多部件提示词组装由独立上下文正确性测试覆盖。计时包含包 IPC、JSON 编解码/校验、完整性哈希，以及 fixture 每次观测调用 `asyncio.run` 的成本。编译使用显式采样请求，按每轮时长选择间隔，遵守编译器最多保留 256 个请求身份的上限；两次编译之间仍持续渲染。
+外部包进程在内部组合生产 `Admission`、`PartContext` 和 `ContextCompiler` 类。目前公共包节点到内置节点的图路由尚不可用，`graph_gap` 明确记录这一限制。因此该测试验证已实现的 owner/包边界和生产上下文类，不把缺失的公共图连接或公共 perception 节点称为已验证。该夹具直接调用 owner 投影，不验证 IsOS Apply：池导出要求 `in_process`，IsOS 要求端点载体一致，而 EI 跨 owner 路由声明要求 `unix_socket` 与版本 `1` 的契约。声明 bridge 本身不转换载体，也不负责调度出口。每个来源/消费者都有独立包进程与编译器；多部件提示词组装由独立上下文正确性测试覆盖。计时包含包 IPC、JSON 编解码/校验、完整性哈希，以及 fixture 每次观测调用 `asyncio.run` 的成本。编译器的 `request` 输出每发布一次，记录一次编译完成。编译使用显式采样请求，按每轮时长选择间隔，遵守编译器最多保留 256 个请求身份的上限；两次编译之间仍持续渲染。
 
 先构建 release 二进制，再运行正确性检查和计时。各 case 顺序执行，计时期间不要并行构建。从仓库根目录运行：
 
@@ -164,7 +164,7 @@ PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.ei.benchmarks.mujoco_fixt
 
 ### 现有 demo 的内置上下文绑定
 
-`demo_context.py` 从 `tests/fixtures/graph/mock-control.nodes.json` 原样选择 `ei/cognition/context/part` 和 `ei/cognition/context/compiler` 声明，保留设置及已编写的 `part.section → compiler.section` 绑定。它在独立进程启动生产 EI owner，通过 `/v1/node-input` 提供带来源的状态及操作员目标，并验证编译上下文包含当前状态、源时间戳和序号。只投影这两个节点，不执行模型或执行器。临时 owner 投影仅保存在被忽略的证据目录，不编写额外保存图。
+`demo_context.py` 从 `tests/fixtures/graph/mock-control.nodes.json` 原样选择 `ei/cognition/context/part` 和 `ei/cognition/context/compiler` 声明，保留设置及已编写的 `part.section → compiler.section` 绑定。它在独立进程启动生产 EI owner，通过 `/v1/node-input` 提供带来源的状态及操作员目标，并验证 `request` 与 `model_input` 输出携带相同的请求 ID 和消息，内容包含当前状态、源时间戳和序号。只投影这两个节点，不执行模型或执行器。临时 owner 投影仅保存在被忽略的证据目录，不编写额外保存图。
 
 ```sh
 PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m pytest tests/ei/benchmarks/test_demo_context.py -q

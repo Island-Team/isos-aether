@@ -152,6 +152,21 @@ def test_same_type_connects_ports_with_different_names_and_full_settings_catalog
   )
 
 
+@pytest.mark.parametrize(
+  "options",
+  [
+    {"snapshot_topic": "request"},
+    {"snapshot_topic": "request_v0"},
+    {"snapshot_topic": "request_v1", "transport": "unix_socket"},
+    {"snapshot_topic": "request_v1", "owner_only": True},
+  ],
+)
+def test_snapshot_declaration_requires_versioned_topic_on_local_graph_port(options):
+  setup = Setup(object(), "ei.cognition.context.contract_fixture@v0.2")
+  with pytest.raises(ValueError, match="snapshot_topic"):
+    setup.output("result", Value, **options)
+
+
 def test_conflicting_schemas_are_rejected_across_node_types():
   @payload("sdk.test.definition_value@v0.1", max_bytes=128)
   class Other(Payload):

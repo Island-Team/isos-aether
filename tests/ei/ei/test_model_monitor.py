@@ -2,8 +2,10 @@
 
 from types import SimpleNamespace
 
+import pytest
 from ei.core.system.api import NodeBindings, OwnerCallback
 from ei.lib.node import NodeContext, Runtime, compile_node, start
+from ei.node.cognition.model.anthropic import AnthropicInference
 from ei.node.system.transfer.model_monitor import ModelMonitor, owner_snapshot
 
 
@@ -22,16 +24,18 @@ def test_transfer_keeps_two_independent_snapshots_and_fences_stop():
     run_id="r",
     revision="v",
     data_closed_run=None,
-    custom_nodes={"ei/bridge/output/monitor": runtime},
+    custom_nodes={"ei/system/transfer/model_monitor": runtime},
   )
-  callback = OwnerCallback(server, runtime.compiled.id, path="ei/bridge/output/monitor")
+  callback = OwnerCallback(
+    server, runtime.compiled.id, path="ei/system/transfer/model_monitor"
+  )
   request = {
     "schema_version": 1,
     "core": "ei",
     "op": "model-monitor",
     "run_id": "r",
     "revision": "v",
-    "node": "ei/bridge/output/monitor",
+    "node": "ei/system/transfer/model_monitor",
   }
   try:
     runtime.input({"port": "result", "payload": payload})
@@ -65,7 +69,7 @@ def test_stop_waits_for_an_admitted_inspection_and_discards_its_result():
   import threading
   from concurrent.futures import ThreadPoolExecutor
 
-  runtime = start(ModelMonitor)
+  runtime = start(AnthropicInference)
   inspected = threading.Event()
   release = threading.Event()
 
@@ -76,12 +80,12 @@ def test_stop_waits_for_an_admitted_inspection_and_discards_its_result():
 
   runtime.node.inspect_snapshot = read
   with ThreadPoolExecutor(max_workers=2) as workers:
-    reading = workers.submit(runtime.inspect_snapshot, "sample", "a")
+    reading = workers.submit(runtime.inspect_snapshot, "model_request_v1", "a")
     try:
       assert inspected.wait(2)
       stopping = workers.submit(runtime.stop)
       assert runtime.cancel_event.wait(2)
-      assert runtime.inspect_snapshot("sample", "a") is None
+      assert runtime.inspect_snapshot("model_request_v1", "a") is None
       assert not stopping.done()
     finally:
       release.set()
@@ -93,7 +97,7 @@ def test_snapshot_detaches_nested_values_and_fences_retained_bindings():
   from contextlib import ExitStack
 
   with ExitStack() as cleanup:
-    inputs = {"info": {"node": "source", "output": "info"}}
+    inputs = {port: {"node": "source", "output": port} for port in ("info", "result")}
     consumer = Runtime(
       ModelMonitor,
       compile_node(ModelMonitor),
@@ -101,9 +105,9 @@ def test_snapshot_detaches_nested_values_and_fences_retained_bindings():
       lambda _: None,
     ).start()
     cleanup.callback(consumer.stop)
-    source = start(ModelMonitor, run_id="first", revision="v")
+    source = start(AnthropicInference, run_id="first", revision="v")
     cleanup.callback(source.stop)
-    replacement = start(ModelMonitor, run_id="second", revision="v")
+    replacement = start(AnthropicInference, run_id="second", revision="v")
     cleanup.callback(replacement.stop)
     server = SimpleNamespace(
       run_id="first",
@@ -117,15 +121,76 @@ def test_snapshot_detaches_nested_values_and_fences_retained_bindings():
     state = {"items": [1]}
     source.node.inspect_snapshot = lambda topic, key: state
     replacement.node.inspect_snapshot = lambda topic, key: {"items": [2]}
-    view = bindings.source_snapshot(("info",), "sample", "a")
+    assert bindings.source_snapshot("undeclared_v1", "a") is None
+    with pytest.raises(ValueError, match="action result input"):
+      bindings.action("info")
+    view = bindings.source_snapshot("model_request_v1", "a")
     assert view == state
     view["items"].append(3)
     assert state == {"items": [1]}
     server.custom_nodes["source"] = replacement
-    assert bindings.source_snapshot(("info",), "sample", "a") is None
+    assert bindings.source_snapshot("model_request_v1", "a") is None
     server.run_id = "second"
-    assert bindings.source_snapshot(("info",), "sample", "a") is None
+    assert bindings.source_snapshot("model_request_v1", "a") is None
     server.run_id = "first"
     server.custom_nodes["source"] = source
     consumer.stop()
-    assert bindings.source_snapshot(("info",), "sample", "a") is None
+    assert bindings.source_snapshot("model_request_v1", "a") is None
+
+
+@pytest.mark.parametrize(
+  "bindings",
+  [
+    {"info": {"node": "source", "output": "info"}},
+    {
+      "info": {"node": "source", "output": "result"},
+      "result": {"node": "source", "output": "info"},
+    },
+    {
+      "info": {"node": "source", "output": "text"},
+      "result": {"node": "source", "output": "result"},
+    },
+    {
+      "info": {"node": "other", "output": "info"},
+      "result": {"node": "source", "output": "result"},
+    },
+  ],
+)
+def test_inspection_requires_the_declared_port_pair(bindings):
+  from contextlib import ExitStack
+
+  with ExitStack() as cleanup:
+    consumer = Runtime(
+      ModelMonitor,
+      compile_node(ModelMonitor),
+      NodeContext({"inputs": bindings}, "run", "rev"),
+      lambda _: None,
+    ).start()
+    cleanup.callback(consumer.stop)
+    source = start(AnthropicInference, run_id="run", revision="rev")
+    cleanup.callback(source.stop)
+    source.node.inspect_snapshot = lambda *_: pytest.fail("unbound inspection")
+    owner = SimpleNamespace(
+      run_id="run",
+      revision="rev",
+      data_closed_run=None,
+      custom_nodes={"consumer": consumer, "source": source, "other": source},
+    )
+    assert (
+      NodeBindings(owner, consumer, "consumer").source_snapshot("model_request_v1", "q")
+      is None
+    )
+
+
+def test_catalog_identifies_both_ends_of_the_snapshot_interface():
+  from ei.node.cognition.model.openai import OpenAIInference
+
+  for node_type, direction in (
+    (OpenAIInference, "output"),
+    (AnthropicInference, "output"),
+    (ModelMonitor, "input"),
+  ):
+    capabilities = compile_node(node_type).catalog()["capabilities"]
+    assert {c for c in capabilities if c.startswith("snapshot_")} == {
+      f"snapshot_{direction}_v1:{port}:model_request_v1" for port in ("info", "result")
+    }

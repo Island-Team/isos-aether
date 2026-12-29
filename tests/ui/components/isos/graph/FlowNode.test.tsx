@@ -242,17 +242,17 @@ it('opens node details by focus and hover without card action buttons covering p
   document.body.appendChild(container);
   const root = createRoot(container);
   const entry = {
-    path: 'isos/eos_hardware/base/drive',
+    path: 'eos/primary/hardware/base/drive',
     node: {
       id: 'drive',
-      node_type: 'isos.eos_hardware.base@v0.2',
+      node_type: 'eos.hardware.base.normalized_axes@v0.2',
       label: 'Drive',
       description: 'Instance notes',
     },
     definition: {
-      id: 'isos.eos_hardware.base@v0.2',
-      core: 'isos',
-      layer: 'eos_hardware',
+      id: 'eos.hardware.base.normalized_axes@v0.2',
+      core: 'eos',
+      layer: 'hardware',
       group: 'base',
       kind: 'base',
       lifecycle: 'adapter',
@@ -262,11 +262,11 @@ it('opens node details by focus and hover without card action buttons covering p
       inputs: [
         {
           name: 'command',
-          data_type: 'base_movement',
+          data_type: 'normalized_axes_command@v0.2',
           required: true,
           transport: 'in_process',
           delivery_mode: 'message',
-          contract: { owner: 'eos', id: 'base-movement', version: '1.0' },
+          contract: { owner: 'isos', id: 'normalized_axes_command@v0.2', version: '1.0' },
         },
       ],
       outputs: [],
@@ -352,20 +352,21 @@ it('labels a health-only node without creating graph ports', async () => {
   document.body.appendChild(container);
   const root = createRoot(container);
   const entry = {
-    path: 'isos/eos_hardware/base/drive',
+    path: 'eos/primary/hardware/sensor/health',
     node: {
-      id: 'drive',
-      node_type: 'isos.eos_hardware.health@v0.2',
-      label: 'Drive',
+      id: 'health',
+      node_type: 'eos.hardware.sensor.health@v0.2',
+      label: 'Sensor health',
       description: '',
     },
     definition: {
-      id: 'isos.eos_hardware.base@v0.2',
-      core: 'isos',
-      layer: 'eos_hardware',
-      group: 'base',
-      kind: 'base',
+      id: 'eos.hardware.sensor.health@v0.2',
+      core: 'eos',
+      layer: 'hardware',
+      group: 'sensor',
+      kind: 'sensor',
       lifecycle: 'adapter',
+      package: { id: 'vendor/sensor', version: '1.0.0' },
       capabilities: [],
       settings: [],
       inputs: [],

@@ -425,7 +425,7 @@ def test_catalog_reports_node_mismatch_at_exact_graph_path(tmp_path: Path) -> No
                   "groups": {
                     "context": {
                       "nodes": {
-                        "bad": {"node_type": "ei.cognition.context.retired@v0.2"}
+                        "bad": {"node_type": "ei.cognition.context.unknown@v0.2"}
                       }
                     }
                   }
@@ -571,15 +571,15 @@ def test_activation_follows_trigger_and_fences_run(
     worker.join()
 
 
-def test_retired_monitor_route_is_absent(tmp_path: Path) -> None:
+def test_unknown_owner_route_returns_not_found(tmp_path: Path) -> None:
   server = _OwnerServer(str(tmp_path / "owner.sock"), _Handler)
   worker = threading.Thread(target=server.serve_forever, daemon=True)
   worker.start()
   try:
     status, reply = _post(
       tmp_path / "owner.sock",
-      "/v1/monitor",
-      {"schema_version": 1, "core": "ei", "op": "monitor"},
+      "/v1/unknown",
+      {"schema_version": 1, "core": "ei", "op": "unknown"},
     )
     assert status == 404 and reply == {"error": "not_found"}
   finally:

@@ -6,7 +6,7 @@ EI 转接节点在所有者之间传递操作员激活事件与推理信息。[T
 
 ## 端口
 
-将两个进程内输入连到同一个模型。转接节点通过 `ei/model-result-to-isos/1` 与 `ei/model-info-to-isos/1` 投递 Unix 套接字事件。若记录缺失，或请求 ID、运行 ID、修订或状态不同，则读取返回空快照。
+将同一个模型的 `result` 输出连到转接节点的 `result` 输入，再将其 `info` 输出连到 `info` 输入。这两条连接也用于选择 `model_request_v1` 的检查来源。转接节点通过 `ei/model-result-to-isos/1` 与 `ei/model-info-to-isos/1` 投递 Unix 套接字事件。若记录缺失，或请求 ID、运行 ID、修订或状态不同，则读取返回空快照。
 
 **`result`**（`model_monitor`），输入，必需连接，`model_result@v0.2`\
 接收完整的模型结果。

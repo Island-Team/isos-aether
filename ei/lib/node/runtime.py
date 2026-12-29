@@ -288,7 +288,8 @@ class Runtime:
 
   def inspect_snapshot(self, topic: str, key: str) -> dict[str, Any] | None:
     """Read a node-defined snapshot while its run is ready."""
-    if not self.ready():
+    topics = self.compiled.signature["snapshot_ports"]["outputs"]
+    if not self.ready() or topic not in topics.values():
       return None
     try:
       result = copy.deepcopy(self._call(self.node.inspect_snapshot, topic, key))

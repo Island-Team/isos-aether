@@ -157,8 +157,17 @@ def run(output: Path, *, items: int = 12, interval_ms: int = 20) -> dict[str, An
         status, compiled = node_input(
           COMPILER, "compile", {"request_id": f"demo-{sequence}"}
         )
-        assert status == 200 and len(compiled["outputs"]) == 1, compiled
-        request = compiled["outputs"][0]["payload"]
+        assert status == 200, compiled
+        outputs = compiled["outputs"]
+        assert sorted(item["port"] for item in outputs) == ["model_input", "request"]
+        ports = {item["port"]: item["payload"] for item in outputs}
+        request = ports["request"]
+        assert request["request_id"] == f"demo-{sequence}"
+        assert ports["model_input"] == {
+          **request,
+          "protocol": "model_input/1",
+          "image_ref": None,
+        }
         context = json.loads(request["messages"][-1]["content"])
         assert context["context_id"] == f"demo-{sequence}"
         assert len(context["sections"]) == 1

@@ -67,10 +67,8 @@ class NodeBindings:
       (source["node"], source["output"])
     )
 
-  def source_snapshot(
-    self, ports: tuple[str, ...], topic: str, key: str
-  ) -> dict[str, Any] | None:
-    """Inspect a ready SDK source shared by all requested single-source inputs."""
+  def source_snapshot(self, topic: str, key: str) -> dict[str, Any] | None:
+    """Read a snapshot through the complete set of ports declared for its topic."""
     if (
       not self.is_current()
       or not self._runtime.ready()
@@ -79,13 +77,19 @@ class NodeBindings:
       return None
     bindings = self.inputs
     paths = set()
-    for port in ports:
+    connections = {}
+    for port, declared_topic in self._runtime.compiled.signature["snapshot_ports"][
+      "inputs"
+    ].items():
+      if declared_topic != topic:
+        continue
       if port not in bindings:
         return None
       links = input_sources(bindings[port])
       if len(links) != 1:
         return None
       paths.add(links[0]["node"])
+      connections[port] = links[0]["output"]
     if len(paths) != 1:
       return None
     source = self._owner.custom_nodes.get(paths.pop())
@@ -94,6 +98,21 @@ class NodeBindings:
       source.context.revision,
     ) != (self.run_id, self.revision):
       return None
+    outputs = {
+      name
+      for name, port in source.compiled.outputs.items()
+      if port.snapshot_topic == topic
+    }
+    if set(connections.values()) != outputs or len(connections) != len(outputs):
+      return None
+    for port, output in connections.items():
+      consumer = self._runtime.compiled.inputs[port]
+      provider = source.compiled.outputs[output]
+      if consumer.contract != provider.contract or (
+        self._runtime.compiled.signature["inputs"][port]["data_type"]
+        != source.compiled.signature["outputs"][output]["data_type"]
+      ):
+        return None
     return source.inspect_snapshot(topic, key)
 
   def action(self, port: str) -> BoundAction:
@@ -102,6 +121,9 @@ class NodeBindings:
       or self._owner.custom_nodes.get(self.path) is not self._runtime
     ):
       raise ValueError("action input belongs to a closed run")
+    declared = self._runtime.compiled.inputs.get(port)
+    if declared is None or not declared.action_client:
+      raise ValueError("action lookup requires a declared action result input")
     (link,) = input_sources(self.inputs[port])
     host = self._owner.custom_nodes[link["node"]]
     if not isinstance(host, Runtime) or (
@@ -187,13 +209,11 @@ class OwnerCallback:
       return runtime
     return None
 
-  def source_snapshot(
-    self, path: str, ports: tuple[str, ...], topic: str, key: str
-  ) -> dict[str, Any] | None:
+  def source_snapshot(self, path: str, topic: str, key: str) -> dict[str, Any] | None:
     runtime = self.runtime(path)
     if runtime is None:
       return None
-    return NodeBindings(self._owner, runtime, path).source_snapshot(ports, topic, key)
+    return NodeBindings(self._owner, runtime, path).source_snapshot(topic, key)
 
   @property
   def worker_available(self) -> bool:

@@ -402,12 +402,12 @@ describe('current graph reader', () => {
   });
   it('validates current IsOS nodes and rejects unsupported graphs', () => {
     const type: NodeTypeDefinition = {
-      id: 'isos.eos_hardware.base@v0.2',
+      id: 'isos.ui.button.trigger@v0.2',
       core: 'isos',
-      layer: 'eos_hardware',
-      group: 'base',
-      kind: 'base',
-      lifecycle: 'adapter',
+      layer: 'ui',
+      group: 'button',
+      kind: 'software',
+      lifecycle: 'internal',
       capabilities: [],
       settings: [],
       inputs: [],
@@ -419,14 +419,14 @@ describe('current graph reader', () => {
       cores: {
         isos: {
           layers: {
-            eos_hardware: {
+            ui: {
               groups: {
-                base: {
+                button: {
                   nodes: {
-                    drive: {
-                      id: 'drive',
+                    trigger: {
+                      id: 'trigger',
                       node_type: type.id,
-                      label: 'Drive',
+                      label: 'Trigger',
                       description: '',
                     },
                   },
@@ -456,10 +456,10 @@ describe('current graph reader', () => {
     ).toContain('structure cannot be edited');
   });
   const knownType: NodeTypeDefinition = {
-    id: 'isos.eos_dispatcher.control@v0.2',
+    id: 'isos.ui.button.trigger@v0.2',
     core: 'isos',
-    layer: 'eos_dispatcher',
-    group: 'control',
+    layer: 'ui',
+    group: 'button',
     kind: 'software',
     lifecycle: 'internal',
     capabilities: [],
@@ -473,9 +473,9 @@ describe('current graph reader', () => {
     cores: {
       isos: {
         layers: {
-          eos_dispatcher: {
+          ui: {
             groups: {
-              control: {
+              button: {
                 nodes: {
                   command: {
                     id: 'command',
@@ -535,7 +535,7 @@ describe('current graph reader', () => {
     };
     expect(nodeGraphReadOnlyReason(document, [knownType])).toBe('Graph is read-only.');
     expect(
-      JSON.parse(JSON.stringify(document.graph)).cores.isos.layers.eos_dispatcher.groups.control
+      JSON.parse(JSON.stringify(document.graph)).cores.isos.layers.ui.groups.button
         .nodes.command.future_metadata,
     ).toEqual({ retained: true });
   });
@@ -554,12 +554,12 @@ describe('current graph reader', () => {
       },
     };
     const bound = structuredClone(graph);
-    bound.cores.isos.layers.eos_dispatcher.groups.control.nodes.command.service_bindings = {
+    bound.cores.isos.layers.ui.groups.button.nodes.command.service_bindings = {
       eos: { owner: 'eos', service: 'dispatcher', version: 'v0.2' },
     };
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: bound }, [typed])).toBeNull();
     expect(
-      JSON.parse(JSON.stringify(bound)).cores.isos.layers.eos_dispatcher.groups.control.nodes
+      JSON.parse(JSON.stringify(bound)).cores.isos.layers.ui.groups.button.nodes
         .command.service_bindings,
     ).toEqual({
       eos: { owner: 'eos', service: 'dispatcher', version: 'v0.2' },
@@ -569,18 +569,18 @@ describe('current graph reader', () => {
 
   it('reports each missing type and its exact package when pinned', () => {
     const draft = structuredClone(graph);
-    const nodes = draft.cores.isos.layers.eos_dispatcher.groups.control.nodes;
-    nodes.command.node_type = 'isos.eos_dispatcher.control.missing@v0.2';
+    const nodes = draft.cores.isos.layers.ui.groups.button.nodes;
+    nodes.command.node_type = 'isos.ui.button.trigger.missing@v0.2';
     nodes.external = {
       ...nodes.command,
       id: 'external',
-      node_type: 'isos.eos_dispatcher.control.external@v0.2',
+      node_type: 'isos.ui.button.trigger.external@v0.2',
       package: { id: 'vendor/external', version: 'source' },
     };
     const notice = nodeGraphReadOnlyReason({ revision: 'saved', graph: draft }, [knownType]);
     expect(notice?.split('\n')).toEqual([
-      'Unsupported definition isos.eos_dispatcher.control.missing@v0.2 at isos/eos_dispatcher/control/command.',
-      'Definition isos.eos_dispatcher.control.external@v0.2 at isos/eos_dispatcher/control/external requires a catalog declaration from vendor/external@source in this profile.',
+      'Unsupported definition isos.ui.button.trigger.missing@v0.2 at isos/ui/button/command.',
+      'Definition isos.ui.button.trigger.external@v0.2 at isos/ui/button/external requires a catalog declaration from vendor/external@source in this profile.',
     ]);
   });
 
@@ -600,13 +600,13 @@ describe('current graph reader', () => {
               ...graph.cores,
               isos: {
                 layers: {
-                  eos_dispatcher: {
+                  ui: {
                     groups: {
-                      control: {
+                      button: {
                         nodes: {
                           command: {
-                            ...graph.cores.isos.layers.eos_dispatcher.groups.control.nodes.command,
-                            node_type: 'isos.eos_dispatcher.control@v0.3',
+                            ...graph.cores.isos.layers.ui.groups.button.nodes.command,
+                            node_type: 'isos.ui.button.trigger@v0.3',
                           },
                         },
                       },
@@ -628,7 +628,7 @@ describe('current graph reader', () => {
 
   it('rejects a registered type ID at an unregistered placement', () => {
     const misplaced = structuredClone(graph);
-    misplaced.cores.isos.layers.eos_dispatcher.groups.control.nodes.command.node_type =
+    misplaced.cores.isos.layers.ui.groups.button.nodes.command.node_type =
       knownType.id;
     expect(
       nodeGraphReadOnlyReason({ revision: 'saved', graph: misplaced }, [
@@ -650,10 +650,10 @@ describe('current graph reader', () => {
 
   it('blocks malformed inputs on a known graph before the UI renders a wire', () => {
     const malformed = structuredClone(graph);
-    malformed.cores.isos.layers.eos_dispatcher.groups.control.nodes.command.inputs = {
+    malformed.cores.isos.layers.ui.groups.button.nodes.command.inputs = {
       command: null,
     } as unknown as NonNullable<
-      typeof malformed.cores.isos.layers.eos_dispatcher.groups.control.nodes.command.inputs
+      typeof malformed.cores.isos.layers.ui.groups.button.nodes.command.inputs
     >;
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: malformed }, [knownType])).toContain(
       'structure cannot be edited',
@@ -662,7 +662,7 @@ describe('current graph reader', () => {
 
   it('blocks malformed hardware metadata before the inspector or controls use it', () => {
     const malformed = structuredClone(graph);
-    const node = malformed.cores.isos.layers.eos_dispatcher.groups.control.nodes.command;
+    const node = malformed.cores.isos.layers.ui.groups.button.nodes.command;
     node.movement = { modes: [], limits: null } as unknown as NonNullable<typeof node.movement>;
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: malformed }, [knownType])).toContain(
       'structure cannot be edited',
@@ -676,7 +676,7 @@ describe('current graph reader', () => {
 
   it('blocks object-valued labels before React renders node cards', () => {
     const malformed = structuredClone(graph);
-    malformed.cores.isos.layers.eos_dispatcher.groups.control.nodes.command.label = {
+    malformed.cores.isos.layers.ui.groups.button.nodes.command.label = {
       text: 'Command',
     } as unknown as string;
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: malformed }, [knownType])).toContain(
