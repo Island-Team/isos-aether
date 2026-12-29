@@ -1,5 +1,6 @@
 """Assemble the base checker runtime using the explicitly selected CPython."""
 
+import importlib.util
 import os
 import re
 import shutil
@@ -64,6 +65,14 @@ def prepare(root: Path) -> None:
     shutil.copyfile(interpreter, binary)
     binary.chmod(0o700)
     loader = copy_linked_libraries(interpreter, library)
+    if sys.version_info >= (3, 13):
+        # dataclasses imports inspect/dis; CPython 3.13's dis requires native _opcode.
+        opcode = importlib.util.find_spec("_opcode")
+        if opcode and opcode.origin not in {None, "built-in"}:
+            source = Path(opcode.origin)
+            extensions = library / f"python3.{sys.version_info.minor}" / "lib-dynload"
+            extensions.mkdir(parents=True)
+            shutil.copyfile(source, extensions / source.name)
     archive_standard_library(library / f"python3{sys.version_info.minor}.zip")
     # Use the staged loader and library, with the same Python flags as Check.
     subprocess.run(
@@ -79,7 +88,7 @@ def prepare(root: Path) -> None:
             "-X",
             "utf8",
             "-c",
-            "import encodings, json, sys; assert sys.prefix == sys.argv[1]",
+            "import dataclasses, encodings, json, sys, typing; assert sys.prefix == sys.argv[1]",
             str(root),
         ],
         env={"PYTHONHOME": os.fspath(root), "LC_ALL": "C"},
