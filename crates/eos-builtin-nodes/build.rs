@@ -26,7 +26,7 @@ pub(crate) fn discover_nodes(root: &std::path::Path, output: &std::path::Path) {
   let mut inference = String::from("fn definition_entries() -> Vec<&'static Definition> { vec![\n");
   let mut direct =
     String::from("pub(crate) fn definitions() -> Vec<&'static DirectDefinition> { vec![\n");
-  let mut native = String::from("fn native_callback(id: &str) -> Option<Callback> {\n");
+  let mut native = String::from("fn native_callback(_id: &str) -> Option<Callback> {\n");
   for layer in layers {
     let layer_name = layer.file_name().unwrap().to_str().unwrap();
     let layer_root = layer.join(format!("{layer_name}.rs"));
@@ -75,7 +75,7 @@ pub(crate) fn discover_nodes(root: &std::path::Path, output: &std::path::Path) {
         if source.contains("pub(crate) const NATIVE:") {
           let module = format!("crate::{layer_name}::{group_name}::{node_name}");
           native.push_str(&format!(
-            "if {module}::TYPE == id {{ return Some({module}::NATIVE); }}\n"
+            "if {module}::TYPE == _id {{ return Some({module}::NATIVE); }}\n"
           ));
         }
         if source.contains("pub const HOST:") {

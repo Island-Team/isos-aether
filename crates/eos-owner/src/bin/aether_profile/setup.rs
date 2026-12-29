@@ -910,10 +910,15 @@ mod tests {
       &json!({"schema_version":3,"core":"eos","op":"catalog"}),
       &NodeTypeRegistry::builtin(),
     );
+    let ids = |nodes: &[Value]| {
+      nodes
+        .iter()
+        .map(|node| node["id"].as_str().unwrap().to_owned())
+        .collect::<std::collections::BTreeSet<_>>()
+    };
     assert_eq!(
-      reply["catalog"]["types"].as_array().unwrap().len(),
-      15 + eos_builtin_nodes::inference::definitions().count()
-        + eos_builtin_nodes::pool::node_types().len()
+      ids(reply["catalog"]["types"].as_array().unwrap()),
+      ids(&eos_builtin_nodes::declarations::node_types())
     );
     assert_eq!(
       reply["catalog"]["direct_only_types"]

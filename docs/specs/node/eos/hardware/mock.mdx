@@ -100,7 +100,7 @@ The arm starts each run at six zero positions. Stop closes movement admission be
 
 **`observation`** on `arm`. The arm samples immediately after each admitted movement. Samples beyond the freshness timeout are `stale` and nonfinite or out-of-bounds samples are `degraded`. Both states block movement until a fresh valid sample restores `ready`. Only `ready` samples carry positions.
 
-**`observation`** on `arm_observer`. Cadence and health follow the arm sampler.
+**`observation`** on `arm_observer`. EOS supplies the observer with a read-only sampler for the selected adapter. Each observation carries the arm sampler’s cadence and health.
 
 **`frame`** on `camera`. Frames are produced on demand. Graph setup rejects the camera with `isolated_node_graph_runtime_unavailable`.
 

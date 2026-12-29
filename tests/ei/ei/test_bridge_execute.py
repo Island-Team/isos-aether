@@ -4,6 +4,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
+from ei.core.system.api import NodeBindings
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
 from ei.node.mission.command.execute import Execute
@@ -74,7 +75,7 @@ class Harness:
         }
       },
     )
-    self.runtime.node._bind_owner(self.owner, self.runtime, instance, NODE)
+    self.runtime.bind_owner(NodeBindings(self.owner, self.runtime, NODE))
     self.runtime.start()
 
   def emit(self, emitted):

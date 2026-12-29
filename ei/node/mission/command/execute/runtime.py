@@ -8,10 +8,9 @@ from typing import TYPE_CHECKING, Any
 
 from jsonschema.exceptions import ValidationError
 
-from ei.core.system.owner_transport import eos_route_node
+from ei.core.system.api import NodeBindings, eos_route_node
 from ei.lib.clock import utc_timestamp
-from ei.lib.node import Node, Publisher, Reject, shared_payload
-from ei.lib.node.endpoints import EndpointContext
+from ei.lib.node import EndpointContext, Node, Publisher, Reject, shared_payload
 from ei.node.cognition.model.decision import TaskAction, declared_checks
 from ei.node.mission.command.dispatch_contract import (
   STEP_CONTRACT,
@@ -44,14 +43,14 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
   current: Publisher
   speech: Publisher
 
-  def _bind_owner(self, owner: Any, runtime: Any, instance: dict, path: str) -> None:
-    self._path = path
+  def bind_owner(self, owner: NodeBindings) -> None:
+    self._path = owner.path
     self._read, _, post, owner_path, timeout, envelope, _ = observation_routes(
-      owner, instance, self.settings
+      owner, self.settings
     )
     instance_id = owner.eos_owner_instance_id
-    source = instance["inputs"]["snapshot"]["node"]
-    routes = owner.cross_outputs.get(path, [])
+    source = owner.inputs["snapshot"]["node"]
+    routes = owner.cross_outputs
     dispatchers = [
       target for target, port, output in routes if (port, output) == ("step", "step")
     ]
@@ -69,7 +68,7 @@ class ExecuteRuntime(Node["ExecuteSettings"]):
     target = dispatchers[0]
     self._speech_bound = bool(speakers and eos_route_node(speakers[0], instance_id))
     self._dispatcher = eos_route_node(target, instance_id)
-    owner.cross_inputs.setdefault((path, "snapshot"), set()).add((source, "snapshot"))
+    owner.bind_cross_input("snapshot")
     artifact = owner.mission_profile
     raw = artifact["profile_raw"]
     self._robot_id = raw["robot"]["id"]

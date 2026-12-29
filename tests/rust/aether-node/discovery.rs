@@ -62,3 +62,11 @@ fn discovers_a_single_file_without_helper_or_central_registry_edits() {
       .contains("scale::"));
   }
 }
+
+#[path = "../node-sdk/node_privacy.rs"]
+mod node_privacy;
+
+#[test]
+fn node_implementations_are_private() {
+  node_privacy::check(eos_builtin_nodes::declarations::node_types());
+}

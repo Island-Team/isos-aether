@@ -13,9 +13,9 @@ pub const TYPE: &str = "isos.ui.monitor.camera@v0.2";
 
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Config {
-  #[serde(default)]
-  pub encoding: Encoding,
+struct Config {
+  #[serde(default, rename = "encoding")]
+  _encoding: Encoding,
 }
 
 impl Settings for Config {
@@ -30,7 +30,7 @@ impl Settings for Config {
 /// The exact public schema validates this transport envelope before callbacks.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(transparent)]
-pub struct Frame(pub Value);
+struct Frame(Value);
 impl Payload for Frame {
   fn datatype() -> Datatype {
     crate::contracts::datatype("image_frame@v0.2").expect("valid canonical frame payload")
@@ -47,7 +47,7 @@ impl Payload for Control {
   }
 }
 
-pub struct Camera;
+struct Camera;
 impl Node for Camera {
   type Settings = Config;
   fn metadata() -> Value {

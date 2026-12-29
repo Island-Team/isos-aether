@@ -6,15 +6,15 @@ pub const HOST: crate::Host = crate::Host::Model;
 pub const TYPE: &str = "isos.ui.model.monitor@v0.2";
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum MonitorView {
+enum MonitorView {
  #[default]
  Status,
  Context,
 }
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Config {
- pub view: MonitorView,
+struct Config {
+ view: MonitorView,
 }
 impl Settings for Config {
  fn schema() -> Value {
@@ -23,11 +23,11 @@ impl Settings for Config {
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(transparent)]
-pub struct Snapshot(pub Value);
+struct Snapshot(Value);
 impl Payload for Snapshot {
  fn datatype() -> Datatype { crate::contracts::datatype("model_result@v0.2").expect("canonical model result") }
 }
-pub struct Monitor;
+struct Monitor;
 impl Node for Monitor {
  type Settings = Config;
  fn metadata() -> Value { json!({"id":TYPE,"description":"Displays EI inference result and request metrics", "core":"isos","layer":"ui","group":"model","kind":"software","lifecycle":"internal","implementation":crate::workbench_implementation(),"capabilities":["bridge"],"interaction_roles":["subscriber"]}) }

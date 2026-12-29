@@ -5,7 +5,8 @@ from typing import Any
 
 from isos_foundation.identity import new_id
 
-from ei.lib.node import Node, Reject, Runtime, Setup, input_sources, node
+from ei.core.system.api import NodeBindings
+from ei.lib.node import Node, Reject, Setup, node
 from ei.node.mission.mission import (
   EVENT_BYTES,
   EVENT_CONTRACT,
@@ -144,23 +145,10 @@ class Plan(Node):
     setup.timer("settle", hz=20, callback=self.settle)
     self.current = setup.output("current", event_codec(), contract=EVENT_CONTRACT)
 
-  def _bind_owner(
-    self, owner: Any, runtime: Runtime, instance: dict, path: str
-  ) -> None:
+  def bind_owner(self, owner: NodeBindings) -> None:
     self._execution = None
-    binding = instance.get("inputs", {}).get("execution")
-    if binding is None:
-      return
-    (link,) = input_sources(binding)
-    host = owner.custom_nodes[link["node"]]
-    if not isinstance(host, Runtime):
-      raise TypeError("Plan execution requires a local SDK action.")
-    (self._endpoint,) = (
-      name
-      for name, endpoint in host.compiled.signature["endpoints"].items()
-      if endpoint["role"] == "action" and endpoint["output"] == link["output"]
-    )
-    self._execution = host.endpoints
+    if owner.inputs.get("execution") is not None:
+      self._execution = owner.action("execution")
 
   def on_start(self) -> None:
     self._tasks: dict[str, dict] = {}
@@ -214,9 +202,7 @@ class Plan(Node):
       assert self._execution is not None
       try:
         self.current.publish(event("step", {**current, "status": "requested"}))
-        self._execution.admit(
-          "action_send", self._endpoint, current["dispatch_id"], event("step", current)
-        )()
+        self._execution.send(current["dispatch_id"], event("step", current))
       except ValueError as error:
         self._settle(
           {
@@ -231,7 +217,7 @@ class Plan(Node):
     if self._active is None or self._execution is None:
       return
     task_id, step_id, dispatch_id = self._active
-    reply = self._execution.take_completed(self._endpoint, dispatch_id)
+    reply = self._execution.take_completed(dispatch_id)
     if reply is None:
       return
     if reply["status"] == "succeeded":

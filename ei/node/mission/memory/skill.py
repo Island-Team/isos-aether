@@ -8,7 +8,7 @@ from typing import Any
 from isos_foundation.identity import new_id
 from pydantic import Field
 
-from ei.core.mission.memory import SkillLibrary
+from ei.core.mission.api import SkillLibrary
 from ei.lib.node import Node, Reject, Settings, Setup, input_sources, node
 from ei.node.mission.mission import (
   SKILL_CONTEXT,

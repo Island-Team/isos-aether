@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import Field
 
+from ei.core.system.api import NodeBindings
 from ei.lib.node import Node, Reject, Settings, Setup, node, shared_payload
 from ei.node.mission.decision.runner import MAX_INPUT_BYTES, run_cell
 from ei.node.mission.mission import (
@@ -81,6 +82,16 @@ class Mission(Node[MissionSettings]):
 
   owner_dependencies = ("mission_python_v1", "applied_robot_profile_v1")
 
+  @staticmethod
+  def check_python() -> None:
+    from ei.node.mission.decision.runner import check_sandbox
+
+    check_sandbox()
+
+  dependency_checks: ClassVar = {
+    "mission_python_v1": ("mission_python_unavailable", check_python)
+  }
+
   def setup(self, setup: Setup) -> None:
     setup.input(
       "turn", event_codec(), self.on_turn, cardinality="one", contract=EVENT_CONTRACT
@@ -97,7 +108,7 @@ class Mission(Node[MissionSettings]):
     )
     self.cell = setup.output("cell", event_codec(), contract=EVENT_CONTRACT)
 
-  def _bind_owner(self, owner: Any, runtime: Any, instance: dict, path: str) -> None:
+  def bind_owner(self, owner: NodeBindings) -> None:
     self._callables = [
       entry["callable"] for entry in owner.mission_profile["profile_raw"]["controls"]
     ]

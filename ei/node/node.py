@@ -10,7 +10,9 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from importlib import import_module
 from math import isfinite
 from pathlib import Path
@@ -33,7 +35,7 @@ DATA_TYPES = descriptors("isolated")
 BY_ID = {item["id"]: item for item in DATA_TYPES}
 
 
-def _time(value: str) -> datetime:
+def source_timestamp(value: str) -> datetime:
   parsed = parse_timestamp(value)
   if parsed.tzinfo is None:
     raise ValueError("source time must include UTC offset")
@@ -60,14 +62,14 @@ def validate_value(
   if errors:
     raise ValueError(f"invalid {identifier}: {errors[0].message}")
   current = now or SYSTEM_CLOCK.utc_now()
-  source_time = _time(value["source_time"])
+  source_time = source_timestamp(value["source_time"])
   age = current - source_time
   if age < timedelta(seconds=-1) or age > timedelta(milliseconds=max_age_ms):
     raise ValueError("EI input source time is stale or in the future")
   for item in value.values():
     if type(item) is float and not isfinite(item):
       raise ValueError("EI input contains a nonfinite number")
-  if "expires_at" in value and _time(value["expires_at"]) <= current:
+  if "expires_at" in value and source_timestamp(value["expires_at"]) <= current:
     raise ValueError("EI proposal or goal has expired")
   if identifier == "vla_input@v0.2":
     from ei.node.cognition.policy.policy import validate_vla
@@ -99,12 +101,23 @@ class DirectSettings(Settings):
   )
 
 
+@dataclass(frozen=True)
+class DirectCall:
+  """Inputs and verified provider binding available to one admitted handler call."""
+
+  declaration: type[DirectDeclaration]
+  settings: dict[str, Any]
+  clock: Clock
+  last_input_at: float | None
+  infer: Callable[[dict[str, Any]], dict[str, Any]] | None
+
+
 class DirectHandler(Protocol):
   def validate_settings(self, settings: dict[str, Any]) -> None: ...
 
   def process(
     self,
-    host: IsolatedNode,
+    call: DirectCall,
     port: str,
     data_type: str,
     value: dict[str, Any],
@@ -295,8 +308,14 @@ class IsolatedNode:
     )
     if "frame_id" in self.settings and value["frame_id"] != self.settings["frame_id"]:
       raise ValueError("EI input coordinate frame mismatch")
+    infer = None
+    if self._provider is not None and self._requires_model:
+      infer = partial(self._provider, self.settings["model_resource_id"])
+    call = DirectCall(
+      self.declaration, self.settings.copy(), self._clock, self._last_input_at, infer
+    )
     output_type, output = self._handler.process(
-      self, port, data_type, value, started, now
+      call, port, data_type, value, started, now
     )
     result = {"port": "output", "data_type": output_type, "payload": output}
     self._latest = result

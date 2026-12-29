@@ -53,7 +53,7 @@ pub fn declaration() -> serde_json::Value {
 use serde_json::{json, Value};
 use crate::direct::{DirectError, TypedOutput};
 
-pub(crate) fn process(
+fn process(
   payload: &Value,
   run_id: &str,
   source_time_ns: u64,

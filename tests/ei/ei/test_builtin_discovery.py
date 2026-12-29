@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from ei.core.system.builtins import claims, collect, create, definitions
 from ei.lib.node.definition import REGISTRY
 from ei.lib.node.types import NodeContext
@@ -283,3 +282,33 @@ def test_catalog_matches_shipped_contracts():
     for definition in definitions().values()
     if definition.graph_error is None
   )
+
+
+def test_dependency_preflight_runs_once_for_selected_instances(monkeypatch):
+  from unittest.mock import Mock
+
+  from ei.core.system import setup
+
+  mission = definitions()["ei.mission.decision.mission@v0.2"]
+  check = Mock()
+  declared = dataclasses.replace(
+    mission, dependency_checks={"mission_python_v1": ("sandbox_offline", check)}
+  )
+  monkeypatch.setattr(setup, "definitions", lambda: collect([declared]))
+  instances = {}
+  graph = {
+    "cores": {
+      "ei": {"layers": {"mission": {"groups": {"decision": {"nodes": instances}}}}}
+    }
+  }
+  registry = {mission.id: declared.catalog()}
+
+  setup._validate_local_routes(graph, registry, [])
+  check.assert_not_called()
+  instances.update({name: {"node_type": mission.id} for name in ("first", "second")})
+  setup._validate_local_routes(graph, registry, [])
+  check.assert_called_once_with()
+  check.side_effect = ValueError("unavailable")
+  with pytest.raises(setup.SetupDiagnostic, match="unavailable") as exc:
+    setup._validate_local_routes(graph, registry, [])
+  assert exc.value.code == "sandbox_offline"

@@ -449,6 +449,7 @@ class CompiledNode:
       ),
       routes=tuple(copy.deepcopy(self.routes)),
       data_types=tuple(registry.descriptors()),
+      dependency_checks=dict(getattr(self.cls, "dependency_checks", {})),
       owner_handlers=dict(getattr(self.cls, "owner_handlers", {})),
       validate_input_binding=getattr(self.cls, "validate_input_binding", None),
     )

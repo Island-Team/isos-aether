@@ -10,7 +10,7 @@ from ei.lib.clock import SYSTEM_CLOCK, Clock
 from ei.lib.node.bindings import input_sources
 from ei.lib.node.datatype import DataTypeRegistry
 from ei.lib.node.definition import CompiledNode, Setup, compile_node, module_nodes, node
-from ei.lib.node.endpoints import Cancelled, EndpointContext
+from ei.lib.node.endpoints import BoundAction, Cancelled, EndpointContext
 from ei.lib.node.models import (
   Codec,
   ExecutionSettings,
@@ -28,6 +28,7 @@ from ei.lib.node.types import Emit, NodeContext
 from ei.lib.node.types import Node as NodeLifecycle
 
 __all__ = [
+  "BoundAction",
   "Cancelled",
   "Codec",
   "CompiledNode",

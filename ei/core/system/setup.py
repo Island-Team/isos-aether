@@ -183,19 +183,18 @@ def _validate_local_routes(
     for node_id, node in group["nodes"].items()
   }
   edges: dict[str, set[str]] = {path: set() for path in instances}
-  if any(
-    "owner_dependency_v1:mission_python_v1"
-    in registry[node["node_type"]].get("capabilities", ())
+  capabilities = {
+    capability
     for node in instances.values()
-  ):
-    from ei.node.mission.decision.runner import check_sandbox
-
-    try:
-      check_sandbox()
-    except ValueError as error:
-      raise SetupDiagnostic(
-        "/graph", "mission_python_unavailable", str(error)
-      ) from error
+    for capability in registry[node["node_type"]].get("capabilities", ())
+  }
+  for definition in definitions().values():
+    for dependency, (code, check) in definition.dependency_checks.items():
+      if f"owner_dependency_v1:{dependency}" in capabilities:
+        try:
+          check()
+        except ValueError as error:
+          raise SetupDiagnostic("/graph", code, str(error)) from error
   for target, instance in instances.items():
     target_type = instance["node_type"]
     inputs = {port["name"]: port for port in registry[target_type]["inputs"]}

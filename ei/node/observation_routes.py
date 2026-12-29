@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ei.core.system.owner_transport import _post_owner, eos_route_node
+from ei.core.system.api import NodeBindings, eos_route_node
 from ei.node.media import read_frame
 
 _POOL_PENDING = frozenset(
@@ -12,11 +12,9 @@ _POOL_PENDING = frozenset(
 )
 
 
-def observation_routes(
-  owner: Any, instance: dict[str, Any], settings: Any
-) -> tuple[Any, ...]:
+def observation_routes(owner: NodeBindings, settings: Any) -> tuple[Any, ...]:
   """Resolve the exact snapshot and optional image from the same EOS owner."""
-  links = instance.get("inputs", {}).get("snapshot", {})
+  links = owner.inputs.get("snapshot", {})
   if (
     not isinstance(links, dict)
     or not isinstance(links.get("node"), str)
@@ -31,14 +29,10 @@ def observation_routes(
     raise ValueError("robot snapshot owner is unavailable")
   run_id, revision = owner.run_id, owner.revision
   timeout = min(settings.stop_timeout_seconds / 2, 2.0)
-  post = getattr(owner, "post_eos_owner", _post_owner)
+  post = owner.post_eos_owner
 
   def envelope(op: str) -> dict[str, Any]:
-    if (
-      owner.run_id != run_id
-      or owner.revision != revision
-      or owner.data_closed_run == (run_id, revision)
-    ):
+    if not owner.is_current():
       raise ValueError("robot owner run is fenced")
     return {
       "schema_version": 1,
@@ -75,7 +69,7 @@ def observation_routes(
         return sample["payload"]
     raise ValueError("EOS robot snapshot output unavailable")
 
-  image_link = instance.get("inputs", {}).get("image")
+  image_link = owner.inputs.get("image")
 
   def image() -> dict[str, Any] | None:
     if image_link is None:

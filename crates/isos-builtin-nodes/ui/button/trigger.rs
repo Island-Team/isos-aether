@@ -16,7 +16,7 @@ pub(crate) const UI_EVENT: crate::UiEvent = crate::UiEvent {
   invoke: |_, payload| Ok(serde_json::to_value(Trigger::activate(&serde_json::from_value(payload)?)?)?),
 };
 
-isos_node_interface::settings! { pub struct Config {} }
+isos_node_interface::settings! { struct Config {} }
 
 /// Build one semantic activation. A run fence is checked by the composing owner.
 pub fn activation(event_id: &str) -> Result<Activation> {
@@ -34,7 +34,7 @@ pub fn activation(event_id: &str) -> Result<Activation> {
   })
 }
 
-pub struct Trigger;
+struct Trigger;
 impl Trigger {
   /// Handle a browser activation from the run-fenced IsOS owner.
   pub fn activate(event: &Activation) -> Result<Activation> {

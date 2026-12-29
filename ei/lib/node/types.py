@@ -72,6 +72,9 @@ class NodeDefinition:
   ) = None
 
   owner_handlers: Mapping[str, Callable[..., Any]] = field(default_factory=dict)
+  dependency_checks: Mapping[str, tuple[str, Callable[[], None]]] = field(
+    default_factory=dict
+  )
 
   @property
   def placement(self) -> tuple[str, str]:

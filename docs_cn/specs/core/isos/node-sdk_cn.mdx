@@ -47,11 +47,13 @@ cargo run -p isos-node-interface --example isos_single_file -- export data/test/
 
 ## 添加仓库内置节点
 
-将节点叶文件放在 `crates/isos-builtin-nodes/` 下声明的层及组中。确定性的构建发现生成模块接线和注册表。复杂节点的实现模块放在 `<node>/` 目录中。共享模块使用 `<group>/<group>.rs` 或 `<layer>/<layer>.rs`。手写根模块包含对应的生成模块列表。新增渲染行为还需要构建相应的工作台组件。
+将节点叶文件放在 `crates/isos-builtin-nodes/` 下声明的层及组中。确定性的构建发现生成模块接线和注册表。复杂节点的实现模块放在 `<node>/` 目录中。共享模块使用 `<group>/<group>.rs` 或 `<layer>/<layer>.rs`。服务器通过生成的注册表选择节点。供服务器和节点共用的绑定操作位于组接口中，例如 `ui::monitor::bindings`。移除单个节点声明后，服务器仍可编译。手写根模块包含对应的生成模块列表。新增渲染行为还需要构建相应的工作台组件。
 
 <a id="verify-and-deliver"></a>
 
 ## 验证与交付
+
+要验证节点可独立移除，请在已准备 UI 构建依赖的临时源码副本中移除一个声明文件。在该副本中运行 `cargo check --locked -p isos-server --bin isos`，并确认生成的 `node_registry.rs` 中没有该节点的工厂函数。
 
 在源码构建及安装产品中 Apply 同一份保存图配置档。通过工作台验证已注册事件、无效数据、过期运行及修订、回调失败及 Stop。确认发布符合声明的输出并经过已准入路由。在每个接收所属方核验 Stop。本地证据见[贡献指南][doc:contributing.verify-the-changed-boundary]。
 

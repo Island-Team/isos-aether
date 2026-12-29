@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from ei.core.system.api import NodeBindings
 from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.context.context import observation_sections
 from ei.node.cognition.context.environment import Environment
@@ -214,8 +215,8 @@ def test_operator_mode_stays_idle_and_keeps_followup_turns_in_chat():
     {"settings": {"autonomous_turns": False}, "inputs": {"memory": {}}}, "run", "a" * 64
   )
   environment = Runtime(Environment, compile_node(Environment), context, outputs.append)
-  environment.node._bind_owner(
-    SimpleNamespace(mission_profile={}), environment, {}, path
+  environment.bind_owner(
+    NodeBindings(SimpleNamespace(mission_profile={}), environment, path)
   )
   environment.start()
 

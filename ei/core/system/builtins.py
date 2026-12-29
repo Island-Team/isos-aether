@@ -19,6 +19,7 @@ from ei.lib.node.types import Emit, Node, NodeContext, NodeDefinition
 def collect(items: Iterable[NodeDefinition]) -> Mapping[str, NodeDefinition]:
   result: dict[str, NodeDefinition] = {}
   payloads = []
+  checked_dependencies: set[str] = set()
   owner_operations: set[str] = set()
   for definition in items:
     if not isinstance(definition, NodeDefinition) or not re.fullmatch(
@@ -32,6 +33,18 @@ def collect(items: Iterable[NodeDefinition]) -> Mapping[str, NodeDefinition]:
         raise ValueError(f"invalid or duplicate built-in owner handler: {operation}")
       owner_operations.add(operation)
     catalog = definition.catalog()
+    for dependency, (code, check) in definition.dependency_checks.items():
+      if (
+        dependency in checked_dependencies
+        or f"owner_dependency_v1:{dependency}" not in catalog.get("capabilities", ())
+        or not isinstance(code, str)
+        or not code
+        or not callable(check)
+      ):
+        raise ValueError(
+          f"invalid or duplicate built-in dependency check: {dependency}"
+        )
+      checked_dependencies.add(dependency)
     layer, group = definition.placement
     if any(
       catalog.get(key) != value
@@ -100,11 +113,11 @@ def definitions() -> Mapping[str, NodeDefinition]:
   return collect(descriptors)
 
 
-def owner_handler(operation: str) -> Callable[..., Any] | None:
+def owner_handler(operation: str) -> tuple[str, Callable[..., Any]] | None:
   """Resolve an existing owner operation against trusted shipped declarations."""
   for definition in definitions().values():
     if operation in definition.owner_handlers:
-      return definition.owner_handlers[operation]
+      return definition.id, definition.owner_handlers[operation]
   return None
 
 

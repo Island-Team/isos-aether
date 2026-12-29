@@ -464,3 +464,9 @@ impl Arm {
       )
   }
 }
+
+impl super::ObservationSampler for Arm {
+  fn observation(&self, run_id: &str, revision: &str) -> Value {
+    Arm::observation(self, run_id, revision)
+  }
+}

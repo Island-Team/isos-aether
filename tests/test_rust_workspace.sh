@@ -27,6 +27,7 @@ run_logged() {
 
 run_logged fmt cargo fmt --all -- --check
 run_logged clippy cargo clippy --locked --workspace --all-targets -- -D warnings
+run_logged node-isolation python3 tests/rust/node-sdk/check_node_isolation.py
 # Catalog probes execute owners from disk; Cargo test harnesses are insufficient.
 run_logged build cargo build --locked --workspace --all-targets
 target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from ei.core.mission.memory import SkillLibraryError
+from ei.core.system.api import NodeBindings
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.core.system.setup import _validate_ei_graph
 from ei.lib.node import (
@@ -132,7 +133,7 @@ def _graph_nodes(root, *, connected=True, drop=False, broken=False):
   try:
     for path, runtime in nodes.items():
       if path not in {MEM, SKILL}:
-        runtime.node._bind_owner(owner, runtime, instances[path], path)
+        runtime.bind_owner(NodeBindings(owner, runtime, path))
       runtime.start()
     wait_until(lambda: nodes[ENV].node._memory is not None)
     yield nodes, log

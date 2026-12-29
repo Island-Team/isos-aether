@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from ei.core.system.api import NodeBindings
 from ei.lib.node import NodeContext, Runtime, compile_node
 from ei.node.mission.decision import runner
 from ei.node.mission.decision.mission import Mission
@@ -146,11 +147,12 @@ def _mission_output(result: dict[str, Any], *, wait_for: str = "cell") -> dict:
     emit,
   )
   assert isinstance(runtime.node, Mission)
-  runtime.node._bind_owner(
-    SimpleNamespace(mission_profile={"profile_raw": {"controls": []}}),
-    runtime,
-    instance,
-    "ei/mission/decision/mission",
+  runtime.bind_owner(
+    NodeBindings(
+      SimpleNamespace(mission_profile={"profile_raw": {"controls": []}}),
+      runtime,
+      "ei/mission/decision/mission",
+    )
   )
   runtime.start()
   try:

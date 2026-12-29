@@ -201,7 +201,7 @@ impl IsolatedNode {
   }
 }
 
-pub(crate) fn valid_identity(value: &str, max: usize) -> bool {
+pub fn valid_identity(value: &str, max: usize) -> bool {
   !value.is_empty()
     && value.len() <= max
     && value

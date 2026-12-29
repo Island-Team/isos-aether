@@ -6,6 +6,7 @@ an injected frozen or simulation clock cannot disable cancellation deadlines.
 
 from __future__ import annotations
 
+import copy
 import inspect
 import threading
 import time
@@ -82,6 +83,7 @@ class Publisher:
     self.publish(value)
 
 
+R = TypeVar("R")
 S = TypeVar("S", bound=BaseModel)
 
 
@@ -126,11 +128,18 @@ class Node(Generic[S]):
   def setup(self, setup: Setup) -> None:
     """Declare static inputs/outputs/timers; override without starting resources."""
 
+  def bind_owner(self, bindings: Any, /) -> None:
+    """Receive the owning host's applied bindings before startup."""
+
   def on_start(self) -> None:
     """Open run-owned resources; long work belongs in cooperative tasks."""
 
   def on_stop(self) -> None:
     """Interrupt owned I/O and release resources after admissions are fenced."""
+
+  def inspect_snapshot(self, topic: str, key: str) -> dict[str, Any] | None:
+    """Return a detached view for a supported inspection topic and exact key."""
+    return None
 
   def _publish(self, name: str, value: Any) -> None:
     if self._sdk_runtime is None or self._sdk_phase == "setup":
@@ -170,6 +179,7 @@ class Runtime:
       raise ValueError("this host supports only direct synchronous SDK delivery")
     self._allow_background = allow_background
     self.compiled, self.context = compiled, context
+    self._applied_inputs = copy.deepcopy(context.instance.get("inputs", {}))
     self.monitor = NodeMonitor(
       NodeLogger(compiled.id, context.run_id, context.diagnostics)
     )
@@ -271,6 +281,21 @@ class Runtime:
         "tasks": len(self._tasks),
       }
 
+  @property
+  def applied_inputs(self) -> dict[str, Any]:
+    """Return a detached view of the input bindings used to prepare this run."""
+    return copy.deepcopy(self._applied_inputs)
+
+  def inspect_snapshot(self, topic: str, key: str) -> dict[str, Any] | None:
+    """Read a node-defined snapshot while its run is ready."""
+    if not self.ready():
+      return None
+    try:
+      result = copy.deepcopy(self._call(self.node.inspect_snapshot, topic, key))
+    except Reject:
+      return None
+    return result if self.ready() else None
+
   def ready(self) -> bool:
     with self._condition:
       return self._state == "running" and self._failure is None
@@ -298,7 +323,7 @@ class Runtime:
         task=task,
       )
 
-  def _call(self, callback: Callable[..., Any], *args: Any) -> None:
+  def _call(self, callback: Callable[..., R], *args: Any) -> R:
     with self._condition:
       if self._state not in {"starting", "running"}:
         raise Reject("node stopped or not accepting callbacks")
@@ -317,6 +342,7 @@ class Runtime:
         outer = self._callback_threads.get(ident, 0) == 1
       if outer:
         self.monitor.success(operation)
+      return result
     except Reject as exc:
       if recoverable:
         with self._condition:
@@ -338,6 +364,12 @@ class Runtime:
         if not self._callback_threads[ident]:
           del self._callback_threads[ident]
         self._condition.notify_all()
+
+  def bind_owner(self, bindings: Any, /) -> None:
+    with self._condition:
+      if self._state != "prepared":
+        raise RuntimeError("owner bindings must be provided before start")
+      self.node.bind_owner(bindings)
 
   def start(self) -> Runtime:
     with self._condition:

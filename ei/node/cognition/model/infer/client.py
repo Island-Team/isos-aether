@@ -8,8 +8,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
-from ei.core.cognition.model.client import ModelClientError
-from ei.core.cognition.model_types import ModelResponse, Usage
+from ei.core.cognition.api import ModelClientError, ModelResponse, Usage
 from ei.lib.http import HttpCall, HttpResponse
 from ei.node.cognition.model.model import MAX_RESULT_BYTES
 

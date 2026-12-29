@@ -3,7 +3,6 @@
 from types import SimpleNamespace
 
 import pytest
-
 from ei.node.mission.mission import event, fit_context
 from ei.node.mission.plan.plan import Plan, apply_edits, plan_view
 
@@ -42,13 +41,11 @@ def test_finishing_an_order_does_not_dispatch_an_older_task() -> None:
 
   plan.on_cell(_cell("old-request", _new_task("torso", "lift"), order_id="old-order"))
 
-  def admit(operation: str, endpoint: str, dispatch_id: str, request: dict):
-    assert operation == "action_send" and endpoint == "execute"
+  def send(dispatch_id: str, request: dict):
     assert dispatch_id == request["data"]["dispatch_id"]
-    return lambda: dispatched.append(request["data"])
+    dispatched.append(request["data"])
 
-  plan._execution = SimpleNamespace(admit=admit)
-  plan._endpoint = "execute"
+  plan._execution = SimpleNamespace(send=send)
   plan.on_cell(_cell("arm-request", _new_task("arm", "rise"), order_id="arm-order"))
   (arm,) = dispatched
   assert arm["task_id"] == "arm"

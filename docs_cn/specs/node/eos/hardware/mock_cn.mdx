@@ -100,7 +100,7 @@ data: "AAECAwQFBgcICQoL"
 
 **`observation`**（`arm`）。每次获准移动后立即采样。超过新鲜度阈值为 `stale`，非有限值或越界为 `degraded`。这两种状态均阻止运动，直到新的有效样本恢复 `ready`。仅 `ready` 样本包含位置数组。
 
-**`observation`**（`arm_observer`）。沿用机械臂采样器的节奏与健康状态。
+**`observation`**（`arm_observer`）。EOS 为观测器提供所选适配器的只读采样接口。每次观测沿用机械臂采样器的节奏与健康状态。
 
 **`frame`**（`camera`）。仅按需生成图像。图部署对此节点返回 `isolated_node_graph_runtime_unavailable`。
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from ei.core.mission.journal import MissionMemory, MissionMemoryError
+from ei.core.mission.api import MissionMemory, MissionMemoryError
 from ei.lib.node import Node, Reject, Settings, Setup, node
 from ei.node.mission.memory.outcomes import OUTCOME_KINDS, render_history
 from ei.node.mission.mission import (
